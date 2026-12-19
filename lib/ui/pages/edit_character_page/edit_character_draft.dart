@@ -16,6 +16,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import '../../dialogs/desktop_voice_selection.dart';
+
 import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'dart:convert';
 
@@ -57,6 +59,19 @@ class EditCharacterDraft {
   List<String> tags = [];
 
   String ttsVoice = '';
+  late String initialVoice;
+  bool changingVoice = false;
+  bool touchedVoice = false;
+  DesktopVoiceSelection? pendingVoice;
+  bool pendingVoiceRestored = false;
+
+  void replacePendingVoice(DesktopVoiceSelection? selection, {bool restored = false, bool alreadyReleased = false}) {
+    touchedVoice = true;
+    if (!alreadyReleased) pendingVoice?.discard();
+    pendingVoice = selection;
+    pendingVoiceRestored = restored;
+  }
+
   ZonosAccent? zonosAccent;
   bool zonosAccentChanged = false;
   final tagController = TextEditingController();
@@ -155,7 +170,7 @@ class EditCharacterDraft {
     altGreetingSeeds = alignGreetingSeeds(character.frontPorchExtensions?.greetingSeeds ?? const [], altGreetingControllers.length);
 
     tags = List.from(character.tags);
-    ttsVoice = character.ttsVoice ?? '';
+    initialVoice = ttsVoice = character.ttsVoice ?? '';
     zonosAccent = character.zonosAccent;
     zonosAccentChanged = false;
 
@@ -186,13 +201,16 @@ class EditCharacterDraft {
     }
     updateTokenCount();
     _start = fingerprint();
+    _startWithoutDescription = fingerprint(includeDescription: false);
   }
 
   late final String _start;
+  late final String _startWithoutDescription;
 
   bool get isDirty => fingerprint() != _start;
+  bool get onlyDescriptionChanged => isDirty && fingerprint(includeDescription: false) == _startWithoutDescription;
 
-  String fingerprint() => jsonEncode([
+  String fingerprint({bool includeDescription = true}) => jsonEncode([
     cardMode.name,
     keepBot,
     keepScenario,
@@ -211,13 +229,14 @@ class EditCharacterDraft {
       postHistoryController,
       ...altGreetingControllers,
     ])
-      c.text,
+      if (includeDescription || !identical(c, descriptionController)) c.text,
     [for (final s in altGreetingSeeds) s?.toJson()],
     [for (final e in loreEntries) e.toJson()],
     worldChoice.settingId,
     worldChoice.loreIds,
     tags,
     ttsVoice,
+    if (pendingVoice?.choice case final choice?) [choice.draft, choice.take, choice.name] else null,
     encodeZonosAccent(zonosAccent),
     ambitions,
     [for (final e in traitKit) e.toJson()],
@@ -374,6 +393,8 @@ class EditCharacterDraft {
   }
 
   void dispose() {
+    if (!pendingVoiceRestored) pendingVoice?.discard();
+    pendingVoice = null;
     nameController.dispose();
     titleController.dispose();
     descriptionController.dispose();

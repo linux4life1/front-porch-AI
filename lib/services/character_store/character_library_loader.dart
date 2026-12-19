@@ -12,6 +12,7 @@ import 'package:path/path.dart' as p;
 import 'package:front_porch_ai/database/database.dart' hide AvatarImage;
 import 'package:front_porch_ai/database/database.dart' as rows show AvatarImage;
 import 'package:front_porch_ai/models/models.dart';
+import 'package:front_porch_ai/services/character_store/character_image_path.dart';
 import 'package:front_porch_ai/services/character_store/character_row_codec.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/v2_card_service.dart';
@@ -22,10 +23,7 @@ class CharacterLibraryLoader {
 
   final StorageService _storage;
 
-  String resolveImagePath(String stored) {
-    final basename = toBasename(stored);
-    return '${_storage.charactersDir.path}/$basename';
-  }
+  String resolveImagePath(String stored) => resolveStoredCharacterImage(_storage.charactersDir.path, stored);
 
   Future<bool> loadInto(AppDatabase db, List<CharacterCard> into) async {
     final dbChars = await db.getAllCharacters();
@@ -48,7 +46,7 @@ class CharacterLibraryLoader {
       final card = characterFromRow(c);
 
       if (card.imagePath != null) {
-        final basename = toBasename(card.imagePath!);
+        final basename = storedCharacterImagePath(card.imagePath!);
         if (basename != card.imagePath) {
           if (card.dbId != null) {
             await db.updateCharacterImagePath(card.dbId!, basename);

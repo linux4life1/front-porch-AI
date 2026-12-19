@@ -187,6 +187,9 @@ jobs:
           find "$APP_NAME/Contents/Frameworks" -name "*.framework" -o -name "*.dylib" | while read f; do
             codesign --force --sign - "$f" 2>/dev/null || true
           done
+          if [[ -f "$APP_NAME/Contents/MacOS/fpai_voice_creator" ]]; then
+            codesign --force --sign - "$APP_NAME/Contents/MacOS/fpai_voice_creator"
+          fi
           # Sign the main app with entitlements (preserves file picker, network, etc.)
           codesign --force --sign - --entitlements "$ENTITLEMENTS" "$APP_NAME"
           echo "✓ Ad-hoc signature applied with entitlements"

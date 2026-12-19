@@ -52,14 +52,14 @@ class TtsSpeaker {
     bool stillMine() => _ticket == myTicket;
     bool mine() => _c.state.isSpeaking && stillMine();
 
-    var voice = (voiceKey != null && voiceKey.isNotEmpty) ? voiceKey : _c.storage.ttsSettings.ttsVoiceModel;
+    var voice = _c.playbackVoice(voiceKey);
     if (voice.isEmpty) {
       print('TTS: no voice configured');
       _c.state.lastError = 'Pick a voice in Settings → Text-to-Speech first.';
       _c.state.notify();
       return;
     }
-    if (voiceKey != null && voiceKey.isNotEmpty && voiceKey != _c.storage.ttsSettings.ttsVoiceModel) {
+    if (voiceKey != null && voiceKey == voice && voiceKey != _c.storage.ttsSettings.ttsVoiceModel) {
       print(
         'TTS: using this character\'s assigned voice "$voiceKey" instead of '
         'the global voice "${_c.storage.ttsSettings.ttsVoiceModel}".',
@@ -72,7 +72,7 @@ class TtsSpeaker {
         'Falling back to global Piper voice. (This usually means a character '
         'was assigned a Kokoro voice while Piper was selected.)',
       );
-      voice = _c.storage.ttsSettings.ttsVoiceModel;
+      voice = _c.playbackVoice(null);
       if (voice.isEmpty) return;
     }
 

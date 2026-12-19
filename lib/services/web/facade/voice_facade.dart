@@ -22,6 +22,7 @@ import 'dart:typed_data';
 
 import 'package:front_porch_ai/models/character_card.dart';
 import 'package:front_porch_ai/models/zonos_accent.dart';
+
 import 'chat/message_speech_ref.dart';
 
 import 'package:path/path.dart' as p;
@@ -30,14 +31,14 @@ import 'package:front_porch_ai/services/caption/local_caption_service.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/tts/zonos_model_pack.dart';
+import 'package:front_porch_ai/services/tts/voice_creation/voice_creation.dart';
 import 'package:front_porch_ai/services/web/facade/voice/voice_media_wire.dart';
 
 typedef AudioPayload = ({Uint8List bytes, String contentType});
 
 class VoiceFacade {
-  VoiceFacade(this._tts, this._stt, this._storage, {ChatService? chat, ExpressionClassifierService? expressions, LocalCaptionService? caption})
-    : _chat = chat,
-      media = VoiceMediaWire(_storage, expressions: expressions, caption: caption);
+  VoiceFacade(this._tts, this._stt, this._storage, {this._chat, ExpressionClassifierService? expressions, LocalCaptionService? caption})
+    : media = VoiceMediaWire(_storage, expressions: expressions, caption: caption);
 
   final TtsService _tts;
   final SttService _stt;
@@ -45,11 +46,27 @@ class VoiceFacade {
   final ChatService? _chat;
 
   final VoiceMediaWire media;
+  VoiceCreation get voiceCreation => _tts.voiceCreation;
+
+  Future<Map<String, dynamic>> checkedStatus() async {
+    // Recheck previously verified files before claiming chat is ready. Let
+    // cold-start hashing run in the background while the editor loads.
+    if (_tts.supportsZonos && usesZonos && _tts.zonosModelStatus.phase != ZonosModelPhase.checking) {
+      await _tts.checkZonosModels();
+      return _snapshot();
+    }
+    return status();
+  }
 
   Map<String, dynamic> status() {
     if (_tts.supportsZonos) unawaited(_tts.checkZonosModels());
+    return _snapshot();
+  }
+
+  Map<String, dynamic> _snapshot() {
     final model = _tts.zonosModelStatus;
     return {
+      'creatorChatStatus': _tts.creatorChatStatus,
       'zonosSupported': _tts.supportsZonos,
       'zonosPackPresent': _tts.hasZonosPack,
       'zonosSteeringReady': ?_tts.zonosSteeringReady,
@@ -63,6 +80,7 @@ class VoiceFacade {
       'sttEnabled': _storage.sttSettings.sttEnabled,
       'sttAvailable': _stt.isAvailable,
       'globalVoice': _storage.ttsSettings.ttsVoiceModel,
+      'characterVoices': _tts.characterVoices.map((v) => {'id': v.id, 'name': v.name, 'gender': v.gender}).toList(),
       'voices': _tts.activeVoices.map((v) => {'id': v.id, 'name': v.name, 'gender': v.gender, 'language': v.language}).toList(),
       ...media.read(),
     };
@@ -78,8 +96,8 @@ class VoiceFacade {
       await _tts.selectEngine(_storage.ttsSettings.previousNonZonosEngine);
     }
     final voice = body['zonosGlobalVoice'];
-    if (usesZonos && voice is String && (voice.isEmpty || _tts.activeVoices.any((v) => v.id == voice))) {
-      await _storage.ttsSettings.setTtsVoiceModel(voice);
+    if (usesZonos && voice is String && (voice.isEmpty || voice.startsWith('zonos-ref-') || _tts.activeVoices.any((v) => v.id == voice))) {
+      await _tts.setZonosGlobalVoice(voice);
     }
     final stt = body['sttEnabled'];
     if (stt is bool) await _storage.sttSettings.setSttEnabled(stt);
@@ -101,6 +119,17 @@ class VoiceFacade {
     if (!_tts.supportsZonos) return false;
     unawaited(_tts.downloadZonosModels());
     return true;
+  }
+
+  String? _messageVoice(String text, String? voiceKey, int? index) => voiceKey != null && voiceKey.isNotEmpty ? voiceKey : _voiceForMessageAt(index, text);
+
+  Future<String?> playbackWarning(String text, String? ref, String? voiceKey, {int? messageIndex}) async {
+    if (!usesZonos) {
+      final key = _messageVoice(text, voiceKey, messageIndex);
+      return key?.startsWith('zonos-ref-') == true ? _tts.creatorChatStatus : null;
+    }
+    final key = ref == null ? voiceKey : _speechTurn(text, ref).speaker?.ttsVoice;
+    return key != null && key.startsWith('zonos-ref-') ? voiceCreation.missingVoice(key) : null;
   }
 
   Stream<Uint8List> zonosSpeech(String text, {String? speechRef, String? voiceKey, required int rate}) {
@@ -155,7 +184,7 @@ class VoiceFacade {
         ),
       );
     }
-    final voice = (voiceKey != null && voiceKey.isNotEmpty) ? voiceKey : _voiceForMessageAt(messageIndex, text);
+    final voice = _messageVoice(text, voiceKey, messageIndex);
     final file = await _tts.generateAudioFile(text, voiceKey: voice);
     return _readAudio(file);
   }

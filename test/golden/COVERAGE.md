@@ -77,3 +77,6 @@ Group Dynamics (row 1) with Midnight dark.
   `_hoverable_card.dart`, `kcpps_selector.dart`, `rocm_guidance_dialog.dart`,
   `lorebook_entry_dialog.dart`, `data_bank_dialog.dart`,
   `database_cleanup_dialog.dart`.
+## Character voice creation
+
+- Shared model-download status and controls in Harbor light and dark, including cancel during download and retry after failed verification. Covered by `widget/voice_creator_model_download_golden_test.dart`.

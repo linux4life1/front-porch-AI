@@ -61,6 +61,17 @@ void main() {
     Future<Map<String, Map<String, Object?>>> hydrateOnce() async {
       final db = AppDatabase.forReunification(work);
       await db.ensureSchemaIsRepaired();
+
+      // This fixture starts with realism enabled on both members but has no
+      // group seeds. v67 must copy that empty group configuration onto both.
+      // The migration logs and skips failed writes, so check the rows too.
+      final members = await db.getGroupMembers('grp-porch');
+      expect(members.map((row) => row.id), unorderedEquals(['mem-a', 'mem-b']));
+      for (final member in members) {
+        final stored = jsonDecode(member.frontPorchExtensions!) as Map<String, dynamic>;
+        expect(stored['realism_engine']['enabled'], isFalse, reason: 'v67 should migrate ${member.id} before and after reopen');
+      }
+
       final storage = StorageService();
       final repo = CharacterRepository(db, storage);
       final chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
@@ -121,7 +132,7 @@ void main() {
     }
 
     final first = await hydrateOnce();
-    expect(first['_meta']!['user_version'], 76); // v76 trust split
+    expect(first['_meta']!['user_version'], 80); // v80 distinguishes requests when replaying a created card
     expect(first['_meta']!['has_tombstones'], isTrue);
     expect(first['_meta']!['has_gate'], isTrue);
     for (final spec in chats) {
@@ -139,7 +150,7 @@ void main() {
     }
 
     final second = await hydrateOnce();
-    expect(second['_meta']!['user_version'], 76); // v76 trust split
+    expect(second['_meta']!['user_version'], 80); // v80 distinguishes requests when replaying a created card
     for (final spec in chats) {
       final label = spec['label'] as String;
       expect(second[label]!['clock'], first[label]!['clock']);

@@ -1,5 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include "../voice_threads.h"
 #include "zonos_native.h"
 
 #include <algorithm>
@@ -50,7 +51,7 @@ struct Runtime {
 
     Engine &load() {
         if (!engine) {
-            const auto threads = std::clamp(std::thread::hardware_concurrency(), 1u, 4u);
+            const auto threads = fpai::voice_threads();
             engine = std::make_unique<Engine>(utf8_path(pack / "backbone-ptq.gguf").c_str(), threads);
         }
         return *engine;
@@ -110,8 +111,11 @@ bool catalog_id(std::string_view voice) {
 
 Embedding voice_for(Runtime &runtime, const std::string &voice) {
     if (!catalog_id(voice)) return read_voice(runtime.pack / (voice + ".embedding.npy"));
-    const auto path = runtime.pack.parent_path() / "zonos3-voices-v1" / voice / "embedding.bin";
-    std::ifstream file(path, std::ios::binary);
+    const auto entry = runtime.pack.parent_path() / "zonos3-voices-v1" / voice;
+    if (std::filesystem::exists(entry / "metadata.pending.json")) {
+        throw std::runtime_error("The selected ZONOS3 reference is not active");
+    }
+    std::ifstream file(entry / "embedding.bin", std::ios::binary);
     Embedding result{};
     if (!file.read(reinterpret_cast<char *>(result.data()), sizeof(result)) || file.peek() != EOF ||
         !std::all_of(result.begin(), result.end(), [](float sample) { return std::isfinite(sample); })) {
@@ -134,12 +138,13 @@ void work(Job &job, Function operation) noexcept {
 }
 
 void run(Runtime &runtime, Job &job, const std::string &text, const std::string &voice,
-         const std::string &accent, float dose, int output_rate, bool play) noexcept {
+         const std::string &accent, float dose, int output_rate, bool play,
+         const std::optional<Embedding> &candidate) noexcept {
     work(job, [&] {
         if (dose != 0 && !runtime.bundle) {
             runtime.bundle = std::make_unique<AccentBundle>(utf8_path(runtime.pack / "steer.gguf").c_str());
         }
-        const auto base = voice_for(runtime, voice);
+        const auto base = candidate ? *candidate : voice_for(runtime, voice);
         const auto steered = dose == 0 ? base : runtime.bundle->apply(base, accent, dose);
         if (job.cancel.requested()) return;
         auto &engine = runtime.load();
@@ -219,11 +224,39 @@ API Job *fpai_zonos3_start(Runtime *runtime, const char *text, const char *voice
         if (voice_id != "savannah" && voice_id != "wyatt" && !catalog_id(voice_id)) return nullptr;
         auto job = std::make_unique<Job>();
         job->worker = std::thread(run, std::ref(*runtime), std::ref(*job), std::string(text),
-                                  voice_id, std::string(accent), dose, output_rate, play != 0);
+                                  voice_id, std::string(accent), dose, output_rate, play != 0, std::nullopt);
         return job.release();
     } catch (...) {
         return nullptr;
     }
+}
+
+// A committed catalog entry can supply its embedding while the compatibility
+// metadata filename still needs repair. Authorization stays in Dart.
+API Job *fpai_zonos3_play_embedding(Runtime *runtime, const char *text, const float *samples,
+                                   const char *accent, float dose, int output_rate, int play) noexcept {
+    if (!runtime || !text || !samples || !accent || !std::isfinite(dose) ||
+        output_rate < 22050 || output_rate > 88200) return nullptr;
+    try {
+        Embedding embedding{};
+        std::copy_n(samples, embedding.size(), embedding.begin());
+        if (!std::all_of(embedding.begin(), embedding.end(), [](float value) { return std::isfinite(value); })) {
+            return nullptr;
+        }
+        auto job = std::make_unique<Job>();
+        job->worker = std::thread(run, std::ref(*runtime), std::ref(*job), std::string(text),
+                                  std::string(), std::string(accent), dose, output_rate, play != 0,
+                                  std::optional<Embedding>(embedding));
+        return job.release();
+    } catch (...) {
+        return nullptr;
+    }
+}
+
+// Audition a private authoring take without publishing it in the voice catalog.
+API Job *fpai_zonos3_start_embedding(Runtime *runtime, const char *text, const float *samples,
+                                    const char *accent, float dose) noexcept {
+    return fpai_zonos3_play_embedding(runtime, text, samples, accent, dose, sample_rate, 0);
 }
 
 API Job *fpai_zonos3_prepare(Runtime *runtime, const float *samples, int frames, int rate) noexcept {

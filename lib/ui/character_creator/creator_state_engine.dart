@@ -16,10 +16,14 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'dart:typed_data';
+
 import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
 
 import 'package:front_porch_ai/models/models.dart';
+import 'package:front_porch_ai/models/zonos_accent.dart';
+import 'package:front_porch_ai/services/character_store/character_editor_write.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/chat/chat.dart' show Pockets;
 import 'package:front_porch_ai/ui/character_creator/creator_profile.dart';
@@ -85,85 +89,104 @@ extension CreatorEngine on CreatorState {
 
   void keepGreetings() => CreatorGreetingWriter(this).keepGreetings();
 
-  Future<bool> saveCharacter({required CharacterRepository repo, required StorageService storage}) async {
-    final card = generatedCard;
-    if (card == null) return false;
-    try {
-      card.description = descController.text;
-      card.personality = personalityController.text;
-      card.scenario = scenarioController.text;
-      card.firstMessage = firstMessageController.text;
-      card.mesExample = exampleDialogueController.text;
-      card.systemPrompt = systemPromptController.text;
-      final greetingPairs = compactGreetingPairs([for (final c in altGreetingControllers) c.text], greetingSeeds);
-      card.alternateGreetings = greetingPairs.greetings;
+  CharacterCard prepareCharacterForSave(CharacterCard original, {bool detach = false}) {
+    final card = detach ? detachedCharacterForEditorSave(original) : original;
+    card.description = descController.text;
+    card.personality = personalityController.text;
+    card.scenario = scenarioController.text;
+    card.firstMessage = firstMessageController.text;
+    card.mesExample = exampleDialogueController.text;
+    card.systemPrompt = systemPromptController.text;
+    final greetingPairs = compactGreetingPairs([for (final c in altGreetingControllers) c.text], greetingSeeds);
+    card.alternateGreetings = greetingPairs.greetings;
 
-      final fpExt = FrontPorchExtensions(
-        realismEnabled: realismStepEnabled,
-        shortTermBond: realismShortTermBond,
-        longTermBond: realismLongTermBond,
-        trustLevel: realismTrustLevel,
-        dayCount: realismDayCount,
-        timeOfDay: realismTimeOfDay,
-        storyStartDate: realismStoryStartDate,
-        storyStartTime: realismStoryStartTime,
-        characterEmotion: realismEmotion,
-        emotionIntensity: realismEmotionIntensity,
-        afterglowEnabled: realismAfterglow,
-        chaosModeEnabled: realismChaosMode,
-        needsSimEnabled: realismNeedsSim,
-        pocketsEnabled: realismPocketsEnabled,
-        enjoysLowHygiene: realismEnjoysLowHygiene,
-        ambitions: realismAmbitions,
-        traitKit: realismTraitKit,
-        boonsBogiesChoice: realismBoonsBogiesChoice,
-        planLines: realismPlanLines,
-        currentTask: realismCurrentTask,
-        occupation: realismOccupation,
-        occupationBrief: realismOccupationBrief,
-        hours: realismHours,
-        workDays: realismWorkDays,
-        birthday: realismBirthday,
-        likes: realismLikes,
-        dislikes: realismDislikes,
-        intimateInto: realismIntimateInto,
-        intimateNotInto: realismIntimateNotInto,
-        sex: normalizeCharacterSex(sexController.text),
-        recovery: realismRecovery,
-        inventory: Pockets.cardJsonFrom(worn: realismWorn, carrying: realismCarrying),
-        realismVerificationEnabled: realismVerificationEnabled,
-        realismVerificationMaxReprocesses: realismVerificationMaxReprocesses,
-        realismVerificationStrictness: realismVerificationStrictness,
-        realismNeedsDirectorAuthority: realismNeedsDirectorAuthority,
-        needsBaselineHunger: needsBaselineHunger,
-        needsBaselineBladder: needsBaselineBladder,
-        needsBaselineEnergy: needsBaselineEnergy,
-        needsBaselineSocial: needsBaselineSocial,
-        needsBaselineFun: needsBaselineFun,
-        needsBaselineHygiene: needsBaselineHygiene,
-        needsBaselineComfort: needsBaselineComfort,
-        needsPace: needsPace,
-        needsOff: needsOff,
-        greetingSeeds: greetingPairs.seeds,
-      );
-      final prior = card.frontPorchExtensions;
-      fpExt.stableId = prior?.stableId;
-      fpExt.favoriteAvatarId = prior?.favoriteAvatarId;
-      fpExt.ensureStableId();
-      card.frontPorchExtensions = fpExt;
+    final fpExt = FrontPorchExtensions(
+      realismEnabled: realismStepEnabled,
+      shortTermBond: realismShortTermBond,
+      longTermBond: realismLongTermBond,
+      trustLevel: realismTrustLevel,
+      dayCount: realismDayCount,
+      timeOfDay: realismTimeOfDay,
+      storyStartDate: realismStoryStartDate,
+      storyStartTime: realismStoryStartTime,
+      characterEmotion: realismEmotion,
+      emotionIntensity: realismEmotionIntensity,
+      afterglowEnabled: realismAfterglow,
+      chaosModeEnabled: realismChaosMode,
+      needsSimEnabled: realismNeedsSim,
+      pocketsEnabled: realismPocketsEnabled,
+      enjoysLowHygiene: realismEnjoysLowHygiene,
+      ambitions: realismAmbitions,
+      traitKit: realismTraitKit,
+      boonsBogiesChoice: realismBoonsBogiesChoice,
+      planLines: realismPlanLines,
+      currentTask: realismCurrentTask,
+      occupation: realismOccupation,
+      occupationBrief: realismOccupationBrief,
+      hours: realismHours,
+      workDays: realismWorkDays,
+      birthday: realismBirthday,
+      likes: realismLikes,
+      dislikes: realismDislikes,
+      intimateInto: realismIntimateInto,
+      intimateNotInto: realismIntimateNotInto,
+      sex: normalizeCharacterSex(sexController.text),
+      recovery: realismRecovery,
+      inventory: Pockets.cardJsonFrom(worn: realismWorn, carrying: realismCarrying),
+      realismVerificationEnabled: realismVerificationEnabled,
+      realismVerificationMaxReprocesses: realismVerificationMaxReprocesses,
+      realismVerificationStrictness: realismVerificationStrictness,
+      realismNeedsDirectorAuthority: realismNeedsDirectorAuthority,
+      needsBaselineHunger: needsBaselineHunger,
+      needsBaselineBladder: needsBaselineBladder,
+      needsBaselineEnergy: needsBaselineEnergy,
+      needsBaselineSocial: needsBaselineSocial,
+      needsBaselineFun: needsBaselineFun,
+      needsBaselineHygiene: needsBaselineHygiene,
+      needsBaselineComfort: needsBaselineComfort,
+      needsPace: needsPace,
+      needsOff: needsOff,
+      greetingSeeds: greetingPairs.seeds,
+    );
+    final prior = card.frontPorchExtensions;
+    fpExt.stableId = prior?.stableId;
+    fpExt.favoriteAvatarId = prior?.favoriteAvatarId;
+    fpExt.ensureStableId();
+    card.frontPorchExtensions = fpExt;
 
-      final paused = profile.paused;
-      if (paused != null) stampCreatorInputs(card, paused.inputs, '');
+    final paused = profile.paused;
+    if (paused != null) stampCreatorInputs(card, paused.inputs, '');
 
-      final lore = card.lorebook;
-      if (lore != null && lorebookEntryEnabled.isNotEmpty) {
-        final filtered = <LorebookEntry>[];
-        for (int i = 0; i < lore.entries.length; i++) {
-          if (lorebookEntryEnabled[i] ?? true) filtered.add(lore.entries[i]);
-        }
-        card.lorebook = Lorebook(entries: filtered);
+    final lore = card.lorebook;
+    if (lore != null && lorebookEntryEnabled.isNotEmpty) {
+      final filtered = <LorebookEntry>[];
+      for (int i = 0; i < lore.entries.length; i++) {
+        if (lorebookEntryEnabled[i] ?? true) filtered.add(lore.entries[i]);
       }
+      card.lorebook = Lorebook(entries: filtered);
+    }
+    return detach ? detachedCharacterForEditorSave(card) : card;
+  }
 
+  Future<bool> saveCharacter({
+    required CharacterRepository repo,
+    required StorageService storage,
+    String? voiceOverride,
+    String? voiceBaseline,
+    ({ZonosAccent? baseline})? accentEdit,
+    CharacterCard? prepared,
+    Uint8List? portraitBytes,
+  }) async {
+    final card = prepared ?? generatedCard;
+    if (card == null) return false;
+    final previousVoice = card.ttsVoice;
+    try {
+      if (prepared == null) prepareCharacterForSave(card);
+      // Controllers keep the authored values when a portrait write merges
+      // another editor's changes. Compare the next submission with those
+      // controls, never with the merged data that was not shown to the author.
+      final authored = detachedCharacterForEditorSave(card);
+      if (voiceOverride != null) card.ttsVoice = voiceOverride.isEmpty ? null : voiceOverride;
       if (card.dbId == null) {
         final charDir = storage.charactersDir;
         if (!charDir.existsSync()) charDir.createSync(recursive: true);
@@ -171,20 +194,46 @@ extension CreatorEngine on CreatorState {
         final safeName = card.name.replaceAll(RegExp(r'[^\w\s]'), '').replaceAll(' ', '_');
         final imagePath = p.join(charDir.path, '${safeName}_$epoch.png');
         card.imagePath = imagePath;
-        await V2CardService().saveCardAsPng(card, imagePath, portraitSourcePath);
-        await repo.addCharacter(card);
+        await repo.saveNewCharacter(card, prepared == null ? portraitSourcePath : null, portraitBytes: portraitBytes);
       } else {
-        await repo.updateCharacter(card);
+        await repo.updateCharacter(
+          card,
+          voiceEdit: (
+            original: reviewBaseline?.dbId == card.dbId ? reviewBaseline : null,
+            baseline: voiceBaseline ?? previousVoice,
+            useCurrent: voiceOverride == null,
+            accentEdit: accentEdit,
+          ),
+        );
       }
+      reviewBaseline = authored..dbId = card.dbId;
       await clearSavedFormPrefsAfterSave();
       return true;
     } catch (e, st) {
+      card.ttsVoice = previousVoice;
       debugPrint('CharacterCreator: save failed: $e\n$st');
       engineError = 'Failed to save character: $e';
       notify();
       return false;
     }
   }
+
+  Future<CharacterCard?> saveCharacterForPortrait({required CharacterRepository repo, required StorageService storage}) =>
+      serializeCharacterEditorWrite(this, () async {
+        final draft = generatedCard;
+        if (draft == null) return null;
+        final card = prepareCharacterForSave(draft, detach: true);
+        final portrait = card.dbId == null ? await readOptionalEditorPortrait(portraitSourcePath) : null;
+        if (!await saveCharacter(repo: repo, storage: storage, prepared: card, portraitBytes: portrait)) return null;
+        // Keep the authored lorebook and its original entry indices on the draft.
+        draft
+          ..dbId = card.dbId
+          ..imagePath = card.imagePath
+          ..ttsVoice = card.ttsVoice
+          ..rawExtensions = card.rawExtensions
+          ..frontPorchExtensions = card.frontPorchExtensions;
+        return card;
+      });
 
   String buildPortraitPromptSeed() {
     final llmPrompt = imagePrompt;

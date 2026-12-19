@@ -34,7 +34,8 @@ extension AppDatabaseGroupQueries on AppDatabase {
     }
   }
 
-  Future<int> deleteGroupById(String id) async {
+  Future<int> deleteGroupById(String id) => transaction(() async {
+    await checkGroupVoiceActivations(id);
     await _cascadeGroupSessions(id);
 
     await customStatement('DELETE FROM group_members WHERE group_id = ?', [id]);
@@ -42,9 +43,10 @@ extension AppDatabaseGroupQueries on AppDatabase {
     final count = await (delete(groups)..where((g) => g.id.equals(id))).go();
     await bumpSyncVersion();
     return count;
-  }
+  });
 
-  Future<int> softDeleteGroupById(String id) async {
+  Future<int> softDeleteGroupById(String id) => transaction(() async {
+    await checkGroupVoiceActivations(id);
     await _cascadeGroupSessions(id);
 
     await customStatement('DELETE FROM group_members WHERE group_id = ?', [id]);
@@ -53,7 +55,7 @@ extension AppDatabaseGroupQueries on AppDatabase {
     final count = await (update(groups)..where((g) => g.id.equals(id))).write(GroupsCompanion(deletedAt: Value(now), updatedAt: Value(now)));
     await bumpSyncVersion();
     return count;
-  }
+  });
 
   Future<List<GroupMemberRow>> getGroupMembers(String groupId) => (select(groupMembers)..where((m) => m.groupId.equals(groupId))).get();
 
@@ -63,16 +65,19 @@ extension AppDatabaseGroupQueries on AppDatabase {
     return result;
   }
 
-  Future<void> updateGroupMember(GroupMembersCompanion member) async {
-    await (update(groupMembers)..where((m) => m.id.equals(member.id.value))).write(member);
+  Future<void> updateGroupMember(GroupMembersCompanion member) => transaction(() async {
+    final id = member.id.value;
+    await checkCharacterVoiceActivation('member:$id', CharacterVoiceSave.current?.operation, lockWriter: true);
+    await (update(groupMembers)..where((m) => m.id.equals(id))).write(member);
     await bumpSyncVersion();
-  }
+  });
 
-  Future<int> deleteGroupMember(String memberId) async {
+  Future<int> deleteGroupMember(String memberId) => transaction(() async {
+    await checkCharacterVoiceActivation('member:$memberId', null, lockWriter: true);
     final count = await (delete(groupMembers)..where((m) => m.id.equals(memberId))).go();
     await bumpSyncVersion();
     return count;
-  }
+  });
 
   Future<List<Folder>> getAllFolders() => (select(folders)..where((f) => f.deletedAt.isNull())).get();
 

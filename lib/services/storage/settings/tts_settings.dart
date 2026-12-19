@@ -47,6 +47,18 @@ class TtsSettings with SettingsBase {
   bool get ttsEnabled => _ttsEnabled;
   String get ttsEngine => _ttsEngine;
   String get previousNonZonosEngine => _previousNonZonosEngine;
+  String get zonosGlobalVoice => _ttsEngine == 'zonos3' ? _ttsVoiceModel : _engineVoices['zonos3'] ?? prefs?.getString(k('tts_voice_for_zonos3')) ?? '';
+  // Deletion may run in a different app process from the global picker.
+  // Preserve both the active local choice and the last persisted selection.
+  Future<bool> isZonosGlobalVoice(String id) async {
+    if (zonosGlobalVoice == id) return true;
+    final settings = prefs;
+    if (settings == null) return false;
+    await settings.reload();
+    final active = settings.getString(k('tts_engine')) == 'zonos3';
+    return settings.getString(k(active ? 'tts_voice_model' : 'tts_voice_for_zonos3')) == id || zonosGlobalVoice == id;
+  }
+
   String get ttsVoiceModel => _ttsVoiceModel;
   double get ttsSpeechRate => _ttsSpeechRate;
   bool get ttsAutoPlay => _ttsAutoPlay;

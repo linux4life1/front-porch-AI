@@ -13,6 +13,7 @@ import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 
 import 'package:front_porch_ai/database/database.dart' hide AvatarImage;
+import 'package:front_porch_ai/database/character_voice_receipts.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/character_store/character_row_codec.dart';
 import 'package:front_porch_ai/services/portrait_promotion.dart';
@@ -24,19 +25,19 @@ class CharacterMediaStore {
     required StorageService storage,
     required List<CharacterCard> Function() characters,
     required Future<CharacterCard?> Function(String id) cardById,
-    required Future<void> Function(CharacterCard card) saveCardSilently,
+    required Future<void> Function(CharacterCard card, Uint8List pixels) savePortraitSilently,
   }) : _db = db,
        _storage = storage,
        _characters = characters,
        _cardById = cardById,
-       _saveCardSilently = saveCardSilently;
+       _savePortraitSilently = savePortraitSilently;
 
   final AppDatabase Function() _db;
   final StorageService _storage;
   final List<CharacterCard> Function() _characters;
   final Future<CharacterCard?> Function(String id) _cardById;
 
-  final Future<void> Function(CharacterCard card) _saveCardSilently;
+  final Future<void> Function(CharacterCard card, Uint8List pixels) _savePortraitSilently;
 
   Directory _mediaDir(String characterName, String sub) => Directory(p.join(_storage.charactersDir.path, mediaFolderName(characterName), sub));
 
@@ -50,7 +51,38 @@ class CharacterMediaStore {
     }
   }
 
-  Future<String> addAvatar(String characterId, String characterName, Uint8List imageBytes, String? label, {String? mediaId}) async {
+  Future<T> _mutate<T>(String characterId, Future<T> Function() write) {
+    final db = _db();
+    return db.transaction(() async {
+      await db.checkCharacterVoiceActivation('character:$characterId', CharacterVoiceSave.current?.operation, lockWriter: true);
+      return write();
+    });
+  }
+
+  Future<String> addAvatar(String characterId, String characterName, Uint8List imageBytes, String? label, {String? mediaId}) =>
+      _mutate(characterId, () => _writeAvatar(characterId, characterName, imageBytes, label, mediaId));
+
+  Future<void> addExpressionAvatars(String characterId, String characterName, Iterable<({Uint8List bytes, String label})> entries) async {
+    final written = <File>[];
+    try {
+      await _mutate(characterId, () async {
+        for (final entry in entries) {
+          await _writeAvatar(characterId, characterName, entry.bytes, entry.label, null, batchFiles: written);
+        }
+      });
+    } catch (_) {
+      for (final file in written) {
+        try {
+          if (await file.exists()) await file.delete();
+        } on FileSystemException catch (error) {
+          debugPrint('[CharacterRepository] Could not remove a failed expression upload: $error');
+        }
+      }
+      rethrow;
+    }
+  }
+
+  Future<String> _writeAvatar(String characterId, String characterName, Uint8List imageBytes, String? label, String? mediaId, {List<File>? batchFiles}) async {
     try {
       if (mediaId != null && await _db().getAvatarById(mediaId) != null) {
         return mediaId;
@@ -60,10 +92,13 @@ class CharacterMediaStore {
       if (!await avatarDir.exists()) {
         await avatarDir.create(recursive: true);
       }
-      final filename = 'avatar_${DateTime.now().millisecondsSinceEpoch}.png';
+      final suffix = batchFiles != null ? const Uuid().v4() : DateTime.now().millisecondsSinceEpoch.toString();
+      final filename = 'avatar_$suffix.png';
       final filePath = p.join(avatarDir.path, filename);
       debugPrint('[CharacterRepository] addAvatar: writing file=$filePath');
-      await File(filePath).writeAsBytes(imageBytes);
+      final file = File(filePath);
+      batchFiles?.add(file);
+      await file.writeAsBytes(imageBytes);
       debugPrint('[CharacterRepository] addAvatar: file written');
 
       final displayOrder = await _db().countAvatarsForCharacter(characterId);
@@ -91,11 +126,11 @@ class CharacterMediaStore {
     if (card != null && bootstrapMissingPortrait) {
       final needsPortrait = !hasUsablePortrait(card, _storage) || await isPlaceholderPortrait(card, _storage);
       if (needsPortrait) {
-        final wrote = await bootstrapPortraitIfMissing(card: card, storage: _storage, bytes: imageBytes, updateCharacter: _saveCardSilently);
+        final wrote = await bootstrapPortraitIfMissing(card: card, storage: _storage, bytes: imageBytes, savePortrait: _savePortraitSilently);
         if (wrote) return '';
       }
     }
-    return _writeLook(characterId, characterName, imageBytes, mediaId: mediaId);
+    return _mutate(characterId, () => _writeLook(characterId, characterName, imageBytes, mediaId: mediaId));
   }
 
   Future<String> _writeLook(String characterId, String characterName, Uint8List imageBytes, {String? mediaId}) async {
@@ -123,7 +158,9 @@ class CharacterMediaStore {
     return avatarId;
   }
 
-  Future<void> removeAvatar(String characterId, String avatarId) async {
+  Future<void> removeAvatar(String characterId, String avatarId) => _mutate(characterId, () => _removeAvatar(characterId, avatarId));
+
+  Future<void> _removeAvatar(String characterId, String avatarId) async {
     try {
       final avatar = await _db().getAvatarById(avatarId);
       if (avatar != null) {
@@ -145,7 +182,7 @@ class CharacterMediaStore {
 
   Future<void> setPrimeAvatar(String characterId, int primeIndex) async {
     try {
-      await _db().updatePrimeAvatarIndex(characterId, primeIndex);
+      await _mutate(characterId, () => _db().updatePrimeAvatarIndex(characterId, primeIndex));
     } catch (e) {
       debugPrint('[CharacterRepository] Failed to set prime avatar: $e');
       rethrow;
@@ -154,7 +191,8 @@ class CharacterMediaStore {
 
   Future<void> updateAvatarLabel(String avatarId, String label) async {
     try {
-      await _db().updateAvatarLabel(avatarId, label);
+      final avatar = await _db().getAvatarById(avatarId);
+      if (avatar != null) await _mutate(avatar.characterId, () => _db().updateAvatarLabel(avatarId, label));
     } catch (e) {
       debugPrint('[CharacterRepository] Failed to update avatar label: $e');
       rethrow;

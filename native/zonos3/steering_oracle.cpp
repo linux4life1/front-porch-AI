@@ -30,10 +30,10 @@ int main(int argc, char **argv) {
     const auto reference = read(out / "base.f32");
     bool equal = true;
     for (const auto &direction : bundle.dirs) {
-        if (direction.set != "accents_en" || direction.hidden) continue;
+        if ((direction.set != "accents_en" && direction.set != "accents_l1") || direction.hidden) continue;
         auto actual = reference;
         zonos3_steering steering;
-        if (!zonos3_steer_resolve(bundle, {{direction.id, 2}}, {}, 0, 1, &actual, steering, error)) {
+        if (!zonos3_steer_resolve(bundle, {{direction.id, direction.set == "accents_l1" ? 0.5f : 2.f}}, {}, 0, 1, &actual, steering, error)) {
             std::cerr << error << '\n';
             return 2;
         }

@@ -131,11 +131,48 @@ async function serveBundle(page: Page, dir: string) {
 }
 
 export const test = base.extend<{
+  trackCreatedVoice: (id: string) => void;
+  createVoiceCharacter: (data: Record<string, unknown>) => Promise<string>;
   crashRetry: void;
   problems: Problem[];
   allowHttp: (fn: AllowFn) => void;
   acceptConfirms: (on: boolean) => void;
 }>({
+  // Tear down the characters first so a failed real-model journey can
+  // release its own voice even when it stopped before testing Delete.
+  trackCreatedVoice: async ({ page }, use) => {
+    const ids = new Set<string>();
+    try {
+      await use((id) => ids.add(id));
+    } finally {
+      if (ids.size) {
+        const url = '/api/voice/creator/library';
+        const result = await page.request.post(url, { data: { action: 'list' } });
+        expect(result.ok()).toBeTruthy();
+        const { voices } = await result.json() as { voices: { id: string }[] };
+        for (const { id } of voices) {
+          if (ids.has(id)) expect((await page.request.post(url, { data: { action: 'delete', id } })).ok()).toBeTruthy();
+        }
+      }
+    }
+  },
+  createVoiceCharacter: async ({ page, trackCreatedVoice: _trackCreatedVoice }, use) => {
+    const ids: string[] = [];
+    try {
+      await use(async (data) => {
+        const created = await page.request.post('/api/characters/create', { data });
+        expect(created.ok()).toBeTruthy();
+        const { id } = await created.json() as { id: string };
+        ids.push(id);
+        return id;
+      });
+    } finally {
+      for (const id of ids) {
+        const gone = await page.request.post('/api/characters/' + encodeURIComponent(id) + '/delete');
+        expect(gone.ok()).toBeTruthy();
+      }
+    }
+  },
   // The phone project gets one retry on CI (playwright.config.ts) for one
   // reason only: WebKit on the Linux runner crashes now and then. A retry
   // after any other failure fails at once with the first try's error, and a

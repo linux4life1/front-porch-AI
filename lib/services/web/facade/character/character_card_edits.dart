@@ -16,12 +16,12 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-import 'package:front_porch_ai/models/zonos_accent.dart';
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 
 import 'package:front_porch_ai/models/models.dart';
+import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 
@@ -35,6 +35,14 @@ ZonosAccent? validateZonosAccent(Map<String, dynamic> fields) {
 
 void applyCharacterFields(CharacterCard card, Map<String, dynamic> fields, {required bool needsSimDefault}) {
   final accent = validateZonosAccent(fields);
+  if (fields.containsKey('zonosAccent')) {
+    if (fields.containsKey('expectedAccent')) {
+      final baseline = validateZonosAccent({'zonosAccent': fields['expectedAccent']});
+      if (baseline != card.zonosAccent && accent != card.zonosAccent) {
+        throw StateError('The saved accent changed. Review it, then choose your accent again.');
+      }
+    }
+  }
   String pick(String key, String current) => fields.containsKey(key) ? (fields[key]?.toString() ?? current) : current;
   // A conflicting extension can reject the conversion. Check it before editing shared fields.
   final type = fields['cardType'];
@@ -148,13 +156,8 @@ Future<Map<String, dynamic>?> persistCharacterCard(
     final base = (card.name.isEmpty ? 'character' : card.name).replaceAll(RegExp(r'[^\w\s]'), '').replaceAll(' ', '_');
     final safeName = base.replaceAll('_', '').isEmpty ? 'character' : base;
     card.imagePath = p.join(charDir.path, '${safeName}_${DateTime.now().millisecondsSinceEpoch}.png');
-    String? sourceImagePath = portraitPath;
-    if (portraitBytes != null && portraitBytes.isNotEmpty) {
-      sourceImagePath = p.join(Directory.systemTemp.path, 'fpa_portrait_${DateTime.now().millisecondsSinceEpoch}.png');
-      await File(sourceImagePath).writeAsBytes(portraitBytes);
-    }
-    await V2CardService().saveCardAsPng(card, card.imagePath!, sourceImagePath);
-    await repo.addCharacter(card);
+    final pixels = portraitBytes == null || portraitBytes.isEmpty ? null : Uint8List.fromList(portraitBytes);
+    await repo.saveNewCharacter(card, portraitPath, portraitBytes: pixels);
     return {'id': card.dbId, 'name': card.name};
   } catch (_) {
     return null;

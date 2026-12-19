@@ -38,14 +38,27 @@ int zonosOutputRate(double speed) => (zonosSampleRate * (speed.isFinite ? speed.
 }
 
 class ZonosEngine extends TtsEngine {
-  ZonosEngine(this._storage, {this.onModelChanged});
+  ZonosEngine(
+    this._storage, {
+    this.onModelChanged,
+    this.isVoiceReferenced,
+    this.isVoiceCommitted,
+    this.reserveVoiceActivation,
+    this.releaseVoiceActivation,
+    this.currentVoiceActivation,
+  });
 
   final void Function()? onModelChanged;
+  final Future<bool> Function(String id)? isVoiceReferenced;
+  final Future<bool> Function(String id)? isVoiceCommitted;
+  final Future<void> Function(String target, String operation, DateTime expiry)? reserveVoiceActivation;
+  final Future<void> Function(String operation)? releaseVoiceActivation;
+  final Future<String?> Function(String target)? currentVoiceActivation;
 
   final StorageService _storage;
   late final _native = ZonosBindings.load();
   late ZonosModelPack _pack = _modelPack(_storage.modelsDir);
-  late ZonosVoiceCatalog _catalog = ZonosVoiceCatalog(_storage.modelsDir);
+  late ZonosVoiceCatalog _catalog = _voiceCatalog(_storage.modelsDir);
   List<TtsVoiceInfo> _localVoices = const [];
   late String _modelsPath = _storage.modelsDir.absolute.path;
   Pointer<Void> _runtime = nullptr;
@@ -53,14 +66,26 @@ class ZonosEngine extends TtsEngine {
   int _epoch = 0;
   Future<void>? _releasing;
 
+  ZonosVoiceCatalog _voiceCatalog(Directory directory) => ZonosVoiceCatalog(
+    directory,
+    isReferenced: isVoiceReferenced,
+    isCommitted: isVoiceCommitted,
+    reserveActivation: reserveVoiceActivation,
+    releaseActivation: releaseVoiceActivation,
+    currentActivation: currentVoiceActivation,
+  );
+
   @override
   String get engineName => 'ZONOS3 Mini';
   @override
   String get engineId => zonosEngineId;
   bool get supported => _native != null;
+  bool get supportsDraftPreview => _native?.startEmbedding != null;
   bool get hasFiles => supported && _pack.hasFiles;
   bool? get steeringReady => _pack.steeringReady;
   ZonosModelStatus get modelStatus => _pack.status;
+  bool get installingModel => _pack.installing;
+  bool cancelModelDownload() => _pack.cancelInstall();
 
   Future<void> checkModelPack() async {
     await _syncModelsPath();
@@ -106,18 +131,39 @@ class ZonosEngine extends TtsEngine {
     if (path == _modelsPath) return null;
     _modelsPath = path;
     _pack = _modelPack(Directory(path));
-    _catalog = ZonosVoiceCatalog(Directory(path));
+    _catalog = _voiceCatalog(Directory(path));
     _localVoices = const [];
     onModelChanged?.call();
     return shutdown();
   }
 
+  Future<ZonosVoiceCatalog> voiceCatalog() async {
+    await _syncModelsPath();
+    return _catalog;
+  }
+
+  String get globalVoice => _storage.ttsSettings.zonosGlobalVoice;
+  Future<bool> isGlobalVoice(String id) => _storage.ttsSettings.isZonosGlobalVoice(id);
+
   Future<void> refreshVoices() async {
     await _syncModelsPath();
     final catalog = _catalog;
     await _pack.refreshAvailability();
+    await catalog.recoverPrepared();
     final voices = await catalog.list();
     if (identical(catalog, _catalog)) _localVoices = voices;
+  }
+
+  Future<void> recoverVoice(String? id) async {
+    if (id == null || !id.startsWith('zonos-ref-') || availableVoices.any((voice) => voice.id == id)) return;
+    await _syncModelsPath();
+    final catalog = _catalog;
+    try {
+      final voices = await catalog.list();
+      if (identical(catalog, _catalog)) _localVoices = voices;
+    } on FileSystemException catch (error) {
+      print('[ZONOS3] Could not read the saved voice catalog: $error');
+    }
   }
 
   Future<TtsVoiceInfo?> importVoice(String name, Uint8List bytes, bool Function() stillOwnsSpeech) async {
@@ -159,21 +205,23 @@ class ZonosEngine extends TtsEngine {
     }
     await _syncModelsPath();
     if (!owned()) return null;
+    await recoverVoice(voice);
     final knownVoice = availableVoices.any((v) => v.id == voice);
     final speaker = knownVoice ? voice : availableVoices.first.id;
+    final pending = _native?.playEmbedding == null ? null : await _catalog.committedEmbedding(speaker);
     final steering = accent != null && (knownVoice || voice.isEmpty) && await _pack.verifySteering() ? accent : null;
     return _newJob(
-      (native, runtime) => using(
-        (arena) => native.start(
-          runtime,
-          text.toNativeUtf8(allocator: arena),
-          speaker.toNativeUtf8(allocator: arena),
-          (steering == null ? '' : 'accents_en.${steering.kind.name}').toNativeUtf8(allocator: arena),
-          steering?.strength ?? 0,
-          rate,
-          device ? 1 : 0,
-        ),
-      ),
+      (native, runtime) => using((arena) {
+        final line = text.toNativeUtf8(allocator: arena);
+        final accentKey = (steering?.kind.nativeId ?? '').toNativeUtf8(allocator: arena);
+        final dose = steering?.strength ?? 0;
+        if (pending != null) {
+          final embedding = arena<Float>(192);
+          embedding.cast<Uint8>().asTypedList(pending.length).setAll(0, pending);
+          return native.playEmbedding!(runtime, line, embedding, accentKey, dose, rate, device ? 1 : 0);
+        }
+        return native.start(runtime, line, speaker.toNativeUtf8(allocator: arena), accentKey, dose, rate, device ? 1 : 0);
+      }),
       owned,
     );
   }
@@ -189,10 +237,87 @@ class ZonosEngine extends TtsEngine {
     );
     if (job == null) return null;
     try {
-      return await job.prepareEmbedding();
+      return await job.prepareEmbedding(owned);
     } finally {
       await job.cancelAndWait();
     }
+  }
+
+  Future<Uint8List?> prepareDraftVoice(ZonosReference reference, bool Function() owned) => _prepare(reference.samples, reference.rate, owned);
+
+  Future<TtsVoiceInfo?> publishDraftVoice(
+    String name,
+    ZonosReference reference,
+    Uint8List embedding,
+    bool Function() owned,
+    ({String operation, String scope, String? target, VoiceDraftResume? resume}) publication,
+    Future<bool> Function(TtsVoiceInfo) save,
+    Future<bool> Function(TtsVoiceInfo) reuse,
+    Map<String, Object?> provenance,
+  ) async {
+    await _syncModelsPath();
+    final catalog = _catalog;
+    return catalog.publishPrepared(
+      name: name,
+      reference: reference,
+      embedding: embedding,
+      owned: () => identical(catalog, _catalog) && owned(),
+      operation: publication.operation,
+      scope: publication.scope,
+      target: publication.target,
+      resume: publication.resume,
+      save: save,
+      reuse: reuse,
+      provenance: provenance,
+    );
+  }
+
+  Future<({String draft, String take, String name})?> pendingDraftVoice(String owner, String target, String operation) async {
+    await _syncModelsPath();
+    return _catalog.pendingFor(owner, target, operation);
+  }
+
+  Future<TtsVoiceInfo?> retryDraftPublication(String operation, String? target, Future<bool> Function(TtsVoiceInfo) save, bool Function() owned) async {
+    await _syncModelsPath();
+    final catalog = _catalog;
+    return catalog.retryPrepared(operation, target, save, () => identical(catalog, _catalog) && owned());
+  }
+
+  Future<void> abandonDraftPublication(String scope) async {
+    await _syncModelsPath();
+    await _catalog.abandonPrepared(scope);
+  }
+
+  Future<Uint8List> auditionDraftVoice(String line, Uint8List embedding, ZonosAccent? accent, bool Function() owned) async {
+    await _syncModelsPath();
+    final steering = accent != null && await _pack.verifySteering() ? accent : null;
+    final job = await _newJob(
+      (native, runtime) => using((arena) {
+        final start = native.startEmbedding;
+        if (start == null || embedding.length != 192 * 4) throw StateError('Draft voice audition is unavailable.');
+        final input = arena<Float>(192);
+        input.cast<Uint8>().asTypedList(embedding.length).setAll(0, embedding);
+        return start(
+          runtime,
+          line.toNativeUtf8(allocator: arena),
+          input,
+          (steering?.kind.nativeId ?? '').toNativeUtf8(allocator: arena),
+          steering?.strength ?? 0,
+        );
+      }),
+      owned,
+    );
+    if (job == null) throw const ZonosSpeechCancelled();
+    final audio = BytesBuilder(copy: false);
+    await for (final chunk in _readPcm(job, owned)) {
+      if (audio.length + chunk.length > zonosSampleRate * 30 * 2) throw StateError('The audition is too long.');
+      audio.add(chunk);
+    }
+    if (audio.isEmpty || !owned()) throw const ZonosSpeechCancelled();
+    return (BytesBuilder(copy: false)
+          ..add(zonosWavHeader(audio.length, zonosSampleRate).buffer.asUint8List())
+          ..add(audio.takeBytes()))
+        .takeBytes();
   }
 
   Future<void> cancel() async {
@@ -215,6 +340,10 @@ class ZonosEngine extends TtsEngine {
     if (text.trim().isEmpty) return;
     final job = await _start(text, voice, accent, device: device, rate: rate, owned: owned ?? () => true);
     if (job == null) throw const ZonosSpeechCancelled();
+    yield* _readPcm(job, owned);
+  }
+
+  Stream<Uint8List> _readPcm(_ZonosJob job, bool Function()? owned) async* {
     try {
       while (job.active) {
         if (owned?.call() == false) throw const ZonosSpeechCancelled();
@@ -274,8 +403,8 @@ class _ZonosJob {
     return null;
   }
 
-  Future<Uint8List?> prepareEmbedding() async {
-    while (active && _draining == null) {
+  Future<Uint8List?> prepareEmbedding(bool Function() owned) async {
+    while (active && _draining == null && owned()) {
       final state = _native.read(_pointer, _buffer, 0);
       if (state == -2) {
         await Future<void>.delayed(const Duration(milliseconds: 8));

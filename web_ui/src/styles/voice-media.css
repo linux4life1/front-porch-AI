@@ -134,3 +134,146 @@ button.ghost.vm-text-btn {
   width: 100%;
   accent-color: var(--accent);
 }
+
+.voice-creator-dialog {
+  width: min(56rem, calc(100vw - 24px));
+  max-height: calc(100dvh - 28px);
+  padding: 0;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.voice-creator-dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.voice-creator-dialog::backdrop {
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+}
+.voice-creator-heading,
+.voice-creator-dialog footer {
+  margin: 0;
+  padding: 14px 18px;
+}
+.voice-creator-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.voice-creator-heading h2 {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.voice-creator-dialog footer {
+  border-top: 1px solid var(--border);
+  justify-content: flex-end;
+}
+.voice-creator-body {
+  display: grid;
+  gap: 12px;
+  overflow-y: auto;
+  padding: 4px 18px 14px;
+}
+.voice-creator-body label:not(.voice-creator-take) {
+  display: grid;
+  gap: 4px;
+}
+.voice-creator-body fieldset {
+  min-width: 0;
+  border: 1px solid var(--border);
+}
+.voice-creator-actions, .voice-creator-pending {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.voice-creator-pending [role="status"] {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.voice-creator-pending, .voice-creator-action {
+  margin-block: 4px;
+  margin-inline-end: 8px;
+}
+.voice-creator-dialog .settings-btn, .voice-creator-action {
+  min-height: 44px;
+}
+.voice-creator-dialog :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.voice-creator-take {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+}
+
+
+.voice-creator-save-note {
+  margin-inline-end: auto;
+  font-size: 0.9rem;
+}
+.voice-creator-panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.voice-creator-panel {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.voice-creator-panel h3, .voice-creator-panel p { margin: 0; }
+.voice-creator-panel input, .voice-creator-panel textarea, .voice-creator-panel select { min-width: 0; }
+.voice-creator-panel summary { cursor: pointer; }
+@media (max-width: 650px) {
+  .voice-creator-panels { grid-template-columns: minmax(0, 1fr); }
+  .voice-creator-save-note { flex-basis: 100%; }
+}
+
+
+.voice-creator-take input[type='radio'] {
+  flex: 0 0 auto;
+  width: auto;
+  accent-color: var(--accent);
+}
+.voice-creator-take {
+  padding-inline: 8px;
+  border-radius: 8px;
+}
+.voice-creator-take:has(input:checked) {
+  background: var(--surface-2);
+}
+
+.voice-creator-dialog.voice-review-conflict {
+  width: min(28rem, calc(100vw - 24px));
+  overflow-wrap: anywhere;
+}
+.voice-review-conflict footer { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.voice-creator-dialog.voice-manager { width: min(36rem, calc(100vw - 24px)); }
+.voice-manager audio, .voice-creator-panel progress { max-width: 100%; }
+.voice-creator-body { overflow-wrap: anywhere; grid-template-columns: minmax(0, 1fr); }
+.voice-creator-dialog .settings-btn.primary { font-weight: 700; border-color: var(--accent); }
+@media (max-height: 520px) {
+  .voice-creator-dialog[open] { display: block; overflow-y: auto; }
+  .voice-creator-dialog .voice-creator-heading, .voice-creator-dialog footer { padding: 6px 10px; }
+}
+
+label > .voice-select {
+  display: block;
+  margin-block-start: 0.35rem;
+}
+.voice-take-description {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

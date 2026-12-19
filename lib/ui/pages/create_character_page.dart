@@ -16,11 +16,14 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/pages/create_character_page/create_character_page.dart';
+import 'package:front_porch_ai/ui/dialogs/desktop_voice_selection.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/providers/app_state.dart';
@@ -40,6 +43,7 @@ class _CreateCharacterPageState extends State<CreateCharacterPage> {
   final _draft = CreateCharacterDraft();
 
   CharacterCard? _savedCard;
+  bool _saving = false;
 
   bool _panelBusy = false;
 
@@ -50,6 +54,20 @@ class _CreateCharacterPageState extends State<CreateCharacterPage> {
     super.initState();
     final seed = widget.seed;
     if (seed != null) _draft.applyPersonaSeed(seed);
+    unawaited(_restorePendingVoice());
+  }
+
+  Future<void> _restorePendingVoice() async {
+    final tts = context.read<TtsService?>();
+    if (tts == null) return;
+    try {
+      final pending = await tts.voiceCreation.pendingSave('desktop', null);
+      if (pending != null && mounted && _draft.pendingVoice == null) {
+        setState(() => _draft.replacePendingVoice(DesktopVoiceSelection(tts, pending), restored: true));
+      }
+    } on Exception catch (error) {
+      debugPrint('[CreateCharacter] Could not read the pending voice: $error');
+    }
   }
 
   @override
@@ -63,9 +81,12 @@ class _CreateCharacterPageState extends State<CreateCharacterPage> {
     setState(() {});
   }
 
-  void _goToStep(int step) => setState(() => _currentStep = step);
+  void _goToStep(int step) {
+    if (!_saving && !_draft.changingVoice) setState(() => _currentStep = step);
+  }
 
   Future<void> _createAndAdvance() async {
+    if (_saving || _draft.changingVoice) return;
     final name = _draft.nameController.text.trim();
     if (name.isEmpty) {
       ScaffoldMessenger.of(
@@ -79,8 +100,14 @@ class _CreateCharacterPageState extends State<CreateCharacterPage> {
       storage: Provider.of<StorageService>(context, listen: false),
     );
 
+    setState(() => _saving = true);
     try {
-      final card = await saver.save(_draft, name);
+      final card = await DesktopVoiceSelection.saveExisting(
+        context.read<TtsService?>(),
+        _draft.voiceForSave == null ? _draft.ttsVoice : null,
+        null,
+        () => saver.save(_draft, name),
+      );
       if (mounted) {
         setState(() {
           _savedCard = card;
@@ -93,6 +120,8 @@ class _CreateCharacterPageState extends State<CreateCharacterPage> {
           context,
         ).showSnackBar(SnackBar(content: Text('Failed to save character: $e'), backgroundColor: StatusColors.failFill, behavior: SnackBarBehavior.floating));
       }
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 
@@ -122,8 +151,8 @@ class _CreateCharacterPageState extends State<CreateCharacterPage> {
       case 0:
         return FocusTraversalGroup(
           policy: WidgetOrderTraversalPolicy(),
-          child: CreatorIdentityStep(key: const ValueKey('identity'), draft: _draft, onChanged: _onDraftChanged, onGoToStep: _goToStep,
-          ));
+          child: CreatorIdentityStep(key: const ValueKey('identity'), draft: _draft, onChanged: _onDraftChanged, onGoToStep: _goToStep),
+        );
       case 1:
         return CreatorPersonalityStep(key: const ValueKey('personality'), draft: _draft, onGoToStep: _goToStep);
       case 2:
@@ -139,6 +168,7 @@ class _CreateCharacterPageState extends State<CreateCharacterPage> {
           onChanged: _onDraftChanged,
           onCreate: _createAndAdvance,
           onBackToEdit: () => _goToStep(0),
+          saving: _saving,
         );
     }
     final card = _savedCard;
@@ -146,7 +176,7 @@ class _CreateCharacterPageState extends State<CreateCharacterPage> {
     return CreatorPortraitStep(
       key: const ValueKey('portrait-avatars'),
       card: card,
-      description: _draft.descriptionController.text,
+      description: card.description,
       existingPortraitPath: _draft.portraitSourcePath,
       panelBusy: _panelBusy,
       onBusyChanged: (busy) {
@@ -172,7 +202,10 @@ class _CreateCharacterPageState extends State<CreateCharacterPage> {
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
         backgroundColor: AppColors.surfaceOf(context),
-        leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: _pushed ? () => Navigator.of(context).maybePop() : _backToHome),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: _saving || _draft.changingVoice ? null : (_pushed ? () => Navigator.of(context).maybePop() : _backToHome),
+        ),
         title: Row(
           children: [
             Icon(Icons.person_add, color: AppColors.formAccentOf(context), size: 22),
@@ -185,7 +218,13 @@ class _CreateCharacterPageState extends State<CreateCharacterPage> {
       ),
       body: Stack(
         children: [
-          AnimatedSwitcher(duration: const Duration(milliseconds: 300), child: _buildStep()),
+          ExcludeFocus(
+            excluding: _saving || _draft.changingVoice,
+            child: AbsorbPointer(
+              absorbing: _saving || _draft.changingVoice,
+              child: AnimatedSwitcher(duration: const Duration(milliseconds: 300), child: _buildStep()),
+            ),
+          ),
           Positioned(
             right: 24,
             bottom: 24,

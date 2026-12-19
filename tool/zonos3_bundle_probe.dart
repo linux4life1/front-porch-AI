@@ -9,9 +9,30 @@ import 'package:flutter/widgets.dart';
 import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/tts/zonos_engine.dart';
+import 'package:front_porch_ai/services/tts/voice_creation/voice_creation.dart';
+import 'package:front_porch_ai/services/tts/voice_creation/voice_creation_worker.dart';
+import 'package:front_porch_ai/app/startup_phases.dart'
+    show installSignalHandlers;
 
 void require(bool condition, String message) {
   if (!condition) throw StateError(message);
+}
+
+// Small hosted Macs cannot admit a full generation. In the interruption
+// fixture only, supply the admission budget for a short worker startup.
+// The driver records real available memory, interrupts during loading and
+// rejects a completed generation. All helper and teardown code stays real.
+class _StartupOnlyWorker extends VoiceCreationWorker {
+  @override
+  Future<({int memory, int disk})> capacity(Directory directory) async {
+    final measured = await super.capacity(directory);
+    final budget = VoiceDesigner.qwen.memoryGiB << 30;
+    stdout.writeln(
+      'Startup-only fixture: ${measured.memory} bytes available, '
+      '$budget byte test budget. No full inference.',
+    );
+    return (memory: budget, disk: measured.disk);
+  }
 }
 
 Future<void> main() async {
@@ -25,7 +46,45 @@ Future<void> main() async {
   try {
     final mode = Platform.environment['FPAI_ZONOS3_PROBE_MODE'];
     final String message;
-    if (mode == 'missing-runtime') {
+    if (mode == 'creator-lifetime') {
+      installSignalHandlers();
+      final creator = VoiceCreation(
+        modelDirectory: () => storage.modelsDir,
+        renderer: engine,
+        worker: Platform.environment['FPAI_CREATOR_STARTUP_ONLY'] == '1'
+            ? _StartupOnlyWorker()
+            : null,
+        liveSpeech: () => false,
+        onChanged: () {},
+      );
+      final job = creator
+          .generate(
+            'probe',
+            'draft',
+            'take',
+            VoiceDesigner.qwen,
+            'A warm alto with clear diction.',
+          )
+          .then<void>(
+            (_) {
+              throw StateError('Expected shutdown during generation.');
+            },
+            onError: (Object error) {
+              if (error is! VoiceGenerationInterrupted) throw error;
+            },
+          );
+      final stop = File('$output.stop');
+      Future<void> closeOnRequest() async {
+        while (!await stop.exists()) {
+          await Future<void>.delayed(const Duration(milliseconds: 30));
+        }
+        await VoiceCreation.stopAll();
+      }
+
+      await Future.wait<void>([job, closeOnRequest()], eagerError: true);
+      require(!creator.active, 'Shutdown returned with an active creator.');
+      message = 'Creator shutdown completed.';
+    } else if (mode == 'missing-runtime') {
       require(
         !engine.supported,
         'The unavailable runtime was reported as supported.',
@@ -44,8 +103,7 @@ Future<void> main() async {
         !await engine.isAvailable,
         'The missing model pack was reported as ready.',
       );
-      message =
-          'release bundle detected the runtime and reported the model pack missing.';
+      message = 'release bundle detected the runtime and reported the model pack missing.';
     } else {
       require(
         engine.supported,
@@ -68,6 +126,15 @@ Future<void> main() async {
 }
 
 Future<String> verifyAudio(ZonosEngine engine) async {
+  if (Platform.isLinux) {
+    // Stop a live stream inside the Flutter process. A standalone native
+    // smoke test cannot detect a collision with the engine's unwinder.
+    final firstChunk = await engine
+        .pcm('$zonosPreviewLine $zonosPreviewLine', 'savannah')
+        .first;
+    require(firstChunk.isNotEmpty, 'No audio before cancelling the preview.');
+    await engine.cancel();
+  }
   final neutral = await engine.generateWav(
     zonosPreviewLine,
     'savannah',

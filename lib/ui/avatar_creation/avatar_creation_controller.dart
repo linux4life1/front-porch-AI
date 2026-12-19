@@ -28,11 +28,9 @@ import 'package:front_porch_ai/services/image/image.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/expression_pack_qc.dart';
 import 'package:front_porch_ai/services/image_prompt/image_prompt.dart';
-import 'package:front_porch_ai/services/portrait_promotion.dart';
 import 'package:front_porch_ai/ui/dialogs/avatar_gallery/avatar_gallery_io.dart';
 
 import 'avatar_creation_controller/avatar_creation_controller.dart';
-import 'package:front_porch_ai/utils/utils.dart';
 
 export 'avatar_creation_controller/avatar_pack_runner.dart' show kCreatorPackDenoise;
 export 'avatar_creation_controller/avatar_run_stage.dart';
@@ -48,6 +46,7 @@ class AvatarCreationController extends ChangeNotifier {
     required String initialPrompt,
     CharacterCard? card,
     this.existingPortraitPath,
+    this.serializePortraitWrite,
   }) : promptController = TextEditingController(text: initialPrompt),
        _packPromptRules = storage.expressionSettings.expressionPromptRules.copy() {
     _anchor = AvatarCardAnchor(ensureCardSaved: ensureCardSaved, repository: repository, isDisposed: () => _disposed, notify: notifyListeners, card: card);
@@ -78,6 +77,7 @@ class AvatarCreationController extends ChangeNotifier {
   final Future<CharacterCard?> Function() ensureCardSaved;
 
   final String? existingPortraitPath;
+  final Future<bool> Function(Future<bool> Function())? serializePortraitWrite;
 
   final CharacterRepository repository;
   final StorageService storage;
@@ -230,19 +230,26 @@ class AvatarCreationController extends ChangeNotifier {
 
   Future<void> refreshEngine() => _engine.refresh();
 
-  Future<bool> applyPortrait(Uint8List bytes) async {
+  Future<bool> applyPortrait(Uint8List bytes) {
+    final serialize = serializePortraitWrite;
+    return serialize == null ? _applyPortrait(bytes) : serialize(() => _applyPortrait(bytes));
+  }
+
+  Future<bool> _applyPortrait(Uint8List bytes) async {
     if (!await _anchor.ensure()) return false;
     final card = _anchor.card!;
-    final target = portraitWriteTarget(card: card, storage: storage);
-    await target.writeAsBytes(bytes);
-    await evictPortraitImage(target);
-    await repository.updateCharacter(card);
+    await repository.replacePortrait(card, bytes);
     portraitBytes = bytes;
     if (!_disposed) notifyListeners();
     return true;
   }
 
-  Future<bool> addExtraUpload(Uint8List bytes, String? emotion) async {
+  Future<bool> addExtraUpload(Uint8List bytes, String? emotion) {
+    final serialize = serializePortraitWrite;
+    return serialize == null ? _addExtraUpload(bytes, emotion) : serialize(() => _addExtraUpload(bytes, emotion));
+  }
+
+  Future<bool> _addExtraUpload(Uint8List bytes, String? emotion) async {
     if (!await _anchor.ensure()) return false;
     final card = _anchor.card!;
     if (emotion == null) {
@@ -257,21 +264,31 @@ class AvatarCreationController extends ChangeNotifier {
   }
 
   Future<(int, int)> importExpressionZip(Uint8List zipBytes) async {
-    if (!await _anchor.ensure()) return (0, 0);
-    final card = _anchor.card!;
     final result = decodeSpritePack(zipBytes);
-    var added = 0;
-    for (final e in result.entries) {
-      await repository.addAvatar(card.dbId!, card.name, e.bytes, e.emotion);
-      extraUploads.add((bytes: e.bytes, emotion: e.emotion));
-      _anchor.addEmotions([e.emotion]);
-      added++;
+    final entries = result.entries;
+    if (entries.isEmpty) return (0, result.unrecognized);
+    Future<bool> importBatch() async {
+      if (!await _anchor.ensure()) return false;
+      final card = _anchor.card!;
+      await repository.batchMedia.addExpressionAvatars(card.dbId!, card.name, entries.map((e) => (bytes: e.bytes, label: e.emotion)));
+      extraUploads.addAll(entries.map((e) => (bytes: e.bytes, emotion: e.emotion)));
+      _anchor.addEmotions(entries.map((e) => e.emotion).toList());
+      if (!_disposed) notifyListeners();
+      return true;
     }
-    if (added > 0 && !storage.expressionSettings.expressionEnabled) {
-      await storage.expressionSettings.setExpressionEnabled(true);
+
+    final serialize = serializePortraitWrite;
+    if (!await (serialize == null ? importBatch() : serialize(importBatch))) {
+      throw StateError('Finish saving the character, then retry the ZIP import.');
     }
-    if (!_disposed) notifyListeners();
-    return (added, result.unrecognized);
+    if (!storage.expressionSettings.expressionEnabled) {
+      try {
+        await storage.expressionSettings.setExpressionEnabled(true);
+      } catch (_) {
+        throw StateError('Imported ${entries.length} images. Enable expressions in Settings.');
+      }
+    }
+    return (entries.length, result.unrecognized);
   }
 
   Future<void> run() async {

@@ -16,19 +16,31 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import '../../character_store/character_editor_write.dart';
+import '../../tts/voice_creation/voice_creation.dart';
+import 'voice_creation_routes.dart';
+
 import 'package:shelf/shelf.dart' as shelf;
 import 'package:shelf_router/shelf_router.dart';
 
+import 'package:front_porch_ai/database/character_voice_receipts.dart' show CharacterVoiceActivationConflict;
 import 'package:front_porch_ai/services/web/facade/character_authoring_facade.dart';
 import 'package:front_porch_ai/services/web/facade/character_facade.dart';
 import 'package:front_porch_ai/services/web/facade/character_library_facade.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 
 class WebCharacterRoutes {
-  WebCharacterRoutes(this._facade, Router router, {required ThumbnailCache thumbnails, CharacterAuthoringFacade? authoring, CharacterLibraryFacade? library})
-    : _thumbs = thumbnails,
-      _authoring = authoring,
-      _library = library {
+  WebCharacterRoutes(
+    this._facade,
+    Router router, {
+    required ThumbnailCache thumbnails,
+    CharacterAuthoringFacade? authoring,
+    CharacterLibraryFacade? library,
+    VoiceCreation? voiceCreation,
+  }) : _thumbs = thumbnails,
+       _authoring = authoring,
+       _library = library,
+       _voiceCreation = voiceCreation {
     router.get('/api/characters', _list);
     router.get('/api/folders', _folders);
     router.post('/api/folders', _createFolder);
@@ -64,6 +76,7 @@ class WebCharacterRoutes {
   final ThumbnailCache _thumbs;
   final CharacterAuthoringFacade? _authoring;
   final CharacterLibraryFacade? _library;
+  final VoiceCreation? _voiceCreation;
 
   Future<shelf.Response> _openingPreview(shelf.Request request) async {
     try {
@@ -113,9 +126,19 @@ class WebCharacterRoutes {
     }
     final Map<String, dynamic>? result;
     try {
-      result = await _facade.create(body);
+      result = await saveWithVoiceCreation(
+        _voiceCreation,
+        request,
+        body,
+        'create',
+        () => _facade.create(body),
+        saved: (result) => result != null,
+        replay: (receipt) => {'id': receipt.id, 'name': receipt.name},
+      );
     } on FormatException catch (error) {
       return JsonResponse.badRequest(error.message);
+    } on StateError catch (error) {
+      return JsonResponse.error(409, error.message);
     }
     if (result == null) {
       return JsonResponse.error(422, 'Could not create character');
@@ -287,22 +310,38 @@ class WebCharacterRoutes {
     } catch (_) {
       return JsonResponse.badRequest('Invalid JSON body');
     }
-    final bool ok;
     try {
-      ok = await _facade.update(id, body);
+      return await serializeCharacterEditorWrite('character:$id', () async {
+        final generated = body['voiceCreation'] != null;
+        final ok = await saveWithVoiceCreation<bool>(
+          _voiceCreation,
+          request,
+          body,
+          'character:$id',
+          () => _facade.update(id, body, verify: voiceEditVerifier(_voiceCreation, body, generated: generated)),
+          saved: (ok) => ok,
+          replay: (_) => true,
+        );
+        if (!ok) return JsonResponse.error(404, 'Character not found');
+        return JsonResponse.ok(await _facade.detail(id) ?? {'status': 'ok'});
+      });
     } on FormatException catch (error) {
       return JsonResponse.badRequest(error.message);
+    } on CardEditConflict catch (error) {
+      return JsonResponse.error(409, error.message, extra: {'conflictField': error.field});
+    } on StateError catch (error) {
+      return JsonResponse.error(409, error.message);
     }
-    if (!ok) return JsonResponse.error(404, 'Character not found');
-    return JsonResponse.ok(await _facade.detail(id) ?? {'status': 'ok'});
   }
 
   Future<shelf.Response> _delete(shelf.Request request, String id) async {
     final auth = _authoring;
     if (auth == null) return JsonResponse.error(503, 'Unavailable');
-    final ok = await auth.delete(id);
-    if (!ok) return JsonResponse.error(404, 'Character not found');
-    return JsonResponse.ok({'status': 'deleted'});
+    return _guardedVoiceActivation(() async {
+      final ok = await auth.delete(id);
+      if (!ok) return JsonResponse.error(404, 'Character not found');
+      return JsonResponse.ok({'status': 'deleted'});
+    });
   }
 
   Future<shelf.Response> _avatars(shelf.Request request, String id) async {
@@ -314,11 +353,11 @@ class WebCharacterRoutes {
   Future<shelf.Response> _deletePortrait(shelf.Request request, String id) async {
     final auth = _authoring;
     if (auth == null) return JsonResponse.error(503, 'Unavailable');
-    final ok = await auth.deletePortrait(id);
-    if (!ok) {
-      return JsonResponse.error(409, 'No gallery avatar to promote');
-    }
-    return JsonResponse.ok({'avatars': await auth.avatars(id)});
+    return _guardedVoiceActivation(() async {
+      final ok = await auth.deletePortrait(id);
+      if (!ok) return JsonResponse.error(409, 'No gallery avatar to promote');
+      return JsonResponse.ok({'avatars': await auth.avatars(id)});
+    });
   }
 
   Future<shelf.Response> _addAvatar(shelf.Request request, String id) async {
@@ -331,9 +370,11 @@ class WebCharacterRoutes {
       return JsonResponse.error(413, 'File too large');
     }
     if (bytes.isEmpty) return JsonResponse.badRequest('Empty upload');
-    final ok = await auth.addAvatar(id, bytes, request.url.queryParameters['label']);
-    if (!ok) return JsonResponse.error(404, 'Character not found');
-    return JsonResponse.ok({'avatars': await auth.avatars(id)});
+    return _guardedVoiceActivation(() async {
+      final ok = await auth.addAvatar(id, bytes, request.url.queryParameters['label']);
+      if (!ok) return JsonResponse.error(404, 'Character not found');
+      return JsonResponse.ok({'avatars': await auth.avatars(id)});
+    });
   }
 
   Future<shelf.Response> _addLook(shelf.Request request, String id) async {
@@ -346,17 +387,21 @@ class WebCharacterRoutes {
       return JsonResponse.error(413, 'File too large');
     }
     if (bytes.isEmpty) return JsonResponse.badRequest('Empty upload');
-    final ok = await auth.addLook(id, bytes);
-    if (!ok) return JsonResponse.error(404, 'Character not found');
-    return JsonResponse.ok({'avatars': await auth.avatars(id)});
+    return _guardedVoiceActivation(() async {
+      final ok = await auth.addLook(id, bytes);
+      if (!ok) return JsonResponse.error(404, 'Character not found');
+      return JsonResponse.ok({'avatars': await auth.avatars(id)});
+    });
   }
 
   Future<shelf.Response> _setFavorite(shelf.Request request, String id) async {
     final auth = _authoring;
     if (auth == null) return JsonResponse.error(503, 'Unavailable');
-    final ok = await auth.setFavorite(id, request.url.queryParameters['avatarId']);
-    if (!ok) return JsonResponse.error(404, 'Character not found');
-    return JsonResponse.ok({'avatars': await auth.avatars(id)});
+    return _guardedVoiceActivation(() async {
+      final ok = await auth.setFavorite(id, request.url.queryParameters['avatarId']);
+      if (!ok) return JsonResponse.error(404, 'Character not found');
+      return JsonResponse.ok({'avatars': await auth.avatars(id)});
+    });
   }
 
   Future<shelf.Response> _avatarImage(shelf.Request request, String id, String avatarId) async {
@@ -368,16 +413,28 @@ class WebCharacterRoutes {
   Future<shelf.Response> _setPrime(shelf.Request request, String id, String avatarId) async {
     final auth = _authoring;
     if (auth == null) return JsonResponse.error(503, 'Unavailable');
-    final ok = await auth.setPrime(id, avatarId);
-    if (!ok) return JsonResponse.error(404, 'Avatar not found');
-    return JsonResponse.ok({'avatars': await auth.avatars(id)});
+    return _guardedVoiceActivation(() async {
+      final ok = await auth.setPrime(id, avatarId);
+      if (!ok) return JsonResponse.error(404, 'Avatar not found');
+      return JsonResponse.ok({'avatars': await auth.avatars(id)});
+    });
   }
 
   Future<shelf.Response> _removeAvatar(shelf.Request request, String id, String avatarId) async {
     final auth = _authoring;
     if (auth == null) return JsonResponse.error(503, 'Unavailable');
-    final ok = await auth.removeAvatar(id, avatarId);
-    if (!ok) return JsonResponse.error(404, 'Character not found');
-    return JsonResponse.ok({'avatars': await auth.avatars(id)});
+    return _guardedVoiceActivation(() async {
+      final ok = await auth.removeAvatar(id, avatarId);
+      if (!ok) return JsonResponse.error(404, 'Character not found');
+      return JsonResponse.ok({'avatars': await auth.avatars(id)});
+    });
+  }
+
+  Future<shelf.Response> _guardedVoiceActivation(Future<shelf.Response> Function() write) async {
+    try {
+      return await write();
+    } on CharacterVoiceActivationConflict catch (error) {
+      return JsonResponse.error(409, error.message);
+    }
   }
 }

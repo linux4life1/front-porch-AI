@@ -5,8 +5,12 @@ on:
     branches: [Rawhide]
     paths:
       - 'native/zonos3/**'
+      - 'native/voice_creator/**'
+      - 'native/voice_threads.h'
+      - 'lib/services/tts/voice_creation/**'
       - 'lib/services/tts/zonos_*.dart'
       - 'linux/CMakeLists.txt'
+      - 'linux/runner/CMakeLists.txt'
       - 'windows/CMakeLists.txt'
       - 'windows/runner/runner.exe.manifest'
       - 'macos/Runner.xcodeproj/project.pbxproj'
@@ -18,8 +22,12 @@ on:
     branches: ['codex/**', Rawhide]
     paths:
       - 'native/zonos3/**'
+      - 'native/voice_creator/**'
+      - 'native/voice_threads.h'
+      - 'lib/services/tts/voice_creation/**'
       - 'lib/services/tts/zonos_*.dart'
       - 'linux/CMakeLists.txt'
+      - 'linux/runner/CMakeLists.txt'
       - 'windows/CMakeLists.txt'
       - 'windows/runner/runner.exe.manifest'
       - 'macos/Runner.xcodeproj/project.pbxproj'
@@ -41,7 +49,8 @@ jobs:
   runtime:
     name: ZONOS3 ABI and inference (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    # The Intel runner reached the Flutter release build after passing native smoke.
+    timeout-minutes: ${{ matrix.apple_arch == 'x86_64' && 90 || 45 }}
     strategy:
       fail-fast: false
       matrix:
@@ -49,7 +58,8 @@ jobs:
           - { name: Linux x64, os: ubuntu-22.04 }
           - { name: Windows x64, os: windows-2022 }
           - { name: macOS Intel, os: macos-15-intel, apple_arch: x86_64 }
-          - { name: macOS Apple Silicon, os: macos-15, apple_arch: arm64 }
+          # Exercise the same ARM image as the macOS release workflow.
+          - { name: macOS Apple Silicon, os: macos-latest, apple_arch: arm64 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -63,12 +73,20 @@ jobs:
         run: |
           args=()
           if [[ -n "$APPLE_ARCH" ]]; then
+            test "$(uname -m)" = "$APPLE_ARCH"
             args+=("-DCMAKE_OSX_ARCHITECTURES=$APPLE_ARCH" "-DCMAKE_OSX_DEPLOYMENT_TARGET=13.3")
           elif [[ "$RUNNER_OS" == Windows ]]; then
             args+=(-A x64)
           fi
           cmake -S native/zonos3 -B build/zonos3 -DCMAKE_BUILD_TYPE=Release "${args[@]}"
           cmake --build build/zonos3 --config Release --target zonos3-smoke --parallel 3
+
+      - name: Check creator lifetime and CPU budget
+        shell: bash
+        run: |
+          cmake -S native/voice_creator -B build/voice-lifetime -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/voice-lifetime --config Release --target voice-lifetime-smoke
+          python native/voice_creator/check_lifetime.py build/voice-lifetime/bin
 
       - name: Exercise the packaged ABI with pinned models in a non-ASCII path
         shell: bash
@@ -157,6 +175,8 @@ jobs:
               app="$bundle/front_porch_ai.exe"
               native="$bundle/fpai_zonos3.dll"
               notices="$bundle/data/zonos3-notices"
+              creator="$bundle/fpai_voice_creator.exe"
+              creator_notices="$bundle/data/voice-creator-notices"
               ;;
             macOS)
               bundle=$(find build/macos/Build/Products/Release -maxdepth 1 -name '*.app' -print -quit)
@@ -166,15 +186,26 @@ jobs:
               notices="$bundle/Contents/Resources/zonos3-notices"
               lipo "$native" -verify_arch arm64 x86_64
               codesign --verify --strict "$native"
+              creator="$bundle/Contents/MacOS/fpai_voice_creator"
+              creator_notices="$bundle/Contents/Resources/voice-creator-notices"
+              lipo "$creator" -verify_arch arm64 x86_64
+              codesign --verify --strict "$creator"
               ;;
             Linux)
               bundle=build/linux/x64/release/bundle
               app="$bundle/front_porch_ai"
               native="$bundle/lib/libfpai_zonos3.so"
               notices="$bundle/data/zonos3-notices"
+              creator="$bundle/lib/fpai_voice_creator"
+              creator_notices="$bundle/data/voice-creator-notices"
               ;;
           esac
           test -f "$native"
+          test "$("$creator" --version | tr -d '\r')" = 'front-porch-voice-creator 2'
+          "$creator" --capacity 'build/zonos3/音声/voix'
+          for notice in audio-cpp ggml llamafile sentencepiece cJSON libyaml utf8proc; do
+            test -s "$creator_notices/$notice.txt"
+          done
           for notice in audio-cpp ggml llamafile sentencepiece cJSON libyaml utf8proc miniaudio zonos3; do
             test -s "$notices/$notice.txt"
           done
@@ -225,3 +256,33 @@ jobs:
               finally:
                   backup.replace(native)
           PY
+
+          # Exercise the packaged creator and real shutdown paths as well as
+          # the small pipe test. The Dart verifier checks the pinned model.
+          python -m pip install --disable-pip-version-check psutil==7.2.2
+          revision=680397a54fcb7164b8bbcbb6c124b15f225f0806
+          model=qwen3-tts-12hz-1.7b-voicedesign-q8_0.gguf
+          root='build/zonos3/試験'
+          dir="$root/models/voice-design-qwen-$revision"
+          mkdir -p "$dir"
+          # Windows curl may fail to open a non-ASCII output argument. Keep
+          # the Unicode pack path for the app and pass curl only the basename.
+          (
+            cd "$dir"
+            curl --fail --silent --show-error --location --proto '=https' --retry 3 \
+              "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/$revision/Qwen3-TTS-12Hz-1.7B-VoiceDesign-GGUF/$model" -o "$model"
+          )
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            xvfb-run -a python native/voice_creator/check_bundle_lifetime.py "$app" "$root"
+          elif [[ "$RUNNER_OS" == macOS ]]; then
+            # Use standard admission and the longer delay when possible.
+            read -r available _ < <("$creator" --capacity "$root")
+            test "$available" -gt 0
+            if (( available < 7 * 1024 * 1024 * 1024 )); then
+              python native/voice_creator/check_bundle_lifetime.py "$app" "$root" --startup-only
+            else
+              python native/voice_creator/check_bundle_lifetime.py "$app" "$root"
+            fi
+          else
+            python native/voice_creator/check_bundle_lifetime.py "$app" "$root"
+          fi

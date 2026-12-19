@@ -19,14 +19,12 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/painting.dart';
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/placeholder_portrait_probe.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
-import 'package:front_porch_ai/services/v2_card_service.dart';
 
 AvatarImage? promotionCandidate(List<AvatarImage> looks, String? favoriteId) {
   if (looks.isEmpty) return null;
@@ -40,8 +38,7 @@ Future<String> promoteLookOverPortrait({
   required CharacterCard card,
   required StorageService storage,
   String? candidateId,
-  bool preserveMetadata = false,
-  required Future<void> Function(CharacterCard card) updateCharacter,
+  required Future<void> Function(CharacterCard card, Uint8List pixels) savePortrait,
   required Future<void> Function(String characterId, String avatarId) removeAvatar,
   required Future<String> Function(String characterId, String characterName, Uint8List bytes) addLook,
 }) async {
@@ -69,23 +66,10 @@ Future<String> promoteLookOverPortrait({
     }
   }
 
-  final target = portraitWriteTarget(card: card, storage: storage);
-  if (preserveMetadata) {
-    await V2CardService().replacePortraitPixels(
-      fallbackCard: card,
-      outputPath: target.path,
-      pixels: bytes,
-      metadataSourcePath: oldPath == null ? null : storage.resolveCharacterImage(oldPath).path,
-    );
-  } else {
-    await target.writeAsBytes(bytes);
-  }
-  await FileImage(target).evict();
-
   if (favId == promoted.id) {
     (card.frontPorchExtensions ??= FrontPorchExtensions()).favoriteAvatarId = null;
   }
-  await updateCharacter(card);
+  await savePortrait(card, bytes);
   await removeAvatar(card.dbId!, promoted.id);
   if (oldPortraitBytes != null) {
     await addLook(card.dbId!, card.name, oldPortraitBytes);
@@ -129,7 +113,7 @@ Future<bool> bootstrapPortraitIfMissing({
   required CharacterCard card,
   required StorageService storage,
   required List<int> bytes,
-  required Future<void> Function(CharacterCard card) updateCharacter,
+  required Future<void> Function(CharacterCard card, Uint8List pixels) savePortrait,
 }) async {
   if (bytes.isEmpty) return false;
   try {
@@ -140,9 +124,6 @@ Future<bool> bootstrapPortraitIfMissing({
   if (hasUsablePortrait(card, storage)) {
     if (!await isPlaceholderPortrait(card, storage)) return false;
   }
-  final target = portraitWriteTarget(card: card, storage: storage);
-  await target.writeAsBytes(bytes);
-  await FileImage(target).evict();
-  await updateCharacter(card);
+  await savePortrait(card, Uint8List.fromList(bytes));
   return true;
 }

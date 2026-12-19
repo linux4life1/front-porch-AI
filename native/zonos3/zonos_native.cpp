@@ -17,7 +17,14 @@ namespace fpai::zonos {
 namespace {
 
 constexpr auto speaker_artifact = "zonos3_embedding_f32";
-constexpr auto regional_prefix = "accents_en.";
+// These presets use a single raw speaker direction. The Mandarin preset
+// additionally needs hidden-state steering, which this runtime cannot apply.
+constexpr std::array<std::string_view, 14> accent_ids{
+    "accents_en.irish", "accents_en.australian", "accents_en.american", "accents_en.british",
+    "accents_en.indian", "accents_en.scottish", "accents_en.welsh",
+    "accents_l1.hin", "accents_l1.spa", "accents_l1.fra", "accents_l1.por",
+    "accents_l1.deu", "accents_l1.vie", "accents_l1.pol",
+};
 
 int cancelled(void *data) { return static_cast<Cancel *>(data)->requested(); }
 
@@ -104,28 +111,32 @@ AccentBundle::AccentBundle(const char *path) {
 
     const auto names = string_array(gguf.get(), "zonos3_steer.set.names");
     const auto spaces = string_array(gguf.get(), "zonos3_steer.set.spaces");
-    bool regional_raw = false;
     const auto set_count = gguf_get_arr_n(gguf.get(), names);
     if (set_count != gguf_get_arr_n(gguf.get(), spaces)) {
         throw std::runtime_error("mismatched ZONOS3 steering sets");
     }
-    for (size_t i = 0; i < set_count; ++i) {
-        if (std::string_view(gguf_get_arr_str(gguf.get(), names, i)) == "accents_en") {
-            regional_raw = std::string_view(gguf_get_arr_str(gguf.get(), spaces, i)) == "raw";
+    for (std::string_view required : {"accents_en", "accents_l1"}) {
+        size_t matches = 0;
+        for (size_t i = 0; i < set_count; ++i) {
+            if (gguf_get_arr_str(gguf.get(), names, i) != required) continue;
+            if (std::string_view(gguf_get_arr_str(gguf.get(), spaces, i)) != "raw") {
+                throw std::runtime_error("expected raw ZONOS3 accent set");
+            }
+            ++matches;
         }
+        if (matches != 1) throw std::runtime_error("missing or duplicate ZONOS3 accent set");
     }
-    if (!regional_raw) throw std::runtime_error("missing raw regional English accent set");
 
     const auto ids = string_array(gguf.get(), "zonos3_steer.direction.ids");
     for (size_t i = 0; i < gguf_get_arr_n(gguf.get(), ids); ++i) {
         const std::string_view id = gguf_get_arr_str(gguf.get(), ids, i);
-        if (!id.starts_with(regional_prefix)) continue;
+        if (std::find(accent_ids.begin(), accent_ids.end(), id) == accent_ids.end()) continue;
         const auto name = "steer.dir." + std::to_string(i);
         const auto *vector = ggml_get_tensor(memory.get(), name.c_str());
         Embedding values;
         if (!vector || vector->type != GGML_TYPE_F32 || ggml_n_dims(vector) != 1 ||
             ggml_nelements(vector) != static_cast<int64_t>(values.size()) || !vector->data) {
-            throw std::runtime_error("invalid ZONOS3 regional steering tensor: " + name);
+            throw std::runtime_error("invalid ZONOS3 accent steering tensor: " + name);
         }
         std::memcpy(values.data(), vector->data, sizeof(values));
         if (!std::all_of(values.begin(), values.end(), [](float value) { return std::isfinite(value); }) ||
@@ -133,7 +144,7 @@ AccentBundle::AccentBundle(const char *path) {
             throw std::runtime_error("bad or duplicate ZONOS3 accent direction");
         }
     }
-    if (directions_.empty()) throw std::runtime_error("no English accent directions in ZONOS3 steering bundle");
+    if (directions_.size() != accent_ids.size()) throw std::runtime_error("incomplete ZONOS3 accent bundle");
 }
 
 Embedding AccentBundle::apply(const Embedding &base, std::string_view accent, float dose) const {

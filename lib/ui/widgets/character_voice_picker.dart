@@ -19,6 +19,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../dialogs/manage_voices_dialog.dart';
+
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
@@ -57,7 +59,7 @@ class CharacterVoicePicker extends StatelessWidget {
     if (tts == null || storage == null) {
       return Text('Text-to-speech is not available here, so no voice can be assigned.', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11));
     }
-    final voices = tts.activeVoices;
+    final voices = globalOverride == null ? tts.characterVoices : tts.activeVoices;
     final assigned = value ?? '';
     final knownHere = voices.any((v) => v.id == assigned);
 
@@ -65,8 +67,8 @@ class CharacterVoicePicker extends StatelessWidget {
     final globalLabel =
         globalOverride ?? (globalId.isEmpty ? 'Use the global voice (none picked yet)' : 'Use the global voice (${labelFor(globalId, voices)})');
 
-    return DropdownButtonFormField<String>(
-      key: ValueKey(assigned),
+    final picker = DropdownButtonFormField<String>(
+      key: ValueKey((assigned, voices.map((voice) => voice.id).join(','))),
       initialValue: assigned,
       isExpanded: true,
       isDense: dense,
@@ -91,7 +93,7 @@ class CharacterVoicePicker extends StatelessWidget {
           DropdownMenuItem(
             value: assigned,
             child: Text(
-              '${labelFor(assigned, voices)} — not available on this engine',
+              assigned.startsWith('zonos-ref-') ? 'Unavailable local voice' : '${labelFor(assigned, voices)} — not available on this engine',
               overflow: TextOverflow.ellipsis,
               style: TextStyle(color: AppColors.porchHoneyOf(context)),
             ),
@@ -113,5 +115,41 @@ class CharacterVoicePicker extends StatelessWidget {
       ],
       onChanged: (v) => onChanged(v ?? ''),
     );
+    if (!assigned.startsWith('zonos-ref-')) return picker;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        picker,
+        if (globalOverride == null && (knownHere || tts.creatorChatStatus != 'Ready for chat.')) VoiceChatNotice(tts.creatorChatStatus),
+        if (!knownHere)
+          _MissingVoice(
+            key: ValueKey((tts, assigned, storage.modelsDir.path, storage.ttsSettings.zonosGlobalVoice, voices.map((v) => (v.id, v.name)).join())),
+            tts: tts,
+            id: assigned,
+          ),
+      ],
+    );
   }
+}
+
+class _MissingVoice extends StatefulWidget {
+  const _MissingVoice({required super.key, required this.tts, required this.id});
+  final TtsService tts;
+  final String id;
+
+  @override
+  State<_MissingVoice> createState() => _MissingVoiceState();
+}
+
+class _MissingVoiceState extends State<_MissingVoice> {
+  late final _warning = widget.tts.voiceCreation.missingVoice(widget.id);
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<String?>(
+    future: _warning,
+    builder: (context, result) {
+      if (result.hasError) return const Text('Could not check this computer’s voice library.');
+      return result.data == null ? const SizedBox.shrink() : Semantics(liveRegion: true, child: Text(result.data!));
+    },
+  );
 }

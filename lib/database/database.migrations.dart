@@ -11,6 +11,10 @@ part of 'database.dart';
 extension _AppDatabaseMigrationLadder on AppDatabase {
   Future<void> _onCreateMigration(Migrator m) async {
     await m.createAll();
+    await customStatement(createCharacterVoiceReceipts);
+    await customStatement(createCharacterVoiceActivations);
+    await customStatement(createCharacterVoiceCreateIntents);
+    await customStatement(createCharacterImageRevisionReceipts);
     await _ensureMessageSessionIndex();
     await ensureGrowthTombstoneSchema(ringsAreCurrentShape: true);
     await customInsert(
@@ -21,6 +25,9 @@ extension _AppDatabaseMigrationLadder on AppDatabase {
   }
 
   Future<void> _onUpgradeMigration(Migrator m, int from, int to) async {
+    // Earlier migrations (including v67) call the live group-member writer.
+    // Its activation guard needs this independent table before any upgrade writes.
+    if (from < 79) await customStatement(createCharacterVoiceActivations);
     await _upgradeThroughV26(m, from, to);
     await _upgradeV27toV39(m, from, to);
     await _upgradeFromV40(m, from, to);
@@ -119,5 +126,8 @@ extension _AppDatabaseMigrationLadder on AppDatabase {
         }
       }
     }
+    if (from < 77) await customStatement(createCharacterVoiceReceipts);
+    if (from < 78) await customStatement(createCharacterImageRevisionReceipts);
+    if (from < 80) await customStatement(createCharacterVoiceCreateIntents);
   }
 }

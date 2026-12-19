@@ -50,6 +50,7 @@ class TtsPlaybackState {
 class TtsContext {
   TtsContext({
     required this.storage,
+    this.onLocalFallback,
     required this.voiceManager,
     required this.state,
     required this.player,
@@ -73,6 +74,19 @@ class TtsContext {
   TtsEngine get activeEngine => _activeEngine();
 
   Future<void> stop() => _stop();
+
+  final void Function()? onLocalFallback;
+
+  // These playback paths serve non-ZONOS engines only. Never hand a
+  // host-local reference to an unrelated engine, even via a stale default.
+  String playbackVoice(String? assignment, {bool notify = true}) {
+    if (assignment != null && assignment.isNotEmpty) {
+      if (!assignment.startsWith('zonos-ref-')) return assignment;
+      if (notify) onLocalFallback?.call();
+    }
+    final fallback = storage.ttsSettings.ttsVoiceModel;
+    return fallback.startsWith('zonos-ref-') ? '' : fallback;
+  }
 
   bool get isPiperEngine => storage.ttsSettings.ttsEngine == 'piper';
 

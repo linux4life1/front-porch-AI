@@ -45,7 +45,7 @@ class TtsStreamer {
       _c.state.notify();
     }
 
-    var voice = (voiceKey != null && voiceKey.isNotEmpty) ? voiceKey : _c.storage.ttsSettings.ttsVoiceModel;
+    var voice = _c.playbackVoice(voiceKey);
     if (voice.isEmpty) {
       print('TTS streaming: no voice configured');
       _c.state.lastError = 'Pick a voice in Settings → Text-to-Speech first.';
@@ -56,7 +56,7 @@ class TtsStreamer {
 
     if (_c.isPiperEngine && !await _c.voiceManager.isVoiceInstalled(voice)) {
       print('TTS WARNING (streaming): Character voice "$voice" not found for Piper. Falling back.');
-      voice = _c.storage.ttsSettings.ttsVoiceModel;
+      voice = _c.playbackVoice(null);
       if (voice.isEmpty) {
         bail();
         return;

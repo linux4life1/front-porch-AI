@@ -81,6 +81,7 @@ export type VoiceMediaPatch = Partial<
 > & { useZonos?: boolean; zonosGlobalVoice?: string };
 
 export interface VoiceMediaWire {
+  read: () => void;
   status: VoiceMediaStatus | null;
   error: string;
   write: (patch: VoiceMediaPatch) => void;
@@ -163,5 +164,5 @@ export function useVoiceMediaWire(): VoiceMediaWire {
       });
   }, [read]);
 
-  return { status, error, write, act };
+  return { status, error, write, act, read };
 }

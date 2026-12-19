@@ -16,6 +16,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import '../../dialogs/desktop_voice_selection.dart';
+
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -37,10 +39,22 @@ class CreateCharacterDraft {
   bool get isScenario => cardMode == CardMode.scenario;
   final behaviorController = TextEditingController();
   String ttsVoice = '';
+  bool changingVoice = false;
+  DesktopVoiceSelection? pendingVoice;
+  bool pendingVoiceRestored = false;
+  bool useRecoveredVoice = false;
+
+  DesktopVoiceSelection? get voiceForSave => pendingVoiceRestored && !useRecoveredVoice ? null : pendingVoice;
+
+  void replacePendingVoice(DesktopVoiceSelection? selection, {bool restored = false, bool alreadyReleased = false}) {
+    if (!alreadyReleased) pendingVoice?.discard();
+    pendingVoice = selection;
+    pendingVoiceRestored = restored;
+    useRecoveredVoice = false;
+  }
+
   ZonosAccent? zonosAccent;
-  final facilitationController = TextEditingController(
-    text: defaultScenarioFacilitationRules,
-  );
+  final facilitationController = TextEditingController(text: defaultScenarioFacilitationRules);
 
   late String _blank;
 
@@ -49,6 +63,7 @@ class CreateCharacterDraft {
   String fingerprint() => jsonEncode([
     cardMode.name,
     ttsVoice,
+    if (voiceForSave?.choice case final choice?) [choice.draft, choice.take, choice.name] else null,
     encodeZonosAccent(zonosAccent),
     for (final c in allControllers) c.text,
     [for (final s in altGreetingSeeds) s?.toJson()],
@@ -252,6 +267,8 @@ class CreateCharacterDraft {
     facilitationController.text = defaultScenarioFacilitationRules;
     cardMode = CardMode.character;
     ttsVoice = '';
+    if (!pendingVoiceRestored) replacePendingVoice(null);
+    useRecoveredVoice = false;
     zonosAccent = null;
     firstMessageController.clear();
     exampleDialogueController.clear();
@@ -314,6 +331,8 @@ class CreateCharacterDraft {
   }
 
   void dispose() {
+    if (!pendingVoiceRestored) pendingVoice?.discard();
+    pendingVoice = null;
     _disposed = true;
     nameController.dispose();
     tagController.dispose();

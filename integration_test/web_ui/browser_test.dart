@@ -75,10 +75,7 @@ Future<void>? _pumping;
 Future<void> _idle(WidgetTester tester) {
   final inFlight = _pumping;
   if (inFlight != null) {
-    return Future.any<void>([
-      inFlight,
-      Future<void>.delayed(const Duration(seconds: 1)),
-    ]);
+    return Future.any<void>([inFlight, Future<void>.delayed(const Duration(seconds: 1))]);
   }
   final gate = Completer<void>();
   _pumping = gate.future;
@@ -102,10 +99,7 @@ Future<void> _idle(WidgetTester tester) {
       .whenComplete(() {
         if (identical(_pumping, gate.future)) _pumping = null;
       });
-  return Future.any<void>([
-    gate.future,
-    Future<void>.delayed(const Duration(seconds: 1)),
-  ]);
+  return Future.any<void>([gate.future, Future<void>.delayed(const Duration(seconds: 1))]);
 }
 
 /// Block until the in-flight pump's guard has released. Giving up and
@@ -171,21 +165,12 @@ List<String> _playwrightArgs() {
 /// On POSIX, `perl` calls `setsid` and execs npx: the returned pid leads a
 /// new process group (npx → node → playwright). Without perl, npx is a
 /// normal child and teardown walks `pgrep -P` instead.
-Future<Process> _startPlaywright(
-  Directory webUi,
-  Map<String, String> env,
-) async {
+Future<Process> _startPlaywright(Directory webUi, Map<String, String> env) async {
   if (!Platform.isWindows) {
     try {
       return await Process.start(
         'perl',
-        [
-          '-e',
-          r'use POSIX qw(setsid); POSIX::setsid(); exec @ARGV or die $!',
-          '--',
-          'npx',
-          ..._playwrightArgs(),
-        ],
+        ['-e', r'use POSIX qw(setsid); POSIX::setsid(); exec @ARGV or die $!', '--', 'npx', ..._playwrightArgs()],
         workingDirectory: webUi.path,
         environment: env,
       );
@@ -193,13 +178,7 @@ Future<Process> _startPlaywright(
       // perl is not installed; the pgrep fallback still reaps children.
     }
   }
-  return Process.start(
-    'npx',
-    _playwrightArgs(),
-    workingDirectory: webUi.path,
-    runInShell: Platform.isWindows,
-    environment: env,
-  );
+  return Process.start('npx', _playwrightArgs(), workingDirectory: webUi.path, runInShell: Platform.isWindows, environment: env);
 }
 
 /// Signal [proc] and, where the platform allows, its children.
@@ -252,15 +231,12 @@ Future<void> _stopProcess(Process proc) async {
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('web UI browser suite passes against the real app — sandboxed', (
-    tester,
-  ) async {
+  testWidgets('web UI browser suite passes against the real app — sandboxed', (tester) async {
     final webUi = Directory(p.join(_repoRoot().path, 'web_ui'));
     expect(
       Directory(p.join(webUi.path, 'node_modules', '@playwright')).existsSync(),
       isTrue,
-      reason:
-          'Run `cd web_ui && npm ci && npx playwright install chromium webkit` first.',
+      reason: 'Run `cd web_ui && npm ci && npx playwright install chromium webkit` first.',
     );
 
     final sandbox = Directory.systemTemp.createTempSync('fpai_webui_');
@@ -351,11 +327,7 @@ void main() {
       // ignore: use_build_context_synchronously — root MainLayout element.
       host = Provider.of<WebServerHost>(ctx, listen: false);
       await host!.start(0);
-      await pumpUntilTrue(
-        tester,
-        () => host!.isRunning,
-        describe: () => 'the web server to report running',
-      );
+      await pumpUntilTrue(tester, () => host!.isRunning, describe: () => 'the web server to report running');
       final base = 'http://127.0.0.1:${host!.port}';
       http = HttpClient();
       final req = await http!.postUrl(Uri.parse('$base/api/auth/setup'));
@@ -372,6 +344,19 @@ void main() {
       // the provider switches now instead of on the next unrelated save.
       // ignore: use_build_context_synchronously — root MainLayout element.
       final storage = Provider.of<StorageService>(ctx, listen: false);
+      // Optional real-model journey. Copy only the pinned packs to the
+      // isolated library. No test can mutate the source models or saved voices.
+      if (Platform.environment['FPAI_VOICE_TEST_MODELS'] case final models?) {
+        await for (final pack in Directory(models).list(followLinks: false)) {
+          final name = p.basename(pack.path);
+          if (pack is! Directory || !(name.startsWith('zonos3-mini-') || name.startsWith('voice-design-'))) continue;
+          final target = await Directory(p.join(storage.modelsDir.path, name)).create(recursive: true);
+          await for (final asset in pack.list(followLinks: false)) {
+            if (asset is File) await asset.copy(p.join(target.path, p.basename(asset.path)));
+          }
+        }
+        await Provider.of<TtsService>(ctx, listen: false).voiceCreation.refresh();
+      }
       await storage.backendSettings.setRemoteApiUrl('${backend.baseUrl}/v1');
       await storage.backendSettings.setRemoteModelName('smoke-model');
       await storage.backendSettings.setBackendType('openRouter');
@@ -386,20 +371,14 @@ void main() {
       // A preset the host will not start KoboldCpp from (it asks for a list of
       // programs to run and a public tunnel), for the journey that picks it on
       // the phone and is refused. It names no model, so nothing else follows it.
-      await File(p.join(storage.binDir.path, 'Risky.kcpps')).writeAsString(
-        jsonEncode({
-          'contextsize': 8192,
-          'mcpfile': 'https://example.com/servers.json',
-          'remotetunnel': true,
-        }),
-      );
+      await File(
+        p.join(storage.binDir.path, 'Risky.kcpps'),
+      ).writeAsString(jsonEncode({'contextsize': 8192, 'mcpfile': 'https://example.com/servers.json', 'remotetunnel': true}));
       // ignore: use_build_context_synchronously — root MainLayout element.
       final llm = Provider.of<LLMProvider>(ctx, listen: false);
       await pumpUntilTrue(
         tester,
-        () =>
-            llm.activeBackend == BackendType.openRouter &&
-            llm.openRouterService.apiUrl == '${backend.baseUrl}/v1',
+        () => llm.activeBackend == BackendType.openRouter && llm.openRouterService.apiUrl == '${backend.baseUrl}/v1',
         describe: () =>
             'the app to switch to the stand-in backend '
             '(now ${llm.activeBackend} at ${llm.openRouterService.apiUrl})',
@@ -407,12 +386,7 @@ void main() {
       http!.close(force: true);
       http = null;
 
-      final env = {
-        'FPAI_BASE_URL': base,
-        'FPAI_USER': _kUser,
-        'FPAI_PASSWORD': _kPassword,
-        'FPAI_REPLY': _kReplyPieces.join(),
-      };
+      final env = {'FPAI_BASE_URL': base, 'FPAI_USER': _kUser, 'FPAI_PASSWORD': _kPassword, 'FPAI_REPLY': _kReplyPieces.join()};
 
       // ── Hold mode: serve the sandboxed app for manual / iterative runs ───
       // FPAI_E2E_HOLD=1 skips Playwright, writes the connection details to
@@ -420,16 +394,11 @@ void main() {
       // appears (`touch` it) — then run `npm run e2e` against it as often as
       // you like, or open the URL in a browser and sign in.
       if (Platform.environment['FPAI_E2E_HOLD'] == '1') {
-        final auth = Directory(p.join(webUi.path, 'e2e', '.auth'))
-          ..createSync(recursive: true);
+        final auth = Directory(p.join(webUi.path, 'e2e', '.auth'))..createSync(recursive: true);
         final stop = File(p.join(auth.path, 'stop'));
         if (stop.existsSync()) stop.deleteSync();
-        File(
-          p.join(auth.path, 'server.json'),
-        ).writeAsStringSync(jsonEncode(env));
-        debugPrint(
-          '[web-e2e] holding at $base (user $_kUser) — touch ${stop.path} to end',
-        );
+        File(p.join(auth.path, 'server.json')).writeAsStringSync(jsonEncode(env));
+        debugPrint('[web-e2e] holding at $base (user $_kUser) — touch ${stop.path} to end');
         final until = DateTime.now().add(const Duration(hours: 3));
         while (!stop.existsSync() && DateTime.now().isBefore(until)) {
           await _idle(tester);
@@ -440,29 +409,23 @@ void main() {
       // ── Playwright ──────────────────────────────────────────────────────
       final proc = playwright = await _startPlaywright(webUi, env);
       final output = StringBuffer();
-      void relay(Stream<List<int>> s) =>
-          s.transform(utf8.decoder).listen((chunk) {
-            output.write(chunk);
-            stdout.write(chunk);
-          });
+      void relay(Stream<List<int>> s) => s.transform(utf8.decoder).listen((chunk) {
+        output.write(chunk);
+        stdout.write(chunk);
+      });
       relay(proc.stdout);
       relay(proc.stderr);
 
       // Keep the app's frames running while the browser drives the server.
       int? code;
       proc.exitCode.then((c) => code = c);
-      final deadline = DateTime.now().add(
-        Duration(minutes: 25 * kCiTimeoutScale),
-      );
+      final deadline = DateTime.now().add(Duration(minutes: 25 * kCiTimeoutScale));
       while (code == null && DateTime.now().isBefore(deadline)) {
         await _idle(tester);
       }
       if (code == null) {
         await _stopProcess(proc);
-        code = await proc.exitCode.timeout(
-          const Duration(seconds: 1),
-          onTimeout: () => -1,
-        );
+        code = await proc.exitCode.timeout(const Duration(seconds: 1), onTimeout: () => -1);
       }
 
       expect(

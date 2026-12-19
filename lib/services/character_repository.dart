@@ -16,10 +16,13 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'package:front_porch_ai/models/zonos_accent.dart';
+
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/character_store/character_store.dart';
+import 'package:front_porch_ai/services/character_store/character_editor_write.dart';
 import 'package:front_porch_ai/services/portrait_promotion.dart' show promoteLookOverPortrait;
 import 'package:front_porch_ai/services/world_repository.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
@@ -76,7 +79,12 @@ class CharacterRepository extends ChangeNotifier {
     }
   }
 
-  Future<CharacterCard?> getActiveCharacterCardById(String id) => _writer.activeCardById(id, _characters);
+  Future<CharacterCard?> getActiveCharacterCardById(String id, {bool includeAvatars = false}) async {
+    final card = await _writer.activeCardById(id, _characters);
+    if (card != null && includeAvatars) card.avatarImages = await _media.avatarImages(id);
+    return card;
+  }
+
   CharacterMediaStore get batchMedia => _media;
 
   CharacterRepository(this._db, this._storage) {
@@ -89,15 +97,15 @@ class CharacterRepository extends ChangeNotifier {
     storage: _storage,
     characters: () => _characters,
     cardById: getCharacterCardById,
-    saveCardSilently: (card) => updateCharacter(card, notify: false),
+    savePortraitSilently: (card, pixels) => updateCharacter(card, notify: false, portraitBytes: pixels),
   );
-  late final _writer = CharacterCardWriter(db: () => _db, media: _media, resolveImagePath: _loader.resolveImagePath);
+  late final _writer = CharacterCardWriter(db: () => _db, media: _media, storage: _storage, resolveImagePath: _loader.resolveImagePath);
   late final _importer = CharacterImporter(
     db: () => _db,
     storage: _storage,
     characters: () => _characters,
     findByStableId: findByStableId,
-    updateCharacter: (card) => updateCharacter(card),
+    updateCharacter: (card, source) => updateCharacter(card, importPortrait: (path: source)),
     clearGalleryLooks: clearGalleryLooks,
     addToLibrary: _characters.add,
   );
@@ -138,6 +146,7 @@ class CharacterRepository extends ChangeNotifier {
     final traceStart = DateTime.now();
 
     try {
+      if (_storage.rootPath != null) await _writer.recoverRevisions();
       _libraryLoaded = await _loader.loadInto(_db, _characters);
     } catch (e) {
       _libraryLoaded = false;
@@ -187,17 +196,29 @@ class CharacterRepository extends ChangeNotifier {
   File? coverImageFileFor(CharacterCard card) => _covers.fileFor(card, epoch: coverEpoch);
 
   Future<void> addCharacter(CharacterCard character) async {
+    await whenLoaded;
     character.dbId = await _writer.insert(character);
     _characters.add(character);
     notifyListeners();
   }
 
-  Future<void> deleteCharacter(CharacterCard character, {WorldRepository? worldRepo, Directory? chatsDir}) async {
-    _clearCoverCache();
-    _characters.remove(character);
+  Future<void> saveNewCharacter(CharacterCard character, String? portraitPath, {Uint8List? portraitBytes}) async {
+    await whenLoaded;
+    await _writer.saveNew(character, portraitPath, portraitBytes: portraitBytes);
+    _characters.add(character);
     notifyListeners();
-    await _writer.deleteStored(character, worldRepo: worldRepo, chatsDir: chatsDir);
   }
+
+  Future<void> deleteCharacter(CharacterCard character, {WorldRepository? worldRepo, Directory? chatsDir}) =>
+      serializeCharacterEditorWrite('character:${character.dbId ?? character.imagePath}', () async {
+        final id = character.dbId;
+        final current = id == null ? character : await getActiveCharacterCardById(id);
+        if (current == null) return;
+        await _writer.deleteStored(current, worldRepo: worldRepo, chatsDir: chatsDir);
+        _clearCoverCache();
+        _characters.removeWhere((item) => id == null ? identical(item, character) : item.dbId == id);
+        notifyListeners();
+      });
 
   Future<int> deleteCharacters(
     List<CharacterCard> cards, {
@@ -214,7 +235,16 @@ class CharacterRepository extends ChangeNotifier {
     return done;
   }
 
-  Future<void> _updateCharacter(CharacterCard card, {required bool notify}) async {
+  Future<void> _updateCharacter(
+    CharacterCard card, {
+    required bool notify,
+    String? expectedImagePath,
+    Uint8List? portraitBytes,
+    ({String? path})? importPortrait,
+    bool retainPortraitMetadata = false,
+    CharacterCard? expectedCard,
+    ReviewVoiceEdit? voiceEdit,
+  }) async {
     _clearCoverCache(); // avatar files may have changed under a stable key
     _bumpCoverEpoch();
 
@@ -224,7 +254,16 @@ class CharacterRepository extends ChangeNotifier {
     }
 
     try {
-      await _writer.persistUpdate(card);
+      await _writer.persistUpdate(
+        card,
+        expectedImagePath: expectedImagePath,
+        portraitBytes: portraitBytes,
+        importPortrait: importPortrait,
+        retainPortraitMetadata: retainPortraitMetadata,
+        expectedCard: expectedCard,
+        voiceEdit: voiceEdit,
+      );
+      if (portraitBytes != null) await evictPortraitImage(File(card.imagePath!));
 
       final index = _characters.indexWhere((c) => (card.dbId != null && c.dbId == card.dbId) || (card.imagePath != null && c.imagePath == card.imagePath));
       if (index != -1) {
@@ -242,17 +281,21 @@ class CharacterRepository extends ChangeNotifier {
     }
   }
 
-  Future<void> updateCharacterImagePathOnly(CharacterCard card, {bool notify = true}) async {
+  Future<void> updateCharacterImagePathOnly(CharacterCard card, {bool notify = true}) =>
+      serializeCharacterEditorWrite('character:${card.dbId ?? card.imagePath}', () => _updateImagePath(card, notify: notify));
+
+  Future<void> _updateImagePath(CharacterCard card, {required bool notify}) async {
     final id = card.dbId;
     final imagePath = card.imagePath;
     if (id == null || imagePath == null) return;
 
     _clearCoverCache();
     _bumpCoverEpoch();
-    final fsPath = _writer.absoluteImagePath(imagePath);
+    final current = await getActiveCharacterCardById(id);
+    if (current == null) return;
+    final fsPath = await _writer.updatePortrait(current, _writer.absoluteImagePath(imagePath));
     card.imagePath = fsPath;
     await evictPortraitImage(File(fsPath));
-    await _db.updateCharacterImagePath(id, toBasename(fsPath));
 
     final index = _characters.indexWhere((candidate) => candidate.dbId == id);
     if (index != -1) {
@@ -331,13 +374,61 @@ class CharacterRepository extends ChangeNotifier {
 
   Future<void> updateAvatarLabel(String avatarId, String label) => _media.updateAvatarLabel(avatarId, label);
 
-  Future<String> deletePortraitPromotingLook(CharacterCard card) =>
-      promoteLookOverPortrait(card: card, storage: _storage, updateCharacter: updateCharacter, removeAvatar: removeAvatar, addLook: addLook);
+  Future<String> deletePortraitPromotingLook(CharacterCard card) async {
+    final edited = detachedCharacterForEditorSave(card);
+    final promoted = await promoteLookOverPortrait(
+      card: edited,
+      storage: _storage,
+      savePortrait: (card, pixels) => updateCharacter(card, portraitBytes: pixels),
+      removeAvatar: removeAvatar,
+      addLook: addLook,
+    );
+    card.imagePath = edited.imagePath;
+    card.frontPorchExtensions = edited.frontPorchExtensions;
+    return promoted;
+  }
 }
 
 extension CharacterRepositoryUpdate on CharacterRepository {
-  Future<void> updateCharacter(CharacterCard card, {bool notify = true}) async {
-    if (card.imagePath == null) return;
-    await _updateCharacter(card, notify: notify);
+  Future<void> updateCharacter(
+    CharacterCard card, {
+    bool notify = true,
+    String? expectedImagePath,
+    Uint8List? portraitBytes,
+    ({String? path})? importPortrait,
+    CharacterCard? expectedCard,
+    ReviewVoiceEdit? voiceEdit,
+  }) async {
+    if (card.imagePath == null && portraitBytes == null) return;
+    await serializeCharacterEditorWrite(
+      'character:${card.dbId ?? card.imagePath}',
+      () => _updateCharacter(
+        card,
+        notify: notify,
+        expectedImagePath: expectedImagePath,
+        portraitBytes: portraitBytes,
+        importPortrait: importPortrait,
+        expectedCard: expectedCard,
+        voiceEdit: voiceEdit,
+      ),
+    );
   }
+
+  Future<void> replacePortrait(CharacterCard card, Uint8List pixels, {bool notify = true}) =>
+      serializeCharacterEditorWrite('character:${card.dbId ?? card.imagePath}', () async {
+        final current = card.dbId == null ? card : await getActiveCharacterCardById(card.dbId!, includeAvatars: true);
+        if (current == null) throw StateError('The character being edited does not exist.');
+        // Portrait encoding may assign a stable ID. Keep the saved input
+        // separate so a competing same-path voice edit invalidates this write.
+        final edit = current.dbId == null ? current : detachedCharacterForEditorSave(current);
+        await _updateCharacter(
+          edit,
+          notify: notify,
+          expectedImagePath: current.imagePath,
+          expectedCard: current.dbId == null ? null : current,
+          portraitBytes: pixels,
+          retainPortraitMetadata: true,
+        );
+        card.imagePath = edit.imagePath;
+      });
 }

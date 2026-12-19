@@ -168,7 +168,17 @@ class _TtsSettingsDialogState extends State<TtsSettingsDialog> {
                           if (tts.supportsZonos)
                             CharacterVoicePicker(
                               value: storage.ttsSettings.ttsVoiceModel,
-                              onChanged: storage.ttsSettings.setTtsVoiceModel,
+                              onChanged: (voice) async {
+                                try {
+                                  await tts.setZonosGlobalVoice(voice);
+                                } catch (error) {
+                                  if (context.mounted) {
+                                    final message = error is StateError ? error.message : 'Could not select the voice. Refresh the library.';
+                                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+                                    setState(() {});
+                                  }
+                                }
+                              },
                               globalOverride: 'Savannah (default)',
                             )
                           else

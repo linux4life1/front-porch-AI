@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice creator · Front Porch AI design prototype</title>
+<link rel="stylesheet" href="prototype.css">
+</head>
+<body>
+<header class="appbar"><strong>Front Porch AI</strong><span id="surface"></span><button id="open-model-settings">Voice &amp; Media</button></header>
+<main>
+  <p class="breadcrumb">Character library <span aria-hidden="true">/</span> <span id="editor-path">Edit character</span></p>
+  <h1 id="editor-heading">Edit character</h1>
+  <section id="editor-card" class="editor" aria-labelledby="identity">
+    <div class="portrait" aria-hidden="true">M</div>
+    <div class="editor-fields"><h2 id="identity">Mara O’Neill</h2>
+      <div id="review-actions" class="row" hidden><button id="portrait-save">Save portrait</button><button id="review-back">Back to design</button></div>
+      <label for="voice">Text-to-speech voice</label>
+      <select id="voice"><option value="global">Use the global voice</option><option value="savannah">Savannah</option><option value="wyatt">Wyatt</option></select>
+      <div class="row"><button id="import">Import WAV reference</button><button id="open" class="primary">Create voice</button></div>
+      <p id="assignment" role="status"></p>
+      <label for="accent">ZONOS3 accent</label>
+      <select id="accent"><option value="irish">Irish</option><option value="au">Australian</option><option value="off">Off</option></select>
+      <label id="strength-label" for="strength">Accent strength</label>
+      <select id="strength"><option value="2">2.0×</option><option value="1.5">1.5×</option><option value="2.5">2.5×</option><option value="3">3.0×</option></select>
+      <div class="row"><button id="existing-preview">Preview voice</button></div>
+    </div>
+    <footer class="editor-actions"><button id="discard">Discard changes</button><button class="primary" id="save">Save character</button></footer>
+  </section>
+  <div id="review-draft" hidden><h2>Character design</h2><button id="review-return">Return to Review</button></div>
+  <p id="editor-status" role="status"></p>
+  <div id="conflict-actions" hidden class="row"><button id="reload-choice">Keep latest saved voice</button><button id="reapply">Reapply this voice</button></div>
+</main>
+<dialog id="model-settings" aria-labelledby="models-title">
+  <header class="dialog-header"><h2 id="models-title" tabindex="-1">Voice &amp; Media</h2><button id="close-model-settings" class="icon-quiet" aria-label="Close Voice and Media">×</button></header>
+  <div class="dialog-scroll"><section class="model-settings-content" aria-labelledby="models-heading">
+    <h3 id="models-heading">Voice models</h3>
+    <div id="model-rows"></div>
+  </section></div>
+</dialog>
+<dialog id="creator" aria-labelledby="creator-title" aria-describedby="creator-description">
+  <header class="dialog-header">
+    <div><h2 id="creator-title" tabindex="-1">Create voice</h2><p id="creator-description">Mara O’Neill · Voice design</p></div>
+    <button id="close" class="icon-quiet" aria-label="Close voice creator">×</button>
+  </header>
+  <div class="dialog-scroll">
+    <div class="content">
+      <section class="panel" aria-labelledby="describe">
+        <h3 id="describe">Describe the voice</h3>
+        <fieldset><legend>Voice model</legend>
+          <div class="providers">
+            <label class="provider"><input type="radio" name="provider" value="moss"><span><strong>MOSS</strong><small id="moss-state">Ready</small></span></label>
+            <label class="provider"><input type="radio" name="provider" value="qwen"><span><strong>Qwen</strong><small id="qwen-state">Ready</small></span></label>
+          </div>
+        </fieldset>
+        <p id="provider-message" role="status"></p>
+        <progress id="provider-progress" aria-label="Voice model download" max="100" hidden></progress>
+        <button id="install" hidden>Download</button>
+        <label for="brief">Voice description</label>
+        <textarea id="brief" rows="3" aria-describedby="brief-hint" placeholder="Describe the pitch, pace, and delivery"></textarea>
+        <p id="brief-hint" class="hint">Example: Low, clear voice with a measured pace and a little warmth.</p>
+        <details id="script"><summary>Sample script · English</summary><p>I’ll leave the blue lantern by the window, and we can talk when the station is quiet.</p></details>
+        <div class="row generate-row"><button id="generate">Generate sample</button><button id="cancel-job" hidden>Cancel generation</button></div>
+        <p id="generation-status" role="status"></p>
+      </section>
+      <section class="panel audition" aria-labelledby="audition">
+        <h3 id="audition">Audition takes</h3>
+        <p id="renderer-note" class="hint" role="status" tabindex="-1"></p>
+        <progress id="renderer-progress" aria-label="ZONOS3 model download" max="100" hidden></progress>
+        <button id="install-renderer" hidden>Download ZONOS3</button>
+        <p id="empty-takes" class="empty">Your generated samples will appear here.</p>
+        <fieldset id="take-options" hidden><legend>Take to audition</legend>
+          <div id="takes" class="takes"></div>
+        </fieldset>
+        <div class="playback" id="playback" hidden>
+          <div class="row"><button id="sample">Play sample</button><button id="dialogue">Hear in dialogue</button></div>
+          <p id="renderer-help" class="hint"></p>
+          <p id="playback-status" role="status"></p>
+          <label for="voice-name">Voice name</label>
+          <input id="voice-name" maxlength="64" value="Mara’s voice">
+        </div>
+      </section>
+    </div>
+  </div>
+  <footer class="dialog-footer">
+    <p id="commit-help">Applies when you save the character.</p>
+    <div class="row"><button id="stop" hidden>Stop</button><button id="cancel">Cancel</button><button id="use" class="primary" disabled>Use this voice</button></div>
+  </footer>
+</dialog>
+<audio id="audio" preload="none"></audio>
+<script src="prototype.js"></script>
+</body>
+</html>
