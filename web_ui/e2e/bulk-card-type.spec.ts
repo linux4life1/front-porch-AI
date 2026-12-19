@@ -103,13 +103,14 @@ test('Select all converts more than one batch and a retry skips matching cards',
       if (changed === 0 && await page.getByText('0 selected', { exact: true }).isVisible()) {
         await selectAll.click();
       }
-      await expect(page.getByText('21 selected', { exact: true })).toBeVisible();
+      await expect(page.getByText('21 selected')).toBeVisible();
       const change = page.getByRole('button', { name: 'Change type', exact: true });
       await change.click();
       if (changed === 0 && await page.locator('dialog.bulk-card-type').count() === 0) {
         await change.click();
       }
       const dialog = page.getByRole('dialog', { name: 'Change card type' });
+      await expect(dialog.getByText('21 library cards', { exact: true })).toBeVisible();
       await dialog.getByLabel('New card type').selectOption('Bot');
       await dialog.getByRole('button', { name: 'Change to Bot' }).click();
       await expect(dialog).toContainText(`${changed} changed to Bot · ${21 - changed} already Bot · 0 skipped`);
