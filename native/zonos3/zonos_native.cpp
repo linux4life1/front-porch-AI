@@ -127,9 +127,30 @@ AccentBundle::AccentBundle(const char *path) {
         if (matches != 1) throw std::runtime_error("missing or duplicate ZONOS3 accent set");
     }
 
+    // Only the pinned L9 attention directions can be passed to the decode graph.
+    const auto sources = require_key(gguf.get(), "zonos3_steer.set.sources", GGUF_TYPE_ARRAY);
+    if (gguf_get_arr_type(gguf.get(), sources) != GGUF_TYPE_INT32 || gguf_get_arr_n(gguf.get(), sources) != set_count)
+        throw std::runtime_error("invalid ZONOS3 delivery metadata");
+    const auto *slots = static_cast<const int32_t *>(gguf_get_arr_data(gguf.get(), sources));
     const auto ids = string_array(gguf.get(), "zonos3_steer.direction.ids");
     for (size_t i = 0; i < gguf_get_arr_n(gguf.get(), ids); ++i) {
         const std::string_view id = gguf_get_arr_str(gguf.get(), ids, i);
+        const auto group = id.substr(0, id.find('.'));
+        if (group == "delivery" || group == "emotions" || group == "emphasis_nv_nodur") {
+            size_t j = 0;
+            while (j < set_count && group != gguf_get_arr_str(gguf.get(), names, j)) ++j;
+            if (j == set_count || slots[j] != 19 || std::string_view(gguf_get_arr_str(gguf.get(), spaces, j)) != "attnres_source")
+                throw std::runtime_error("unsupported ZONOS3 delivery source");
+            const auto *tensor = ggml_get_tensor(memory.get(), ("steer.dir." + std::to_string(i)).c_str());
+            Delivery values;
+            if (!tensor || !tensor->data || tensor->type != GGML_TYPE_F32 || ggml_nelements(tensor) != values.size())
+                throw std::runtime_error("invalid ZONOS3 delivery tensor");
+            std::memcpy(values.data(), tensor->data, sizeof(values));
+            if (!std::all_of(values.begin(), values.end(), [](float v) { return std::isfinite(v); }))
+                throw std::runtime_error("invalid ZONOS3 delivery vector");
+            delivery_.emplace(id, values);
+            continue;
+        }
         if (std::find(accent_ids.begin(), accent_ids.end(), id) == accent_ids.end()) continue;
         const auto name = "steer.dir." + std::to_string(i);
         const auto *vector = ggml_get_tensor(memory.get(), name.c_str());
@@ -167,6 +188,16 @@ Embedding AccentBundle::apply(const Embedding &base, std::string_view accent, fl
     const float scale = static_cast<float>(std::sqrt(base_square) / std::max(std::sqrt(moved_square), 1e-8));
     for (float &value : moved) value *= scale;
     return moved;
+}
+
+std::optional<Delivery> AccentBundle::delivery(std::string_view id, float dose) const {
+    const auto it = delivery_.find(std::string(id));
+    if (!std::isfinite(dose) || std::abs(dose) > 4)
+        throw std::invalid_argument("unsupported ZONOS3 delivery");
+    if (it == delivery_.end()) return std::nullopt;
+    Delivery delta = it->second;
+    for (auto &v : delta) v *= dose;
+    return delta;
 }
 
 struct Engine::State {
@@ -236,7 +267,7 @@ Embedding Engine::embed(std::span<const float> reference, int rate, Cancel &canc
 }
 
 bool Engine::render(const char *text, const Embedding &embedding, uint32_t seed,
-                    bool streaming, Cancel &cancel, const AudioSink &sink) {
+                    bool streaming, Cancel &cancel, const AudioSink &sink, const Delivery *delivery) {
     auto request = request_for(cancel);
     check(audiocpp_request_set_text(request.get(), text, "en_us"));
     const auto seed_text = std::to_string(seed);
@@ -244,6 +275,8 @@ bool Engine::render(const char *text, const Embedding &embedding, uint32_t seed,
     check(audiocpp_request_add_artifact(request.get(), AUDIOCPP_ARTIFACT_SPEAKER_EMBEDDING,
         speaker_artifact, embedding.data(), sizeof(embedding), nullptr));
 
+    if (delivery) check(audiocpp_request_add_artifact(request.get(), AUDIOCPP_ARTIFACT_STYLE_EMBEDDING,
+        "zonos3_delivery_f32", delivery->data(), sizeof(*delivery), nullptr));
     auto *session = state_->prepare(streaming);
     audiocpp_result *output = nullptr;
     if (streaming) {

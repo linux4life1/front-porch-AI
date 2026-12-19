@@ -81,6 +81,11 @@ class TurnBlocks {
       _cast.guests.isGuestAuthoredMessage(m);
   String _getCharacterIdFromCard(CharacterCard c) => _session.characterIdFor(c);
 
+  static bool allowsSpeechCues(GenTurn t) =>
+      !t.speaksAsBot &&
+      t.mode != GenerationMode.impersonate &&
+      !t.facilitatesScenario;
+
   Future<void> assemble(GenTurn t) async {
     if (t.mode == GenerationMode.normal && !t.facilitatesScenario) {
       _needsPass.landLivedBeatBeforeReply();
@@ -103,6 +108,9 @@ class TurnBlocks {
     if (_source.amendmentsAllowed) {
       t.systemPrompt = _storageService.generationSettings
           .withSystemPromptAddition(t.systemPrompt);
+      if (allowsSpeechCues(t)) {
+        t.systemPrompt += _d.services.speechDirectionPrompt;
+      }
     }
     if (scene == null && _activeGroup != null && bot == null) {
       t.systemPrompt = withGroupSceneRules(

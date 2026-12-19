@@ -103,6 +103,10 @@ export function speakMessage(text: string, messageIndex?: number, speechRef?: st
   return playSpeech('/api/tts/speak', { text, messageIndex, speechRef }, warn);
 }
 
+export function previewExpression() {
+  return playSpeech('/api/voice/zonos/preview', { expression: true });
+}
+
 export function previewZonosVoice(voiceKey: string | undefined, zonosAccent: ZonosAccent | null) {
   return playSpeech('/api/voice/zonos/preview', { voiceKey, zonosAccent });
 }

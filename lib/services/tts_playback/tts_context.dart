@@ -26,7 +26,8 @@ import 'package:front_porch_ai/services/tts_engine.dart';
 import 'package:front_porch_ai/services/voice_manager.dart';
 
 import 'tts_replay_cache.dart';
-import 'tts_text.dart';
+import 'speech_direction.dart';
+import 'speech_render.dart';
 import 'tts_wav_player.dart';
 
 class TtsPlaybackState {
@@ -34,6 +35,7 @@ class TtsPlaybackState {
 
   final void Function() _notify;
 
+  int epoch = 0;
   bool isSpeaking = false;
   bool isGenerating = false;
   String? currentMessageId;
@@ -55,12 +57,10 @@ class TtsContext {
     required this.state,
     required this.player,
     required this.cache,
-    required SherpaPiperEngine piper,
-    required TtsEngine Function() activeEngine,
-    required Future<void> Function() stop,
-  }) : _piper = piper,
-       _activeEngine = activeEngine,
-       _stop = stop;
+    required this._piper,
+    required this._activeEngine,
+    required this._stop,
+  });
 
   final StorageService storage;
   final VoiceManager voiceManager;
@@ -90,10 +90,8 @@ class TtsContext {
 
   bool get isPiperEngine => storage.ttsSettings.ttsEngine == 'piper';
 
-  String sanitize(String text) {
-    final s = storage.ttsSettings;
-    return sanitizeTtsText(text, replaceCurlyQuotes: s.ttsReplaceCurlyQuotes, ignoreAsterisks: s.ttsIgnoreAsterisks, narrateQuotedOnly: s.ttsNarrateQuotedOnly);
-  }
+  final _emotion = LocalSpeechEmotion();
+  SpeechDirector director() => SpeechDirector(storage.ttsSettings, readEmotion: (text) => _emotion.read(storage.rootPath, text));
 
   Future<bool> ensurePiperVoice(String voice) async {
     final root = storage.rootPath;

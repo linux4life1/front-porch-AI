@@ -77,7 +77,10 @@ class OpenAiTtsSettings extends StatelessWidget {
           style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 4),
-        Text('OpenAI uses tts-1 or tts-1-hd. Other providers may differ.', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
+        Text(
+          'Only gpt-4o-mini-tts supports delivery instructions here. OpenAI plans to retire these Speech API models on January 6, 2027.',
+          style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
+        ),
         const SizedBox(height: 8),
         TextField(
           controller: modelController,
@@ -183,7 +186,7 @@ class OpenAiTtsSettings extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Requires an OpenAI API key. Usage is billed per character.',
+                  'Requires a provider API key. Usage charges depend on your model.',
                   style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
                 ),
               ),

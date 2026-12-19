@@ -25,6 +25,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:front_porch_ai/services/services.dart';
+import 'package:front_porch_ai/services/storage/settings/tts_settings.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/dialogs/tts_settings_dialog.dart';
 import 'package:front_porch_ai/ui/settings/widgets/widgets.dart';
@@ -50,7 +51,7 @@ class VoiceMediaTab extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _TtsSection(storageService),
+          VoiceMediaTtsSection(storageService.ttsSettings),
           VoiceMediaSttSection(
             storageService: storageService,
             llmProvider: llmProvider,
@@ -72,10 +73,10 @@ class VoiceMediaTab extends StatelessWidget {
   }
 }
 
-class _TtsSection extends StatelessWidget {
-  const _TtsSection(this.storageService);
+class VoiceMediaTtsSection extends StatelessWidget {
+  const VoiceMediaTtsSection(this.settings, {super.key});
 
-  final StorageService storageService;
+  final TtsSettings settings;
 
   static String _engineDisplayName(String engineId) {
     switch (engineId) {
@@ -83,6 +84,8 @@ class _TtsSection extends StatelessWidget {
         return 'ZONOS3 Mini';
       case 'kokoro':
         return 'Kokoro TTS';
+      case 'elevenlabs':
+        return 'ElevenLabs';
       case 'openai':
         return 'OpenAI TTS';
       case 'piper':
@@ -110,13 +113,13 @@ class _TtsSection extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(_engineDisplayName(storageService.ttsSettings.ttsEngine), style: const TextStyle(fontWeight: FontWeight.bold)),
+                    Text(_engineDisplayName(settings.ttsEngine), style: const TextStyle(fontWeight: FontWeight.bold)),
                     Text(
-                      storageService.ttsSettings.ttsEnabled
+                      settings.ttsEnabled
                           ? () {
-                              final voiceKey = storageService.ttsSettings.ttsVoiceModel;
+                              final voiceKey = settings.ttsVoiceModel;
                               if (voiceKey.isEmpty) {
-                                return 'Enabled — Voice: Not set';
+                                return settings.ttsEngine == 'zonos3' ? 'Enabled — Voice: Savannah' : 'Enabled — Voice: Not set';
                               }
                               final ttsService = Provider.of<TtsService>(context, listen: false);
                               final match = ttsService.activeVoices.where((v) => v.id == voiceKey);
@@ -142,6 +145,7 @@ class _TtsSection extends StatelessWidget {
             ],
           ),
         ),
+        ExpressiveSpeech(settings: settings, tts: context.watch<TtsService?>()),
         const AudioMissingNotice(),
         if (context.watch<TtsService?>() case final tts? when tts.supportsZonos) _VoiceCreationDownloads(tts: tts),
       ],

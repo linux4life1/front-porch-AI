@@ -20,7 +20,68 @@ import 'package:front_porch_ai/services/cpu_topology.dart';
 
 import 'settings_base.dart';
 
+bool acceptsDeliveryInstructions(String model) => const {'gpt-4o-mini-tts', 'gpt-4o-mini-tts-2025-03-20', 'gpt-4o-mini-tts-2025-12-15'}.contains(model);
+
+enum SpeechMode { off, automatic, directed }
+
 class TtsSettings with SettingsBase {
+  SpeechMode _speechMode = SpeechMode.off;
+  int _expressionIntensity = 70;
+  SpeechMode get speechMode => _speechMode;
+  int get expressionIntensity => _expressionIntensity;
+
+  String get expressionEngine => switch (_ttsEngine) {
+    'zonos3' => 'zonos3',
+    'elevenlabs' when _elevenlabsModel == 'eleven_v3' => 'eleven_v3',
+    'openai' when acceptsDeliveryInstructions(_openaiTtsModel) => 'gpt-4o-mini-tts',
+    _ => 'plain',
+  };
+
+  String get expressionExample =>
+      speechMode == SpeechMode.automatic ? '"Stay close. They might hear us," she whispered.' : '"[whispers] Stay close. They might hear us."';
+
+  String get expressionHelp => switch (speechMode) {
+    SpeechMode.off => 'Use the usual voice. Choose Automatic to follow the mood or Directed to follow speaker cues.',
+    SpeechMode.automatic => 'Follow dialogue and nearby narration. Try “Stay close,” she whispered.',
+    SpeechMode.directed => 'Ask characters to add cues like *whispers* before dialogue. You can also use [happy] or [neutral]. Cues stay visible in chat.',
+  };
+
+  String expressionNote({required bool ready}) {
+    if (!ttsEnabled) return 'Turn on text-to-speech to hear replies.';
+    return switch (expressionEngine) {
+      'zonos3' when !ready => 'Install or repair ZONOS3 and use an up-to-date app to hear expression.',
+      'zonos3' => 'ZONOS3 changes tone and pace locally. Sound cues like [laughs] are skipped.',
+      'eleven_v3' => 'ElevenLabs v3 can perform sounds like [laughs]. Speech uses your connected account.',
+      'gpt-4o-mini-tts' =>
+        'Your provider receives delivery instructions and may bill each change of tone separately. OpenAI plans to retire this model on January 6, 2027.',
+      _ => 'This voice skips cues and reads the words normally. Choose ZONOS3 or ElevenLabs v3 for expression.',
+    };
+  }
+
+  String speechDirectionPrompt({required bool Function() zonosReady}) {
+    if (!ttsEnabled || speechMode != SpeechMode.directed || expressionEngine == 'plain' || expressionIntensity == 0) return '';
+    if (expressionEngine == 'zonos3' && !zonosReady()) return '';
+    final sound = expressionEngine == 'eleven_v3' ? ', *laughs* or *sighs*' : '';
+    return '\n\nFor spoken dialogue only, you may occasionally put a short delivery cue like *whispers*, [angry] or [happy]$sound '
+        'immediately before the words it affects. Keep the dialogue natural. Skip cues in narration, code and structured output.';
+  }
+
+  Future<void> setExpression({Object? mode, Object? intensity}) async {
+    final choice = SpeechMode.values.where((v) => v.name == mode).firstOrNull;
+    var changed = false;
+    if (choice != null && choice != _speechMode) {
+      changed = true;
+      _speechMode = choice;
+      await prefs?.setString(k('tts_expression'), choice.name);
+    }
+    if (intensity is int && intensity >= 0 && intensity <= 100 && intensity != _expressionIntensity) {
+      changed = true;
+      _expressionIntensity = intensity;
+      await prefs?.setInt(k('tts_expression_intensity'), intensity);
+    }
+    if (changed) notify();
+  }
+
   bool _ttsEnabled = false;
   String _ttsEngine = 'kokoro';
   String _previousNonZonosEngine = 'kokoro';
@@ -29,7 +90,7 @@ class TtsSettings with SettingsBase {
   double _ttsSpeechRate = 1.0;
   bool _ttsAutoPlay = false;
   String _openaiTtsApiKey = '';
-  String _openaiTtsModel = 'tts-1'; // 'tts-1' or 'tts-1-hd'
+  String _openaiTtsModel = 'tts-1';
   String _openaiTtsBaseUrl = 'https://api.openai.com/v1';
   String _elevenlabsApiKey = '';
   String _elevenlabsModel = 'eleven_flash_v2_5';
@@ -80,6 +141,9 @@ class TtsSettings with SettingsBase {
   int get directorTurnBudget => _directorTurnBudget;
 
   void load() {
+    final mode = prefs?.getString(k('tts_expression'));
+    _speechMode = SpeechMode.values.where((v) => v.name == mode).firstOrNull ?? SpeechMode.off;
+    _expressionIntensity = (prefs?.getInt(k('tts_expression_intensity')) ?? 70).clamp(0, 100);
     _ttsEnabled = prefs?.getBool(k('tts_enabled')) ?? false;
     _ttsEngine = prefs?.getString(k('tts_engine')) ?? 'kokoro';
     _previousNonZonosEngine = prefs?.getString(k('tts_previous_non_zonos_engine')) ?? 'kokoro';
