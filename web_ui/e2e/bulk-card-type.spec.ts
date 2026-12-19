@@ -95,16 +95,20 @@ test('Select all converts more than one batch and a retry skips matching cards',
       await page.getByTitle(/Multi-select characters/).click();
       // Click as soon as possible, including while search is debouncing.
       if (changed) await page.getByPlaceholder('Search characters…').fill(prefix);
+      // On the second pass the first conversion's library_changed refresh
+      // can disable either toolbar button mid-click. Retry once only if
+      // nothing happened. Never retry a partial selection or a write.
       const selectAll = page.getByRole('button', { name: 'Select all', exact: true });
       await selectAll.click();
-      // The first conversion's library_changed refresh can disable the button
-      // between pointer down and click. Retry only a missed click on the
-      // second pass, never a partial selection or the conversion itself.
-      if (!changed && await page.getByText('0 selected', { exact: true }).isVisible()) {
+      if (changed === 0 && await page.getByText('0 selected', { exact: true }).isVisible()) {
         await selectAll.click();
       }
       await expect(page.getByText('21 selected', { exact: true })).toBeVisible();
-      await page.getByRole('button', { name: 'Change type', exact: true }).click();
+      const change = page.getByRole('button', { name: 'Change type', exact: true });
+      await change.click();
+      if (changed === 0 && await page.locator('dialog.bulk-card-type').count() === 0) {
+        await change.click();
+      }
       const dialog = page.getByRole('dialog', { name: 'Change card type' });
       await dialog.getByLabel('New card type').selectOption('Bot');
       await dialog.getByRole('button', { name: 'Change to Bot' }).click();
