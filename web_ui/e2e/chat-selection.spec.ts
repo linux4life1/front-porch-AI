@@ -1,13 +1,14 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import type { Request } from '@playwright/test';
 import { expect, openRoute, SERIAL, test } from './support/fixtures';
 
 // WebKit bypasses page.route once the PWA worker controls the page.
 // Keep the real state request interceptable so this test can delay its reply.
 test.use({ serviceWorkers: 'block' });
 
-test('a remote selection retires the previous chat before the new state arrives', { tag: SERIAL }, async ({ page, request }) => {
+test('a remote selection retires the previous chat before the new state arrives', { tag: SERIAL }, async ({ page, request, context }) => {
   const cards = await (await request.get('/api/characters')).json() as { id: string; name: string }[];
   const solo = cards.find((c) => c.name === 'Porch Tester')!;
   const guest = cards.find((c) => c.name === 'Second Guest')!;
@@ -30,19 +31,24 @@ test('a remote selection retires the previous chat before the new state arrives'
   // chats. No navigation in this tab, so the socket must retire the old view.
   let release!: () => void;
   const barrier = new Promise<void>((resolve) => { release = resolve; });
-  let held = false;
-  const path = '**/api/chat/state';
+  const held: Request[] = [];
+  // A library refresh can overlap the selection read. Let every handler
+  // finish before dropping interception, including on a failed assertion.
+  const releaseReads = async () => {
+    release();
+    await context.unrouteAll({ behavior: 'wait' });
+  };
   try {
-    await page.route(path, async (route) => {
+    await context.route('**/api/chat/state', async (route) => {
       const response = await route.fetch();
       if ((await response.json()).groupId === groupId) {
-        held = true;
+        held.push(route.request());
         await barrier;
       }
       await route.fulfill({ response });
     });
     expect((await request.post('/api/chat/select-group', { data: { groupId } })).ok()).toBe(true);
-    await expect.poll(() => held).toBe(true);
+    await expect.poll(() => held.length).toBeGreaterThan(0);
     await expect(send).toBeHidden();
     await expect(title).toBeHidden();
 
@@ -51,11 +57,12 @@ test('a remote selection retires the previous chat before the new state arrives'
     await select(guest.id);
     await expect(title).toHaveText(guest.name);
     await expect(send).toBeVisible();
-    const lateGroup = page.waitForResponse(async (response) =>
-      new URL(response.url()).pathname === '/api/chat/state' && (await response.json()).groupId === groupId,
-    );
-    release();
-    await (await lateGroup).finished();
+    await releaseReads();
+    for (const read of held) {
+      const reply = await read.response();
+      expect(reply?.ok()).toBe(true);
+      await reply!.finished();
+    }
     // Let the browser paint any stale state before checking the selection.
     await page.evaluate(() => new Promise<void>((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
@@ -63,8 +70,7 @@ test('a remote selection retires the previous chat before the new state arrives'
     await expect(title).toHaveText(guest.name);
     await expect(send).toBeVisible();
   } finally {
-    release();
-    await page.unroute(path);
+    await releaseReads();
     await select(solo.id);
     await request.post(`/api/groups/${groupId}/delete`);
   }
