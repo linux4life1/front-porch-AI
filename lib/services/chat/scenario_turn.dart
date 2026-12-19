@@ -1,6 +1,9 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:front_porch_ai/models/greeting/greeting_opening.dart';
+import 'package:front_porch_ai/services/chat/scenario_opening.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -44,7 +47,10 @@ class ScenarioTurn {
   ScenarioCast get cast => snapshot?.cast ?? const ScenarioCast();
   Map<String, String>? get _storedPicks {
     try {
-      return ScenarioCast.readPicks(message.activeMetadata?[castChoicesKey], cast.roles.map((role) => role.id).toSet());
+      final metadata = message.activeMetadata;
+      final primary = _swipe == 0 && (metadata?[kGreetingIndexMetadataKey] ?? 0) == 0;
+      final stored = metadata?[castChoicesKey] ?? (primary ? (metadata?[openingChoicesKey]) : null);
+      return ScenarioCast.readPicks(stored, cast.roles.map((role) => role.id).toSet());
     } on FormatException {
       return null;
     }
@@ -65,14 +71,13 @@ class ScenarioTurn {
     final selected = draft ?? cast;
     final saved = choices ?? _storedPicks;
     if (saved == null) return ScenarioSpeech([(text: text, voice: host?.ttsVoice)], [], [], cast);
-    final opening = store.history.basePosition == 0 && _state.messages.firstOrNull == message && _swipe == 0;
     return planScenarioSpeech(
       text,
       selected,
       available: available,
       editing: draft != null,
       narrator: host?.ttsVoice,
-      picks: {if (opening) ...selected.opening, ...saved},
+      picks: saved,
       present: [...guests, ..._state.groupCharacters.where((c) => store.scenarioFor(c) == null)],
     );
   }
@@ -97,9 +102,14 @@ class ScenarioTurn {
     if (!current || snapshot == null || baseline != expected) throw StateError('This reply or cast has changed. Reopen Cast voices.');
     final selected = value ?? snapshot!.preset;
     final preview = plan(voices, draft: selected, choices: choices);
-    final keys = preview.dialogue.map((d) => d.key).toSet();
+    // Pausing the cast must not erase a correction on this swipe.
+    final lines = selected.mode == 'narrator'
+        ? planScenarioSpeech(text, const ScenarioCast(), available: const []).dialogue
+        : preview.dialogue;
+    final keys = lines.map((d) => d.key).toSet();
     final metadata = {...?message.activeMetadata}..remove(castChoicesKey);
-    if (value != null && choices.isNotEmpty) {
+    // An explicit empty selection means Automatic, distinct from Reset.
+    if (value != null && (choices.isNotEmpty || metadata.containsKey(openingChoicesKey))) {
       metadata[castChoicesKey] = {
         for (final entry in choices.entries)
           if (keys.contains(entry.key)) entry.key: entry.value,

@@ -77,7 +77,8 @@ class ScenarioCast {
       if (key is! String || key.length > 80 || !RegExp(r'^\d{1,5}:[a-f0-9]{64}$').hasMatch(key) || id is! String) {
         throw const FormatException('Invalid speaker.');
       }
-      if (id.isEmpty || ids.contains(id)) picks[key] = id;
+      if (id.isNotEmpty && !ids.contains(id)) throw const FormatException('Unknown speaker.');
+      picks[key] = id;
     }
     return picks;
   }

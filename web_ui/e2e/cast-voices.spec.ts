@@ -54,6 +54,7 @@ test('Scenario opening voices, private member edit and persistent chat correctio
     expect(await plan()).toEqual(expected);
     const solo = await state();
     await button('Cast voices').click();
+    await expect(assignments.last().locator('option:checked')).toHaveText('Owen');
     await assignments.first().selectOption({ label: 'Owen' });
     await button('Save for chat').click();
     await expect(dialog).toBeHidden();
@@ -63,7 +64,15 @@ test('Scenario opening voices, private member edit and persistent chat correctio
     expect(await plan()).toEqual(expected);
     await button('Cast voices').click();
     await expect(assignments.first().locator('option:checked')).toHaveText('Owen');
-    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await assignments.last().selectOption('?');
+    await button('Save for chat').click();
+    await expect(dialog).toBeHidden();
+    expect(await plan()).toEqual([expected[0], expected[1], [' calls Cap. “Wait!”', null]]);
+    await button('Cast voices').click();
+    await button('Reset cast and this reply').click();
+    await expect(dialog).toBeHidden();
+    expected[1][1] = 'af_bella';
+    expect(await plan()).toEqual(expected);
     const companion = (await cards()).find((c) => c.name === 'Porch Tester')!;
     expect((await request.post('/api/groups', { data: { name: groupName, memberIds: [solo.character.id, companion.id] } })).ok()).toBe(true);
     const group = (await groups()).find((g) => g.name === groupName)!;

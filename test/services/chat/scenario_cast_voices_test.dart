@@ -5,6 +5,11 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:front_porch_ai/services/web/facade/character/character_card_edits.dart';
+import 'package:front_porch_ai/services/chat/cast_handoff.dart';
+import 'package:front_porch_ai/services/web/facade/voice/cast_wire.dart';
+import 'package:front_porch_ai/services/web/facade/chat/message_speech_ref.dart';
+import 'package:front_porch_ai/services/chat/scenario_opening.dart';
 import 'package:front_porch_ai/database/character_voice_receipts.dart';
 
 import 'package:front_porch_ai/services/tts/voice_creation/cast_voice_save.dart';
@@ -123,6 +128,137 @@ void main() {
         ..voiceCast = preset();
       await h.repo.addCharacter(card);
       await h.chat.setActiveCharacter(card);
+    });
+
+    test('pause the cast without losing a corrected speaker, including after reopening', () async {
+      final first = turn();
+      final key = first.plan(voices).dialogue.first.key;
+      await first.apply(first.baseline, first.cast, {...first.picks, key: 'b'}, voices);
+      final paused = ScenarioCast(mode: 'narrator', roles: first.cast.roles, opening: first.cast.opening);
+      await first.apply(first.baseline, paused, first.picks, voices);
+      expect(first.plan(voices).parts.single.text, opening);
+      final id = h.chat.currentSessionId!;
+      await h.chat.startNewChat();
+      await h.chat.loadSession(id);
+      expect(turn().picks[key], 'b');
+      await turn().apply(turn().baseline, preset(), turn().picks, voices);
+      expect(turn().plan(voices).parts[1].voice, 'am_adam');
+    });
+
+    test('each alternate greeting owns its corrections, independently of the main opening', () async {
+      card.alternateGreetings = ['The station clock strikes. “Last train,” calls Cap. “Wait!” Tonight.'];
+      final first = turn();
+      final key = first.plan(voices).dialogue.first.key;
+      await first.apply(first.baseline, first.cast, {...first.picks, key: 'b'}, voices);
+      await h.chat.selectGreeting(1);
+      expect(turn().message.text, endsWith('Tonight.'));
+      expect(turn().plan(voices).parts.last.voice, isNull);
+      expect(turn().picks, isEmpty);
+      final other = turn().plan(voices).dialogue.last.key;
+      await turn().apply(turn().baseline, turn().cast, {other: 'a'}, voices);
+      await h.chat.selectGreeting(0);
+      expect(turn().picks, {...preset().opening, key: 'b'});
+      expect(turn().plan(voices).parts.last.voice, 'am_adam');
+      await h.chat.selectGreeting(1);
+      expect(turn().picks, {other: 'a'});
+      expect(turn().plan(voices).parts[3].voice, 'af_bella');
+    });
+
+    test('a dangling choice invalidates the whole passage, even with other valid assignments', () async {
+      final first = turn();
+      final lines = first.plan(voices).dialogue;
+      first.message.activeMetadata = {
+        ...?first.message.activeMetadata,
+        castChoicesKey: {lines.first.key: 'b', lines.last.key: 'gone'},
+      };
+      expect(first.plan(voices).parts.single, (text: opening, voice: null));
+      expect(first.picks, isEmpty);
+    });
+
+    test('authored quote choices follow expanded Scenario macros across personas', () async {
+      card.firstMessage = '{{user}} waved. “Wait, {{user}}!”';
+      final snapshot = turn().snapshot!;
+      final author = ScenarioOpening(card.firstMessage, snapshot, card.name, 'Jo');
+      final key = planScenarioSpeech(author.text, cast, available: voices).dialogue.single.key;
+      card.voiceCast = author.forCard(ScenarioCast(roles: cast.roles, opening: {key: 'b'}));
+      for (final player in ['Jo', 'Constance Winter']) {
+        final reader = ScenarioOpening(card.firstMessage, snapshot, card.name, player);
+        expect(reader.text, '$player waved. “Wait, $player!”');
+        expect(
+          planScenarioSpeech(reader.text, cast, available: voices, picks: reader.forChat(card.voiceCast).opening).parts.last.voice,
+          'am_adam',
+        );
+      }
+      await h.chat.startNewChat();
+      expect(turn().text, isNot(contains('{{user}}')));
+      expect(turn().plan(voices).parts.last.voice, 'am_adam');
+    });
+
+    test('remove an authored choice with Automatic or reassign an edited opening without changing the card', () async {
+      final original = turn();
+      final second = original.plan(voices).dialogue.last.key;
+      expect(original.picks[second], 'b');
+      await original.apply(original.baseline, original.cast, {}, voices);
+      expect(turn().plan(voices).parts.last.voice, isNull);
+      expect(card.voiceCast.opening[second], 'b');
+      await turn().apply(turn().baseline, null, {}, voices);
+      expect(turn().plan(voices).parts.last.voice, 'am_adam');
+      h.chat.editMessage(0, '“Go!” said Cap. “Stay!”');
+      await h.chat.sessionStore.save();
+      final edited = turn();
+      expect(edited.plan(voices).parts.first.voice, 'af_bella');
+      final key = edited.plan(voices).dialogue.last.key;
+      await edited.apply(edited.baseline, edited.cast, {key: 'b'}, voices);
+      final id = h.chat.currentSessionId!;
+      await h.chat.startNewChat();
+      await h.chat.loadSession(id);
+      expect(turn().plan(voices).parts.last.voice, 'am_adam');
+      expect(turn().plan(voices).parts.first.voice, 'af_bella');
+    });
+
+    test('editing the card greeting alone removes stale picks before starting a new chat', () async {
+      applyCharacterFields(card, {'firstMessage': '“Welcome!” calls Cap.'}, needsSimDefault: false);
+      expect(card.voiceCast.opening, isEmpty);
+      await h.chat.startNewChat();
+      expect(turn().plan(voices).parts.first.voice, 'af_bella');
+      expect(turn().text, '“Welcome!” calls Cap.');
+    });
+
+    test('hidden reasoning cannot be attributed, played or suggested', () async {
+      h.chat.editMessage(0, '<think>Mara: secret.</think>“Ready?” asks Cap.');
+      await h.chat.sessionStore.save();
+      final speech = turn().plan(
+        voices,
+        draft: ScenarioCast(mode: 'suggest', roles: cast.roles),
+      );
+      expect(speech.parts.map((p) => p.text).join(), '“Ready?” asks Cap.');
+      expect(speech.suggestions, isEmpty);
+      expect(speech.parts.first.voice, 'af_bella');
+    });
+
+    test('only a unique, explicitly invited library match can take a guest turn', () async {
+      final role = cast.roles.first;
+      final first = turn();
+      final failure = throwsA(isA<StateError>());
+      await expectLater(inviteCastRole(h.chat, first, role), failure);
+      await h.repo.addCharacter(CharacterCard(name: 'Cap'));
+      await h.repo.addCharacter(CharacterCard(name: 'Captain'));
+      await expectLater(inviteCastRole(h.chat, first, role), failure);
+      expect(h.chat.sceneGuestCards, isEmpty);
+      await h.repo.addCharacter(CharacterCard(name: 'Owen'));
+      final tts = _SpeechLog(h.storage);
+      addTearDown(tts.dispose);
+      final wire = await castWire(h.chat, tts, {
+        'speechRef': messageSpeechRef(h.chat.currentSessionId, first.message),
+        'action': 'invite',
+        'baseline': first.baseline,
+        'role': cast.roles.last.id,
+      });
+      expect(wire['saved'], isTrue);
+      await h.settleTurn();
+      expect(h.chat.sceneGuestCards.single.name, 'Owen');
+      await expectLater(inviteCastRole(h.chat, first, cast.roles.last), failure);
+      expect(h.chat.sceneGuestCards, hasLength(1));
     });
 
     test('greeting playback matches browser. Independent same-card sessions pin defaults, correct and reset', () async {
@@ -278,14 +414,15 @@ void main() {
     });
 
     test('automatic speaker stays assigned even after voice order and chat change', () async {
+      final tts = _SpeechLog(h.storage);
+      addTearDown(tts.dispose);
+      h.chat.setTtsService(tts);
       final auto = ScenarioCast(mode: 'auto', roles: cast.roles);
       await turn().apply(turn().baseline, auto, {}, voices);
       h.chat.testLlmServiceOverride = RecordingLlm()..mouth = 'Mara: Stay!';
       await h.chat.sendMessage('Who?');
       await h.settleTurn();
-      final reply = turn();
-      reply.rememberVoices(voices);
-      await h.chat.sessionStore.save();
+      expect(turn().cast.roles.last.name, 'Mara');
       final session = h.chat.currentSessionId!;
       await h.chat.startNewChat();
       await h.chat.loadSession(session);

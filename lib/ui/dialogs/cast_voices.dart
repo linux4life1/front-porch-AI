@@ -1,6 +1,8 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:front_porch_ai/services/chat/scenario_opening.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -25,9 +27,20 @@ const castModes = {
 };
 
 class CastEditorButton extends StatelessWidget {
-  const CastEditorButton({super.key, required this.cast, required this.opening, required this.narrator, required this.onChanged});
+  const CastEditorButton({
+    super.key,
+    required this.cast,
+    required this.opening,
+    this.name,
+    this.setting,
+    this.description,
+    this.personality,
+    required this.narrator,
+    required this.onChanged,
+  });
   final ScenarioCast cast;
   final TextEditingController opening;
+  final TextEditingController? name, setting, description, personality;
   final String narrator;
   final ValueChanged<ScenarioCast> onChanged;
 
@@ -36,12 +49,23 @@ class CastEditorButton extends StatelessWidget {
     icon: const Icon(Icons.record_voice_over_outlined, size: 18),
     label: Text(cast.roles.isEmpty ? 'Cast voices' : 'Cast voices (${cast.roles.length})'),
     onPressed: () async {
-      final text = ChatMessage(text: opening.text, sender: '', isUser: false).displayText;
+      final source = ScenarioOpening(
+        opening.text,
+        ScenarioCardSnapshot(
+          setting: setting?.text ?? '',
+          rules: '',
+          description: description?.text ?? '',
+          personality: personality?.text ?? '',
+          examples: '',
+        ),
+        name?.text ?? '',
+        context.read<UserPersonaService?>()?.persona.name ?? 'User',
+      );
       final result = await showWarmDialogOf<ScenarioCast>(
         context,
-        builder: (_) => CastVoicesDialog(initial: cast, text: text, narrator: narrator),
+        builder: (_) => CastVoicesDialog(initial: source.forChat(cast), text: source.text, narrator: narrator),
       );
-      if (context.mounted && result != null) onChanged(result);
+      if (context.mounted && result != null) onChanged(source.forCard(result));
     },
   );
 }
@@ -106,7 +130,7 @@ class _CastVoicesDialogState extends State<CastVoicesDialog> {
   }
 
   List<String> get available => tts?.activeVoices.map((v) => v.id).toList() ?? const [];
-  ScenarioCast get draft => ScenarioCast(mode: mode, roles: roles, opening: inChat ? widget.initial.opening : picks);
+  ScenarioCast get draft => ScenarioCast(mode: mode, roles: roles, opening: inChat ? const {} : picks);
   ScenarioSpeech get plan =>
       widget.turn?.plan(available, draft: draft, choices: picks) ??
       planScenarioSpeech(widget.text, draft, available: available, narrator: widget.narrator, picks: picks, editing: true);

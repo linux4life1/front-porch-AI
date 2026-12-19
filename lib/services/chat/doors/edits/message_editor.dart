@@ -18,6 +18,8 @@
 
 import 'package:flutter/foundation.dart';
 
+import 'package:front_porch_ai/models/greeting/greeting_opening.dart';
+import 'package:front_porch_ai/services/chat/scenario_opening.dart';
 import 'package:front_porch_ai/database/database.dart' show AppDatabaseChatQueries;
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
@@ -43,7 +45,11 @@ class MessageEditor {
   void edit(int index, String newText) async {
     if (index >= 0 && index < _session.messages.length) {
       final msg = _session.messages[index];
-      if (msg.isScenarioProse && msg.text != newText) msg.activeMetadata?.remove(castChoicesKey);
+      if (msg.isScenarioProse && msg.text != newText) {
+        final audio = msg.activeMetadata;
+        audio?.remove(castChoicesKey);
+        if ((audio?[kGreetingIndexMetadataKey] ?? 0) == 0) audio?.remove(openingChoicesKey);
+      }
       msg.editRevision++;
       msg.text = newText;
       msg.metadata?.remove(kAtMentionRawTextMeta);

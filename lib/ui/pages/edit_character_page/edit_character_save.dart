@@ -16,6 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'package:front_porch_ai/services/chat/scenario_opening.dart';
 import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
@@ -76,6 +77,7 @@ class EditCharacterCardWriter {
     character.scenario = d.scenarioController.text;
     if (d.isScenario && (!d.voiceCast.empty || !character.voiceCast.empty)) character.voiceCast = d.voiceCast;
     character.firstMessage = d.firstMessageController.text;
+    if (d.isScenario) pruneCastOpening(character);
     character.mesExample = d.mesExampleController.text;
     character.systemPrompt = d.systemPromptController.text;
     character.postHistoryInstructions = d.postHistoryController.text;

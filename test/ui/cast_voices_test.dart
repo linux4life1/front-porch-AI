@@ -5,22 +5,39 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
+import 'package:front_porch_ai/services/chat/scenario_speech.dart';
+import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'package:front_porch_ai/ui/dialogs/cast_voices.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
 import '../helpers/reprocess_needs_harness.dart';
 
+class _PreviewLog extends TtsService {
+  _PreviewLog(StorageService storage) : super(storage, VoiceManager(storage));
+  final calls = <List<SpeechPart>>[];
+  @override
+  Future<void> speakCast(
+    List<SpeechPart> parts, {
+    required String messageId,
+    String? narrator,
+    ZonosAccent? accent,
+    required bool Function() isCurrent,
+  }) async {
+    if (isCurrent()) calls.add(parts);
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setupReprocessPathProviderMock();
   late ReprocessHarness h;
-  late TtsService tts;
+  late _PreviewLog tts;
   const line = 'The station clock strikes. “Last train,” calls Cap. “Wait!”';
   const cast = ScenarioCast(mode: 'suggest', roles: [VoiceRole('a', 'Captain', 'Cap', 'af_bella'), VoiceRole('b', 'Owen', '', 'am_adam')]);
   setUp(() async {
     h = ReprocessHarness();
     await h.boot(quiet: false);
-    tts = TtsService(h.storage, VoiceManager(h.storage));
+    tts = _PreviewLog(h.storage);
     final card = CharacterCard(name: 'Night Depot', firstMessage: line, scenario: 'A station')
       ..setScenarioCard(true, '')
       ..voiceCast = cast;
@@ -87,6 +104,28 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byType(CastVoicesDialog), findsNothing);
   });
+  testWidgets('alias suggestion merges into the selected role and Preview opening plays the expanded greeting', (t) async {
+    await t.runAsync(() => h.storage.ttsSettings.setTtsEnabled(true));
+    await open(t, text: '{{user}} waved. “Wait!” says Mara.');
+    expect(find.text('User waved. “Wait!” says Mara.'), findsOneWidget);
+    await t.tap(find.text('Captain'));
+    await t.pumpAndSettle();
+    final merge = find.text('Use Mara as an alias');
+    await t.ensureVisible(merge);
+    await t.tap(merge);
+    await t.pumpAndSettle();
+    expect(find.text('Cap, Mara'), findsOneWidget);
+    expect(find.text('Add Mara'), findsNothing);
+    final preview = find.text('Preview opening');
+    await t.ensureVisible(preview);
+    await t.tap(preview);
+    await t.pumpAndSettle();
+    expect(tts.calls.single.map((p) => p.text).join(), 'User waved. “Wait!” says Mara.');
+    expect(tts.calls.single[1].voice, 'af_bella');
+    await t.tap(find.text('Cancel'));
+    await t.pumpAndSettle();
+  });
+
   testWidgets('missing voice and one suggestion per speaker', (t) async {
     await open(
       t,

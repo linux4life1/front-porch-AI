@@ -16,10 +16,11 @@ export type VoiceCast = { version: 1; mode: string; roles: Role[]; opening: Pick
 type Model = {
   cast: VoiceCast; preset?: VoiceCast; baseline?: string; picks?: Picks;
   dialogue: { key: string; text: string; name?: string; role: string }[];
-  suggestions: string[];
+  suggestions: string[]; visible?: string;
 };
 type Props = {
   suggestion?: string; speechRef?: string; text: string; value?: VoiceCast;
+  card?: { name: string; scenario: string; description: string; personality: string };
   narrator?: string; onChange?: (cast: VoiceCast) => void;
 };
 const endpoint = '/api/voice/cast';
@@ -40,7 +41,7 @@ export function CastButton(props: Props) {
   </>;
 }
 
-function CastDialog({ value, speechRef, text, narrator, onChange, close }: Props & { close: () => void }) {
+function CastDialog({ value, speechRef, text, narrator, card, onChange, close }: Props & { close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const { voiceStatus, retryVoices, voiceNotice } = useCharacterVoices('cast');
   const [start, setStart] = useState<Model>();
@@ -57,7 +58,8 @@ function CastDialog({ value, speechRef, text, narrator, onChange, close }: Props
   const cast = draft ?? initial;
   const selection = chat ? picks : cast.opening;
   const voices = voiceStatus?.characterVoices ?? [];
-  const data = { speechRef, text, narrator, cast, picks, baseline: start?.baseline };
+  const { name, scenario: setting, description, personality } = card ?? {};
+  const data = { speechRef, text, narrator, cast, picks, baseline: start?.baseline, name, setting, description, personality };
   useEffect(() => {
     const element = dialog.current!;
     element.showModal();
@@ -76,13 +78,13 @@ function CastDialog({ value, speechRef, text, narrator, onChange, close }: Props
     if (!draft || draft.roles.some((r) => !r.name.trim())) return;
     let active = true;
     const timer = setTimeout(() => {
-      void api.post<Model>(endpoint, { speechRef, text, narrator, cast: draft, picks }).then(
+      void api.post<Model>(endpoint, { speechRef, text, narrator, cast: draft, picks, name, setting, description, personality }).then(
         (next) => { if (active) setPlan(next); },
         (e) => { if (active) setError(problem(e)); },
       );
     }, 180);
     return () => { active = false; clearTimeout(timer); };
-  }, [draft, speechRef, text, narrator, picks]);
+  }, [draft, speechRef, text, narrator, picks, name, setting, description, personality]);
 
   function change(fields: Partial<VoiceCast>) {
     setError(''); setDraft((last) => last && { ...last, ...fields });
@@ -196,7 +198,7 @@ function CastDialog({ value, speechRef, text, narrator, onChange, close }: Props
           {plan?.suggestions.slice(0, 8).map((name) => <button className="settings-btn" key={name} type="button" onClick={() => add(name)}>Add {name}</button>)}
         </div>}
         <h3>{chat ? 'This reply' : 'Opening message'}</h3>
-        <p className="cast-text">{text || 'Write the opening in Dialogue to preview it here.'}</p>
+        <p className="cast-text">{(plan?.visible ?? text) || 'Write the opening in Dialogue to preview it here.'}</p>
         {!voiceStatus?.ttsEnabled && <small>Enable text-to-speech in Voice &amp; Media to listen.</small>}
         <button type="button" className="settings-btn" disabled={!voiceStatus?.ttsEnabled || !text} onClick={preview}>
           {playing ? 'Stop' : chat ? 'Preview reply' : 'Preview opening'}

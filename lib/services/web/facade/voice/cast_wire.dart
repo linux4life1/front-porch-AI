@@ -1,6 +1,8 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'package:front_porch_ai/services/chat/scenario_opening.dart';
+
 import '../../../../models/models.dart';
 import '../../../chat/cast_handoff.dart';
 import '../../../chat/scenario_speech.dart';
@@ -46,15 +48,32 @@ Future<Map<String, dynamic>> castWire(ChatService? chat, TtsService tts, Map<Str
   if (turn == null) {
     final text = data['text'];
     if (text is! String || text.length > 65536) throw const FormatException('Check the opening message.');
-    final visible = ChatMessage(text: text, isUser: false, sender: '').displayText;
-    return planScenarioSpeech(
-      visible,
+    String field(String key) => data[key] is String ? data[key] as String : '';
+    final greeting = ScenarioOpening(
+      text,
+      ScenarioCardSnapshot(
+        setting: field('setting'),
+        rules: '',
+        description: field('description'),
+        personality: field('personality'),
+        examples: '',
+      ),
+      field('name'),
+      chat?.scenarioPlayerName ?? 'User',
+    );
+    final speech = planScenarioSpeech(
+      greeting.text,
       cast,
       available: voices,
-      picks: cast.opening,
+      picks: greeting.forChat(cast).opening,
       editing: true,
       narrator: data['narrator'] is String ? data['narrator'] : null,
-    ).toJson();
+    );
+    final result = speech.toJson();
+    for (final line in result['dialogue'] as List) {
+      line['key'] = greeting.authoredKey(line['key']);
+    }
+    return {...result, 'visible': greeting.text};
   }
   if (data['action'] == 'play') {
     if (turn.text != data['text']) throw StateError('The reply changed. Refresh the chat.');
@@ -68,7 +87,7 @@ Future<Map<String, dynamic>> castWire(ChatService? chat, TtsService tts, Map<Str
   return {
     ...turn.plan(voices, draft: cast, choices: picks).toJson(),
     'baseline': turn.baseline,
-    'cast': cast.toJson(),
+    'cast': {...cast.toJson(), 'opening': <String, String>{}},
     'preset': turn.snapshot!.preset.toJson(),
     'picks': picks,
     'narrator': turn.host?.ttsVoice,

@@ -191,7 +191,7 @@ export function CreateCharacterPage() {
               {(voiceStatus?.zonosSupported || d.zonosAccent || voiceForSave) && <ZonosAccentFields value={d.zonosAccent} onChange={(value) => set('zonosAccent', value)} voiceKey={d.ttsVoice} pendingVoice={voiceForSave}
                 steeringReady={voiceStatus?.zonosSteeringReady}
                 previewAvailable={voiceStatus?.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent} />}
-            {d.cardType === 'scenario' && <CastButton value={d.voiceCast} narrator={d.ttsVoice} text={d.firstMessage}
+            {d.cardType === 'scenario' && <CastButton card={d} value={d.voiceCast} narrator={d.ttsVoice} text={d.firstMessage}
               onChange={(v) => set('voiceCast', v)} />}
             <label>
               Tags (comma-separated)
@@ -250,7 +250,7 @@ export function CreateCharacterPage() {
                 <textarea rows={5} value={d.firstMessage} onChange={(e) => set('firstMessage', e.target.value)} />
               </label>
             )}
-            {d.cardType === 'scenario' && <CastButton value={d.voiceCast} narrator={d.ttsVoice} text={d.firstMessage}
+            {d.cardType === 'scenario' && <CastButton card={d} value={d.voiceCast} narrator={d.ttsVoice} text={d.firstMessage}
               onChange={(v) => set('voiceCast', v)} />}
             <AltGreetingsEditor
               showOpeningState={d.cardType !== 'scenario'}

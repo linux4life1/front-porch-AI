@@ -85,6 +85,7 @@ ScenarioSpeech planScenarioSpeech(
       for (final n in role.names) n: role,
   };
   final byId = {for (final role in roles) role.id: role};
+  if (!editing && picks.values.any((id) => id.isNotEmpty && !byId.containsKey(id))) return fallback();
   final guests = <String, String?>{};
   for (final member in present) {
     final key = member.name.trim().toLowerCase();

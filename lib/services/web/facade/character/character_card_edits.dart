@@ -20,6 +20,7 @@ import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 
+import 'package:front_porch_ai/services/chat/scenario_opening.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'package:front_porch_ai/services/services.dart';
@@ -81,6 +82,7 @@ void applyCharacterFields(CharacterCard card, Map<String, dynamic> fields, {requ
   card.personality = pick('personality', card.personality);
   card.scenario = pick('scenario', card.scenario);
   card.firstMessage = pick('firstMessage', card.firstMessage);
+  if (mode == CardMode.scenario) pruneCastOpening(card);
   card.mesExample = pick('mesExample', card.mesExample);
   card.systemPrompt = pick('systemPrompt', card.systemPrompt);
   card.postHistoryInstructions = pick('postHistoryInstructions', card.postHistoryInstructions);
@@ -142,6 +144,7 @@ CharacterCard? newCharacterFromFields(Map<String, dynamic> fields) {
   } else if (fields['cardType'] == 'scenario') {
     final rules = fields['facilitationRules'];
     if (fields.containsKey('voiceCast')) card.voiceCast = ScenarioCast.parse(fields['voiceCast']);
+    pruneCastOpening(card);
     card.setScenarioCard(true, rules is String ? rules : '');
   }
   if (accent != null) card.zonosAccent = accent;

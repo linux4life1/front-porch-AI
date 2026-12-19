@@ -64,6 +64,10 @@ class CreatorDialogueStep extends StatelessWidget {
           CastEditorButton(
             cast: draft.voiceCast,
             opening: draft.firstMessageController,
+            name: draft.nameController,
+            setting: draft.scenarioController,
+            description: draft.descriptionController,
+            personality: draft.personalityController,
             narrator: draft.ttsVoice,
             onChanged: (value) {
               draft.voiceCast = value;

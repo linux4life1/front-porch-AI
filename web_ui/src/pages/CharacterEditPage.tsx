@@ -630,7 +630,7 @@ function CharacterEditor({ params, voiceTarget }: {
               steeringReady={voiceStatus?.zonosSteeringReady}
               previewAvailable={voiceStatus?.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent} />}
 
-          {c.cardType === 'scenario' && <CastButton value={c.voiceCast} narrator={ttsVoice} text={c.firstMessage}
+          {c.cardType === 'scenario' && <CastButton card={c} value={c.voiceCast} narrator={ttsVoice} text={c.firstMessage}
             onChange={(voiceCast) => setC((cur) => cur && { ...cur, voiceCast })} />}
           <h3 className="section-label">Personality &amp; World</h3>
           {field('description')}

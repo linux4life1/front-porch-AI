@@ -269,6 +269,10 @@ class EditCharacterDetailsTab extends StatelessWidget {
                     CastEditorButton(
                       cast: d.voiceCast,
                       opening: d.firstMessageController,
+                      name: d.nameController,
+                      setting: d.scenarioController,
+                      description: d.descriptionController,
+                      personality: d.personalityController,
                       narrator: d.ttsVoice,
                       onChanged: (value) => _edit(() => d.voiceCast = value),
                     ),
