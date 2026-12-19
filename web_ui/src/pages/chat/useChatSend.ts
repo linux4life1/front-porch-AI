@@ -126,7 +126,12 @@ export function useChatSend(refresh: () => Promise<void>) {
     setEditTarget(null);
     await refresh();
   };
+  // Both controls write the note. Keep the lock here because hiding the
+  // desktop sidebar unmounts it while the request can still be in flight.
+  const [savingAuthorNote, setSavingAuthorNote] = useState(false);
   const saveAuthorNote = async (note: string, strength: number, enabled?: boolean) => {
+    if (savingAuthorNote) return;
+    setSavingAuthorNote(true);
     try {
       await api.post('/api/chat/author-note', {
         authorNote: note,
@@ -136,6 +141,8 @@ export function useChatSend(refresh: () => Promise<void>) {
       await refresh();
     } catch (e) {
       failed("save the author's note", e);
+    } finally {
+      setSavingAuthorNote(false);
     }
   };
   const saveTheme = async (overrides: ChatThemeOverrides) => {
@@ -194,6 +201,7 @@ export function useChatSend(refresh: () => Promise<void>) {
     cancelPending,
     beginEdit,
     saveEdit,
+    savingAuthorNote,
     saveAuthorNote,
     saveTheme,
     submitReprocess,
