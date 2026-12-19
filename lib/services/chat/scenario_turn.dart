@@ -1,7 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import 'package:front_porch_ai/models/greeting/greeting_opening.dart';
 import 'package:front_porch_ai/services/chat/scenario_opening.dart';
 
 import 'dart:async';
@@ -67,7 +66,7 @@ class ScenarioTurn {
 
   String get baseline => sha256.convert(utf8.encode(jsonEncode([cast.toJson(), picks, text]))).toString();
 
-  ScenarioSpeech plan(Iterable<String> available, {ScenarioCast? draft, Map<String, String>? choices}) {
+  ScenarioSpeech plan(Iterable<String> available, {ScenarioCast? draft, Map<String, String>? choices, TtsService? tts}) {
     final selected = draft ?? cast;
     final saved = choices ?? _storedPicks;
     if (saved == null) return ScenarioSpeech([(text: text, voice: host?.ttsVoice)], [], [], cast);
@@ -77,6 +76,7 @@ class ScenarioTurn {
       available: available,
       editing: draft != null,
       narrator: host?.ttsVoice,
+      effectiveNarrator: selected.mode == 'auto' ? tts?.castNarrator(host?.ttsVoice) : null,
       picks: saved,
       present: [...guests, ..._state.groupCharacters.where((c) => store.scenarioFor(c) == null)],
     );
@@ -92,20 +92,18 @@ class ScenarioTurn {
   }
 
   /// Called before the ordinary turn save, including when autoplay is off.
-  void rememberVoices(Iterable<String> available) {
+  void rememberVoices(TtsService tts) {
     if (!current || cast.mode != 'auto') return;
-    final next = plan(available).cast;
+    final next = plan(tts.activeVoices.map((v) => v.id), tts: tts).cast;
     if (!identical(next, cast)) _replace(next);
   }
 
-  Future<void> apply(String expected, ScenarioCast? value, Map<String, String> choices, Iterable<String> voices) async {
+  Future<void> apply(String expected, ScenarioCast? value, Map<String, String> choices, Iterable<String> voices, {TtsService? tts}) async {
     if (!current || snapshot == null || baseline != expected) throw StateError('This reply or cast has changed. Reopen Cast voices.');
     final selected = value ?? snapshot!.preset;
-    final preview = plan(voices, draft: selected, choices: choices);
+    final preview = plan(voices, draft: selected, choices: choices, tts: tts);
     // Pausing the cast must not erase a correction on this swipe.
-    final lines = selected.mode == 'narrator'
-        ? planScenarioSpeech(text, const ScenarioCast(), available: const []).dialogue
-        : preview.dialogue;
+    final lines = selected.mode == 'narrator' ? planScenarioSpeech(text, const ScenarioCast(), available: const []).dialogue : preview.dialogue;
     final keys = lines.map((d) => d.key).toSet();
     final metadata = {...?message.activeMetadata}..remove(castChoicesKey);
     // An explicit empty selection means Automatic, distinct from Reset.
@@ -124,7 +122,7 @@ class ScenarioTurn {
   Future<void> play(TtsService tts, String id) async {
     if (!current) return;
     final voices = tts.activeVoices.map((e) => e.id);
-    final result = plan(voices);
+    final result = plan(voices, tts: tts);
     if (!identical(result.cast, cast)) {
       _replace(result.cast);
       // Claim playback synchronously so a Stop or later replay always wins.

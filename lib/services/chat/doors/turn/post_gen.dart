@@ -182,7 +182,7 @@ class PostGen {
       t.stampScenarioContinuation();
       if (deferredScenario) {
         if (_ttsService case final tts?) {
-          ScenarioTurn(_sessions, t.streamTarget, _sceneGuest.cards).rememberVoices(tts.activeVoices.map((v) => v.id));
+          ScenarioTurn(_sessions, t.streamTarget, _sceneGuest.cards).rememberVoices(tts);
         }
         _p.finishScenarioReply(
           t.streamTarget.displayText,

@@ -39,6 +39,7 @@ final _before = RegExp(r'(?:^|[.!?;”"]\s+)(' + _words + r')\s+' + _verbs + r'[
 final _after = RegExp(r'^\s*[,—-]?\s*(' + _words + r')\s+' + _verbs + r'\b', unicode: true, caseSensitive: false);
 final _inverted = RegExp(r'^\s*[,—-]?\s*' + _verbs + r'\s+(' + _words + r')', unicode: true, caseSensitive: false);
 final _proper = RegExp(r"^\p{Lu}[\p{L}\p{M}'’-]*(?: \p{Lu}[\p{L}\p{M}'’-]*){0,3}$", unicode: true);
+final _competing = RegExp(r'\b(?:and|or|versus|vs)\b|[&/]', caseSensitive: false);
 final _endMark = RegExp(r'\.$');
 final _pronouns = RegExp(
   r'^(?:he|she|it|they|i|we|you|someone|somebody|narrator|user|system|scene|note|unknown|voice|a|an|the)$',
@@ -50,18 +51,25 @@ String? _attribution(String left, String right, Set<String> known) {
   final cue = _after.firstMatch(right);
   // A cue introducing the next quote cannot also identify this one.
   final after = cue == null || RegExp(r'^[, :]*[“"]').hasMatch(right.substring(cue.end)) ? null : cue.group(1);
-  final inverted = _inverted.firstMatch(right)?.group(1);
+  final cueAfter = _inverted.firstMatch(right);
+  final inverted = cueAfter?.group(1);
   String? named = after;
   if (inverted != null) {
     // "Wait," said Captain Vale from the bridge.
-    final words = inverted.split(RegExp(r'\.\s+')).first.replaceFirst(_endMark, '').split(' ');
+    final phrase = inverted.split(RegExp(r'\.\s+')).first.replaceFirst(_endMark, '');
+    final tail = right.substring(cueAfter!.end);
+    if (RegExp(r'^\s*(?:[&/]|,\s*(?:or|and)\b)', caseSensitive: false).hasMatch(tail)) return null;
+    if (_competing.hasMatch(phrase) && !known.contains(phrase.toLowerCase())) return null;
+    final words = phrase.split(' ');
     while (words.isNotEmpty && !known.contains(words.join(' ').toLowerCase()) && !_proper.hasMatch(words.join(' '))) {
       words.removeLast();
     }
     if (words.isNotEmpty) named = words.join(' ');
   }
   if (named != null && before != null && named.toLowerCase() != before.toLowerCase()) return null;
-  return named ?? before;
+  final speaker = named ?? before;
+  if (speaker != null && _competing.hasMatch(speaker) && !known.contains(speaker.toLowerCase())) return null;
+  return speaker;
 }
 
 /// This is the only attribution pass, shared by the editor, autoplay and web.
@@ -72,6 +80,7 @@ ScenarioSpeech planScenarioSpeech(
   ScenarioCast cast, {
   required Iterable<String> available,
   String? narrator,
+  String? effectiveNarrator,
   Map<String, String> picks = const {},
   bool editing = false,
   Iterable<CharacterCard> present = const [],
@@ -92,7 +101,7 @@ ScenarioSpeech planScenarioSpeech(
     guests[key] = guests.containsKey(key) ? null : member.ttsVoice;
   }
   final known = {...byName.keys, ...guests.keys};
-  final reserved = {narrator, ...roles.map((r) => r.voice), ...guests.values};
+  final reserved = {narrator, effectiveNarrator, ...roles.map((r) => r.voice), ...guests.values};
   final pool = voices.where((v) => !reserved.contains(v)).iterator;
   final parts = <SpeechPart>[];
   final dialogue = <Dialogue>[];

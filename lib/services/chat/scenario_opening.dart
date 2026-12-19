@@ -8,42 +8,47 @@ import 'scenario_speech.dart';
 const openingChoicesKey = 'scenario_opening_voices';
 const _alternatesKey = 'scenario_alternate_voices';
 
-/// The portable card indexes the authored greeting. Chat indexes the actual
-/// greeting after resolving the player's name and other Scenario macros.
-/// A match requires the same structure and the same resolved quote.
+/// Card keys use the expanded greeting with a neutral player name. This keeps
+/// labels like "{{char}}:" and dialogue inserted by card fields selectable.
+/// Map positions independently so repeated quotes never swap assignments.
 class ScenarioOpening {
-  ScenarioOpening(String source, this.snapshot, this.name, this.player) : raw = _visible(source) {
-    text = _visible(_expand(source));
+  ScenarioOpening(String source, this.snapshot, this.name, this.player) {
+    text = _visible(_expand(source, player));
+    raw = player == 'User' ? text : _visible(_expand(source, 'User'));
     if (raw == text || raw.length > 65536 || text.length > 65536) return;
-    final before = _dialogue(raw);
-    final after = _dialogue(text);
-    if (before.length != after.length) return;
-    for (var i = 0; i < after.length; i++) {
-      if (_expand(before[i].text) == after[i].text) {
-        _resolved[before[i].key] = after[i].key;
-      }
+
+    // Mark just the player substitutions. A literal "User" in authored prose
+    // must never be replaced. The marker and neutral name have equal length.
+    const marker = '\u0000usr';
+    final template = _visible(_expand(source, marker));
+    if (template.replaceAll(marker, 'User') != raw || template.replaceAll(marker, player) != text) return;
+    final targets = {for (final line in _dialogue(text)) _start(line): line};
+    var cursor = 0, offset = 0;
+    for (final line in _dialogue(raw)) {
+      final start = _start(line);
+      offset += template.substring(cursor, start).replaceAll(marker, player).length;
+      cursor = start + line.text.length;
+      final body = template.substring(start, cursor).replaceAll(marker, player);
+      final target = targets[offset];
+      if (target != null && target.text == body) _resolved[line.key] = target.key;
+      offset += body.length;
     }
   }
 
   final ScenarioCardSnapshot snapshot;
-  final String name, player, raw;
-  late final String text;
+  final String name, player;
+  late final String raw, text;
   final _resolved = <String, String>{};
 
-  String _expand(String value) => resolveScenarioText(value, snapshot, cardName: name, playerName: player, setting: snapshot.setting);
+  int _start(Dialogue line) => int.parse(line.key.split(':').first);
+  String _expand(String value, String asPlayer) =>
+      resolveScenarioText(value, snapshot, cardName: name, playerName: asPlayer, setting: snapshot.setting);
   static String _visible(String value) => ChatMessage(text: value, isUser: false, sender: '').displayText;
   static List<Dialogue> _dialogue(String value) => planScenarioSpeech(value, const ScenarioCast(), available: const []).dialogue;
 
   ScenarioCast _translate(ScenarioCast input, Map<String, String> keys) {
     if (raw == text || input.opening.isEmpty) return input;
-    return ScenarioCast(
-      mode: input.mode,
-      roles: input.roles,
-      opening: {
-        for (final e in input.opening.entries)
-          if (keys[e.key] case final id?) id: e.value,
-      },
-    );
+    return ScenarioCast(mode: input.mode, roles: input.roles, opening: {for (final e in input.opening.entries) ?keys[e.key]: e.value});
   }
 
   String authoredKey(String resolved) => _resolved.entries.where((entry) => entry.value == resolved).firstOrNull?.key ?? resolved;
@@ -74,7 +79,7 @@ Map<String, dynamic> selectGreetingVoices(ChatMessage old, int from, int to) {
   return {
     if (variants.isNotEmpty) _alternatesKey: variants,
     if (restored != null) castChoicesKey: restored,
-    if (metadata?[openingChoicesKey] != null) openingChoicesKey: metadata![openingChoicesKey],
+    openingChoicesKey: ?metadata?[openingChoicesKey],
   };
 }
 
@@ -82,7 +87,8 @@ Map<String, dynamic> selectGreetingVoices(ChatMessage old, int from, int to) {
 void pruneCastOpening(CharacterCard card) {
   final cast = card.voiceCast;
   if (cast.opening.isEmpty) return;
-  final visible = ChatMessage(text: card.firstMessage, isUser: false, sender: '').displayText;
+  final snapshot = ScenarioCardSnapshot(setting: card.scenario, rules: '', description: card.description, personality: card.personality, examples: '');
+  final visible = ScenarioOpening(card.firstMessage, snapshot, card.name, 'User').text;
   final valid = planScenarioSpeech(visible, const ScenarioCast(), available: const []).dialogue.map((line) => line.key).toSet();
   if (cast.opening.keys.every(valid.contains)) return;
   card.voiceCast = ScenarioCast(

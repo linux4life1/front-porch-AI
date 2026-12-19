@@ -459,8 +459,8 @@ class TtsService extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
+  String castNarrator(String? voice) => _context.castNarrator(voice);
   bool audible(String text) => _context.sanitize(text).isNotEmpty;
-
   final _cast = CastPlayback();
 
   Future<void> speakCast(List<SpeechPart> parts, {required String messageId, String? narrator, ZonosAccent? accent, required bool Function() isCurrent}) =>

@@ -41,7 +41,7 @@ Future<Map<String, dynamic>> castWire(ChatService? chat, TtsService tts, Map<Str
       if (role == null) throw StateError('Save the role first.');
       await inviteCastRole(chat, turn, role);
     } else {
-      await turn.apply(turn.baseline, data['reset'] == true ? null : cast, picks, voices);
+      await turn.apply(turn.baseline, data['reset'] == true ? null : cast, picks, voices, tts: tts);
     }
     return {'saved': true};
   }
@@ -51,23 +51,19 @@ Future<Map<String, dynamic>> castWire(ChatService? chat, TtsService tts, Map<Str
     String field(String key) => data[key] is String ? data[key] as String : '';
     final greeting = ScenarioOpening(
       text,
-      ScenarioCardSnapshot(
-        setting: field('setting'),
-        rules: '',
-        description: field('description'),
-        personality: field('personality'),
-        examples: '',
-      ),
+      ScenarioCardSnapshot(setting: field('setting'), rules: '', description: field('description'), personality: field('personality'), examples: ''),
       field('name'),
       chat?.scenarioPlayerName ?? 'User',
     );
+    final narrator = data['narrator'] is String ? data['narrator'] as String : null;
     final speech = planScenarioSpeech(
       greeting.text,
       cast,
       available: voices,
       picks: greeting.forChat(cast).opening,
       editing: true,
-      narrator: data['narrator'] is String ? data['narrator'] : null,
+      narrator: narrator,
+      effectiveNarrator: cast.mode == 'auto' ? tts.castNarrator(narrator) : null,
     );
     final result = speech.toJson();
     for (final line in result['dialogue'] as List) {
@@ -78,14 +74,14 @@ Future<Map<String, dynamic>> castWire(ChatService? chat, TtsService tts, Map<Str
   if (data['action'] == 'play') {
     if (turn.text != data['text']) throw StateError('The reply changed. Refresh the chat.');
     final previous = turn.cast;
-    turn.rememberVoices(voices);
+    turn.rememberVoices(tts);
     if (!identical(previous, turn.cast)) await turn.store.save();
     if (!turn.current) throw StateError('The reply changed.');
-    final plan = turn.plan(voices);
+    final plan = turn.plan(voices, tts: tts);
     return {...plan.toJson(), 'original': plan.parts.length == 1 && plan.parts.single.voice == turn.host?.ttsVoice};
   }
   return {
-    ...turn.plan(voices, draft: cast, choices: picks).toJson(),
+    ...turn.plan(voices, draft: cast, choices: picks, tts: tts).toJson(),
     'baseline': turn.baseline,
     'cast': {...cast.toJson(), 'opening': <String, String>{}},
     'preset': turn.snapshot!.preset.toJson(),

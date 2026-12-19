@@ -132,8 +132,16 @@ class _CastVoicesDialogState extends State<CastVoicesDialog> {
   List<String> get available => tts?.activeVoices.map((v) => v.id).toList() ?? const [];
   ScenarioCast get draft => ScenarioCast(mode: mode, roles: roles, opening: inChat ? const {} : picks);
   ScenarioSpeech get plan =>
-      widget.turn?.plan(available, draft: draft, choices: picks) ??
-      planScenarioSpeech(widget.text, draft, available: available, narrator: widget.narrator, picks: picks, editing: true);
+      widget.turn?.plan(available, draft: draft, choices: picks, tts: tts) ??
+      planScenarioSpeech(
+        widget.text,
+        draft,
+        available: available,
+        narrator: widget.narrator,
+        effectiveNarrator: mode == 'auto' ? tts?.castNarrator(widget.narrator) : null,
+        picks: picks,
+        editing: true,
+      );
 
   void change(VoidCallback edit) {
     setState(() {
@@ -173,7 +181,7 @@ class _CastVoicesDialogState extends State<CastVoicesDialog> {
     final result = reset ? null : ScenarioCast.parse(draft.toJson());
     if (widget.turn case final turn?) {
       if (widget.chat!.isTurnBusy) throw StateError('Wait for the reply to finish.');
-      await turn.apply(baseline!, result, picks, available);
+      await turn.apply(baseline!, result, picks, available, tts: tts);
     }
     if (mounted) Navigator.pop(context, result);
   });
@@ -186,12 +194,7 @@ class _CastVoicesDialogState extends State<CastVoicesDialog> {
     }
     setState(() => playing = true);
     try {
-      await service.speakCast(
-        speech.parts,
-        messageId: preview,
-        narrator: widget.narrator,
-        isCurrent: () => mounted && (widget.turn?.current ?? true),
-      );
+      await service.speakCast(speech.parts, messageId: preview, narrator: widget.narrator, isCurrent: () => mounted && (widget.turn?.current ?? true));
       if (mounted && service.lastError != null) setState(() => error = service.lastError);
     } finally {
       if (mounted) setState(() => playing = false);

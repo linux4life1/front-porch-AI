@@ -18,7 +18,6 @@
 
 import 'package:flutter/foundation.dart';
 
-import 'package:front_porch_ai/models/greeting/greeting_opening.dart';
 import 'package:front_porch_ai/services/chat/scenario_opening.dart';
 import 'package:front_porch_ai/database/database.dart' show AppDatabaseChatQueries;
 import 'package:front_porch_ai/models/models.dart';
@@ -46,9 +45,10 @@ class MessageEditor {
     if (index >= 0 && index < _session.messages.length) {
       final msg = _session.messages[index];
       if (msg.isScenarioProse && msg.text != newText) {
-        final audio = msg.activeMetadata;
-        audio?.remove(castChoicesKey);
-        if ((audio?[kGreetingIndexMetadataKey] ?? 0) == 0) audio?.remove(openingChoicesKey);
+        // A legacy swipe may share its metadata with the original reply.
+        final audio = {...?msg.activeMetadata}..remove(castChoicesKey);
+        if ((audio[kGreetingIndexMetadataKey] ?? 0) == 0) audio.remove(openingChoicesKey);
+        msg.activeMetadata = audio;
       }
       msg.editRevision++;
       msg.text = newText;

@@ -130,6 +130,104 @@ void main() {
       await h.chat.setActiveCharacter(card);
     });
 
+    test('opening corrections survive macro labels, inserted speech and repeated lines', () async {
+      card.firstMessage = '{{char}}: Hello!\n{{description}}\n“Wait, {{user}}!”\n“Wait, {{user}}!”';
+      card.description = '“Hurry!”';
+      final scenario = ScenarioCardSnapshot.fromCard(card)!;
+      ScenarioOpening expanded(String name) => ScenarioOpening(card.firstMessage, scenario, card.name, name);
+      final author = expanded('Jo');
+      final lines = planScenarioSpeech(author.text, cast, available: voices).dialogue;
+      expect(lines, hasLength(4));
+      final picks = {lines.first.key: 'a', lines[1].key: 'b', lines.last.key: 'b'};
+      card.voiceCast = author.forCard(ScenarioCast(roles: cast.roles, opening: picks));
+      pruneCastOpening(card);
+      expect(expanded('Jo').forChat(card.voiceCast).opening, picks);
+      final tts = _SpeechLog(h.storage);
+      addTearDown(tts.dispose);
+      final preview = await castWire(h.chat, tts, {
+        'text': card.firstMessage,
+        'name': card.name,
+        'description': card.description,
+        'cast': card.voiceCast.toJson(),
+      });
+      final webLines = preview['dialogue'] as List;
+      expect(webLines.map((line) => line['role']), ['a', 'b', '', 'b']);
+      expect(webLines.last['key'], card.voiceCast.opening.keys.last);
+      final reader = expanded('Constance Winter');
+      final reply = planScenarioSpeech(reader.text, cast, available: voices, picks: reader.forChat(card.voiceCast).opening);
+      expect(reply.dialogue.map((q) => q.role), ['a', 'b', '', 'b']);
+      await h.chat.startNewChat();
+      expect(turn().plan(voices).dialogue.map((q) => q.role), ['a', 'b', '', 'b']);
+    });
+
+    test('competing speakers stay with the narrator in every mode', () {
+      for (final mode in ['auto', 'suggest', 'fixed']) {
+        for (final text in [
+          '“Wait,” said Cap or Owen.',
+          '“Wait,” said Mara or Owen.',
+          '“Wait,” said Mara and Owen.',
+          '“Wait,” said Mara / Owen.',
+          '“Wait,” said Cap, or Owen.',
+          'Mara Or Owen said, “Wait.”',
+          'Mara or Owen said, “Wait.”',
+        ]) {
+          final speech = planScenarioSpeech(
+            text,
+            ScenarioCast(roles: cast.roles, mode: mode),
+            available: voices,
+          );
+          expect(speech.parts.single, (text: text, voice: null), reason: text);
+          expect(speech.suggestions, isEmpty);
+          expect(speech.cast.roles, hasLength(2));
+        }
+      }
+    });
+
+    test('auto reserves the effective ZONOS3 narrator in previews, post-generation and after reload', () async {
+      await h.storage.ttsSettings.setTtsEngine('zonos3');
+      await h.storage.ttsSettings.setTtsVoiceModel('');
+      final tts = _SpeechLog(h.storage);
+      addTearDown(tts.dispose);
+      h.chat.setTtsService(tts);
+      const auto = ScenarioCast(mode: 'auto');
+      Future<String?> preview() async {
+        final result = await castWire(h.chat, tts, {'text': 'Mara: Stay!', 'cast': auto.toJson()});
+        return (result['parts'] as List).last['voiceKey'];
+      }
+
+      expect(await preview(), 'wyatt');
+      await h.storage.ttsSettings.setTtsVoiceModel('wyatt');
+      expect(await preview(), 'savannah');
+      await h.storage.ttsSettings.setTtsVoiceModel('');
+      card.firstMessage = 'A bell rings.';
+      card.voiceCast = auto;
+      await h.chat.startNewChat();
+      h.chat.testLlmServiceOverride = RecordingLlm()..mouth = 'Mara: Stay!';
+      await h.chat.sendMessage('Who?');
+      await h.settleTurn();
+      expect(turn().cast.roles.single.voice, 'wyatt');
+      final session = h.chat.currentSessionId!;
+      await h.chat.startNewChat();
+      await h.chat.loadSession(session);
+      expect(turn().cast.roles.single.voice, 'wyatt');
+    });
+
+    test('editing a legacy swipe with no metadata leaves the main opening and its corrections intact', () async {
+      final message = turn().message;
+      final saved = turn().picks;
+      expect(saved, isNotEmpty);
+      message.metadata = message.activeMetadata;
+      message.swipes.add('Another reply.');
+      message.swipeMetadata.add(null);
+      message.swipeIndex = 1;
+      h.chat.editMessage(0, 'Changed reply.');
+      await h.chat.sessionStore.save();
+      expect(message.activeMetadata, isNot(contains(openingChoicesKey)));
+      message.swipeIndex = 0;
+      expect(turn().picks, saved);
+      expect(turn().plan(voices).parts.last.voice, 'am_adam');
+    });
+
     test('pause the cast without losing a corrected speaker, including after reopening', () async {
       final first = turn();
       final key = first.plan(voices).dialogue.first.key;
@@ -184,10 +282,7 @@ void main() {
       for (final player in ['Jo', 'Constance Winter']) {
         final reader = ScenarioOpening(card.firstMessage, snapshot, card.name, player);
         expect(reader.text, '$player waved. “Wait, $player!”');
-        expect(
-          planScenarioSpeech(reader.text, cast, available: voices, picks: reader.forChat(card.voiceCast).opening).parts.last.voice,
-          'am_adam',
-        );
+        expect(planScenarioSpeech(reader.text, cast, available: voices, picks: reader.forChat(card.voiceCast).opening).parts.last.voice, 'am_adam');
       }
       await h.chat.startNewChat();
       expect(turn().text, isNot(contains('{{user}}')));
@@ -349,10 +444,7 @@ void main() {
       }
       final draft = pool.open('desktop', 'design', create: true);
       draft.takes['take'] = VoiceTake(VoiceDesigner.qwen, readZonosReference(wave.buffer.asUint8List()), 1)..embedding = Uint8List(768);
-      final attempt = expectLater(
-        creator.audition('desktop', 'design', 'take', null, preview: 'pending'),
-        throwsA(isA<VoiceGenerationInterrupted>()),
-      );
+      final attempt = expectLater(creator.audition('desktop', 'design', 'take', null, preview: 'pending'), throwsA(isA<VoiceGenerationInterrupted>()));
       expect(creator.operationStatus('desktop', 'design', 'pending'), 'queued');
       await creator.preempt();
       await attempt;
@@ -403,11 +495,7 @@ void main() {
       h.chat.testLlmServiceOverride = RecordingLlm()..mouth = 'The bell rings. “Run!” said Cap.';
       await h.chat.sendMessage('What happens next?');
       await h.settleTurn();
-      expect(tts.calls.single, [
-        (text: 'The bell rings. ', voice: null),
-        (text: '“Run!”', voice: 'af_bella'),
-        (text: ' said Cap.', voice: null),
-      ]);
+      expect(tts.calls.single, [(text: 'The bell rings. ', voice: null), (text: '“Run!”', voice: 'af_bella'), (text: ' said Cap.', voice: null)]);
       await turn().play(tts, 'replay');
       expect(tts.calls.last, tts.calls.first);
       expect(tts.calls, hasLength(2));
@@ -427,7 +515,8 @@ void main() {
       await h.chat.startNewChat();
       await h.chat.loadSession(session);
       expect(turn().cast.roles.last.name, 'Mara');
-      expect(turn().plan(['new', ...voices]).parts.last.voice, 'af_heart');
+      expect(turn().cast.roles.last.voice, 'af_alloy');
+      expect(turn().plan(['new', ...voices, 'af_alloy']).parts.last.voice, 'af_alloy');
     });
   });
 

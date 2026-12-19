@@ -25,6 +25,9 @@ import 'package:front_porch_ai/services/tts/sherpa_piper_engine.dart';
 import 'package:front_porch_ai/services/tts_engine.dart';
 import 'package:front_porch_ai/services/voice_manager.dart';
 
+import '../../models/zonos_accent.dart' show zonosEngineId;
+import '../tts/sherpa_kokoro_engine.dart';
+import '../tts/zonos_engine.dart';
 import 'tts_replay_cache.dart';
 import 'tts_text.dart';
 import 'tts_wav_player.dart';
@@ -86,6 +89,20 @@ class TtsContext {
     }
     final fallback = storage.ttsSettings.ttsVoiceModel;
     return fallback.startsWith('zonos-ref-') ? '' : fallback;
+  }
+
+  // Keep automatic cast allocation out of the narrator's inherited slot
+  // without turning a global preference into an explicit voice assignment.
+  String castNarrator(String? assignment) {
+    final settings = storage.ttsSettings;
+    if (settings.ttsEngine == zonosEngineId) {
+      return resolveZonosVoice(activeEngine.availableVoices, voiceKey: assignment, globalVoice: settings.ttsVoiceModel, accent: null).voice;
+    }
+    final voice = playbackVoice(assignment, notify: false);
+    if (settings.ttsEngine != 'kokoro' || SherpaKokoroEngine.speakerIds.containsKey(voice)) return voice;
+    if (voice.isEmpty) return SherpaKokoroEngine.defaultVoice;
+    final id = SherpaKokoroEngine.resolveSpeakerId(voice);
+    return SherpaKokoroEngine.speakerIds.entries.firstWhere((entry) => entry.value == id).key;
   }
 
   bool get isPiperEngine => storage.ttsSettings.ttsEngine == 'piper';
