@@ -187,7 +187,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.7'
+          flutter-version: '3.50.3'
           channel: 'stable'
           cache: true
 
@@ -200,7 +200,7 @@ jobs:
         uses: ./.github/actions/linux-desktop-deps
         with:
           packages: >-
-            libgtk-3-dev libblkid-dev liblzma-dev libsecret-1-dev
+            libgtk-3-dev libx11-dev libxi-dev libblkid-dev liblzma-dev libsecret-1-dev
             libwebkit2gtk-4.1-dev ninja-build pkg-config cmake libunwind-dev
             libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
 
@@ -246,6 +246,8 @@ jobs:
 
       - name: Build Application
         if: matrix.platform != 'linux'
+        env:
+          FPAI_BUILD_ZONOS3: "ON"
         run: flutter build ${{ matrix.platform }} --release
 
       - name: Build Application (Linux)
@@ -718,7 +720,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.7'
+          flutter-version: '3.50.3'
           channel: 'stable'
           cache: true
 
@@ -884,7 +886,7 @@ jobs:
           sed -i "s/^_tag=.*/_tag=\"${TAG}\"/" PKGBUILD
           # The AUR repo owns this PKGBUILD; keep its runtime deps in step
           # with aur-beta/PKGBUILD (GStreamer plays all audio, issue #625).
-          sed -i "s/^depends=.*/depends=('gtk3' 'glib2' 'libsecret' 'fuse2' 'gst-plugins-base' 'gst-plugins-good' 'xdg-user-dirs')/" PKGBUILD
+          sed -i "s/^depends=.*/depends=('gtk3' 'glib2' 'libsecret' 'fuse2' 'gst-plugins-base' 'gst-plugins-good' 'xdg-user-dirs' 'libgomp')/" PKGBUILD
 
           cat > .SRCINFO <<SRCINFO
           pkgbase = front-porch-ai-beta-bin
@@ -901,6 +903,7 @@ jobs:
           depends = gst-plugins-base
           depends = gst-plugins-good
           depends = xdg-user-dirs
+          depends = libgomp
           provides = front-porch-ai
           conflicts = front-porch-ai
           conflicts = front-porch-ai-bin
