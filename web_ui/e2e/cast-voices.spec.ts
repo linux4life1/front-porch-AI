@@ -50,7 +50,7 @@ test('Scenario opening voices, private member edit and persistent chat correctio
     await button('Create character').click();
     await page.waitForURL(/#\/chat$/);
     await expect(page.locator('.chat-messages')).toContainText(opening);
-    const expected = [['The station clock strikes. ', null], ['“Last train,”', 'af_bella'], [' calls Cap. ', null], ['“Wait!”', 'am_adam']];
+    const expected = [['The station clock strikes. ', 'af_heart'], ['“Last train,”', 'af_bella'], [' calls Cap. ', 'af_heart'], ['“Wait!”', 'am_adam']];
     expect(await plan()).toEqual(expected);
     const solo = await state();
     await button('Cast voices').click();
@@ -67,7 +67,7 @@ test('Scenario opening voices, private member edit and persistent chat correctio
     await assignments.last().selectOption('?');
     await button('Save for chat').click();
     await expect(dialog).toBeHidden();
-    expect(await plan()).toEqual([expected[0], expected[1], [' calls Cap. “Wait!”', null]]);
+    expect(await plan()).toEqual([expected[0], expected[1], [' calls Cap. “Wait!”', 'af_heart']]);
     await button('Cast voices').click();
     await button('Reset cast and this reply').click();
     await expect(dialog).toBeHidden();

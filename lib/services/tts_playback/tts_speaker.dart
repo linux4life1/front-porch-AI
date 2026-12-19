@@ -232,7 +232,7 @@ class TtsSpeaker {
               cleanupTtsFiles([finalAudio]);
               return;
             }
-            _c.cache.store(
+            await _c.cache.store(
               finalAudio,
               messageId: messageId,
               textHash: sanitized.hashCode,
@@ -241,7 +241,7 @@ class TtsSpeaker {
               speed: speed,
             );
 
-            await _c.player.play(finalAudio);
+            if (mine()) await _c.player.play(finalAudio);
           }
         } else {
           _c.state.generationProgress = 0.0;
@@ -337,8 +337,10 @@ class TtsSpeaker {
       }
 
       if (audioFile != null && mine()) {
-        _c.cache.store(audioFile, messageId: messageId, textHash: sanitized.hashCode, voice: voice, engine: _c.storage.ttsSettings.ttsEngine, speed: speed);
-        await _c.player.play(audioFile);
+        await _c.cache.store(audioFile, messageId: messageId, textHash: sanitized.hashCode, voice: voice, engine: _c.storage.ttsSettings.ttsEngine, speed: speed);
+        if (mine()) await _c.player.play(audioFile);
+      } else if (audioFile != null) {
+        cleanupTtsFiles([audioFile]);
       }
     } on ElevenLabsApiException catch (e) {
       print('TTS ElevenLabs error: $e');

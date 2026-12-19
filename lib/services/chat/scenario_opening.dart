@@ -76,11 +76,7 @@ Map<String, dynamic> selectGreetingVoices(ChatMessage old, int from, int to) {
     variants['$from'] = picks;
   }
   final restored = variants.remove('$to');
-  return {
-    if (variants.isNotEmpty) _alternatesKey: variants,
-    if (restored != null) castChoicesKey: restored,
-    openingChoicesKey: ?metadata?[openingChoicesKey],
-  };
+  return {if (variants.isNotEmpty) _alternatesKey: variants, castChoicesKey: ?restored, openingChoicesKey: ?metadata?[openingChoicesKey]};
 }
 
 /// Editing a card's greeting can leave selections pointing into older prose.

@@ -22,6 +22,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/chat/scenario_speech.dart';
 import 'package:front_porch_ai/services/chat/scenario_turn.dart';
 import 'package:front_porch_ai/services/tts_playback/cast_playback.dart';
+import 'package:front_porch_ai/services/tts_playback/tts_replay_cache.dart';
 
 import 'package:front_porch_ai/models/zonos_accent.dart';
 
@@ -130,6 +131,90 @@ void main() {
       await h.chat.setActiveCharacter(card);
     });
 
+    test('Continue respects corrected final labels across multiple appends, playback and reload', () async {
+      final transport = RecordingLlm()..mouth = 'Cap: Wait!';
+      h.chat.testLlmServiceOverride = transport;
+      await h.chat.sendMessage('Which train?');
+      await h.settleTurn();
+      final message = turn();
+      final key = message.plan(voices).dialogue.single.key;
+      await message.apply(message.baseline, message.cast, {key: 'b'}, voices);
+      final session = h.chat.currentSessionId!;
+      transport.mouth = '“Run!” said Cap.';
+      await h.chat.continueGeneration();
+      await h.settleTurn();
+      expect(turn().plan(voices).dialogue.map((d) => d.role), ['b', 'a']);
+      transport.mouth = 'Owen: Here!';
+      await h.chat.continueGeneration();
+      await h.settleTurn();
+      await h.chat.startNewChat();
+      await h.chat.loadSession(session);
+      final saved = turn(), plan = saved.plan(voices);
+      expect(plan.dialogue.map((d) => d.role), ['b', 'a', 'b']);
+      expect(plan.parts.map((p) => p.text).join(), saved.text);
+      expect(saved.picks, {key: 'b'});
+      final tts = _SpeechLog(h.storage);
+      addTearDown(tts.dispose);
+      await saved.play(tts, 'saved');
+      expect(tts.calls.single.where((p) => voices.take(2).contains(p.voice)).map((p) => p.voice), ['am_adam', 'af_bella', 'am_adam']);
+      final web = await castWire(h.chat, tts, {'speechRef': messageSpeechRef(session, saved.message), 'action': 'play', 'text': saved.text});
+      expect(web['parts'], saved.plan(voices, tts: tts).toJson()['parts']);
+      final cuts = saved.message.activeMetadata![castBreaksKey] as List;
+      expect(cuts, hasLength(2));
+      final malformed = planScenarioSpeech(saved.text, saved.cast, available: voices, breaks: cuts.reversed.toList(), narrator: 'host');
+      expect(malformed.parts.single, (text: saved.text, voice: 'host'));
+      expect(malformed.dialogue, isEmpty);
+      h.chat.editMessage(h.chat.messages.length - 1, 'Owen: Wait!');
+      await h.chat.sessionStore.save();
+      expect(turn().plan(voices).dialogue.single.name, 'Owen');
+      expect(turn().picks, isEmpty);
+    });
+
+    test('Kokoro narration uses the same configured or default voice in editor, browser and desktop cast plans', () async {
+      final tts = _SpeechLog(h.storage);
+      addTearDown(tts.dispose);
+      final current = turn();
+      for (final setting in ['', 'af_sarah']) {
+        await h.storage.ttsSettings.setTtsVoiceModel(setting);
+        final expected = setting.isEmpty ? 'af_heart' : setting;
+        final wire = await castWire(h.chat, tts, {'text': opening, 'cast': preset().toJson()});
+        expect((wire['parts'] as List).first['voiceKey'], expected);
+        await current.play(tts, 'cast');
+        expect(tts.calls.last.first.voice, expected);
+        expect(tts.calls.last[1].voice, 'af_bella');
+        final web = await castWire(h.chat, tts, {
+          'speechRef': messageSpeechRef(h.chat.currentSessionId, current.message),
+          'action': 'play',
+          'text': opening,
+        });
+        expect((web['parts'] as List).first['voiceKey'], expected);
+        expect(web['parts'], [
+          {'text': 'The station clock strikes. ', 'voiceKey': expected},
+          {'text': '“Last train,”', 'voiceKey': 'af_bella'},
+          {'text': ' calls Cap. ', 'voiceKey': expected},
+          {'text': '“Wait!”', 'voiceKey': 'am_adam'},
+        ]);
+        expect(web['parts'], [for (final part in tts.calls.last) {'text': part.text, 'voiceKey': part.voice}]);
+      }
+    });
+
+    test('cache replaces a completed segment even on the same message and leaves only the current file', () async {
+      final dir = await Directory.systemTemp.createTemp('cast_wavs_');
+      addTearDown(() => dir.delete(recursive: true));
+      final cache = TtsReplayCache();
+      final first = await File('${dir.path}/one.wav').create();
+      final next = await File('${dir.path}/two.wav').create();
+      Future<void> store(File file) => cache.store(file, messageId: 'same', textHash: file.path.hashCode, voice: 'one', engine: 'kokoro', speed: 1);
+      await store(first);
+      await store(next);
+      await store(File(next.path));
+      expect(await first.exists(), isFalse);
+      expect(await next.exists(), isTrue);
+      expect(cache.hit(messageId: 'same', textHash: next.path.hashCode, voice: 'one', engine: 'kokoro', speed: 1)?.path, next.path);
+      cache.clear();
+      expect(await next.exists(), isFalse);
+    });
+
     test('opening corrections survive macro labels, inserted speech and repeated lines', () async {
       card.firstMessage = '{{char}}: Hello!\n{{description}}\n“Wait, {{user}}!”\n“Wait, {{user}}!”';
       card.description = '“Hurry!”';
@@ -169,6 +254,7 @@ void main() {
           '“Wait,” said Mara / Owen.',
           '“Wait,” said Cap, or Owen.',
           'Mara Or Owen said, “Wait.”',
+          'Mara Or Owen: Wait!',
           'Mara or Owen said, “Wait.”',
         ]) {
           final speech = planScenarioSpeech(
@@ -495,7 +581,11 @@ void main() {
       h.chat.testLlmServiceOverride = RecordingLlm()..mouth = 'The bell rings. “Run!” said Cap.';
       await h.chat.sendMessage('What happens next?');
       await h.settleTurn();
-      expect(tts.calls.single, [(text: 'The bell rings. ', voice: null), (text: '“Run!”', voice: 'af_bella'), (text: ' said Cap.', voice: null)]);
+      expect(tts.calls.single, [
+        (text: 'The bell rings. ', voice: 'af_heart'),
+        (text: '“Run!”', voice: 'af_bella'),
+        (text: ' said Cap.', voice: 'af_heart'),
+      ]);
       await turn().play(tts, 'replay');
       expect(tts.calls.last, tts.calls.first);
       expect(tts.calls, hasLength(2));

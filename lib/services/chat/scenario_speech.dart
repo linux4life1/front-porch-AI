@@ -72,6 +72,53 @@ String? _attribution(String left, String right, Set<String> known) {
   return speaker;
 }
 
+const castBreaksKey = 'scenario_voice_breaks';
+
+String _boundary(String text, int from, int end) => '$end:' + sha256.convert(utf8.encode(text.substring(from, end))).toString();
+
+/// Continue joins the visible prose with a space. Retain the actual boundaries
+/// separately, so an appended passage cannot extend a label or change a cue.
+/// Each digest covers only the newly completed passage, keeping validation linear.
+List<int>? _verifiedBreaks(String text, Object? saved) {
+  if (saved == null) return const [];
+  if (saved is! List || saved.length > 128 || text.length > 65536) return null;
+  final result = <int>[];
+  var from = 0;
+  for (final item in saved) {
+    if (item is! String || item.length > 80) return null;
+    final end = int.tryParse(item.split(':').first);
+    if (end == null || end <= from || end >= text.length || item != _boundary(text, from, end)) return null;
+    result.add(end);
+    from = end;
+  }
+  return result;
+}
+
+void rememberCastPrefix(ChatMessage message, String? prefix) {
+  final text = message.displayText;
+  if (prefix == null || prefix.isEmpty || text.length > 65536 || text.length <= prefix.length || !text.startsWith(prefix)) return;
+  final prior = message.activeMetadata?[castBreaksKey];
+  final ends = _verifiedBreaks(prefix, prior);
+  if (ends == null || ends.length >= 128) return;
+  message.activeMetadata = {
+    ...?message.activeMetadata,
+    castBreaksKey: [if (prior is List) ...prior, _boundary(prefix, ends.lastOrNull ?? 0, prefix.length)],
+  };
+}
+
+Iterable<({int offset, String text})> _passageLines(String text, List<int> breaks) sync* {
+  var start = 0;
+  for (final end in [...breaks, text.length]) {
+    final passage = text.substring(start, end).trimLeft();
+    var offset = end - passage.length;
+    for (final line in passage.split('\n')) {
+      yield (offset: offset, text: line);
+      offset += line.length + 1;
+    }
+    start = end;
+  }
+}
+
 /// This is the only attribution pass, shared by the editor, autoplay and web.
 /// Only explicit labels or speech verbs can select a role. Ambiguous prose
 /// remains with the narrator, including mentions of a speaker by name.
@@ -81,12 +128,15 @@ ScenarioSpeech planScenarioSpeech(
   required Iterable<String> available,
   String? narrator,
   String? effectiveNarrator,
+  Object? breaks,
   Map<String, String> picks = const {},
   bool editing = false,
   Iterable<CharacterCard> present = const [],
 }) {
   ScenarioSpeech fallback() => ScenarioSpeech([(text: text, voice: narrator)], [], [], cast);
   if (text.length > 65536 || cast.mode == 'narrator') return fallback();
+  final boundaries = _verifiedBreaks(text, breaks);
+  if (boundaries == null) return fallback();
   final voices = available.where((v) => v.isNotEmpty).toSet();
   final roles = [...cast.roles];
   final byName = {
@@ -119,7 +169,8 @@ ScenarioSpeech planScenarioSpeech(
     final body = text.substring(start, end);
     final key = '$start:' + sha256.convert(utf8.encode(body)).toString();
     var lower = name?.toLowerCase();
-    if (name != null && (name.length > 64 || _pronouns.hasMatch(name) || (!known.contains(lower) && !_proper.hasMatch(name)))) {
+    if (name != null &&
+        (name.length > 64 || _pronouns.hasMatch(name) || (!known.contains(lower) && (_competing.hasMatch(name) || !_proper.hasMatch(name))))) {
       lower = null;
       name = null;
     }
@@ -151,8 +202,7 @@ ScenarioSpeech planScenarioSpeech(
 
   // The metadata is a sparse ordered span index. Reconstruct all gaps
   // from the visible text. Never play payload text supplied by a card.
-  var offset = 0;
-  for (final line in text.split('\n')) {
+  for (final (offset: offset, text: line) in _passageLines(text, boundaries)) {
     final label = _tagged.firstMatch(line);
     if (label != null) {
       quote(offset + line.length - label.group(2)!.length, offset + line.length, label.group(1));
@@ -165,7 +215,6 @@ ScenarioSpeech planScenarioSpeech(
       }
     }
     if (dialogue.length > 128) return fallback();
-    offset += line.length + 1;
   }
   add(text.substring(cursor), narrator);
   if (parts.map((p) => p.text).join() != text) return fallback();

@@ -15,6 +15,15 @@ import 'doors/session/session_store.dart';
 import 'scenario_speech.dart';
 import 'session_state.dart';
 
+/// Legacy messages keep the original routing. ZONOS3 resolves its own
+/// inherited voice together with the accent. Other engines need an explicit
+/// narrator in each cast segment, including Kokoro's built-in default.
+String? castNarration(TtsService? tts, ScenarioCast cast, String? assigned) {
+  if (cast.empty || tts == null || tts.usesZonos) return assigned;
+  final voice = tts.castNarrator(assigned);
+  return voice.isEmpty ? assigned : voice;
+}
+
 /// Capture one particular message and swipe. Never route by a displayed name.
 class ScenarioTurn {
   ScenarioTurn(this.store, this.message, this.guests)
@@ -69,13 +78,15 @@ class ScenarioTurn {
   ScenarioSpeech plan(Iterable<String> available, {ScenarioCast? draft, Map<String, String>? choices, TtsService? tts}) {
     final selected = draft ?? cast;
     final saved = choices ?? _storedPicks;
-    if (saved == null) return ScenarioSpeech([(text: text, voice: host?.ttsVoice)], [], [], cast);
+    final narration = castNarration(tts, selected, host?.ttsVoice);
+    if (saved == null) return ScenarioSpeech([(text: text, voice: narration)], [], [], cast);
     return planScenarioSpeech(
       text,
       selected,
       available: available,
       editing: draft != null,
-      narrator: host?.ttsVoice,
+      narrator: narration,
+      breaks: message.activeMetadata?[castBreaksKey],
       effectiveNarrator: selected.mode == 'auto' ? tts?.castNarrator(host?.ttsVoice) : null,
       picks: saved,
       present: [...guests, ..._state.groupCharacters.where((c) => store.scenarioFor(c) == null)],
@@ -103,7 +114,9 @@ class ScenarioTurn {
     final selected = value ?? snapshot!.preset;
     final preview = plan(voices, draft: selected, choices: choices, tts: tts);
     // Pausing the cast must not erase a correction on this swipe.
-    final lines = selected.mode == 'narrator' ? planScenarioSpeech(text, const ScenarioCast(), available: const []).dialogue : preview.dialogue;
+    final lines = selected.mode == 'narrator'
+        ? planScenarioSpeech(text, const ScenarioCast(), available: const [], breaks: message.activeMetadata?[castBreaksKey]).dialogue
+        : preview.dialogue;
     final keys = lines.map((d) => d.key).toSet();
     final metadata = {...?message.activeMetadata}..remove(castChoicesKey);
     // An explicit empty selection means Automatic, distinct from Reset.

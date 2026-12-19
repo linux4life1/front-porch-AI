@@ -19,6 +19,7 @@
 import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'dart:async';
 
+import '../../scenario_speech.dart';
 import '../../scenario_turn.dart';
 
 import 'package:flutter/foundation.dart';
@@ -180,6 +181,7 @@ class PostGen {
         t.streamTarget.text = finalResponse;
       }
       t.stampScenarioContinuation();
+      if (t.continuesScenario) rememberCastPrefix(t.streamTarget, t.scenarioContinueTarget?.visible);
       if (deferredScenario) {
         if (_ttsService case final tts?) {
           ScenarioTurn(_sessions, t.streamTarget, _sceneGuest.cards).rememberVoices(tts);

@@ -137,7 +137,7 @@ class _CastVoicesDialogState extends State<CastVoicesDialog> {
         widget.text,
         draft,
         available: available,
-        narrator: widget.narrator,
+        narrator: castNarration(tts, draft, widget.narrator),
         effectiveNarrator: mode == 'auto' ? tts?.castNarrator(widget.narrator) : null,
         picks: picks,
         editing: true,
