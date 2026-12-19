@@ -7,6 +7,7 @@ import { api } from '../api/client';
 import { CreateVoiceButton } from './voiceMedia/CreateVoice';
 import { useCharacterVoices } from './voiceMedia/useCharacterVoices';
 import { voiceDraftId, voiceCreationUrl, type PendingVoice } from './voiceMedia/voiceCreationApi';
+import type { ZonosAccent } from './ZonosAccentFields';
 import { playCast } from './zonosSpeech';
 import '../styles/cast-voices.css';
 
@@ -15,13 +16,13 @@ type Picks = Record<string, string>;
 export type VoiceCast = { version: 1; mode: string; roles: Role[]; opening: Picks };
 type Model = {
   cast: VoiceCast; preset?: VoiceCast; baseline?: string; picks?: Picks;
-  dialogue: { key: string; text: string; name?: string; role: string }[];
+  dialogue: { key: string; text: string; name?: string; role: string; automatic?: string }[];
   suggestions: string[]; visible?: string;
 };
 type Props = {
   suggestion?: string; speechRef?: string; text: string; value?: VoiceCast;
   card?: { name: string; scenario: string; description: string; personality: string };
-  narrator?: string; onChange?: (cast: VoiceCast) => void;
+  accent?: ZonosAccent | null; narrator?: string; onChange?: (cast: VoiceCast) => void;
 };
 const endpoint = '/api/voice/cast';
 const initial: VoiceCast = { version: 1, mode: 'fixed', roles: [], opening: {} };
@@ -41,7 +42,7 @@ export function CastButton(props: Props) {
   </>;
 }
 
-function CastDialog({ value, speechRef, text, narrator, card, onChange, close }: Props & { close: () => void }) {
+function CastDialog({ value, speechRef, text, narrator, accent, card, onChange, close }: Props & { close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const { voiceStatus, retryVoices, voiceNotice } = useCharacterVoices('cast');
   const [start, setStart] = useState<Model>();
@@ -125,7 +126,7 @@ function CastDialog({ value, speechRef, text, narrator, card, onChange, close }:
     if (player.current) { player.current.stop(); return; }
     setPlaying(true); setError('');
     try {
-      const audio = player.current = playCast(data, setError);
+      const audio = player.current = playCast({ ...data, zonosAccent: accent }, setError);
       await audio.finished;
     } catch (e) { setError(problem(e)); }
     finally { player.current = null; setPlaying(false); }
@@ -210,7 +211,7 @@ function CastDialog({ value, speechRef, text, narrator, card, onChange, close }:
             if (e.target.value === '?') delete next[line.key]; else next[line.key] = e.target.value;
             choose(next);
           }}>
-            <option value="?">Automatic · {cast.roles.find((r) => r.id === line.role)?.name || line.name || 'Narrator'}</option>
+            <option value="?">Automatic · {line.automatic || 'Narrator'}</option>
             <option value="">Narrator</option>
             {cast.roles.map((r) => <option key={r.id} value={r.id}>{r.name || 'New speaker'}</option>)}
           </select></label>

@@ -23,6 +23,7 @@ import 'package:front_porch_ai/services/chat/scenario_speech.dart';
 import 'package:front_porch_ai/services/chat/scenario_turn.dart';
 import 'package:front_porch_ai/services/tts_playback/cast_playback.dart';
 import 'package:front_porch_ai/services/tts_playback/tts_replay_cache.dart';
+import 'package:front_porch_ai/services/tts_playback/tts_text.dart';
 
 import 'package:front_porch_ai/models/zonos_accent.dart';
 
@@ -131,6 +132,46 @@ void main() {
       await h.chat.setActiveCharacter(card);
     });
 
+    test('whole-passage filters hold across voices on desktop and browser while the raw plan stays intact', () async {
+      const text = 'Start. [OOC: “Secret!” said Cap.] (OOC: “Private!” said Owen.) *“Soft!” said Cap.* “Go!” said Owen. End.';
+      final tts = _SpeechLog(h.storage);
+      addTearDown(tts.dispose);
+      h.chat.editMessage(0, text);
+      await h.chat.sessionStore.save();
+      final saved = turn();
+      for (final engine in ['kokoro', 'zonos3']) {
+        await h.storage.ttsSettings.setTtsEngine(engine);
+        final roles = engine == 'kokoro' ? cast.roles : [const VoiceRole('a', 'Captain', 'Cap', 'wyatt'), const VoiceRole('b', 'Owen', '', 'savannah')];
+        await saved.apply(saved.baseline, ScenarioCast(roles: roles), {}, tts.activeVoices.map((v) => v.id), tts: tts);
+        for (final ignore in [true, false]) {
+          await h.storage.ttsSettings.setTtsIgnoreAsterisks(ignore);
+          await saved.play(tts, 'saved');
+          final web = await castWire(h.chat, tts, {
+            'speechRef': messageSpeechRef(h.chat.currentSessionId, saved.message),
+            'action': 'play',
+            'text': text,
+          });
+          final parts = tts.calls.last;
+          expect(parts.map((p) => p.text).join(), text);
+          expect(web['parts'], [
+            for (final p in parts) {'text': p.text, 'voiceKey': p.voice},
+          ]);
+          final spoken = parts
+              .map((p) => sanitizeTtsText(p.text, replaceCurlyQuotes: false, ignoreAsterisks: ignore, narrateQuotedOnly: false))
+              .join(' ');
+          expect(spoken, isNot(contains('Secret')));
+          expect(spoken, isNot(contains('Private')));
+          expect(spoken.contains('Soft'), !ignore);
+          expect(spoken, contains('Go!'));
+          if (ignore) {
+            final quotes = parts.map((p) => sanitizeTtsText(p.text, replaceCurlyQuotes: true, ignoreAsterisks: true, narrateQuotedOnly: true));
+            expect(quotes.where((s) => s.isNotEmpty), ['Go!']);
+          }
+          expect(parts.any((p) => p.text == '“Go!”' && p.voice == roles.last.voice), isTrue);
+        }
+      }
+    });
+
     test('Continue respects corrected final labels across multiple appends, playback and reload', () async {
       final transport = RecordingLlm()..mouth = 'Cap: Wait!';
       h.chat.testLlmServiceOverride = transport;
@@ -194,7 +235,9 @@ void main() {
           {'text': ' calls Cap. ', 'voiceKey': expected},
           {'text': '“Wait!”', 'voiceKey': 'am_adam'},
         ]);
-        expect(web['parts'], [for (final part in tts.calls.last) {'text': part.text, 'voiceKey': part.voice}]);
+        expect(web['parts'], [
+          for (final part in tts.calls.last) {'text': part.text, 'voiceKey': part.voice},
+        ]);
       }
     });
 
@@ -455,6 +498,7 @@ void main() {
       await first.apply(baseline, first.cast, {key: 'b'}, voices);
       await expectLater(first.apply(baseline, null, {}, voices), throwsStateError);
       expect(first.plan(voices).parts[1].voice, 'am_adam');
+      expect(first.plan(voices).dialogue.first.automatic, 'Captain');
       expect(first.snapshot!.guidance, 'Facilitation rules: Keep the time.');
       expect(first.message.text, opening);
       expect(card.voiceCast.toJson(), preset().toJson());

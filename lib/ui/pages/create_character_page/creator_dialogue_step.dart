@@ -69,6 +69,7 @@ class CreatorDialogueStep extends StatelessWidget {
             description: draft.descriptionController,
             personality: draft.personalityController,
             narrator: draft.ttsVoice,
+            accent: draft.zonosAccent,
             onChanged: (value) {
               draft.voiceCast = value;
               onChanged();

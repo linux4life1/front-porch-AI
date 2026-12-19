@@ -6,10 +6,12 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:front_porch_ai/models/models.dart';
 
+import '../tts_playback/tts_text.dart' show ttsProtectedSpans;
+
 /// Role id, not a name, survives spelling changes. Keys bind each choice to
 /// its quote and offset. Continuing a message preserves an unchanged prefix.
 typedef SpeechPart = ({String text, String? voice});
-typedef Dialogue = ({String key, String text, String? name, String role});
+typedef Dialogue = ({String key, String text, String? name, String role, String? automatic});
 
 class ScenarioSpeech {
   const ScenarioSpeech(this.parts, this.dialogue, this.suggestions, this.cast);
@@ -20,7 +22,7 @@ class ScenarioSpeech {
 
   Map<String, dynamic> toJson() => {
     'dialogue': [
-      for (final d in dialogue) {'key': d.key, 'text': d.text, 'role': d.role, 'name': d.name},
+      for (final d in dialogue) {'key': d.key, 'text': d.text, 'role': d.role, 'name': d.name, 'automatic': d.automatic},
     ],
     'suggestions': suggestions,
     'cast': cast.toJson(),
@@ -129,6 +131,7 @@ ScenarioSpeech planScenarioSpeech(
   String? narrator,
   String? effectiveNarrator,
   Object? breaks,
+  bool ignoreAsterisks = false,
   Map<String, String> picks = const {},
   bool editing = false,
   Iterable<CharacterCard> present = const [],
@@ -164,6 +167,12 @@ ScenarioSpeech planScenarioSpeech(
     parts.add((text: body, voice: voice));
   }
 
+  // A split inside a bracketed note, action or link would defeat filtering.
+  // Keep the original text and offsets available for replay and corrections.
+  final protected = List<bool>.filled(text.length + 1, false);
+  for (final range in ttsProtectedSpans(text, ignoreAsterisks: ignoreAsterisks)) {
+    protected.fillRange(range.start + 1, range.end, true);
+  }
   var cursor = 0;
   void quote(int start, int end, String? name) {
     final body = text.substring(start, end);
@@ -174,10 +183,11 @@ ScenarioSpeech planScenarioSpeech(
       lower = null;
       name = null;
     }
+    final muted = protected[start] || protected[end];
     final pick = picks[key];
     var role = pick == null ? byName[lower] : byId[pick];
     String? voice = role?.voice;
-    if (pick == null && role == null && lower != null && name != null && !cast.empty) {
+    if (!muted && pick == null && role == null && lower != null && name != null && !cast.empty) {
       if (guests.containsKey(lower)) {
         voice = guests[lower];
       } else if (cast.mode == 'auto' && roles.length < maxCastRoles && pool.moveNext()) {
@@ -195,8 +205,9 @@ ScenarioSpeech planScenarioSpeech(
       }
     }
     add(text.substring(cursor, start), narrator);
-    add(body, voices.contains(voice) ? voice : narrator);
-    dialogue.add((key: key, text: body, name: name, role: role?.id ?? ''));
+    add(body, !muted && voices.contains(voice) ? voice : narrator);
+    final automatic = byName[lower]?.name ?? (voices.contains(guests[lower]) ? name : null);
+    dialogue.add((key: key, text: body, name: name, role: role?.id ?? '', automatic: automatic));
     cursor = end;
   }
 

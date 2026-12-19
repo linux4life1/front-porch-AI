@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../models/models.dart';
+import '../../models/zonos_accent.dart';
 import '../../services/chat/cast_handoff.dart';
 import '../../services/chat/scenario_speech.dart';
 import '../../services/chat/scenario_turn.dart';
@@ -36,12 +37,14 @@ class CastEditorButton extends StatelessWidget {
     this.description,
     this.personality,
     required this.narrator,
+    this.accent,
     required this.onChanged,
   });
   final ScenarioCast cast;
   final TextEditingController opening;
   final TextEditingController? name, setting, description, personality;
   final String narrator;
+  final ZonosAccent? accent;
   final ValueChanged<ScenarioCast> onChanged;
 
   @override
@@ -63,7 +66,7 @@ class CastEditorButton extends StatelessWidget {
       );
       final result = await showWarmDialogOf<ScenarioCast>(
         context,
-        builder: (_) => CastVoicesDialog(initial: source.forChat(cast), text: source.text, narrator: narrator),
+        builder: (_) => CastVoicesDialog(initial: source.forChat(cast), text: source.text, narrator: narrator, accent: accent),
       );
       if (context.mounted && result != null) onChanged(source.forCard(result));
     },
@@ -93,10 +96,11 @@ class CastMessageButton extends StatelessWidget {
 }
 
 class CastVoicesDialog extends StatefulWidget {
-  const CastVoicesDialog({super.key, required this.initial, required this.text, this.narrator, this.turn, this.chat});
+  const CastVoicesDialog({super.key, required this.initial, required this.text, this.narrator, this.accent, this.turn, this.chat});
   final ScenarioCast initial;
   final String text;
   final String? narrator;
+  final ZonosAccent? accent;
   final ScenarioTurn? turn;
   final ChatService? chat;
   @override
@@ -138,6 +142,7 @@ class _CastVoicesDialogState extends State<CastVoicesDialog> {
         draft,
         available: available,
         narrator: castNarration(tts, draft, widget.narrator),
+        ignoreAsterisks: tts?.ignoreAsterisks ?? false,
         effectiveNarrator: mode == 'auto' ? tts?.castNarrator(widget.narrator) : null,
         picks: picks,
         editing: true,
@@ -194,7 +199,13 @@ class _CastVoicesDialogState extends State<CastVoicesDialog> {
     }
     setState(() => playing = true);
     try {
-      await service.speakCast(speech.parts, messageId: preview, narrator: widget.narrator, isCurrent: () => mounted && (widget.turn?.current ?? true));
+      await service.speakCast(
+        speech.parts,
+        messageId: preview,
+        narrator: widget.narrator,
+        accent: widget.turn?.host?.zonosAccent ?? widget.accent,
+        isCurrent: () => mounted && (widget.turn?.current ?? true),
+      );
       if (mounted && service.lastError != null) setState(() => error = service.lastError);
     } finally {
       if (mounted) setState(() => playing = false);
@@ -410,10 +421,7 @@ class _CastVoicesDialogState extends State<CastVoicesDialog> {
                     items: [
                       DropdownMenuItem(
                         value: '?',
-                        child: Text(
-                          'Automatic · ${roles.where((r) => r.id == d.role).firstOrNull?.name ?? d.name ?? 'Narrator'}',
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        child: Text('Automatic · ${d.automatic ?? 'Narrator'}', overflow: TextOverflow.ellipsis),
                       ),
                       const DropdownMenuItem(value: '', child: Text('Narrator')),
                       for (final r in roles)

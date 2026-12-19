@@ -458,7 +458,7 @@ class TtsService extends ChangeNotifier {
   void _notify() {
     if (!_disposed) notifyListeners();
   }
-
+  bool get ignoreAsterisks => _storageService.ttsSettings.ttsIgnoreAsterisks;
   String castNarrator(String? voice) => _context.castNarrator(voice);
   bool audible(String text) => _context.sanitize(text).isNotEmpty;
   final _cast = CastPlayback();

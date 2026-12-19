@@ -17,6 +17,7 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'dart:convert';
+import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'dart:typed_data';
 
 import 'package:shelf/shelf.dart' as shelf;
@@ -111,14 +112,14 @@ class WebVoiceRoutes {
     return _facade.installZonos() ? JsonResponse.ok(_facade.status()) : JsonResponse.error(503, 'ZONOS3 is unavailable on this host');
   }
 
-  Future<shelf.Response> _streamZonos(String text, String? ref, String? voice, String? castRef) async {
+  Future<shelf.Response> _streamZonos(String text, String? ref, String? voice, String? castRef, ZonosAccent? previewAccent) async {
     if (!_facade.canStreamZonos || !await _facade.zonosReady) {
       return JsonResponse.error(503, 'Enable ZONOS3 and install the verified model pack on the host.');
     }
     final rate = _facade.zonosRate;
     final Stream<List<int>> pcm;
     try {
-      pcm = _facade.zonosSpeech(text, speechRef: ref, voiceKey: voice, rate: rate, castRef: castRef);
+      pcm = _facade.zonosSpeech(text, speechRef: ref, voiceKey: voice, rate: rate, castRef: castRef, previewAccent: previewAccent);
     } on StateError catch (error) {
       return JsonResponse.error(409, error.message);
     }
@@ -210,10 +211,13 @@ class WebVoiceRoutes {
       final castRef = body['castRef'];
       if (castRef != null && (castRef is! String || !_facade.currentCast(castRef))) return JsonResponse.error(409, 'The reply changed.');
       if (body['castPart'] == true && !_facade.audible(text)) return shelf.Response(204);
+      final previewAccent = body['castPart'] == true && ref == null && castRef == null ? validateZonosAccent(body) : null;
       final messageIndex = index is int ? index : null;
       warning = await _facade.playbackWarning(text, ref as String?, voiceKey, messageIndex: messageIndex);
-      if (_facade.usesZonos && _wantsPcm(r)) return _withWarning(await _streamZonos(text, ref, voiceKey, castRef as String?), warning);
-      audio = await _facade.speak(text, voiceKey: voiceKey, messageIndex: messageIndex, speechRef: ref, castRef: castRef as String?);
+      if (_facade.usesZonos && _wantsPcm(r)) return _withWarning(await _streamZonos(text, ref, voiceKey, castRef as String?, previewAccent), warning);
+      audio = await _facade.speak(text, voiceKey: voiceKey, messageIndex: messageIndex, speechRef: ref, castRef: castRef as String?, previewAccent: previewAccent);
+    } on FormatException catch (error) {
+      return JsonResponse.badRequest(error.message);
     } on StateError catch (error) {
       return JsonResponse.error(409, error.message);
     }

@@ -55,3 +55,23 @@ export function onVoiceActivity(listener: (speaking: boolean) => void): () => vo
     listeners.delete(listener);
   };
 }
+
+/** Wait for the entire local utterance, including gaps between downloaded clips.
+ * Superseding speech claims activity before releasing the old request. */
+export async function waitForVoiceIdle(signal: AbortSignal) {
+  signal.throwIfAborted();
+  while (isVoicePlaying()) {
+    await new Promise<void>((resolve, reject) => {
+      const release = () => {
+        unsubscribe();
+        signal.removeEventListener('abort', cancel);
+      };
+      const cancel = () => { release(); reject(signal.reason); };
+      const unsubscribe = onVoiceActivity((speaking) => {
+        if (!speaking) { release(); resolve(); }
+      });
+      signal.addEventListener('abort', cancel, { once: true });
+    });
+    signal.throwIfAborted();
+  }
+}

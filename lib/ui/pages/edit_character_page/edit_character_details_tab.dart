@@ -274,6 +274,7 @@ class EditCharacterDetailsTab extends StatelessWidget {
                       description: d.descriptionController,
                       personality: d.personalityController,
                       narrator: d.ttsVoice,
+                      accent: d.zonosAccent,
                       onChanged: (value) => _edit(() => d.voiceCast = value),
                     ),
                   if (d.pendingVoice == null && !d.ttsVoice.startsWith('zonos-ref-'))

@@ -14,6 +14,7 @@ import '../helpers/reprocess_needs_harness.dart';
 
 class _PreviewLog extends TtsService {
   _PreviewLog(StorageService storage) : super(storage, VoiceManager(storage));
+  ZonosAccent? previewAccent;
   final calls = <List<SpeechPart>>[];
   @override
   Future<void> speakCast(
@@ -23,6 +24,7 @@ class _PreviewLog extends TtsService {
     ZonosAccent? accent,
     required bool Function() isCurrent,
   }) async {
+    previewAccent = accent;
     if (isCurrent()) calls.add(parts);
   }
 }
@@ -61,12 +63,7 @@ void main() {
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.resetPhysicalSize);
     addTearDown(t.view.resetDevicePixelRatio);
-    final theme = AppTheme.build(
-      palettes: AppThemeId.slate.palettes,
-      brightness: brightness,
-      font: UiFont.inter,
-      corners: UiCorners.standard,
-    );
+    final theme = AppTheme.build(palettes: AppThemeId.slate.palettes, brightness: brightness, font: UiFont.inter, corners: UiCorners.standard);
     final opening = TextEditingController(text: text);
     addTearDown(opening.dispose);
     await t.pumpWidget(
@@ -82,7 +79,13 @@ void main() {
             body: Center(
               child: chat
                   ? CastMessageButton(chat: h.chat, message: h.chat.messages.last)
-                  : CastEditorButton(cast: initial, opening: opening, narrator: '', onChanged: (_) {}),
+                  : CastEditorButton(
+                      cast: initial,
+                      opening: opening,
+                      narrator: '',
+                      accent: (kind: ZonosAccentKind.irish, strength: 1.5),
+                      onChanged: (_) {},
+                    ),
             ),
           ),
         ),
@@ -122,6 +125,7 @@ void main() {
     await t.pumpAndSettle();
     expect(tts.calls.single.map((p) => p.text).join(), 'User waved. “Wait!” says Mara.');
     expect(tts.calls.single[1].voice, 'af_bella');
+    expect(tts.previewAccent, (kind: ZonosAccentKind.irish, strength: 1.5));
     await t.tap(find.text('Cancel'));
     await t.pumpAndSettle();
   });

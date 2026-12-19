@@ -137,12 +137,12 @@ class VoiceFacade {
     return key != null && key.startsWith('zonos-ref-') ? voiceCreation.missingVoice(key) : null;
   }
 
-  Stream<Uint8List> zonosSpeech(String text, {String? speechRef, String? voiceKey, required int rate, String? castRef}) {
+  Stream<Uint8List> zonosSpeech(String text, {String? speechRef, String? voiceKey, required int rate, String? castRef, ZonosAccent? previewAccent}) {
     final turn = _speechSource(text, speechRef, castRef, voiceKey);
     return _tts.streamZonos(
       text,
       voiceKey: turn == null || castRef != null ? voiceKey : turn.speaker?.ttsVoice,
-      accent: turn?.speaker?.zonosAccent,
+      accent: turn?.speaker?.zonosAccent ?? previewAccent,
       rate: rate,
       isCurrent: turn?.isCurrent,
     );
@@ -184,7 +184,7 @@ class VoiceFacade {
     throw StateError('The conversation changed. Refresh the chat before playing this message.');
   }
 
-  Future<AudioPayload?> speak(String text, {String? voiceKey, int? messageIndex, String? speechRef, String? castRef}) async {
+  Future<AudioPayload?> speak(String text, {String? voiceKey, int? messageIndex, String? speechRef, String? castRef, ZonosAccent? previewAccent}) async {
     if (!_storage.ttsSettings.ttsEnabled || text.trim().isEmpty) return null;
     if (usesZonos) {
       final turn = _speechSource(text, speechRef, castRef, voiceKey);
@@ -192,7 +192,7 @@ class VoiceFacade {
         await _tts.generateZonosAudioFile(
           text,
           voiceKey: turn == null || castRef != null ? voiceKey : turn.speaker?.ttsVoice,
-          accent: turn?.speaker?.zonosAccent,
+          accent: turn?.speaker?.zonosAccent ?? previewAccent,
           isCurrent: turn?.isCurrent,
         ),
       );

@@ -120,15 +120,19 @@ export function previewZonosVoice(voiceKey: string | undefined, zonosAccent: Zon
 }
 
 function playSpeech(path: string, body: object, warn?: (message: string) => void, cast = false) {
-  stopCurrent?.();
   const controller = new AbortController();
   const stop = () => controller.abort();
   const { signal } = controller;
-  stopCurrent = stop;
   // Resume during the button gesture for browsers that suspend new contexts.
   const context = typeof AudioContext === 'undefined' ? undefined : new AudioContext();
   const ready = context?.resume();
   void ready?.catch(() => undefined);
+  // Keep ownership through fetching, all clips and the gaps between them.
+  const activity = markVoicePlaying();
+  activity(true);
+  signal.addEventListener('abort', () => activity(false), { once: true });
+  stopCurrent?.();
+  stopCurrent = stop;
   const finished = (async () => {
     try {
       const play = async (payload: object) => {
@@ -161,7 +165,12 @@ function playSpeech(path: string, body: object, warn?: (message: string) => void
       if (original && castRef) {
         return await play(body);
       }
-      await playParts(parts, signal, (part) => play({ ...part, castRef, castPart: true }));
+      const accent = !castRef && 'zonosAccent' in body ? body.zonosAccent : undefined;
+      const narrator = 'narrator' in body ? body.narrator : undefined;
+      await playParts(parts, signal, (part) => play({
+        ...part, castRef, castPart: true,
+        zonosAccent: (part.voiceKey || null) === (narrator || null) ? accent : undefined,
+      }));
     } catch (error) {
       if (!signal.aborted) throw error;
     } finally {

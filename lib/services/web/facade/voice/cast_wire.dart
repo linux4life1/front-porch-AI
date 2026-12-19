@@ -63,6 +63,7 @@ Future<Map<String, dynamic>> castWire(ChatService? chat, TtsService tts, Map<Str
       picks: greeting.forChat(cast).opening,
       editing: true,
       narrator: castNarration(tts, cast, narrator),
+      ignoreAsterisks: tts.ignoreAsterisks,
       effectiveNarrator: cast.mode == 'auto' ? tts.castNarrator(narrator) : null,
     );
     final result = speech.toJson();
