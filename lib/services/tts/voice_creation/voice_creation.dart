@@ -212,9 +212,7 @@ class VoiceCreation {
   Uint8List sample(String owner, String draft, String take) => _take(_draft(owner, draft), take).reference.wave.buffer.asUint8List();
 
   Future<Uint8List> audition(String owner, String draftId, String takeId, ZonosAccent? accent, {String? preview, String? target}) async {
-    // Stop can arrive before its POST. A retry gets a new preview ID, while
-    // the take ID remains stable for lookup and legacy cancellation.
-    if (_wasRevoked(owner, draftId, preview ?? takeId)) throw const VoiceGenerationInterrupted();
+    final requestId = preview ?? takeId;
     final current = _drafts[draftId];
     final take = current?.owner == owner ? current?.takes[takeId] : null;
     Uint8List? restored;
@@ -222,10 +220,12 @@ class VoiceCreation {
       if (_path == null) await refresh();
       restored = await _library.recoverPreview(_ownerKey(owner), _editorTarget(owner, target), _operationKey(owner, draftId, takeId));
     }
-    if (_wasRevoked(owner, draftId, preview ?? takeId)) throw const VoiceGenerationInterrupted();
+    // Check after resolving ownership and expiry, including the disk read.
+    // Stop can precede the POST or arrive during lookup. A retry gets a new ID.
+    if (_wasRevoked(owner, draftId, requestId)) throw const VoiceGenerationInterrupted();
     final draft = _draft(owner, draftId, create: restored != null);
     try {
-      return await _operate(draft, preview ?? takeId, audition: true, (operation, owned) async {
+      return await _operate(draft, requestId, audition: true, (operation, owned) async {
         if (!await operation.waitForSetup(_renderer.isAvailable)) throw StateError('Download ZONOS3 before auditioning in dialogue.');
         final embedding = restored ?? take?.embedding ?? await _renderer.prepareDraftVoice(take!.reference, owned);
         if (embedding == null || !owned()) throw const VoiceGenerationInterrupted();
