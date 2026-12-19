@@ -95,8 +95,15 @@ test('Select all converts more than one batch and a retry skips matching cards',
       await page.getByTitle(/Multi-select characters/).click();
       // Click as soon as possible, including while search is debouncing.
       if (changed) await page.getByPlaceholder('Search characters…').fill(prefix);
-      await page.getByRole('button', { name: 'Select all', exact: true }).click();
-      await expect(page.getByText('21 selected')).toBeVisible();
+      const selectAll = page.getByRole('button', { name: 'Select all', exact: true });
+      await selectAll.click();
+      // The first conversion's library_changed refresh can disable the button
+      // between pointer down and click. Retry only a missed click on the
+      // second pass, never a partial selection or the conversion itself.
+      if (!changed && await page.getByText('0 selected', { exact: true }).isVisible()) {
+        await selectAll.click();
+      }
+      await expect(page.getByText('21 selected', { exact: true })).toBeVisible();
       await page.getByRole('button', { name: 'Change type', exact: true }).click();
       const dialog = page.getByRole('dialog', { name: 'Change card type' });
       await dialog.getByLabel('New card type').selectOption('Bot');

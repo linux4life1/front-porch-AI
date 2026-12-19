@@ -142,7 +142,7 @@ export function ChatSidebar({
   authorNoteDepth: number;
   /** The chat's Author's Note switch: off keeps the note and sends none. */
   authorNoteEnabled?: boolean;
-  onSaveAuthorNote: (note: string, strength: number, enabled?: boolean) => void;
+  onSaveAuthorNote: (note: string, strength: number, enabled?: boolean) => Promise<void>;
   characterId: string;
   expressionLabel?: string;
   isGroup: boolean;
@@ -279,8 +279,10 @@ export function ChatSidebar({
   useEffect(() => setNote(authorNote), [authorNote]);
   const [strength, setStrength] = useState(authorNoteDepth);
   useEffect(() => setStrength(authorNoteDepth), [authorNoteDepth]);
-  const [noteOn, setNoteOn] = useState(authorNoteEnabled);
-  useEffect(() => setNoteOn(authorNoteEnabled), [authorNoteEnabled]);
+  // Only show a change once the host confirms it. A reload can cancel an
+  // in-flight save, and a failed save must leave the switch usable for retry.
+  const noteOn = authorNoteEnabled;
+  const [savingNoteSwitch, setSavingNoteSwitch] = useState(false);
   const noteSub = !noteOn ? 'off' : note.trim() ? `active · strength ${strength}` : '';
 
   const [wouldTrigger, setWouldTrigger] = useState<string[]>([]);
@@ -437,9 +439,14 @@ export function ChatSidebar({
                   aria-label="Author's Note"
                   data-testid="author-note-switch"
                   checked={noteOn}
-                  onChange={(e) => {
-                    setNoteOn(e.target.checked);
-                    onSaveAuthorNote(note, strength, e.target.checked);
+                  disabled={savingNoteSwitch}
+                  onChange={async (e) => {
+                    setSavingNoteSwitch(true);
+                    try {
+                      await onSaveAuthorNote(note, strength, e.target.checked);
+                    } finally {
+                      setSavingNoteSwitch(false);
+                    }
                   }}
                 />
               </label>
