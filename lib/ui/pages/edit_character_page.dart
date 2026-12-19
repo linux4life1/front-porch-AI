@@ -240,6 +240,9 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
       final character = voiceEdit || privateRevision || memberDb != null || privateVoice ? detachedCharacterForEditorSave(widget.character) : widget.character;
       final writer = EditCharacterCardWriter(character: character, draft: _draft);
       final target = _voiceTarget;
+      final values = _values;
+      final stageValues = widget.member?.stageValues;
+      var valuesSaved = false;
       CharacterCard? mergedDescription;
       final accepted = await serializeCharacterEditorWrite(target, () async {
         if (!mounted) return false;
@@ -301,12 +304,16 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
             if (memberDb == null) {
               await saveMember();
             } else {
-              await memberDb.transaction(() async {
+              final publish = await memberDb.transaction(() async {
                 await memberDb.checkCharacterVoiceActivation(target, CharacterVoiceSave.current?.operation, lockWriter: true);
                 final latest = await (memberDb.select(memberDb.groupMembers)..where((row) => row.id.equals(memberId!))).getSingleOrNull();
                 if (member == null || member != latest) throw StateError('This group member changed during Save. Review the changes and try again.');
+                final publish = _valuesMoved && values != null && stageValues != null ? await stageValues(values) : null;
                 await saveMember();
+                return publish;
               });
+              publish?.call();
+              valuesSaved = publish != null;
             }
           } else {
             await repo.updateCharacter(character, expectedCard: voiceEdit ? fresh : null);
@@ -354,8 +361,7 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
       }
 
       _draft.replacePendingVoice(null);
-      final values = _values;
-      if (fullEdit && _valuesMoved && values != null) {
+      if (!valuesSaved && fullEdit && _valuesMoved && values != null) {
         await widget.member!.saveValues(values);
       }
 

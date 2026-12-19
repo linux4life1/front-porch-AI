@@ -24,6 +24,7 @@ class CreateVoiceButton extends StatelessWidget {
     this.characterName,
     this.focusNode,
     this.pending,
+    this.recovered,
   });
   final ZonosAccent? accent;
   final ValueChanged<DesktopVoiceSelection> onSelected;
@@ -32,6 +33,7 @@ class CreateVoiceButton extends StatelessWidget {
   final String? characterName;
   final FocusNode? focusNode;
   final DesktopVoiceSelection? pending;
+  final DesktopVoiceSelection? recovered;
 
   @override
   Widget build(BuildContext context) {
@@ -50,8 +52,15 @@ class CreateVoiceButton extends StatelessWidget {
               onPressed: () async {
                 final selected = await showWarmDialogOf<DesktopVoiceSelection>(
                   context,
-                  builder: (_) =>
-                      CreateVoiceDialog(previous: pending, tts: tts, accent: accent, saveAction: saveAction, voiceFor: voiceFor, characterName: characterName),
+                  builder: (_) => CreateVoiceDialog(
+                    previous: pending,
+                    recovered: recovered,
+                    tts: tts,
+                    accent: accent,
+                    saveAction: saveAction,
+                    voiceFor: voiceFor,
+                    characterName: characterName,
+                  ),
                 );
                 if (selected == null) return;
                 if (context.mounted) {

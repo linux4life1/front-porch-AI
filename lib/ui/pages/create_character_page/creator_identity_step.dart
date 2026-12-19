@@ -64,13 +64,6 @@ class CreatorIdentityStep extends StatelessWidget {
         draft.changingVoice = true;
         onChanged();
         try {
-          if (selection != null && draft.pendingVoiceRestored) {
-            final replace = await confirmRecoveredReplacement(context, previous, selection);
-            if (!replace || !context.mounted || !identical(previous, draft.pendingVoice)) {
-              selection.discard();
-              return;
-            }
-          }
           if (!await confirmPendingVoiceRelease(context, previous)) {
             selection?.discard();
             return;
@@ -133,6 +126,7 @@ class CreatorIdentityStep extends StatelessWidget {
               final name = value.text.trim().isEmpty ? 'New character' : value.text.trim();
               return CreateVoiceButton(
                 pending: draft.voiceForSave,
+                recovered: draft.pendingVoiceRestored ? draft.pendingVoice : null,
                 accent: draft.zonosAccent,
                 characterName: value.text.trim(),
                 voiceFor: draft.isScenario ? '$name (Scenario facilitator)' : name,

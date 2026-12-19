@@ -5,6 +5,7 @@ import { api } from '../../api/client';
 
 export interface VoiceStatus {
   creatorChatStatus?: string;
+  zonosModel?: { phase: string };
   canImportVoice?: boolean; zonosSupported?: boolean;
   zonosPackPresent?: boolean; zonosSteeringReady?: boolean;
   ttsEnabled?: boolean;
@@ -33,6 +34,13 @@ export function useCharacterVoices(target: string) {
     }).catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
   }, [target, attempt]);
+
+  useEffect(() => {
+    const phase = voiceStatus?.zonosModel?.phase;
+    if (failed || !phase || !['checking', 'verifying', 'downloading'].includes(phase)) return;
+    const timer = window.setTimeout(() => setAttempt((n) => n + 1), 1500);
+    return () => window.clearTimeout(timer);
+  }, [voiceStatus, failed]);
 
   const voiceNotice = failed
     ? <p role="alert">Could not load saved voices. <button type="button" onClick={retryVoices}>Retry</button></p>

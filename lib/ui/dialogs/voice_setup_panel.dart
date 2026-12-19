@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/tts/voice_creation/voice_creation.dart';
 import '../../services/tts/zonos_model_pack.dart';
+import '../theme/app_colors.dart';
 import 'manage_voices_dialog.dart';
 
 class VoiceSetupPanel extends StatelessWidget {
@@ -39,4 +40,53 @@ class VoiceSetupPanel extends StatelessWidget {
       ],
     );
   }
+}
+
+class VoiceCreatorPanels extends StatelessWidget {
+  const VoiceCreatorPanels({super.key, required this.wide, required this.describe, required this.audition});
+
+  final bool wide;
+  final Widget describe;
+  final Widget audition;
+
+  static Widget panel(BuildContext context, String heading, List<Widget> controls) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      border: Border.all(color: AppColors.borderOf(context)),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(heading, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 10),
+        ...controls,
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      const Text('Saved voices are shared on the host computer. Card exports don’t include the recording.'),
+      const SizedBox(height: 8),
+      if (wide)
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: describe),
+            const SizedBox(width: 12),
+            Expanded(child: audition),
+          ],
+        )
+      else ...[
+        describe,
+        const SizedBox(height: 10),
+        audition,
+      ],
+    ],
+  );
 }

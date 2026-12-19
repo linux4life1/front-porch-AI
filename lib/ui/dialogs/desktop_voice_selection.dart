@@ -8,7 +8,6 @@ import 'package:flutter/material.dart';
 import '../../database/character_voice_receipts.dart';
 import '../../services/tts/voice_creation/voice_creation.dart';
 import '../../services/tts_service.dart';
-import '../widgets/warm_dialog.dart';
 
 class DesktopVoiceSelection {
   const DesktopVoiceSelection(this.tts, this.choice, {this.description, this.recoveryTarget});
@@ -43,21 +42,6 @@ class DesktopVoiceSelection {
 
   Future<void> clear() => tts.voiceCreation.discard('desktop', choice.draft, confirmRelease: true, selectedTake: choice.take);
   void discard() => unawaited(tts.voiceCreation.discard('desktop', choice.draft));
-}
-
-Future<bool> confirmRecoveredReplacement(BuildContext context, DesktopVoiceSelection previous, DesktopVoiceSelection selection) async {
-  final replace = await showWarmDialogOf<bool>(
-    context,
-    builder: (dialog) => WarmDialog(
-      title: 'Replace recovered voice?',
-      content: Text('Replace “${previous.name}” with “${selection.name}”? Undo won’t restore the recovered voice.'),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Keep recovered voice')),
-        FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Replace recovered voice')),
-      ],
-    ),
-  );
-  return replace == true;
 }
 
 Future<bool> confirmPendingVoiceRelease(BuildContext context, DesktopVoiceSelection pending) async {

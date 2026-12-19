@@ -32,19 +32,27 @@ const _assets = <String, ZonosModelAsset>{
 
 enum ZonosModelPhase { checking, missing, downloading, verifying, ready, repair, failed }
 
+extension ZonosChatStatus on ZonosModelPhase {
+  String get chatStatus => switch (this) {
+    ZonosModelPhase.ready || ZonosModelPhase.repair => 'Ready for chat.',
+    ZonosModelPhase.checking || ZonosModelPhase.verifying => 'Checking ZONOS3 for chat…',
+    ZonosModelPhase.downloading => 'Downloading ZONOS3 for chat…',
+    ZonosModelPhase.failed => 'Check ZONOS3 in Voice & Media and retry.',
+    ZonosModelPhase.missing => 'Install ZONOS3 to hear this voice in chat.',
+  };
+}
+
 typedef ZonosModelStatus = ({ZonosModelPhase phase, double? progress, String? error});
 
 class ZonosModelPack {
   ZonosModelPack(
     Directory models, {
-    void Function()? onChanged,
+    this._onChanged,
     Map<String, ZonosModelAsset> assets = _assets,
     Uri? source,
     String packDirectory = 'zonos3-mini-$_revision',
-    String label = 'ZONOS3',
+    this._label = 'ZONOS3',
   }) : directory = Directory(p.join(models.path, packDirectory)),
-       _label = label,
-       _onChanged = onChanged,
        _files = Map.unmodifiable(assets),
        _source = source ?? Uri.parse('https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/$_revision/gguf/');
 
@@ -196,7 +204,9 @@ class ZonosModelPack {
       return ready;
     } catch (error) {
       if (_installCancelled) {
-        _update(hasFiles && steeringReady != true ? ZonosModelPhase.repair : ZonosModelPhase.missing);
+        // Filenames alone cannot establish a usable core. Inspect again on
+        // the next check, even if the cancelled download was only a repair.
+        _update(ZonosModelPhase.missing);
       } else {
         _update(ZonosModelPhase.failed, error: error.toString());
       }

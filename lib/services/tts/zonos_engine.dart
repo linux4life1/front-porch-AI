@@ -143,6 +143,7 @@ class ZonosEngine extends TtsEngine {
   }
 
   String get globalVoice => _storage.ttsSettings.zonosGlobalVoice;
+  Future<bool> isGlobalVoice(String id) => _storage.ttsSettings.isZonosGlobalVoice(id);
 
   Future<void> refreshVoices() async {
     await _syncModelsPath();

@@ -22,6 +22,7 @@ import 'dart:typed_data';
 
 import 'package:front_porch_ai/models/character_card.dart';
 import 'package:front_porch_ai/models/zonos_accent.dart';
+
 import 'chat/message_speech_ref.dart';
 
 import 'package:path/path.dart' as p;
@@ -36,9 +37,8 @@ import 'package:front_porch_ai/services/web/facade/voice/voice_media_wire.dart';
 typedef AudioPayload = ({Uint8List bytes, String contentType});
 
 class VoiceFacade {
-  VoiceFacade(this._tts, this._stt, this._storage, {ChatService? chat, ExpressionClassifierService? expressions, LocalCaptionService? caption})
-    : _chat = chat,
-      media = VoiceMediaWire(_storage, expressions: expressions, caption: caption);
+  VoiceFacade(this._tts, this._stt, this._storage, {this._chat, ExpressionClassifierService? expressions, LocalCaptionService? caption})
+    : media = VoiceMediaWire(_storage, expressions: expressions, caption: caption);
 
   final TtsService _tts;
   final SttService _stt;
@@ -48,8 +48,22 @@ class VoiceFacade {
   final VoiceMediaWire media;
   VoiceCreation get voiceCreation => _tts.voiceCreation;
 
+  Future<Map<String, dynamic>> checkedStatus() async {
+    // Recheck previously verified files before claiming chat is ready. Let
+    // cold-start hashing run in the background while the editor loads.
+    if (_tts.supportsZonos && usesZonos && _tts.zonosModelStatus.phase != ZonosModelPhase.checking) {
+      await _tts.checkZonosModels();
+      return _snapshot();
+    }
+    return status();
+  }
+
   Map<String, dynamic> status() {
     if (_tts.supportsZonos) unawaited(_tts.checkZonosModels());
+    return _snapshot();
+  }
+
+  Map<String, dynamic> _snapshot() {
     final model = _tts.zonosModelStatus;
     return {
       'creatorChatStatus': _tts.creatorChatStatus,

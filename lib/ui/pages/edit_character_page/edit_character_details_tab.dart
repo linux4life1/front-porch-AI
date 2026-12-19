@@ -104,13 +104,6 @@ class EditCharacterDetailsTab extends StatelessWidget {
         draft.changingVoice = true;
         onChanged();
         try {
-          if (selection != null && draft.pendingVoiceRestored) {
-            final replace = await confirmRecoveredReplacement(context, previous, selection);
-            if (!replace || !context.mounted || !identical(previous, draft.pendingVoice)) {
-              selection.discard();
-              return;
-            }
-          }
           if (!await confirmPendingVoiceRelease(context, previous)) {
             selection?.discard();
             return;
@@ -236,7 +229,8 @@ class EditCharacterDetailsTab extends StatelessWidget {
                   ValueListenableBuilder<TextEditingValue>(
                     valueListenable: d.nameController,
                     builder: (context, _, _) => CreateVoiceButton(
-                      characterName: _memberName,
+                      characterName: d.nameController.text.trim(),
+                      recovered: d.pendingVoiceRestored ? d.pendingVoice : null,
                       pending: d.pendingVoice,
                       accent: d.zonosAccent,
                       saveAction: saveAction,

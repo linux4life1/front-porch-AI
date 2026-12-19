@@ -17,6 +17,7 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'package:front_porch_ai/models/zonos_accent.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -129,10 +130,13 @@ class GroupMemberEdit {
     applyCharacterFields(c, fields, needsSimDefault: _storage.realismSettings.needsSimDefault);
     applyCharacterWorlds(c, fields['worlds'], _worlds);
     final preserveVoice = !fields.containsKey('ttsVoice');
-    await _db.transaction(() async {
+    final publishValues = await _db.transaction(() async {
       await saveGroupMemberCard(_db, c, preserveVoice: preserveVoice, expected: before);
+      final publish = await _saveGroupValues(groupId, memberId, fields['groupValues']);
       if (fields.containsKey('cardType')) await _refreshPortrait(groupId, memberId, c);
+      return publish;
     });
+    publishValues?.call();
     final chat = _chat;
     if (chat != null && isOpenGroupMember(chat, c)) {
       if (preserveVoice) {
@@ -144,7 +148,6 @@ class GroupMemberEdit {
       await settleMemberAfterglow(chat, c, afterglowBefore);
     }
     await spreadNewKitEntries(chat, c, kitBefore, groupMemberId: memberId);
-    await _saveGroupValues(groupId, memberId, fields['groupValues']);
     return true;
   }
 
@@ -167,10 +170,11 @@ class GroupMemberEdit {
     }
   }
 
-  Future<void> _saveGroupValues(String groupId, String memberId, Object? json) async {
+  Future<void Function()?> _saveGroupValues(String groupId, String memberId, Object? json) async {
     final groups = _groups;
     final g = _definition(groupId);
-    if (json is! Map || groups == null || g == null) return;
+    if (json is! Map || json.isEmpty) return null;
+    if (groups == null || g == null) throw StateError('This group is no longer available.');
     final now = groupMemberValuesOf(g, memberId);
     final feelings = <String, int>{...now.feelings};
     if (json['feelings'] is Map) {
@@ -185,8 +189,7 @@ class GroupMemberEdit {
       noteEnabled: json['noteEnabled'] is bool ? json['noteEnabled'] as bool : now.noteEnabled,
       feelings: feelings,
     );
-    if (next == now) return;
-    applyGroupMemberValues(g, memberId, next);
-    await groups.save(g);
+    if (next == now) return null;
+    return groups.stageMemberValues(g, memberId, next);
   }
 }

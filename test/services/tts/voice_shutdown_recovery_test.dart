@@ -232,7 +232,8 @@ void main() {
           expect(restored, choice);
           final resumedCatalog = await runtime.voiceCatalog();
           expect(await resumedCatalog.occupancy, (total: 1, reserved: 1));
-          Future<Uint8List> preview(String owner, String target) => creator.audition(owner, choice.draft, choice.take, null, target: target);
+          Future<Uint8List> preview(String owner, String target, {String? id}) =>
+              creator.audition(owner, choice.draft, choice.take, null, preview: id, target: target);
           await expectLater(preview('another author', activationTarget()), throwsStateError);
           await expectLater(preview(editor, 'character:another'), throwsStateError);
           // Stop while the recovered audio is still being checked on disk.
@@ -240,7 +241,7 @@ void main() {
           await creator.cancel(editor, choice.draft, choice.take);
           await cancelled;
           expect(runtime.rendered, 0);
-          expect(await preview(editor, activationTarget()), [11, 22]);
+          expect(await preview(editor, activationTarget(), id: 'retry'), [11, 22]);
           expect(runtime.rendered, 1);
           expect(await db.characterVoiceReceipt(retryKey), isNull);
           expect(await savedVoice(), 'savannah');

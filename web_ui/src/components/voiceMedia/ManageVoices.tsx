@@ -77,19 +77,20 @@ export function ManageVoices({ changed }: { changed?: () => void }) {
       // React bubbles dialog events to the settings or creator dialog behind us.
       event.stopPropagation();
       restore.current = null;
+      changed?.();
       setSample(null);
       setEditing(null);
     }}>
       <header className="voice-creator-heading"><h2 id={heading}>Manage voices</h2></header>
       <div className="voice-creator-body" aria-busy={busy}>
         {reserved > 0 && <p>Slots reserved for pending saves: {reserved}. Finish or clear a pending save, or wait up to 30 minutes.</p>}
-        {voices && <p>{voices.length} of 64 saved on this computer. To delete a voice in use, choose a replacement in each listed location first.</p>}
+        {voices && <p>{voices.length} of 64 saved on the host computer. To delete a voice in use, choose a replacement in each listed location first.</p>}
         {voices?.map((voice) => <section key={voice.id} className="voice-creator-panel" aria-label={voice.name}>
           <h3>{voice.name}</h3>
           <span>{voice.usage || 'Unused'}</span>
           {voice.locations && <p>{voice.locations}</p>}
           {editing?.id === voice.id ? <>
-            {editing.action === 'delete' ? <p>Permanently delete this voice and its sample from this computer?</p> :
+            {editing.action === 'delete' ? <p>Permanently delete this voice and its sample from the host computer?</p> :
               <><label>Voice name<input ref={nameInput} aria-invalid={!!nameError} aria-describedby={nameHint}
                 value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} /></label>
                 <p id={nameHint} className="muted small" role={nameError ? 'alert' : undefined}>{nameError || 'Use up to 80 characters.'}</p></>}

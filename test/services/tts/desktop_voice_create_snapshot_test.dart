@@ -9,7 +9,14 @@ import 'package:flutter/services.dart';
 import 'package:front_porch_ai/ui/avatar_creation/avatar_creation_controller.dart';
 import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'package:front_porch_ai/services/web/facade/character/character_card_edits.dart';
-import 'package:flutter/material.dart' show Builder, MaterialApp, Scaffold, Text, TextButton, TextEditingController;
+import 'package:flutter/material.dart'
+    show Builder, MaterialApp, MediaQuery, MediaQueryData, Scaffold, Size, Text, TextButton, TextEditingController, TextScaler;
+import 'package:provider/provider.dart';
+import 'package:front_porch_ai/ui/character_creator/steps/review_step.dart';
+import 'package:front_porch_ai/ui/dialogs/create_voice_button.dart' show CreateVoiceButton;
+
+import '../../golden/support/fakes.dart' show FakeLLMProvider;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/database/character_voice_receipts.dart';
 import 'package:front_porch_ai/database/database.dart';
@@ -97,6 +104,48 @@ void main() {
     repo = CharacterRepository(db, storage);
     addTearDown(repo.dispose);
     await repo.whenLoaded;
+  });
+
+  testWidgets('compact AI Review keeps an unnamed card’s voice controls reachable at larger text', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(520, 720));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final state = CreatorState()..adoptGeneratedProfile(CharacterCard(name: ''));
+    addTearDown(state.dispose);
+    final llm = FakeLLMProvider();
+    addTearDown(llm.dispose);
+    final imageService = ImageGenService(storage);
+    addTearDown(imageService.dispose);
+    final tts = TtsService(storage, VoiceManager(storage));
+    addTearDown(tts.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MultiProvider(
+          providers: [
+            ChangeNotifierProvider<LLMProvider>.value(value: llm),
+            ChangeNotifierProvider<ImageGenService>.value(value: imageService),
+            ChangeNotifierProvider<StorageService>.value(value: storage),
+            ChangeNotifierProvider<CharacterRepository>.value(value: repo),
+            ChangeNotifierProvider<TtsService>.value(value: tts),
+          ],
+          child: MediaQuery(
+            data: const MediaQueryData(size: Size(520, 720), textScaler: TextScaler.linear(1.3)),
+            child: Scaffold(
+              body: ReviewStep(state: state, onVoiceSelected: (_) {}, onCreatedVoice: (_) {}),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final action = find.text('Create voice');
+    await tester.ensureVisible(action);
+    await tester.pump();
+    final button = tester.widget<CreateVoiceButton>(find.byType(CreateVoiceButton));
+    expect(button.voiceFor, 'New character');
+    expect(button.characterName, isEmpty);
+    expect(action.hitTestable(), findsOneWidget);
+    expect(tester.getTopLeft(find.text('Review')).dy, greaterThan(tester.getBottomLeft(action).dy));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('AI Review requires a deliberate choice before retrying a changed voice', (tester) async {

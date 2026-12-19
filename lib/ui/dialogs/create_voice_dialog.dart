@@ -21,8 +21,18 @@ import 'voice_setup_panel.dart';
 export 'desktop_voice_selection.dart';
 
 class CreateVoiceDialog extends StatefulWidget {
-  const CreateVoiceDialog({super.key, this.previous, required this.tts, required this.accent, required this.saveAction, this.voiceFor, this.characterName});
+  const CreateVoiceDialog({
+    super.key,
+    this.previous,
+    this.recovered,
+    required this.tts,
+    required this.accent,
+    required this.saveAction,
+    this.voiceFor,
+    this.characterName,
+  });
   final DesktopVoiceSelection? previous;
+  final DesktopVoiceSelection? recovered;
   final TtsService tts;
   final ZonosAccent? accent;
   final String saveAction;
@@ -58,6 +68,8 @@ class _CreateVoiceDialogState extends State<CreateVoiceDialog> {
   bool _playing = false;
   bool _dialoguePlaying = false;
   bool _closedWithSelection = false;
+  bool _replaceConfirmed = false;
+  bool get _needsConfirmation => widget.recovered != null && !_replaceConfirmed;
   bool _requestedTake = false;
   int _epoch = 0;
   bool _loading = true;
@@ -203,8 +215,11 @@ class _CreateVoiceDialogState extends State<CreateVoiceDialog> {
     await _stop();
     if (!mounted || currentTake != _selected) return;
     _operationStart = dialogue ? _dialogueControl : _sampleControl;
-    await _run(currentTake, dialogue ? 'Preparing dialogue…' : 'Preparing sample…', (current) async {
-      final Uint8List wav = dialogue ? await _creator.audition('desktop', _id, currentTake, widget.accent) : _creator.sample('desktop', _id, currentTake);
+    final preview = dialogue ? const Uuid().v4() : null;
+    await _run(preview ?? currentTake, dialogue ? 'Preparing dialogue…' : 'Preparing sample…', (current) async {
+      final Uint8List wav = dialogue
+          ? await _creator.audition('desktop', _id, currentTake, widget.accent, preview: preview)
+          : _creator.sample('desktop', _id, currentTake);
       if (!current()) return;
       await _audio.setSource(BytesSource(wav, mimeType: 'audio/wav'));
       if (!current()) return;
@@ -271,27 +286,10 @@ class _CreateVoiceDialogState extends State<CreateVoiceDialog> {
   void _use() {
     final take = _selected;
     final name = _name.text.trim();
-    if (take == null || ZonosVoiceCatalog.voiceNameError(name) != null || !_auditioned.contains(take) || _operation != null) return;
+    if (_needsConfirmation || take == null || ZonosVoiceCatalog.voiceNameError(name) != null || !_auditioned.contains(take) || _operation != null) return;
     _closedWithSelection = true;
     Navigator.of(context).pop(DesktopVoiceSelection(widget.tts, (draft: _id, take: take, name: name), description: _takes[take]!.description));
   }
-
-  Widget _panel(BuildContext context, String heading, List<Widget> controls) => Container(
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      border: Border.all(color: AppColors.borderOf(context)),
-      borderRadius: BorderRadius.circular(12),
-    ),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(heading, style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 10),
-        ...controls,
-      ],
-    ),
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -303,9 +301,12 @@ class _CreateVoiceDialogState extends State<CreateVoiceDialog> {
     final busy = _operation != null;
     final replace = _takes.length == 2 ? _numbers[_takes.keys.firstWhere((id) => id != _selected)] : null;
     final nameError = ZonosVoiceCatalog.voiceNameError(_name.text);
-    final canUseVoice = !busy && _auditioned.contains(_selected) && nameError == null;
+    final heard = _auditioned.contains(_selected);
+    final canUseVoice = !busy && heard && nameError == null && !_needsConfirmation;
+    final colors = Theme.of(context).colorScheme;
+    final secondary = FilledButton.styleFrom(backgroundColor: colors.secondaryContainer, foregroundColor: colors.onSecondaryContainer);
     final wide = MediaQuery.sizeOf(context).width >= 900;
-    final describe = _panel(context, 'Describe the voice', [
+    final describe = VoiceCreatorPanels.panel(context, 'Describe the voice', [
       TextField(
         controller: _description,
         decoration: InputDecoration(
@@ -340,6 +341,7 @@ class _CreateVoiceDialogState extends State<CreateVoiceDialog> {
         runSpacing: 8,
         children: [
           FilledButton(
+            style: _takes.isEmpty ? null : secondary,
             focusNode: _generateControl,
             onPressed: ready && rendererReady && !_creator.libraryFull && !busy && _description.text.trim().isNotEmpty && !tooLong ? _generate : null,
             child: Text(
@@ -354,7 +356,7 @@ class _CreateVoiceDialogState extends State<CreateVoiceDialog> {
         ],
       ),
     ]);
-    final audition = _panel(context, 'Audition takes', [
+    final audition = VoiceCreatorPanels.panel(context, 'Audition takes', [
       if (_takes.isEmpty) const Text('Listen in dialogue before choosing a voice. The original sample is optional.'),
       if (_takes.isNotEmpty) ...[
         const SizedBox(height: 8),
@@ -384,7 +386,12 @@ class _CreateVoiceDialogState extends State<CreateVoiceDialog> {
         Wrap(
           spacing: 8,
           children: [
-            FilledButton(focusNode: _dialogueControl, onPressed: busy || !rendererReady ? null : () => _play(true), child: const Text('Hear in dialogue')),
+            FilledButton(
+              style: heard ? secondary : null,
+              focusNode: _dialogueControl,
+              onPressed: busy || !rendererReady ? null : () => _play(true),
+              child: const Text('Hear in dialogue'),
+            ),
             OutlinedButton(focusNode: _sampleControl, onPressed: busy ? null : () => _play(false), child: const Text('Play original sample')),
           ],
         ),
@@ -403,6 +410,14 @@ class _CreateVoiceDialogState extends State<CreateVoiceDialog> {
           ),
           onChanged: (_) => setState(() {}),
         ),
+        if (widget.recovered case final recovered?)
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            value: _replaceConfirmed,
+            onChanged: (value) => setState(() => _replaceConfirmed = value == true),
+            title: Text('Replace the recovered voice “${recovered.name}”. Undo won’t restore it.'),
+          ),
       ] else ...[
         const SizedBox(height: 8),
         const Text('Generate a take to hear it here.'),
@@ -435,22 +450,7 @@ class _CreateVoiceDialogState extends State<CreateVoiceDialog> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('Saved voices are reusable on this computer. Exporting the card does not include the audio.'),
-                  const SizedBox(height: 8),
-                  if (wide)
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: describe),
-                        const SizedBox(width: 12),
-                        Expanded(child: audition),
-                      ],
-                    )
-                  else ...[
-                    describe,
-                    const SizedBox(height: 10),
-                    audition,
-                  ],
+                  VoiceCreatorPanels(wide: wide, describe: describe, audition: audition),
                   if (_status case final status?)
                     Focus(
                       focusNode: _statusControl,
@@ -473,7 +473,13 @@ class _CreateVoiceDialogState extends State<CreateVoiceDialog> {
       ),
       actions: [
         if (_creator.supported && _selected != null && !canUseVoice && !busy)
-          Text(!_auditioned.contains(_selected) ? 'Hear this take in dialogue to continue.' : 'Check the voice name to continue.')
+          Text(
+            !heard
+                ? 'Hear this take in dialogue to continue.'
+                : nameError != null
+                ? 'Check the voice name to continue.'
+                : 'Confirm replacement above to continue.',
+          )
         else if (_creator.supported)
           Text('Applies when you choose ${widget.saveAction}.'),
         if (_playing && !busy) OutlinedButton(focusNode: _playbackStop, onPressed: _stopPlayback, child: const Text('Stop')),

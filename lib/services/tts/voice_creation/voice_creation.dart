@@ -40,21 +40,17 @@ typedef PendingVoice = ({String draft, String take, String name});
 class VoiceCreation {
   VoiceCreation({
     required Directory Function() modelDirectory,
-    required ZonosEngine renderer,
-    required bool Function() liveSpeech,
-    required void Function() onChanged,
-    AppDatabase? Function()? saveDatabase,
+    required this._renderer,
+    required this._liveSpeech,
+    required this._onChanged,
+    this._saveDatabase,
     VoiceCreationWorker? worker,
     VoiceDraftPool? drafts,
     ZonosModelPack Function(VoiceDesigner, Directory, void Function())? modelPack,
   }) : _directory = modelDirectory,
-       _renderer = renderer,
-       _liveSpeech = liveSpeech,
-       _onChanged = onChanged,
        _modelPack = modelPack ?? ((provider, root, changed) => provider.modelPack(root, changed)),
        _drafts = drafts ?? VoiceDraftPool(),
-       _worker = worker ?? VoiceCreationWorker(),
-       _saveDatabase = saveDatabase {
+       _worker = worker ?? VoiceCreationWorker() {
     _instances.add(this);
   }
 
@@ -216,9 +212,9 @@ class VoiceCreation {
   Uint8List sample(String owner, String draft, String take) => _take(_draft(owner, draft), take).reference.wave.buffer.asUint8List();
 
   Future<Uint8List> audition(String owner, String draftId, String takeId, ZonosAccent? accent, {String? preview, String? target}) async {
-    // Clear an earlier Stop only before starting this request. A new Stop
-    // during the disk read must still prevent synthesis.
-    if (preview == null) _revoked.remove((owner, draftId, takeId));
+    // Stop can arrive before its POST. A retry gets a new preview ID, while
+    // the take ID remains stable for lookup and legacy cancellation.
+    if (_wasRevoked(owner, draftId, preview ?? takeId)) throw const VoiceGenerationInterrupted();
     final current = _drafts[draftId];
     final take = current?.owner == owner ? current?.takes[takeId] : null;
     Uint8List? restored;

@@ -297,6 +297,30 @@ test('a real dialogue take previews with an edited accent and stays pending unti
   await hear.scrollIntoViewIfNeeded();
   await capture('web-phone-dialog');
   await page.setViewportSize(wide);
+  // Simulate a slow connection delivering the original request AFTER Stop.
+  const dialogue = '/api/voice/creator/dialogue';
+  allowHttp((url, code) => code === 409 && url.endsWith(dialogue));
+  let resume!: () => void;
+  const delayed = new Promise<void>((resolve) => { resume = resolve; });
+  let held = false;
+  await page.route('**' + dialogue, async (route) => {
+    held = true;
+    await delayed;
+    await route.continue();
+  }, { times: 1 });
+  const cancelled = page.waitForResponse((response) => response.url().endsWith(dialogue));
+  try {
+    await hear.click();
+    await expect.poll(() => held).toBe(true);
+    await dialog.getByRole('button', { name: 'Stop', exact: true }).click();
+    await expect(dialog.getByText('Voice creation stopped.')).toBeVisible();
+  } finally {
+    resume();
+  }
+  expect((await cancelled).status()).toBe(409);
+  expect(await (await cancelled).text()).toContain('Voice generation was interrupted.');
+  await expect(use).toBeDisabled();
+  await expect(first).toBeChecked();
   await hear.click();
   await expect(use).toBeEnabled({ timeout: 40_000 });
   await dialog.getByLabel('Voice name').fill('Evening\tshift');
@@ -355,6 +379,16 @@ test('a real dialogue take previews with an edited accent and stays pending unti
   await manager.getByRole('button', { name: 'Done' }).click();
   const picker = page.getByLabel('Text-to-speech voice');
   await expect(picker.locator('option:checked')).toContainText('Lantern revised');
+  // A second editor renames this voice while the library is open.
+  await page.getByRole('button', { name: 'Manage voices' }).click();
+  await expect(manager.getByRole('heading', { name: 'Lantern revised' })).toBeVisible();
+  const rename = await page.request.post('/api/voice/creator/library', { data: { action: 'rename', id: created, name: 'Lantern remote' } });
+  expect(rename.ok()).toBe(true);
+  await manager.getByRole('button', { name: 'Refresh' }).click();
+  await expect(manager.getByRole('heading', { name: 'Lantern remote' })).toBeVisible();
+  await manager.getByRole('button', { name: 'Done' }).click();
+  await expect(picker.locator('option:checked')).toContainText('Lantern remote');
+  await expect(picker).toHaveValue(created);
   const path = '/api/characters/' + encodeURIComponent(id);
   expect((await page.request.post(path, { data: { ttsVoice: '', expectedVoice: created } })).ok()).toBeTruthy();
   await page.reload();
@@ -367,7 +401,7 @@ test('a real dialogue take previews with an edited accent and stays pending unti
     if (!wasZonos) await engine.click();
     await expect(engine).toBeChecked();
     const choices = settings.getByLabel('Default ZONOS3 voice').locator('option');
-    await expect(choices.filter({ hasText: 'Lantern revised' })).toHaveCount(1);
+    await expect(choices.filter({ hasText: 'Lantern remote' })).toHaveCount(1);
     await settings.getByRole('button', { name: 'Manage voices' }).click();
     await manager.getByRole('button', { name: 'Rename' }).click();
     await manager.getByLabel('Voice name').fill('Lantern in settings');
@@ -479,6 +513,11 @@ test('a recovered voice stays reserved until the author explicitly replaces it',
   await page.goto('/#/create');
   await expect(page.getByText('Older name · Recovered voice')).toBeVisible();
   await page.getByRole('textbox', { name: /^Name/ }).first().fill('Harbor watch');
+  const dest = process.env.FPAI_VOICE_PROOF;
+  if (dest) {
+    await page.getByText('Older name · Recovered voice').evaluate((element) => element.scrollIntoView({ block: 'center' }));
+    await page.screenshot({ path: dest + '/web-create-recovered.png', animations: 'disabled' });
+  }
   const open = page.getByRole('button', { name: 'Create voice', exact: true });
   const dialog = page.getByRole('dialog', { name: 'Create voice' });
   await open.click();

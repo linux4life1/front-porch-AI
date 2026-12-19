@@ -251,23 +251,38 @@ void main() {
     identity.onChanged();
     await tester.pump();
     expect(identity.draft.voiceForSave, isNull);
-    for (final replace in [false, true]) {
-      final button = tester.widget<CreateVoiceButton>(find.descendant(of: find.byType(CreatorIdentityStep), matching: find.byType(CreateVoiceButton)));
-      expect(button.pending, replace ? same(recovered) : isNull);
-      final fresh = DesktopVoiceSelection(tts, (draft: 'fresh-$replace', take: 'two', name: 'Keeper of Maps'));
-      button.onSelected(fresh);
-      await pumpUntilFound(tester, find.text('Replace recovered voice?'));
-      expect(identity.draft.pendingVoice, same(recovered));
-      await press(replace ? 'Replace recovered voice' : 'Keep recovered voice');
-      await tester.pumpAndSettle();
-      expect(identity.draft.pendingVoice, same(replace ? fresh : recovered));
-      expect(identity.draft.voiceForSave, replace ? same(fresh) : isNull);
-      expect(await tts.voiceCreation.library(), isEmpty);
-      if (!replace) {
-        await press('Use recovered voice');
-        await tester.pumpAndSettle();
-        expect(identity.draft.voiceForSave, same(recovered));
-      }
-    }
+    await press('Create voice');
+    await pumpUntilFound(tester, description);
+    await press('Cancel');
+    await pumpUntilGone(tester, description);
+    expect(identity.draft.pendingVoice, same(recovered));
+    await press('Use recovered voice');
+    await tester.pumpAndSettle();
+    expect(identity.draft.voiceForSave, same(recovered));
+    await press('Change voice');
+    await pumpUntilFound(tester, description);
+    await tester.enterText(description, prompt);
+    await press('Generate voice');
+    await pumpUntilFound(tester, find.text('Hear in dialogue'), timeout: const Duration(seconds: 270));
+    await press('Hear in dialogue');
+    await pumpUntilFound(tester, find.text('Confirm replacement above to continue.'), timeout: const Duration(seconds: 45));
+    final confirm = find.textContaining('Replace the recovered voice');
+    final use = find.widgetWithText(FilledButton, 'Use this voice');
+    expect(tester.widget<FilledButton>(use).onPressed, isNull);
+    await press(tester.widget<Text>(confirm).data!);
+    expect(tester.widget<FilledButton>(use).onPressed, isNotNull);
+    await press(tester.widget<Text>(confirm).data!);
+    expect(tester.widget<FilledButton>(use).onPressed, isNull);
+    expect(identity.draft.pendingVoice, same(recovered));
+    expect(find.text('Take 1 · Qwen VoiceDesign'), findsOneWidget);
+    await tester.enterText(voiceNameField, 'Keeper of Maps');
+    await press(tester.widget<Text>(confirm).data!);
+    await press('Use this voice');
+    await pumpUntilFound(tester, find.text('Keeper of Maps · Pending save'));
+    expect(identity.draft.voiceForSave?.name, 'Keeper of Maps');
+    expect(await tts.voiceCreation.library(), isEmpty);
+    await press('Undo');
+    await tester.pumpAndSettle();
+    expect(identity.draft.pendingVoice, isNull);
   }, skip: models == null);
 }

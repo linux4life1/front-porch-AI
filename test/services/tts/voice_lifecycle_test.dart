@@ -5,8 +5,10 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
@@ -95,6 +97,34 @@ void main() {
     for (final table in tables) {
       expect(await db.customSelect('SELECT * FROM $table').get(), isEmpty);
     }
+  });
+
+  test('chat requires a verified core, including after cancelling a repair', () async {
+    final bytes = [1, 2, 3];
+    final asset = (bytes: bytes.length, sha: sha256.convert(bytes).toString(), source: null);
+    final pack = ZonosModelPack(storage.modelsDir, assets: {'core.gguf': asset, 'steer.gguf': asset});
+    await pack.directory.create(recursive: true);
+    final core = File('${pack.directory.path}/core.gguf');
+    await core.writeAsBytes([1]);
+    expect(pack.status.phase.chatStatus, contains('Checking'));
+    await pack.inspect();
+    expect(pack.hasFiles, isTrue);
+    expect(pack.status.phase.chatStatus, isNot('Ready for chat.'));
+    final job = pack.install(null);
+    expect(pack.status.phase.chatStatus, contains('Checking'));
+    expect(pack.cancelInstall(), isTrue);
+    expect(await job, isFalse);
+    expect(pack.status.phase.chatStatus, isNot('Ready for chat.'));
+    await core.writeAsBytes(bytes);
+    await pack.inspect();
+    expect(pack.status.phase, ZonosModelPhase.repair);
+    expect(pack.status.phase.chatStatus, 'Ready for chat.');
+    await File('${pack.directory.path}/steer.gguf').writeAsBytes(bytes);
+    await pack.inspect();
+    expect(pack.status.phase, ZonosModelPhase.ready);
+    await core.writeAsBytes([0, 0, 0]);
+    await pack.inspect();
+    expect(pack.status.phase.chatStatus, isNot('Ready for chat.'));
   });
 
   test('only abandoned model stages are reclaimed and HTTPS cannot downgrade at a redirect', () async {
@@ -239,6 +269,69 @@ void main() {
     renderer.released.complete();
     await Future.wait([stopped, stopping, lateCancel]);
     expect(await again, hasLength(1));
+    expect(creator.active, isFalse);
+  });
+
+  test('a second service cannot delete an assignment between checking and persisting it', () async {
+    final renderer = ZonosEngine(storage);
+    final db2 = AppDatabase.forReunification(File('${root.path}/cards.sqlite'));
+    addTearDown(db2.close);
+    VoiceCreation make(AppDatabase conn, ZonosEngine engine) =>
+        VoiceCreation(modelDirectory: () => storage.modelsDir, renderer: engine, liveSpeech: () => false, onChanged: () {}, saveDatabase: () => conn);
+    final creator = make(db, renderer);
+    final other = make(db2, ZonosEngine(storage));
+    addTearDown(other.shutdown);
+    addTearDown(creator.shutdown);
+    final catalog = await renderer.voiceCatalog();
+    final id = (await catalog.publishPrepared(name: 'Lantern', reference: _reference(1000), embedding: Uint8List(768), owned: () => true))!.id;
+    await db.into(db.groups).insert(GroupsCompanion.insert(id: 'group', name: 'Harbor'));
+    await creator.withAssignment(id, '', () async {
+      await expectLater(other.deleteVoice(id), throwsStateError);
+      await db.into(db.groupMembers).insert(GroupMembersCompanion.insert(id: 'member', groupId: 'group', name: 'Keeper', ttsVoice: Value(id)));
+    });
+    await expectLater(other.deleteVoice(id), throwsStateError);
+    final spare = (await catalog.publishPrepared(name: 'Book', reference: _reference(800), embedding: Uint8List(768), owned: () => true))!.id;
+    await expectLater(
+      creator.withAssignments([id, spare], () async {
+        await expectLater(other.deleteVoice(spare), throwsStateError);
+        throw const FormatException('Save failed');
+      }),
+      throwsFormatException,
+    );
+    // A different instance selected it globally. The stale picker still
+    // thinks this recording is unused, including after an engine change.
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final settings = storage.ttsSettings;
+    settings.initializeBase(prefs, () {});
+    await prefs.setString(settings.k('tts_engine'), 'zonos3');
+    await prefs.setString(settings.k('tts_voice_model'), spare);
+    await expectLater(other.deleteVoice(spare), throwsStateError);
+    await prefs.setString(settings.k('tts_engine'), 'kokoro');
+    await prefs.setString(settings.k('tts_voice_for_zonos3'), spare);
+    await expectLater(other.deleteVoice(spare), throwsStateError);
+    await prefs.remove(settings.k('tts_voice_for_zonos3'));
+    await other.deleteVoice(spare);
+    expect((await db.getGroupMembers('group')).single.ttsVoice, id);
+    expect((await creator.library()).any((v) => v.id == id), isTrue);
+  });
+
+  test('a stopped dialogue POST must not reach synthesis when delivered after Stop', () async {
+    final renderer = _SlowRenderer(storage);
+    final pool = VoiceDraftPool();
+    final creator = VoiceCreation(modelDirectory: () => storage.modelsDir, renderer: renderer, liveSpeech: () => false, onChanged: () {}, drafts: pool);
+    addTearDown(creator.shutdown);
+    await creator.refresh();
+    final draft = pool.open('web', 'a', create: true);
+    draft.takes['one'] = VoiceTake(VoiceDesigner.qwen, _reference(500), 1)..embedding = Uint8List(768);
+    renderer.released.complete();
+    await creator.cancel('web', 'a', 'one');
+    await expectLater(creator.audition('web', 'a', 'one', null), throwsA(isA<VoiceGenerationInterrupted>()));
+    await creator.cancel('web', 'a', 'first');
+    await expectLater(creator.audition('web', 'a', 'one', null, preview: 'first'), throwsA(isA<VoiceGenerationInterrupted>()));
+    expect(renderer.entered.isCompleted, isFalse);
+    expect(await creator.audition('web', 'a', 'one', null, preview: 'second'), hasLength(1));
+    expect(renderer.entered.isCompleted, isTrue);
     expect(creator.active, isFalse);
   });
 

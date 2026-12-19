@@ -189,12 +189,12 @@ function CreateVoiceDialog({ previous, recovered, refresh, target, accent, close
     setStatus('Playback stopped.');
   };
 
-  const run = async (take: string, label: string, action: (current: () => boolean) => Promise<void>) => {
+  const run = async (operationId: string, label: string, action: (current: () => boolean) => Promise<void>, take = operationId) => {
     if (operation) return;
     operationStatus.current?.focus();
     const revision = ++lifetime.current.epoch;
     const current = () => lifetime.current.epoch === revision;
-    setOperation(take);
+    setOperation(operationId);
     setStatus(label);
     setError('');
     try {
@@ -254,10 +254,11 @@ function CreateVoiceDialog({ previous, recovered, refresh, target, accent, close
     playbackStart.current = control;
     operationStart.current = control;
     if (!cached) stop();
-    await run(selected, dialogue ? 'Preparing dialogue…' : 'Preparing sample…', async (current) => {
+    const preview = dialogue ? voiceDraftId() : undefined;
+    await run(preview ?? selected, dialogue ? 'Preparing dialogue…' : 'Preparing sample…', async (current) => {
       if (!cached) {
         const blob = await api.postForBlob(`${voiceCreationUrl}/${dialogue ? 'dialogue' : 'sample'}`, {
-          target, draft: id, take: selected, ...(dialogue ? { zonosAccent: accent } : {}),
+          target, draft: id, take: selected, ...(dialogue ? { zonosAccent: accent, preview } : {}),
         });
         if (!current()) return;
         const url = URL.createObjectURL(blob);
@@ -279,7 +280,7 @@ function CreateVoiceDialog({ previous, recovered, refresh, target, accent, close
       if (dialogue) setAuditioned((ids) => ids.includes(selected) ? ids : [...ids, selected]);
       setPlaying(true);
       setStatus(dialogue ? 'Playing dialogue.' : 'Playing sample.');
-    });
+    }, selected);
   };
 
   const cancel = async () => {
@@ -352,7 +353,7 @@ function CreateVoiceDialog({ previous, recovered, refresh, target, accent, close
         ) : (
           <>
             {voiceFor && <strong>For {voiceFor}</strong>}
-            <small>Saved voices are reusable on this computer. Exporting the card does not include the audio.</small>
+            <small>Saved voices are shared on the host computer. Card exports don’t include the recording.</small>
             <div className="voice-creator-panels">
             <section className="voice-creator-panel" aria-label="Describe the voice">
             <h3>Describe the voice</h3>

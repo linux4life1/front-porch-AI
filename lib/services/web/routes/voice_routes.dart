@@ -45,7 +45,7 @@ class WebVoiceRoutes {
 
   final VoiceFacade _facade;
 
-  shelf.Response _status(shelf.Request r) => JsonResponse.ok({..._facade.status(), 'canImportVoice': canManageVoiceDownloads(r)});
+  Future<shelf.Response> _status(shelf.Request r) async => JsonResponse.ok({...await _facade.checkedStatus(), 'canImportVoice': canManageVoiceDownloads(r)});
 
   Future<shelf.Response> _settings(shelf.Request r) async {
     Map<String, dynamic> body;
