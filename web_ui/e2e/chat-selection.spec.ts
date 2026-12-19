@@ -47,13 +47,20 @@ test('a remote selection retires the previous chat before the new state arrives'
     await select(guest.id);
     await expect(title).toHaveText(guest.name);
     await expect(send).toBeVisible();
+    const lateGroup = page.waitForResponse(async (response) =>
+      new URL(response.url()).pathname === '/api/chat/state' && (await response.json()).groupId === groupId,
+    );
     release();
-    await page.unrouteAll({ behavior: 'wait' });
-    await page.waitForLoadState('networkidle');
+    await (await lateGroup).finished();
+    // Let the browser paint any stale state before checking the selection.
+    await page.evaluate(() => new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    ));
     await expect(title).toHaveText(guest.name);
     await expect(send).toBeVisible();
   } finally {
     release();
+    await page.unroute(path);
     await select(solo.id);
     await request.post(`/api/groups/${groupId}/delete`);
   }
