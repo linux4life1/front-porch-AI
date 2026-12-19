@@ -21,6 +21,7 @@ export 'character_card.dart';
 export 'bot_card.dart';
 export 'card_mode.dart';
 export 'scenario_card.dart';
+export 'scenario_cast.dart';
 export 'character/pcd_mood.dart';
 export 'character/recovery_profile.dart';
 export 'character/trait_kit.dart';

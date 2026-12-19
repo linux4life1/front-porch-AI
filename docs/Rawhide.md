@@ -10,6 +10,8 @@ Last shipped nightly: `nightly-rawhide.20261219.f81ec2125`
 
 ## Unreleased
 
+- **Cast voices for Scenarios.** Give recurring speakers their own voices in the editor, preview the opening and correct lines in chat. A Scenario can suggest speakers or assign available voices as they appear.
+
 
 
 

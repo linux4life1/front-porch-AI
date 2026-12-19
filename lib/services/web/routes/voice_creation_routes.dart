@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'dart:async';
+
+import '../../tts/voice_creation/cast_voice_save.dart';
 import 'dart:io';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -11,6 +13,7 @@ import 'package:shelf/shelf.dart' as shelf;
 import 'package:shelf_router/shelf_router.dart';
 
 import '../../../database/character_voice_receipts.dart';
+import '../../../models/scenario_cast.dart';
 import '../../character_store/character_editor_write.dart';
 import '../../tts/voice_creation/voice_creation.dart';
 import '../../tts/voice_creation/voice_creation_models.dart' show voiceModelStatusJson;
@@ -90,14 +93,17 @@ Future<T> saveWithVoiceCreation<T>(
   required FutureOr<T> Function(CharacterVoiceReceipt) replay,
 }) async {
   final choice = body.remove('voiceCreation');
+  final prior = body['expectedFields'];
+  final recordings = ScenarioCast.read(body['voiceCast']).newRecordings(ScenarioCast.read(prior is Map ? prior['voiceCast'] : null));
   if (choice == null) {
     // Editors supply the prior choice, including '' on manual creation.
     // Imported cards and unchanged references may legitimately be missing.
     final voice = body['ttsVoice'];
-    if (voice is String && creator != null && body.containsKey('expectedVoice')) {
-      return creator.withAssignment(voice, body['expectedVoice']?.toString(), write);
-    }
-    return write();
+    if (creator == null) return write();
+    return creator.withAssignments([
+      ...recordings,
+      if (voice is String && body.containsKey('expectedVoice') && voice != body['expectedVoice']) voice,
+    ], write);
   }
   if (!canManageVoiceDownloads(request)) throw StateError('Only the host owner can save a new voice.');
   if (creator == null || !voiceCreatorSameOrigin(request)) throw StateError('Voice creation is unavailable for this editor.');
@@ -107,25 +113,25 @@ Future<T> saveWithVoiceCreation<T>(
   final expected = target == 'create' ? null : (body['expectedVoice'] ?? '').toString();
   final intent = jsonEncode([name, _canonicalSaveIntent(body)]);
   try {
-    return await creator.save(
-      voiceCreatorOwner(request, target),
-      (draft: draft, take: _identifier(choice['take']), name: name),
-      (id) {
-        body['ttsVoice'] = id;
-        return write();
-      },
-      saved: saved,
-      replay: replay,
-      expectedVoice: expected,
-      target: _activationTarget(target),
-      createIntent: intent,
-    );
+    return await creator.withAssignments(recordings, () => creator.save(
+        voiceCreatorOwner(request, target),
+        (draft: draft, take: _identifier(choice['take']), name: name),
+        (id) {
+          body['ttsVoice'] = id;
+          return write();
+        },
+        saved: saved,
+        replay: replay,
+        expectedVoice: expected,
+        target: _activationTarget(target),
+        createIntent: intent,
+    ));
   } on ChangedVoiceSave catch (committed) {
     if (expected == null) rethrow;
     // The previous POST committed but its response may have been lost. Reuse
     // only the recording. The *new* patch still needs all normal edit guards.
     body['ttsVoice'] = committed.voice;
-    return creator.withAssignment(committed.voice, expected, write);
+    return creator.withAssignments([...recordings, if (committed.voice != expected) committed.voice], write);
   }
 }
 
@@ -161,6 +167,7 @@ class WebVoiceCreationRoutes {
     router.post('/api/voice/creator/operation', _operation);
     router.post('/api/voice/creator/discard', _discard);
     router.post('/api/voice/creator/pending', _pending);
+    router.post('/api/voice/creator/cast', _saveCast);
   }
 
   final VoiceCreation _creator;
@@ -314,6 +321,13 @@ class WebVoiceCreationRoutes {
     final draft = _identifier(body['draft']);
     await _creator.cancel(owner, draft, _identifier(body['take']));
     return _ok({'status': 'stopped', 'takes': _creator.retainedTakes(owner, draft)});
+  });
+
+  Future<shelf.Response> _saveCast(shelf.Request request) => _action(request, (body) async {
+    final name = body['name'];
+    if (name is! String || body['target'] != 'cast') throw const FormatException('Invalid voice selection.');
+    final voice = await _creator.saveCastVoice(_owner(request, body), (draft: _identifier(body['draft']), take: _identifier(body['take']), name: name));
+    return _ok({'voice': voice});
   });
 
   // Every editor checks for recovery on mount. Guests can still use saved

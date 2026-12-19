@@ -20,6 +20,7 @@ import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 
+import 'package:front_porch_ai/services/chat/scenario_opening.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'package:front_porch_ai/services/services.dart';
@@ -70,6 +71,10 @@ void applyCharacterFields(CharacterCard card, Map<String, dynamic> fields, {requ
     };
     card.setCardMode(mode, guidance);
   }
+  if (mode == CardMode.scenario && fields.containsKey('voiceCast')) {
+    final cast = ScenarioCast.parse(fields['voiceCast']);
+    if (!cast.empty || !card.voiceCast.empty) card.voiceCast = cast;
+  }
   if (fields.containsKey('zonosAccent')) card.zonosAccent = accent;
   card.name = pick('name', card.name);
   card.title = pick('title', card.title).trim();
@@ -77,6 +82,11 @@ void applyCharacterFields(CharacterCard card, Map<String, dynamic> fields, {requ
   card.personality = pick('personality', card.personality);
   card.scenario = pick('scenario', card.scenario);
   card.firstMessage = pick('firstMessage', card.firstMessage);
+  if (mode == CardMode.scenario) {
+    final expected = fields['expectedFields'];
+    final previous = expected is Map ? ScenarioCast.read(expected['voiceCast']).opening : null;
+    pruneCastOpening(card, previous: previous);
+  }
   card.mesExample = pick('mesExample', card.mesExample);
   card.systemPrompt = pick('systemPrompt', card.systemPrompt);
   card.postHistoryInstructions = pick('postHistoryInstructions', card.postHistoryInstructions);
@@ -137,6 +147,8 @@ CharacterCard? newCharacterFromFields(Map<String, dynamic> fields) {
     card.setBotCard(true, rules is String ? rules : '');
   } else if (fields['cardType'] == 'scenario') {
     final rules = fields['facilitationRules'];
+    if (fields.containsKey('voiceCast')) card.voiceCast = ScenarioCast.parse(fields['voiceCast']);
+    pruneCastOpening(card);
     card.setScenarioCard(true, rules is String ? rules : '');
   }
   if (accent != null) card.zonosAccent = accent;

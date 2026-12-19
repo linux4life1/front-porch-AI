@@ -17,6 +17,7 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'dart:convert';
+import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'dart:typed_data';
 
 import 'package:shelf/shelf.dart' as shelf;
@@ -31,6 +32,7 @@ import 'package:front_porch_ai/services/web/util/util.dart';
 
 class WebVoiceRoutes {
   WebVoiceRoutes(this._facade, Router router) {
+    router.post('/api/voice/cast', _cast);
     router.get('/api/voice/status', _status);
     router.post('/api/voice/settings', _settings);
     router.post('/api/voice/onnx/download', _onnxDownload);
@@ -44,6 +46,20 @@ class WebVoiceRoutes {
   }
 
   final VoiceFacade _facade;
+
+  Future<shelf.Response> _cast(shelf.Request request) async {
+    if (!voiceCreatorSameOrigin(request)) return JsonResponse.error(403, 'Open Cast voices on this host.');
+    try {
+      final data = await RequestBody.readJsonMap(request, maxBytes: 384 * 1024);
+      return JsonResponse.ok(await _facade.castVoices(data), extraHeaders: const {'Cache-Control': 'no-store'});
+    } on BodyTooLarge {
+      return JsonResponse.error(413, 'The cast or message is too large.');
+    } on FormatException catch (e) {
+      return JsonResponse.badRequest(e.message);
+    } on StateError catch (e) {
+      return JsonResponse.error(409, e.message);
+    }
+  }
 
   Future<shelf.Response> _status(shelf.Request r) async => JsonResponse.ok({...await _facade.checkedStatus(), 'canImportVoice': canManageVoiceDownloads(r)});
 
@@ -96,14 +112,14 @@ class WebVoiceRoutes {
     return _facade.installZonos() ? JsonResponse.ok(_facade.status()) : JsonResponse.error(503, 'ZONOS3 is unavailable on this host');
   }
 
-  Future<shelf.Response> _streamZonos(String text, String? ref, String? voice) async {
+  Future<shelf.Response> _streamZonos(String text, String? ref, String? voice, String? castRef, ZonosAccent? previewAccent) async {
     if (!_facade.canStreamZonos || !await _facade.zonosReady) {
       return JsonResponse.error(503, 'Enable ZONOS3 and install the verified model pack on the host.');
     }
     final rate = _facade.zonosRate;
     final Stream<List<int>> pcm;
     try {
-      pcm = _facade.zonosSpeech(text, speechRef: ref, voiceKey: voice, rate: rate);
+      pcm = _facade.zonosSpeech(text, speechRef: ref, voiceKey: voice, rate: rate, castRef: castRef, previewAccent: previewAccent);
     } on StateError catch (error) {
       return JsonResponse.error(409, error.message);
     }
@@ -192,10 +208,16 @@ class WebVoiceRoutes {
     final AudioPayload? audio;
     String? warning;
     try {
+      final castRef = body['castRef'];
+      if (castRef != null && (castRef is! String || !_facade.currentCast(castRef))) return JsonResponse.error(409, 'The reply changed.');
+      if (body['castPart'] == true && !_facade.audible(text)) return shelf.Response(204);
+      final previewAccent = body['castPart'] == true && ref == null && castRef == null ? validateZonosAccent(body) : null;
       final messageIndex = index is int ? index : null;
       warning = await _facade.playbackWarning(text, ref as String?, voiceKey, messageIndex: messageIndex);
-      if (_facade.usesZonos && _wantsPcm(r)) return _withWarning(await _streamZonos(text, ref, voiceKey), warning);
-      audio = await _facade.speak(text, voiceKey: voiceKey, messageIndex: messageIndex, speechRef: ref);
+      if (_facade.usesZonos && _wantsPcm(r)) return _withWarning(await _streamZonos(text, ref, voiceKey, castRef as String?, previewAccent), warning);
+      audio = await _facade.speak(text, voiceKey: voiceKey, messageIndex: messageIndex, speechRef: ref, castRef: castRef as String?, previewAccent: previewAccent);
+    } on FormatException catch (error) {
+      return JsonResponse.badRequest(error.message);
     } on StateError catch (error) {
       return JsonResponse.error(409, error.message);
     }

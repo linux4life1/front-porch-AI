@@ -21,6 +21,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
+import 'package:front_porch_ai/services/chat/scenario_opening.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/chat/chat.dart' show Pockets;
@@ -136,6 +137,10 @@ class CreateCharacterSaver {
     );
 
     if (draft.zonosAccent != null) card.zonosAccent = draft.zonosAccent;
+    if (draft.isScenario) {
+      card.voiceCast = draft.voiceCast;
+      pruneCastOpening(card);
+    }
     card.setCardMode(draft.cardMode, draft.isBot ? draft.behaviorController.text : draft.facilitationController.text);
     return card;
   }
