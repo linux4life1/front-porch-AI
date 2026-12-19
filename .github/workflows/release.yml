@@ -78,7 +78,7 @@ jobs:
           packages: >-
             libgtk-3-dev libx11-dev libxi-dev libblkid-dev liblzma-dev libsecret-1-dev
             libwebkit2gtk-4.1-dev ninja-build pkg-config cmake libunwind-dev
-            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev xdg-user-dirs
 
       - name: Sync Version from Tag
         shell: bash
@@ -532,8 +532,34 @@ jobs:
             touch AppDir/.DirIcon
           fi
           
-          # AppRun - symlink to the binary in usr/bin
-          ln -s usr/bin/front_porch_ai AppDir/AppRun
+          # The Flutter Linux runner links GStreamer even before audio is used.
+          # Keep the Ubuntu runtime libraries available for hosts without GStreamer.
+          system_lib_dir="/usr/lib/$(gcc -print-multiarch)"
+          fallback_lib_dir=AppDir/usr/lib/gstreamer-fallback
+          mkdir -p "$fallback_lib_dir"
+          for library in libgstapp-1.0.so.0 libgstbase-1.0.so.0 libgstreamer-1.0.so.0 \
+              libunwind.so.8 libdw.so.1 libelf.so.1; do
+            cp -L "$system_lib_dir/$library" "$fallback_lib_dir/"
+          done
+          # Flutter's Linux path provider needs this to locate the user's documents directory.
+          install -Dm755 /usr/bin/xdg-user-dir AppDir/usr/libexec/xdg-user-dir
+          for package in libgstreamer-plugins-base1.0-0 libgstreamer1.0-0 libunwind8 libdw1 libelf1 xdg-user-dirs; do
+            mkdir -p "AppDir/usr/share/doc/$package"
+            cp -L "/usr/share/doc/$package/copyright" "AppDir/usr/share/doc/$package/"
+          done
+
+          cat > AppDir/AppRun <<'EOF'
+          #!/bin/sh
+          app_dir=$(dirname "$(readlink -f "$0")")
+          runner="$app_dir/usr/bin/front_porch_ai"
+          # Preserve the host's GStreamer and audio plugins when available.
+          if ldd "$runner" | grep -E 'libgst.* => not found' >/dev/null; then
+            export LD_LIBRARY_PATH="$app_dir/usr/lib/gstreamer-fallback${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          fi
+          export PATH="$PATH:$app_dir/usr/libexec"
+          exec "$runner" "$@"
+          EOF
+          chmod +x AppDir/AppRun
           
           # AppImageKit `continuous` now 404s as HTML. Pin maintained appimagetool.
           curl -fL https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage -o appimagetool
