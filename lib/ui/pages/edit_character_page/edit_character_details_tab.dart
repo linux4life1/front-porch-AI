@@ -17,6 +17,7 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import '../../dialogs/create_voice_button.dart';
+import '../../dialogs/cast_voices.dart';
 
 import 'dart:io';
 
@@ -264,6 +265,13 @@ class EditCharacterDetailsTab extends StatelessWidget {
                     ),
                   ],
                   const SizedBox(height: 6),
+                  if (d.isScenario)
+                    CastEditorButton(
+                      cast: d.voiceCast,
+                      opening: d.firstMessageController,
+                      narrator: d.ttsVoice,
+                      onChanged: (value) => _edit(() => d.voiceCast = value),
+                    ),
                   if (d.pendingVoice == null && !d.ttsVoice.startsWith('zonos-ref-'))
                     Text(
                       d.ttsVoice.isEmpty

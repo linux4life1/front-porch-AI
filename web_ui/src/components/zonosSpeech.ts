@@ -103,11 +103,23 @@ export function speakMessage(text: string, messageIndex?: number, speechRef?: st
   return playSpeech('/api/tts/speak', { text, messageIndex, speechRef }, warn);
 }
 
+export type CastPart = { text: string; voiceKey?: string };
+export async function playParts(parts: CastPart[], signal: AbortSignal, speak: (part: CastPart) => Promise<void>) {
+  for (const part of parts) {
+    signal.throwIfAborted();
+    if (part.text.trim()) await speak(part);
+  }
+}
+
+export function playCast(data: object, warn?: (message: string) => void) {
+  return playSpeech('/api/tts/speak', data, warn, true);
+}
+
 export function previewZonosVoice(voiceKey: string | undefined, zonosAccent: ZonosAccent | null) {
   return playSpeech('/api/voice/zonos/preview', { voiceKey, zonosAccent });
 }
 
-function playSpeech(path: string, body: object, warn?: (message: string) => void) {
+function playSpeech(path: string, body: object, warn?: (message: string) => void, cast = false) {
   stopCurrent?.();
   const controller = new AbortController();
   const stop = () => controller.abort();
@@ -119,22 +131,37 @@ function playSpeech(path: string, body: object, warn?: (message: string) => void
   void ready?.catch(() => undefined);
   const finished = (async () => {
     try {
-      const response = await fetch(path, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json', ...(context ? { Accept: pcmType } : {}) },
-        body: JSON.stringify(body),
-        signal,
+      const play = async (payload: object) => {
+        const response = await fetch(path, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json', ...(context ? { Accept: pcmType } : {}) },
+          body: JSON.stringify(payload),
+          signal,
+        });
+        if (!response.ok) throw parseApiErrorBody(await response.text(), response.status);
+        if (response.status === 204) return;
+        const notice = response.headers.get('X-Voice-Warning');
+        if (notice && !signal.aborted) warn?.(decodeURIComponent(notice));
+        if (context && response.headers.get('content-type')?.startsWith(pcmType)) {
+          await untilAbort(ready!, signal);
+          await playPcm(response, context, signal);
+        } else {
+          await playFile(response, signal);
+        }
+      };
+      if (!cast) return await play(body);
+      const response = await fetch('/api/voice/cast', {
+        method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body), signal,
       });
       if (!response.ok) throw parseApiErrorBody(await response.text(), response.status);
-      const notice = response.headers.get('X-Voice-Warning');
-      if (notice && !signal.aborted) warn?.(decodeURIComponent(notice));
-      if (context && response.headers.get('content-type')?.startsWith(pcmType)) {
-        await untilAbort(ready!, signal);
-        await playPcm(response, context, signal);
-      } else {
-        await playFile(response, signal);
+      const { parts, original } = await response.json() as { parts: CastPart[]; original?: boolean };
+      const castRef = 'speechRef' in body ? body.speechRef : undefined;
+      if (original && castRef) {
+        return await play(body);
       }
+      await playParts(parts, signal, (part) => play({ ...part, castRef, castPart: true }));
     } catch (error) {
       if (!signal.aborted) throw error;
     } finally {

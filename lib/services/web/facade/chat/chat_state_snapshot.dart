@@ -16,6 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import '../../../chat/scenario_turn.dart';
 import 'message_speech_ref.dart';
 import 'dart:io';
 
@@ -72,6 +73,8 @@ class ChatStateSnapshot {
         'isUser': m.isUser,
         if (m.isBotProse) 'botProse': true,
         if (m.isScenarioProse) 'scenarioProse': true,
+        if (m.isScenarioProse && e.key == _chat.messages.length - 1 && !_chat.isTurnBusy)
+          'castSuggestion': ?ScenarioTurn(_chat.sessionStore, m, _chat.sceneGuestCards).suggestedName,
         'isDream': ?isDream,
         'hasThinking': m.hasThinking,
         'thinkingContent': m.thinkingContent,

@@ -1,0 +1,172 @@
+// Copyright (C) 2026 Front Porch AI
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+import 'package:front_porch_ai/models/models.dart';
+
+/// Role id, not a name, survives spelling changes. Keys bind each choice to
+/// its quote and offset. Continuing a message preserves an unchanged prefix.
+typedef SpeechPart = ({String text, String? voice});
+typedef Dialogue = ({String key, String text, String? name, String role});
+
+class ScenarioSpeech {
+  const ScenarioSpeech(this.parts, this.dialogue, this.suggestions, this.cast);
+  final List<SpeechPart> parts;
+  final List<Dialogue> dialogue;
+  final List<String> suggestions;
+  final ScenarioCast cast;
+
+  Map<String, dynamic> toJson() => {
+    'dialogue': [
+      for (final d in dialogue) {'key': d.key, 'text': d.text, 'role': d.role, 'name': d.name},
+    ],
+    'suggestions': suggestions,
+    'cast': cast.toJson(),
+    'parts': [
+      for (final p in parts) {'text': p.text, 'voiceKey': p.voice},
+    ],
+  };
+}
+
+const _verbs =
+    r'(?:said|says|asked|asks|replied|replies|called|calls|whispered|whispers|cried|cries|shouted|shouts|answered|answers|muttered|mutters|added|adds|yelled|yells)';
+const _words = r"[\p{L}\p{M}][\p{L}\p{M}'’.-]*(?:[ \t]+[\p{L}\p{M}][\p{L}\p{M}'’.-]*){0,4}";
+final _tagged = RegExp(r'^(' + _words + r'):[ \t]+(.+)$', unicode: true);
+final _quotes = RegExp(r'“[^”\n]+”|"[^"\n]+"');
+final _before = RegExp(r'(?:^|[.!?;”"]\s+)(' + _words + r')\s+' + _verbs + r'[, :]*$', unicode: true, caseSensitive: false);
+final _after = RegExp(r'^\s*[,—-]?\s*(' + _words + r')\s+' + _verbs + r'\b', unicode: true, caseSensitive: false);
+final _inverted = RegExp(r'^\s*[,—-]?\s*' + _verbs + r'\s+(' + _words + r')', unicode: true, caseSensitive: false);
+final _proper = RegExp(r"^\p{Lu}[\p{L}\p{M}'’-]*(?: \p{Lu}[\p{L}\p{M}'’-]*){0,3}$", unicode: true);
+final _endMark = RegExp(r'\.$');
+final _pronouns = RegExp(
+  r'^(?:he|she|it|they|i|we|you|someone|somebody|narrator|user|system|scene|note|unknown|voice|a|an|the)$',
+  caseSensitive: false,
+);
+
+String? _attribution(String left, String right, Set<String> known) {
+  final before = _before.firstMatch(left)?.group(1);
+  final cue = _after.firstMatch(right);
+  // A cue introducing the next quote cannot also identify this one.
+  final after = cue == null || RegExp(r'^[, :]*[“"]').hasMatch(right.substring(cue.end)) ? null : cue.group(1);
+  final inverted = _inverted.firstMatch(right)?.group(1);
+  String? named = after;
+  if (inverted != null) {
+    // "Wait," said Captain Vale from the bridge.
+    final words = inverted.split(RegExp(r'\.\s+')).first.replaceFirst(_endMark, '').split(' ');
+    while (words.isNotEmpty && !known.contains(words.join(' ').toLowerCase()) && !_proper.hasMatch(words.join(' '))) {
+      words.removeLast();
+    }
+    if (words.isNotEmpty) named = words.join(' ');
+  }
+  if (named != null && before != null && named.toLowerCase() != before.toLowerCase()) return null;
+  return named ?? before;
+}
+
+/// This is the only attribution pass, shared by the editor, autoplay and web.
+/// Only explicit labels or speech verbs can select a role. Ambiguous prose
+/// remains with the narrator, including mentions of a speaker by name.
+ScenarioSpeech planScenarioSpeech(
+  String text,
+  ScenarioCast cast, {
+  required Iterable<String> available,
+  String? narrator,
+  Map<String, String> picks = const {},
+  bool editing = false,
+  Iterable<CharacterCard> present = const [],
+}) {
+  ScenarioSpeech fallback() => ScenarioSpeech([(text: text, voice: narrator)], [], [], cast);
+  if (text.length > 65536 || cast.mode == 'narrator') return fallback();
+  final voices = available.where((v) => v.isNotEmpty).toSet();
+  final roles = [...cast.roles];
+  final byName = {
+    for (final role in roles)
+      for (final n in role.names) n: role,
+  };
+  final byId = {for (final role in roles) role.id: role};
+  final guests = <String, String?>{};
+  for (final member in present) {
+    final key = member.name.trim().toLowerCase();
+    guests[key] = guests.containsKey(key) ? null : member.ttsVoice;
+  }
+  final known = {...byName.keys, ...guests.keys};
+  final reserved = {narrator, ...roles.map((r) => r.voice), ...guests.values};
+  final pool = voices.where((v) => !reserved.contains(v)).iterator;
+  final parts = <SpeechPart>[];
+  final dialogue = <Dialogue>[];
+  final suggestions = <String, String>{};
+  void add(String body, String? voice) {
+    if (body.isEmpty) return;
+    if (parts.isNotEmpty && parts.last.voice == voice) {
+      body = parts.removeLast().text + body;
+    }
+    parts.add((text: body, voice: voice));
+  }
+
+  var cursor = 0;
+  void quote(int start, int end, String? name) {
+    final body = text.substring(start, end);
+    final key = '$start:' + sha256.convert(utf8.encode(body)).toString();
+    var lower = name?.toLowerCase();
+    if (name != null && (name.length > 64 || _pronouns.hasMatch(name) || (!known.contains(lower) && !_proper.hasMatch(name)))) {
+      lower = null;
+      name = null;
+    }
+    final pick = picks[key];
+    var role = pick == null ? byName[lower] : byId[pick];
+    String? voice = role?.voice;
+    if (pick == null && role == null && lower != null && name != null && !cast.empty) {
+      if (guests.containsKey(lower)) {
+        voice = guests[lower];
+      } else if (cast.mode == 'auto' && roles.length < maxCastRoles && pool.moveNext()) {
+        var id = 'auto_' + sha256.convert(utf8.encode(lower)).toString().substring(0, 16);
+        while (byId.containsKey(id)) {
+          id += 'a';
+        }
+        role = VoiceRole(id, name, '', pool.current);
+        byName[lower] = role;
+        byId[id] = role;
+        roles.add(role);
+        voice = role.voice;
+      } else if (cast.mode != 'fixed') {
+        suggestions[lower] = name;
+      }
+    }
+    add(text.substring(cursor, start), narrator);
+    add(body, voices.contains(voice) ? voice : narrator);
+    dialogue.add((key: key, text: body, name: name, role: role?.id ?? ''));
+    cursor = end;
+  }
+
+  // The metadata is a sparse ordered span index. Reconstruct all gaps
+  // from the visible text. Never play payload text supplied by a card.
+  var offset = 0;
+  for (final line in text.split('\n')) {
+    final label = _tagged.firstMatch(line);
+    if (label != null) {
+      quote(offset + line.length - label.group(2)!.length, offset + line.length, label.group(1));
+    } else {
+      for (final match in _quotes.allMatches(line)) {
+        if (dialogue.length >= 128) return fallback();
+        final left = line.substring(match.start > 100 ? match.start - 100 : 0, match.start);
+        final right = line.substring(match.end, match.end + 100 < line.length ? match.end + 100 : line.length);
+        quote(offset + match.start, offset + match.end, _attribution(left, right, known));
+      }
+    }
+    if (dialogue.length > 128) return fallback();
+    offset += line.length + 1;
+  }
+  add(text.substring(cursor), narrator);
+  if (parts.map((p) => p.text).join() != text) return fallback();
+  if (!editing && picks.isNotEmpty) {
+    final live = dialogue.map((d) => d.key).toSet();
+    if (picks.keys.any((key) => !live.contains(key))) return fallback();
+  }
+  return ScenarioSpeech(
+    parts,
+    dialogue,
+    suggestions.values.toList(),
+    roles.length == cast.roles.length ? cast : ScenarioCast(mode: cast.mode, roles: roles, opening: cast.opening),
+  );
+}

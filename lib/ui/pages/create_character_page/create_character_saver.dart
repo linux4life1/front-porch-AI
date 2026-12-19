@@ -136,6 +136,7 @@ class CreateCharacterSaver {
     );
 
     if (draft.zonosAccent != null) card.zonosAccent = draft.zonosAccent;
+    if (draft.isScenario) card.voiceCast = draft.voiceCast;
     card.setCardMode(draft.cardMode, draft.isBot ? draft.behaviorController.text : draft.facilitationController.text);
     return card;
   }

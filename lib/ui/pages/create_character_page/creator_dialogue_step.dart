@@ -17,6 +17,8 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'package:flutter/material.dart';
+
+import '../../dialogs/cast_voices.dart';
 import 'package:front_porch_ai/ui/widgets/bot_card_type_field.dart';
 import 'package:front_porch_ai/ui/widgets/scenario_card_type_field.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
@@ -58,6 +60,16 @@ class CreatorDialogueStep extends StatelessWidget {
           help: draft.isBot ? botOpeningHelp : draft.isScenario ? scenarioOpeningHelp : null,
           maxLines: 6,
         ),
+        if (draft.isScenario)
+          CastEditorButton(
+            cast: draft.voiceCast,
+            opening: draft.firstMessageController,
+            narrator: draft.ttsVoice,
+            onChanged: (value) {
+              draft.voiceCast = value;
+              onChanged();
+            },
+          ),
         const SizedBox(height: 24),
 
         Row(

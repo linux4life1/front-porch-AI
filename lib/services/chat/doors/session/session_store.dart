@@ -97,6 +97,9 @@ class SessionStore {
     );
   }
 
+  ChatSessionState get voiceSession => _d.session;
+  void notifyCastChanged() => _d.notify();
+
   ScenarioCardSnapshot? scenarioFor(CharacterCard? speaker) {
     if (speaker == null) return null;
     final session = _d.session;

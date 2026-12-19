@@ -70,6 +70,10 @@ void applyCharacterFields(CharacterCard card, Map<String, dynamic> fields, {requ
     };
     card.setCardMode(mode, guidance);
   }
+  if (mode == CardMode.scenario && fields.containsKey('voiceCast')) {
+    final cast = ScenarioCast.parse(fields['voiceCast']);
+    if (!cast.empty || !card.voiceCast.empty) card.voiceCast = cast;
+  }
   if (fields.containsKey('zonosAccent')) card.zonosAccent = accent;
   card.name = pick('name', card.name);
   card.title = pick('title', card.title).trim();
@@ -137,6 +141,7 @@ CharacterCard? newCharacterFromFields(Map<String, dynamic> fields) {
     card.setBotCard(true, rules is String ? rules : '');
   } else if (fields['cardType'] == 'scenario') {
     final rules = fields['facilitationRules'];
+    if (fields.containsKey('voiceCast')) card.voiceCast = ScenarioCast.parse(fields['voiceCast']);
     card.setScenarioCard(true, rules is String ? rules : '');
   }
   if (accent != null) card.zonosAccent = accent;

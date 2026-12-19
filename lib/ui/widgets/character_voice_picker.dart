@@ -25,7 +25,7 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 class CharacterVoicePicker extends StatelessWidget {
-  const CharacterVoicePicker({super.key, required this.value, required this.onChanged, this.dense = false, this.globalOverride});
+  const CharacterVoicePicker({super.key, required this.value, required this.onChanged, this.dense = false, this.globalOverride, this.forCast = false});
 
   final String? value;
 
@@ -33,6 +33,7 @@ class CharacterVoicePicker extends StatelessWidget {
 
   final bool dense;
   final String? globalOverride;
+  final bool forCast;
 
   static String labelFor(String voiceId, List<TtsVoiceInfo> voices) {
     for (final v in voices) {
@@ -59,7 +60,7 @@ class CharacterVoicePicker extends StatelessWidget {
     if (tts == null || storage == null) {
       return Text('Text-to-speech is not available here, so no voice can be assigned.', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11));
     }
-    final voices = globalOverride == null ? tts.characterVoices : tts.activeVoices;
+    final voices = globalOverride == null || forCast ? tts.characterVoices : tts.activeVoices;
     final assigned = value ?? '';
     final knownHere = voices.any((v) => v.id == assigned);
 

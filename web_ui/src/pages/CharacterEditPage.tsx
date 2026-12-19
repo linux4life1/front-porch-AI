@@ -14,6 +14,7 @@
 // (Time & Day, Chaos Mode, Realism Verification, the Worlds tab). A 1:1
 // editor says when its character is also in groups.
 
+import { CastButton, type VoiceCast } from '../components/CastVoices';
 import { useCharacterVoices, type VoiceStatus } from '../components/voiceMedia/useCharacterVoices';
 import { CreateVoiceButton } from '../components/voiceMedia/CreateVoice';
 import { VoiceConflict } from '../components/voiceMedia/VoiceConflict';
@@ -87,6 +88,7 @@ interface CharDetail {
   worlds?: { settingId: string | null; loreIds: string[]; legacyWorldCount?: number };
   lorebook?: { entries: RawLore[] } | null;
   realism?: Partial<RealismValues> | null;
+  voiceCast?: VoiceCast;
   ttsVoice?: string | null;
   zonosAccent?: ZonosAccent | null;
   /** The member editor's group (its detail only). */
@@ -229,6 +231,7 @@ function CharacterEditor({ params, voiceTarget }: {
       scenario: c.scenario,
       ...(c.cardType && c.cardType !== 'unsupported' ? {
         cardType: c.cardType,
+        ...(c.cardType === 'scenario' && c.voiceCast ? { voiceCast: c.voiceCast } : {}),
         keepInactiveRules: true,
         behaviorInstructions: c.cardType === 'bot' || c.keepBot ? c.behaviorInstructions ?? '' : '',
         facilitationRules: c.cardType === 'scenario' || c.keepScenario ? c.facilitationRules ?? '' : '',
@@ -627,6 +630,8 @@ function CharacterEditor({ params, voiceTarget }: {
               steeringReady={voiceStatus?.zonosSteeringReady}
               previewAvailable={voiceStatus?.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent} />}
 
+          {c.cardType === 'scenario' && <CastButton value={c.voiceCast} narrator={ttsVoice} text={c.firstMessage}
+            onChange={(voiceCast) => setC((cur) => cur && { ...cur, voiceCast })} />}
           <h3 className="section-label">Personality &amp; World</h3>
           {field('description')}
           {field('personality')}

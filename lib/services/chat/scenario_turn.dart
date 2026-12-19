@@ -1,0 +1,125 @@
+// Copyright (C) 2026 Front Porch AI
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+
+import '../../models/models.dart';
+import '../../models/zonos_accent.dart';
+import '../tts_service.dart';
+import 'doors/session/session_store.dart';
+import 'scenario_speech.dart';
+import 'session_state.dart';
+
+/// Capture one particular message and swipe. Never route by a displayed name.
+class ScenarioTurn {
+  ScenarioTurn(this.store, this.message, this.guests)
+    : _session = store.voiceSession.currentSessionId,
+      _swipe = message.swipeIndex,
+      text = message.displayText,
+      _revision = message.editRevision;
+
+  final SessionStore store;
+  final ChatMessage message;
+  final List<CharacterCard> guests;
+  final String? _session;
+  final int _swipe;
+  final String text;
+  final int _revision;
+  ChatSessionState get _state => store.voiceSession;
+  bool get current =>
+      _session == _state.currentSessionId &&
+      message.isScenarioProse &&
+      message.swipeIndex == _swipe &&
+      message.editRevision == _revision &&
+      message.displayText == text &&
+      _state.messages.contains(message);
+  bool get _group => _state.activeGroup != null;
+  ScenarioCardSnapshot? get snapshot => _group ? store.genSettings.groupScenarios[message.characterId] : store.genSettings.soloScenario;
+
+  CharacterCard? get host =>
+      _group ? _state.groupCharacters.where((m) => _state.characterIdFor(m) == message.characterId).firstOrNull : _state.activeCharacter;
+  ScenarioCast get cast => snapshot?.cast ?? const ScenarioCast();
+  Map<String, String>? get _storedPicks {
+    try {
+      return ScenarioCast.readPicks(message.activeMetadata?[castChoicesKey], cast.roles.map((role) => role.id).toSet());
+    } on FormatException {
+      return null;
+    }
+  }
+
+  Map<String, String> get picks => _storedPicks ?? {};
+
+  // Only the latest bubble advertises a suggestion. Earlier replies still
+  // have all their own choices when opened, without a trail of notifications.
+  String? get suggestedName {
+    if (cast.mode != 'suggest' || _state.messages.lastOrNull != message) return null;
+    return plan(const []).suggestions.firstOrNull;
+  }
+
+  String get baseline => sha256.convert(utf8.encode(jsonEncode([cast.toJson(), picks, text]))).toString();
+
+  ScenarioSpeech plan(Iterable<String> available, {ScenarioCast? draft, Map<String, String>? choices}) {
+    final selected = draft ?? cast;
+    final saved = choices ?? _storedPicks;
+    if (saved == null) return ScenarioSpeech([(text: text, voice: host?.ttsVoice)], [], [], cast);
+    final opening = store.history.basePosition == 0 && _state.messages.firstOrNull == message && _swipe == 0;
+    return planScenarioSpeech(
+      text,
+      selected,
+      available: available,
+      editing: draft != null,
+      narrator: host?.ttsVoice,
+      picks: {if (opening) ...selected.opening, ...saved},
+      present: [...guests, ..._state.groupCharacters.where((c) => store.scenarioFor(c) == null)],
+    );
+  }
+
+  void _replace(ScenarioCast? value) {
+    final updated = snapshot!.withCast(value);
+    if (_group) {
+      store.genSettings.groupScenarios[message.characterId!] = updated;
+    } else {
+      store.genSettings.soloScenario = updated;
+    }
+  }
+
+  /// Called before the ordinary turn save, including when autoplay is off.
+  void rememberVoices(Iterable<String> available) {
+    if (!current || cast.mode != 'auto') return;
+    final next = plan(available).cast;
+    if (!identical(next, cast)) _replace(next);
+  }
+
+  Future<void> apply(String expected, ScenarioCast? value, Map<String, String> choices, Iterable<String> voices) async {
+    if (!current || snapshot == null || baseline != expected) throw StateError('This reply or cast has changed. Reopen Cast voices.');
+    final selected = value ?? snapshot!.preset;
+    final preview = plan(voices, draft: selected, choices: choices);
+    final keys = preview.dialogue.map((d) => d.key).toSet();
+    final metadata = {...?message.activeMetadata}..remove(castChoicesKey);
+    if (value != null && choices.isNotEmpty) {
+      metadata[castChoicesKey] = {
+        for (final entry in choices.entries)
+          if (keys.contains(entry.key)) entry.key: entry.value,
+      };
+    }
+    message.activeMetadata = metadata;
+    _replace(value == null ? null : preview.cast);
+    await store.save();
+    store.notifyCastChanged();
+  }
+
+  Future<void> play(TtsService tts, String id) async {
+    if (!current) return;
+    final voices = tts.activeVoices.map((e) => e.id);
+    final result = plan(voices);
+    if (!identical(result.cast, cast)) {
+      _replace(result.cast);
+      // Claim playback synchronously so a Stop or later replay always wins.
+      unawaited(store.save());
+    }
+    await tts.speakCast(result.parts, messageId: id, narrator: host?.ttsVoice, accent: host?.zonosAccent, isCurrent: () => current);
+  }
+}

@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'dart:async';
+
+import '../../tts/voice_creation/cast_voice_save.dart';
 import 'dart:io';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -161,6 +163,7 @@ class WebVoiceCreationRoutes {
     router.post('/api/voice/creator/operation', _operation);
     router.post('/api/voice/creator/discard', _discard);
     router.post('/api/voice/creator/pending', _pending);
+    router.post('/api/voice/creator/cast', _saveCast);
   }
 
   final VoiceCreation _creator;
@@ -314,6 +317,13 @@ class WebVoiceCreationRoutes {
     final draft = _identifier(body['draft']);
     await _creator.cancel(owner, draft, _identifier(body['take']));
     return _ok({'status': 'stopped', 'takes': _creator.retainedTakes(owner, draft)});
+  });
+
+  Future<shelf.Response> _saveCast(shelf.Request request) => _action(request, (body) async {
+    final name = body['name'];
+    if (name is! String || body['target'] != 'cast') throw const FormatException('Invalid voice selection.');
+    final voice = await _creator.saveCastVoice(_owner(request, body), (draft: _identifier(body['draft']), take: _identifier(body['take']), name: name));
+    return _ok({'voice': voice});
   });
 
   // Every editor checks for recovery on mount. Guests can still use saved

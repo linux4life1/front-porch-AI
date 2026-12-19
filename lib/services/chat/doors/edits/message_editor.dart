@@ -43,6 +43,7 @@ class MessageEditor {
   void edit(int index, String newText) async {
     if (index >= 0 && index < _session.messages.length) {
       final msg = _session.messages[index];
+      if (msg.isScenarioProse && msg.text != newText) msg.activeMetadata?.remove(castChoicesKey);
       msg.editRevision++;
       msg.text = newText;
       msg.metadata?.remove(kAtMentionRawTextMeta);

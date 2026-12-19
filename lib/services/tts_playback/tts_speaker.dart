@@ -38,18 +38,19 @@ class TtsSpeaker {
 
   int _ticket = 0;
 
-  Future<void> speak(String text, {String? voiceKey, String? messageId}) async {
+  Future<void> speak(String text, {String? voiceKey, String? messageId, bool Function()? owned}) async {
     if (!_c.storage.ttsSettings.ttsEnabled) {
       print('TTS: disabled, skipping');
       return;
     }
 
     _c.state.lastError = null;
-    await _c.stop();
+    if (owned == null) await _c.stop();
+    if (owned?.call() == false) return;
 
     final myTicket = _ticket + 1;
     _ticket = myTicket;
-    bool stillMine() => _ticket == myTicket;
+    bool stillMine() => _ticket == myTicket && owned?.call() != false;
     bool mine() => _c.state.isSpeaking && stillMine();
 
     var voice = _c.playbackVoice(voiceKey);
@@ -76,6 +77,7 @@ class TtsSpeaker {
       if (voice.isEmpty) return;
     }
 
+    if (!stillMine()) return;
     final sanitized = _c.sanitize(text);
     if (sanitized.trim().isEmpty) {
       print('TTS: text empty after sanitization');

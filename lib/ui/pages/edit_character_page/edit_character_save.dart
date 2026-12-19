@@ -74,6 +74,7 @@ class EditCharacterCardWriter {
     character.description = d.descriptionController.text;
     character.personality = d.personalityController.text;
     character.scenario = d.scenarioController.text;
+    if (d.isScenario && (!d.voiceCast.empty || !character.voiceCast.empty)) character.voiceCast = d.voiceCast;
     character.firstMessage = d.firstMessageController.text;
     character.mesExample = d.mesExampleController.text;
     character.systemPrompt = d.systemPromptController.text;

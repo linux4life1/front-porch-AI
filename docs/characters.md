@@ -126,6 +126,23 @@ Existing chats keep their original card type, setting, scene notes, narration st
 To adapt a public narrator or world card, choose its type explicitly in the editor and start a new chat. Its existing scenario text becomes Setting. A name, tag, or populated Scenario field on an ordinary card does not change its type. PNG and JSON exports carry the type in a Front Porch extension. Apps that ignore that extension can still read the standard card text.
 
 
+### Cast voices
+
+Use a single Scenario when you want several speakers in one reply. The Scenario voice reads the narration. In the manual creator or the card editor, open **Cast voices**, add a speaker and choose a voice. Enter aliases separated by commas. For example, a Captain can also answer to Cap. **Preview opening** plays the greeting with those choices when text-to-speech is on. Use **Assign speaker** below a line to correct it, then **Apply voices** and save the card.
+
+The reader looks for a name at the start of a line, as in `Cap: All aboard!`, or an English speech cue such as `“Last train,” calls Cap.` It recognizes straight and curly double quotes on one line. Mentioning someone in narration does nothing. If the speaker is unclear or a voice is missing, the narrator reads the line. You can replace an unavailable voice by expanding the speaker. The reader uses the active speech engine and your usual speech filters.
+
+- **Assigned voices only** uses the cast and can reuse a uniquely named guest or group member. Leave the list empty for the usual single voice.
+- **Suggest new speakers** offers names on the reply. Add a speaker or expand an existing speaker to use the suggested name as an alias.
+- **Auto-assign existing voices** takes an unused voice from the active engine for a new name. It never generates a recording. There is room for 32 speakers.
+- **Narrator only** pauses voice switching without removing the cast.
+
+New chats copy the card’s choices. Open **Cast voices** on a Scenario message to preview the reply, change a speaker or correct a quote for that version of the reply. **Save for chat** leaves the original card, the group’s private copy and the story alone. **Reset cast and this reply** restores this chat’s starting cast and clears corrections on this version. A new version gets fresh choices. Continuing keeps unchanged quoted passages. Editing a reply clears its manual corrections. Stop ends the entire reading.
+
+**Create voice** opens the existing local voice designer. Audition a take and confirm **Save voice** to use one of 64 shared library slots. This is a separate save. Canceling the cast edit leaves the voice in the library. Live speech takes priority, so retry interrupted work when playback finishes. A shared card includes role names, aliases and local voice IDs. Recordings stay on the computer. A recipient can choose replacements. Removing a recording can also leave a cast using narration.
+
+When someone needs independent turns, save the speaker, then choose **Invite guest** in chat and confirm. A uniquely matching library character takes a turn. Use **/join** to choose between matches or **/create** for a new guest, then **Promote** when you want a full member.
+
 ## What's Inside a Card
 
 A quick tour of the fields, whether you're writing your own or editing an import:

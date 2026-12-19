@@ -8,6 +8,7 @@
 // shared realism_extensions_json helper). Full multi-step on desktop/tablet;
 // the same steps stack compactly on phone.
 
+import { CastButton, type VoiceCast } from '../components/CastVoices';
 import { useCharacterVoices, type VoiceStatus } from '../components/voiceMedia/useCharacterVoices';
 import { CreateVoiceButton } from '../components/voiceMedia/CreateVoice';
 import { usePendingVoice } from '../components/voiceMedia/voiceCreationApi';
@@ -41,6 +42,7 @@ interface Draft extends RealismValues {
   scenario: string;
   cardType: CardType;
   behaviorInstructions: string;
+  voiceCast?: VoiceCast;
   ttsVoice: string;
   zonosAccent: ZonosAccent | null;
   facilitationRules: string;
@@ -189,6 +191,8 @@ export function CreateCharacterPage() {
               {(voiceStatus?.zonosSupported || d.zonosAccent || voiceForSave) && <ZonosAccentFields value={d.zonosAccent} onChange={(value) => set('zonosAccent', value)} voiceKey={d.ttsVoice} pendingVoice={voiceForSave}
                 steeringReady={voiceStatus?.zonosSteeringReady}
                 previewAvailable={voiceStatus?.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent} />}
+            {d.cardType === 'scenario' && <CastButton value={d.voiceCast} narrator={d.ttsVoice} text={d.firstMessage}
+              onChange={(v) => set('voiceCast', v)} />}
             <label>
               Tags (comma-separated)
               <input value={d.tags} onChange={(e) => set('tags', e.target.value)} />
@@ -246,6 +250,8 @@ export function CreateCharacterPage() {
                 <textarea rows={5} value={d.firstMessage} onChange={(e) => set('firstMessage', e.target.value)} />
               </label>
             )}
+            {d.cardType === 'scenario' && <CastButton value={d.voiceCast} narrator={d.ttsVoice} text={d.firstMessage}
+              onChange={(v) => set('voiceCast', v)} />}
             <AltGreetingsEditor
               showOpeningState={d.cardType !== 'scenario'}
               greetings={d.alternateGreetings}

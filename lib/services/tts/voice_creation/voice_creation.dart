@@ -418,8 +418,22 @@ class VoiceCreation {
 
   Future<T> _operate<T>(VoiceDraft draft, String take, Future<T> Function(VoiceOperation, bool Function()) run, {required bool audition}) async {
     if (_waiting != null) throw StateError('Another voice request is waiting. Try again shortly.');
-    if (_liveSpeech()) throw StateError('Wait for current speech to finish before creating a voice.');
     final operation = VoiceOperation(draft, take, audition: audition);
+    if (_liveSpeech()) {
+      _waiting = operation;
+      _onChanged();
+      try {
+        final elapsed = Stopwatch()..start();
+        while (_liveSpeech() && !_disposed && !operation.cancelled) {
+          if (elapsed.elapsed.inSeconds >= 30) throw StateError('Speech is still playing. Try again when it finishes.');
+          await Future.any([operation.interrupted.future, Future<void>.delayed(const Duration(milliseconds: 100))]);
+        }
+        if (operation.cancelled || _disposed) throw const VoiceGenerationInterrupted();
+      } finally {
+        _waiting = null;
+        _onChanged();
+      }
+    }
     final previous = _active;
     if (previous != null) {
       _waiting = operation;

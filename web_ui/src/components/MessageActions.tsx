@@ -13,6 +13,7 @@
 // shared constants-of-rule, kept in lock-step by the same `canSwipe`/greet
 // logic.
 
+import { CastButton } from './CastVoices';
 import { FormEvent, KeyboardEvent, useState } from 'react';
 import { api } from '../api/client';
 import { type Message } from './chatTypes';
@@ -205,8 +206,9 @@ export function MessageActions({
         <button className="icon-btn" title="Generate reply" disabled={busy} onClick={() => onRegenerate()}>⟳</button>
       )}
       {/* Desktop parity: a System banner is not spoken (director notes are user rows). */}
+      {m.scenarioProse && m.speechRef && <CastButton suggestion={m.castSuggestion} key={m.speechRef} speechRef={m.speechRef} text={m.text} />}
       {canSpeak && !m.isUser && m.sender !== 'System' && m.text.trim() !== '' && (
-        <SpeakButton text={m.text} messageIndex={m.index} speechRef={m.speechRef} />
+        <SpeakButton scenario={m.scenarioProse} text={m.text} messageIndex={m.index} speechRef={m.speechRef} />
       )}
       {!m.isUser && m.hasContext && (
         <button className="icon-btn" title="Inspect prompt" onClick={() => setInspecting(true)}>📊</button>
@@ -337,8 +339,9 @@ export function BubbleActions({
   const [otherWords, setOtherWords] = useState(false);
   return (
     <>
+      {m.scenarioProse && m.speechRef && <CastButton suggestion={m.castSuggestion} key={m.speechRef} speechRef={m.speechRef} text={m.text} />}
       {canSpeak && !m.isUser && m.sender !== 'System' && m.text.trim() !== '' && (
-        <SpeakButton text={m.text} messageIndex={m.index} speechRef={m.speechRef} icon={<IconSpeaker />} />
+        <SpeakButton scenario={m.scenarioProse} text={m.text} messageIndex={m.index} speechRef={m.speechRef} icon={<IconSpeaker />} />
       )}
       {!m.isUser && m.hasContext && (
         <button className="icon-btn" title="Inspect prompt" onClick={() => setInspecting(true)}><IconInspect /></button>
