@@ -57,6 +57,32 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setupReprocessPathProviderMock();
 
+  test('Automatic advertises an available new voice without allocating it over a correction', () {
+    const text = 'Mara: Hello!';
+    final auto = ScenarioCast(mode: 'auto', roles: cast.roles);
+    final actual = planScenarioSpeech(text, auto, available: voices);
+    final key = actual.dialogue.single.key;
+    final result = planScenarioSpeech(text, auto, available: voices, picks: {key: 'b'});
+    expect(result.dialogue.single.automatic, 'Mara');
+    expect(result.dialogue.single.automatic, actual.dialogue.single.automatic);
+    expect(result.cast.roles, hasLength(2));
+    expect(result.parts.last.voice, 'am_adam');
+    expect(planScenarioSpeech(text, auto, available: voices.take(2), picks: {key: 'b'}).dialogue.single.automatic, isNull);
+  });
+
+  test('Automatic shows narration for filtered, unavailable and inactive voices', () {
+    for (final line in ['(OOC: “Wait!” said Cap.)', '*“Wait!” said Cap.*', '[OOC: “Wait!” said Cap.]']) {
+      final plan = planScenarioSpeech(line, cast, available: voices, ignoreAsterisks: true);
+      expect(plan.dialogue.single.automatic, isNull);
+      expect(plan.parts.single, (text: line, voice: null));
+    }
+    expect(planScenarioSpeech('Cap: Wait!', cast, available: []).dialogue.single.automatic, isNull);
+    final guest = CharacterCard(name: 'Mara', ttsVoice: 'af_heart');
+    ScenarioSpeech read(ScenarioCast setup) => planScenarioSpeech('Mara: Hello!', setup, available: voices, present: [guest]);
+    expect(read(const ScenarioCast()).dialogue.single.automatic, isNull);
+    expect(read(cast).dialogue.single.automatic, 'Mara');
+  });
+
   test('authored PNG round trip holds references, roles and opening choices', () async {
     final root = await Directory.systemTemp.createTemp('scenario_cast');
     addTearDown(() => root.delete(recursive: true));
@@ -296,6 +322,12 @@ void main() {
           '“Wait,” said Mara and Owen.',
           '“Wait,” said Mara / Owen.',
           '“Wait,” said Cap, or Owen.',
+          '“Wait,” said Cap, Owen and Mara.',
+          '“Wait,” said Mara, Owen, and Cap.',
+          '“Wait,” said Mara, Owen.',
+          '“Wait,” said Cap & Owen.',
+          '“Wait,” said Cap + Owen.',
+          '“Wait,” said Cap, Owen, or someone else.',
           'Mara Or Owen said, “Wait.”',
           'Mara Or Owen: Wait!',
           'Mara or Owen said, “Wait.”',
@@ -557,11 +589,11 @@ void main() {
         reserveVoiceActivation: h.db.reserveCharacterVoiceActivation,
         releaseVoiceActivation: h.db.releaseCharacterVoiceActivation,
       );
-      var playing = true;
+      final reading = CastPlayback();
       final creator = VoiceCreation(
         modelDirectory: () => h.storage.modelsDir,
         renderer: renderer,
-        liveSpeech: () => playing,
+        liveSpeech: () => reading.messageId != null,
         onChanged: () {},
         drafts: pool,
         saveDatabase: () => h.db,
@@ -574,11 +606,26 @@ void main() {
       }
       final draft = pool.open('desktop', 'design', create: true);
       draft.takes['take'] = VoiceTake(VoiceDesigner.qwen, readZonosReference(wave.buffer.asUint8List()), 1)..embedding = Uint8List(768);
-      final attempt = expectLater(creator.audition('desktop', 'design', 'take', null, preview: 'pending'), throwsA(isA<VoiceGenerationInterrupted>()));
-      expect(creator.operationStatus('desktop', 'design', 'pending'), 'queued');
+      late Future<void> attempt;
+      var segments = 0;
+      await reading.run(
+        [(text: 'Hello', voice: 'a'), (text: 'Hi', voice: 'b')],
+        id: 'message',
+        current: () => true,
+        stop: () async {},
+        prepare: creator.preempt,
+        speak: (part, owned) async {
+          if (segments++ == 0) {
+            attempt = expectLater(creator.audition('desktop', 'design', 'take', null, preview: 'pending'), throwsA(isA<VoiceGenerationInterrupted>()));
+          }
+          await Future<void>.delayed(Duration.zero);
+          expect(creator.operationStatus('desktop', 'design', 'pending'), 'queued');
+        },
+      );
+      expect(segments, 2);
+      expect(reading.messageId, isNull);
       await creator.preempt();
       await attempt;
-      playing = false;
       expect(await creator.library(), isEmpty);
       const choice = (draft: 'design', take: 'take', name: 'Stationmaster');
       final id = await creator.saveCastVoice('desktop', choice);

@@ -464,8 +464,8 @@ class TtsService extends ChangeNotifier {
   final _cast = CastPlayback();
 
   Future<void> speakCast(List<SpeechPart> parts, {required String messageId, String? narrator, ZonosAccent? accent, required bool Function() isCurrent}) =>
-      _cast.run(parts, id: messageId, changed: _notify, current: () => !_disposed && isCurrent(), stop: _stopPlayback,
-        speak: (part, owned) => _withLiveSpeech(() async {
+      _cast.run(parts, id: messageId, changed: _notify, current: () => !_disposed && isCurrent(), stop: _stopPlayback, prepare: _creator?.preempt,
+        speak: (part, owned) async {
           if (!owned() || !audible(part.text)) return;
           if (usesZonos) {
             await _speakZonos(Stream.value(part.text), voiceKey: part.voice, messageId: messageId,
@@ -473,7 +473,7 @@ class TtsService extends ChangeNotifier {
           } else {
             await _speaker.speak(part.text, voiceKey: part.voice, messageId: messageId, owned: owned);
           }
-        }),
+        },
       );
 
   Future<void> stop() {

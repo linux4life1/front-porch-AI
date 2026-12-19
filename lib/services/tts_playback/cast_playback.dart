@@ -21,6 +21,7 @@ class CastPlayback {
     void Function()? changed,
     required bool Function() current,
     required Future<void> Function() stop,
+    Future<void> Function()? prepare,
     required Future<void> Function(SpeechPart part, bool Function() owned) speak,
   }) async {
     final ticket = ++_ticket;
@@ -28,7 +29,9 @@ class CastPlayback {
     bool owned() => ticket == _ticket && current();
     Timer? guard;
     try {
-      await stop();
+      // Preempt an existing designer once. Requests queued during this
+      // passage must remain queued when a different speaker takes over.
+      await Future.wait([stop(), if (prepare != null) prepare()]);
       if (!owned()) return;
       guard = Timer.periodic(const Duration(milliseconds: 100), (timer) {
         if (ticket != _ticket) {

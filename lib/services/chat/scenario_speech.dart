@@ -58,9 +58,12 @@ String? _attribution(String left, String right, Set<String> known) {
   String? named = after;
   if (inverted != null) {
     // "Wait," said Captain Vale from the bridge.
-    final phrase = inverted.split(RegExp(r'\.\s+')).first.replaceFirst(_endMark, '');
+    final clause = inverted.split(RegExp(r'\.\s+')).first;
+    // A partial match can be the first name in a list ("said Cap, Owen
+    // and Mara"). Require a complete cue before considering any prefix.
     final tail = right.substring(cueAfter!.end);
-    if (RegExp(r'^\s*(?:[&/]|,\s*(?:or|and)\b)', caseSensitive: false).hasMatch(tail)) return null;
+    if (clause == inverted && !inverted.endsWith('.') && !RegExp(r'^\s*(?:$|[.!?;“"]|,\s*[“"])').hasMatch(tail)) return null;
+    final phrase = clause.replaceFirst(_endMark, '');
     if (_competing.hasMatch(phrase) && !known.contains(phrase.toLowerCase())) return null;
     final words = phrase.split(' ');
     while (words.isNotEmpty && !known.contains(words.join(' ').toLowerCase()) && !_proper.hasMatch(words.join(' '))) {
@@ -155,7 +158,8 @@ ScenarioSpeech planScenarioSpeech(
   }
   final known = {...byName.keys, ...guests.keys};
   final reserved = {narrator, effectiveNarrator, ...roles.map((r) => r.voice), ...guests.values};
-  final pool = voices.where((v) => !reserved.contains(v)).iterator;
+  final pool = voices.where((v) => !reserved.contains(v)).take(maxCastRoles).toList();
+  var nextVoice = 0;
   final parts = <SpeechPart>[];
   final dialogue = <Dialogue>[];
   final suggestions = <String, String>{};
@@ -185,17 +189,30 @@ ScenarioSpeech planScenarioSpeech(
     }
     final muted = protected[start] || protected[end];
     final pick = picks[key];
-    var role = pick == null ? byName[lower] : byId[pick];
+    final matched = byName[lower];
+    final canAssign =
+        !muted &&
+        cast.mode == 'auto' &&
+        lower != null &&
+        matched == null &&
+        !guests.containsKey(lower) &&
+        roles.length < maxCastRoles &&
+        nextVoice < pool.length;
+    // Clearing a correction should do exactly what the picker advertises.
+    // Predict the assignment without reserving a voice for an overridden line.
+    final automaticVoice = matched == null ? guests[lower] : matched.voice;
+    final automatic = !muted && !cast.empty && (canAssign || voices.contains(automaticVoice)) ? matched?.name ?? name : null;
+    var role = pick == null ? matched : byId[pick];
     String? voice = role?.voice;
     if (!muted && pick == null && role == null && lower != null && name != null && !cast.empty) {
       if (guests.containsKey(lower)) {
         voice = guests[lower];
-      } else if (cast.mode == 'auto' && roles.length < maxCastRoles && pool.moveNext()) {
+      } else if (canAssign) {
         var id = 'auto_' + sha256.convert(utf8.encode(lower)).toString().substring(0, 16);
         while (byId.containsKey(id)) {
           id += 'a';
         }
-        role = VoiceRole(id, name, '', pool.current);
+        role = VoiceRole(id, name, '', pool[nextVoice++]);
         byName[lower] = role;
         byId[id] = role;
         roles.add(role);
@@ -206,7 +223,6 @@ ScenarioSpeech planScenarioSpeech(
     }
     add(text.substring(cursor, start), narrator);
     add(body, !muted && voices.contains(voice) ? voice : narrator);
-    final automatic = byName[lower]?.name ?? (voices.contains(guests[lower]) ? name : null);
     dialogue.add((key: key, text: body, name: name, role: role?.id ?? '', automatic: automatic));
     cursor = end;
   }
