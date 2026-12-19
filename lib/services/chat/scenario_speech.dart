@@ -6,7 +6,8 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:front_porch_ai/models/models.dart';
 
-import '../tts_playback/tts_text.dart' show ttsProtectedSpans;
+import '../storage/settings/tts_settings.dart';
+import '../tts_playback/tts_text.dart' show sanitizeTtsText, ttsProtectedSpans;
 
 /// Role id, not a name, survives spelling changes. Keys bind each choice to
 /// its quote and offset. Continuing a message preserves an unchanged prefix.
@@ -40,7 +41,9 @@ final _quotes = RegExp(r'“[^”\n]+”|"[^"\n]+"');
 final _before = RegExp(r'(?:^|[.!?;”"]\s+)(' + _words + r')\s+' + _verbs + r'[, :]*$', unicode: true, caseSensitive: false);
 final _after = RegExp(r'^\s*[,—-]?\s*(' + _words + r')\s+' + _verbs + r'\b', unicode: true, caseSensitive: false);
 final _inverted = RegExp(r'^\s*[,—-]?\s*' + _verbs + r'\s+(' + _words + r')', unicode: true, caseSensitive: false);
-final _proper = RegExp(r"^\p{Lu}[\p{L}\p{M}'’-]*(?: \p{Lu}[\p{L}\p{M}'’-]*){0,3}$", unicode: true);
+const _abbreviation = r'(?:\p{Lu}|Dr|Mr|Mrs|Ms|Prof|Capt|Rev|Lt|Sgt|Gen|Col|St)\.';
+final _title = RegExp(r'^' + _abbreviation + r'$', unicode: true);
+final _proper = RegExp(r"^(?:" + _abbreviation + r" ){0,2}\p{Lu}[\p{L}\p{M}'’-]*(?: \p{Lu}[\p{L}\p{M}'’-]*){0,3}$", unicode: true);
 final _competing = RegExp(r'\b(?:and|or|versus|vs)\b|[&/]', caseSensitive: false);
 final _endMark = RegExp(r'\.$');
 final _pronouns = RegExp(
@@ -58,12 +61,15 @@ String? _attribution(String left, String right, Set<String> known) {
   String? named = after;
   if (inverted != null) {
     // "Wait," said Captain Vale from the bridge.
-    final clause = inverted.split(RegExp(r'\.\s+')).first;
+    final tokens = inverted.split(RegExp(r'[ \t]+'));
+    final period = tokens.indexWhere((word) => word.endsWith('.') && !_title.hasMatch(word));
     // A partial match can be the first name in a list ("said Cap, Owen
     // and Mara"). Require a complete cue before considering any prefix.
     final tail = right.substring(cueAfter!.end);
-    if (clause == inverted && !inverted.endsWith('.') && !RegExp(r'^\s*(?:$|[.!?;“"]|,\s*[“"])').hasMatch(tail)) return null;
-    final phrase = clause.replaceFirst(_endMark, '');
+    if (period < 0 && !RegExp(r'^\s*(?:$|[.!?;“"]|,\s*[“"])').hasMatch(tail)) return null;
+    final clause = period < 0 ? tokens : tokens.take(period + 1).toList();
+    if (_title.hasMatch(clause.last)) return null;
+    final phrase = clause.join(' ').replaceFirst(_endMark, '');
     if (_competing.hasMatch(phrase) && !known.contains(phrase.toLowerCase())) return null;
     final words = phrase.split(' ');
     while (words.isNotEmpty && !known.contains(words.join(' ').toLowerCase()) && !_proper.hasMatch(words.join(' '))) {
@@ -134,7 +140,7 @@ ScenarioSpeech planScenarioSpeech(
   String? narrator,
   String? effectiveNarrator,
   Object? breaks,
-  bool ignoreAsterisks = false,
+  TtsSettings? filters,
   Map<String, String> picks = const {},
   bool editing = false,
   Iterable<CharacterCard> present = const [],
@@ -173,6 +179,7 @@ ScenarioSpeech planScenarioSpeech(
 
   // A split inside a bracketed note, action or link would defeat filtering.
   // Keep the original text and offsets available for replay and corrections.
+  final ignoreAsterisks = filters?.ttsIgnoreAsterisks ?? false;
   final protected = List<bool>.filled(text.length + 1, false);
   for (final range in ttsProtectedSpans(text, ignoreAsterisks: ignoreAsterisks)) {
     protected.fillRange(range.start + 1, range.end, true);
@@ -187,7 +194,17 @@ ScenarioSpeech planScenarioSpeech(
       lower = null;
       name = null;
     }
-    final muted = protected[start] || protected[end];
+    // A complete label can itself be a silent action or OOC note. Only
+    // speech that reaches the engine may consume a voice or suggest a name.
+    final muted =
+        protected[start] ||
+        protected[end] ||
+        sanitizeTtsText(
+          body,
+          replaceCurlyQuotes: filters?.ttsReplaceCurlyQuotes ?? false,
+          ignoreAsterisks: ignoreAsterisks,
+          narrateQuotedOnly: filters?.ttsNarrateQuotedOnly ?? false,
+        ).isEmpty;
     final pick = picks[key];
     final matched = byName[lower];
     final canAssign =

@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -8,14 +9,19 @@ import 'package:path/path.dart' as p;
 
 import '../../../database/character_voice_receipts.dart';
 import '../../../database/database.dart';
+import '../../../models/models.dart' show CharacterCard, CardCast, ScenarioCardSnapshot, ScenarioCast, castKey, readGroupScenarios;
 import '../../storage/file_publication_lock.dart';
 import '../zonos_engine.dart';
 import '../zonos_voice_catalog.dart';
 
+typedef CastCards = Iterable<CharacterCard> Function();
+
 typedef SavedVoice = ({String id, String name, String rawName, String usage, String locations});
 
 class VoiceLibrary {
-  VoiceLibrary(this._renderer, this._saveDatabase, this._onChanged);
+  VoiceLibrary(this._renderer, this._saveDatabase, this._onChanged, {this._castCards});
+
+  final CastCards? _castCards;
 
   final ZonosEngine _renderer;
   final AppDatabase? Function()? _saveDatabase;
@@ -90,7 +96,65 @@ class VoiceLibrary {
       final source = row.read<String>('source');
       (result[id] ??= []).add('$count $source${count == 1 ? '' : 's'}');
     }
+    await _addCastUsage(db, result, locations);
     return result.map((key, value) => MapEntry(key, value.join(', ')));
+  }
+
+  Future<void> _addCastUsage(AppDatabase db, Map<String, List<String>> result, Map<String, String>? locations) async {
+    // Library extensions live in the loaded PNGs. Private copies and saved
+    // conversations hold independent JSON, including overrides per chat.
+    // Check this in the deletion transaction too, never trust a previous list.
+    final casts = <String, List<String>>{};
+    void record(String where, Iterable<ScenarioCast> sources) {
+      final ids = {
+        for (final cast in sources)
+          for (final role in cast.roles)
+            if (role.voice.startsWith('zonos-ref-')) role.voice,
+      };
+      for (final id in ids) {
+        (casts[id] ??= []).add(where);
+      }
+    }
+
+    final saved = await db.customSelect('''
+      SELECT m.name || ' in ' || g.name AS location, m.raw_extensions AS data, 0 AS chat
+      FROM group_members m JOIN groups g ON m.group_id = g.id
+      WHERE g.deleted_at IS NULL AND instr(m.raw_extensions, 'zonos-ref-') > 0
+      UNION ALL
+      SELECT COALESCE(c.name, g.name, 'Scenario') || ' · ' || COALESCE(NULLIF(s.name, ''), s.id), s.generation_settings, 1
+      FROM sessions s
+      LEFT JOIN characters c ON c.id = s.character_id
+      LEFT JOIN groups g ON g.id = s.group_id
+      WHERE s.deleted_at IS NULL AND c.deleted_at IS NULL AND g.deleted_at IS NULL
+        AND instr(s.generation_settings, 'zonos-ref-') > 0
+    ''').get();
+    for (final row in saved) {
+      final String label = row.read<String>('location');
+      try {
+        final data = jsonDecode(row.read<String>('data'));
+        if (data is! Map) continue;
+        if (row.read<int>('chat') == 0) {
+          record(label, [ScenarioCast.read(data[castKey])]);
+        } else {
+          final solo = ScenarioCardSnapshot.fromJson(data['scenario_card']);
+          record(label, [if (solo != null) solo.cast, for (final member in readGroupScenarios(data['group_scenario_cards']).values) member.cast]);
+        }
+      } on FormatException {
+        // Malformed metadata cannot assign a voice during playback either.
+        continue;
+      }
+    }
+    for (final card in _castCards?.call() ?? const <CharacterCard>[]) {
+      if (card.rawExtensions?.containsKey(castKey) == true) record(card.name, [card.voiceCast]);
+    }
+    for (final entry in casts.entries) {
+      final count = entry.value.length;
+      (result[entry.key] ??= []).add('$count Scenario cast${count == 1 ? '' : 's'}');
+      if (locations != null) {
+        final names = entry.value.join(', ');
+        locations.update(entry.key, (prior) => '$prior, $names', ifAbsent: () => names);
+      }
+    }
   }
 
   Future<String?> missingVoice(String id) async {

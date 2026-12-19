@@ -16,15 +16,14 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-import 'tts/voice_creation/voice_creation.dart';
-
 import 'dart:async';
+import 'dart:io';
 
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/database/character_voice_receipts.dart';
 
-import 'dart:io';
-
+import 'storage/settings/tts_settings.dart';
+import 'tts/voice_creation/voice_creation.dart';
 import 'package:front_porch_ai/services/tts/zonos_engine.dart';
 import 'package:front_porch_ai/services/tts/zonos_model_pack.dart';
 import 'package:front_porch_ai/models/zonos_accent.dart';
@@ -87,6 +86,7 @@ class TtsService extends ChangeNotifier {
     liveSpeech: () => _liveSpeechRequests != 0 || isSpeaking || isGenerating,
     onChanged: _notify,
     saveDatabase: _voiceSaveDatabase,
+    castCards: _castCards,
   );
   int _liveSpeechRequests = 0;
 
@@ -386,8 +386,8 @@ class TtsService extends ChangeNotifier {
 
   final Future<bool> Function(String id)? _isVoiceReferenced;
   final AppDatabase? Function()? _voiceSaveDatabase;
-
-  TtsService(this._storageService, this._voiceManager, {this._isVoiceReferenced, this._voiceSaveDatabase}) {
+  final CastCards? _castCards;
+  TtsService(this._storageService, this._voiceManager, {this._isVoiceReferenced, this._voiceSaveDatabase, this._castCards}) {
     unawaited(refreshAvailableVoices());
     if (usesZonos && supportsZonos) unawaited(_warmZonosPack());
   }
@@ -458,7 +458,7 @@ class TtsService extends ChangeNotifier {
   void _notify() {
     if (!_disposed) notifyListeners();
   }
-  bool get ignoreAsterisks => _storageService.ttsSettings.ttsIgnoreAsterisks;
+  TtsSettings get castSettings => _storageService.ttsSettings;
   String castNarrator(String? voice) => _context.castNarrator(voice);
   bool audible(String text) => _context.sanitize(text).isNotEmpty;
   final _cast = CastPlayback();

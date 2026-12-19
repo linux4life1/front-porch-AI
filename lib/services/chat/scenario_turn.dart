@@ -86,7 +86,7 @@ class ScenarioTurn {
       available: available,
       editing: draft != null,
       narrator: narration,
-      ignoreAsterisks: tts?.ignoreAsterisks ?? false,
+      filters: tts?.castSettings ?? store.voiceSettings,
       breaks: message.activeMetadata?[castBreaksKey],
       effectiveNarrator: selected.mode == 'auto' ? tts?.castNarrator(host?.ttsVoice) : null,
       picks: saved,

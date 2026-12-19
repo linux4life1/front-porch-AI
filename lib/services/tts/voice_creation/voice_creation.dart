@@ -27,7 +27,7 @@ import 'voice_setup.dart';
 export 'voice_creation_models.dart' show VoiceDesigner;
 export 'voice_creation_worker.dart' show VoiceGenerationInterrupted;
 
-export 'voice_library.dart' show SavedVoice;
+export 'voice_library.dart' show CastCards, SavedVoice;
 
 const voiceCreationScript = "I'll leave the blue lantern by the window, and we can talk when the station is quiet.";
 const voiceCreationDialogue = "The rain has eased. Put the kettle on, and I'll check the platform.";
@@ -44,6 +44,7 @@ class VoiceCreation {
     required this._liveSpeech,
     required this._onChanged,
     this._saveDatabase,
+    this._castCards,
     VoiceCreationWorker? worker,
     VoiceDraftPool? drafts,
     ZonosModelPack Function(VoiceDesigner, Directory, void Function())? modelPack,
@@ -71,11 +72,12 @@ class VoiceCreation {
   final VoiceCreationWorker _worker;
   final ZonosModelPack Function(VoiceDesigner, Directory, void Function()) _modelPack;
   final AppDatabase? Function()? _saveDatabase;
+  final CastCards? _castCards;
   final VoiceDraftPool _drafts;
   final _discarding = <(String, String)>{};
   final _revoked = <(String, String, String?), DateTime>{};
   late final _models = VoiceSetup(_renderer, _worker, _directory, _modelPack, _onChanged, refresh, () => supported);
-  late final _library = VoiceLibrary(_renderer, _saveDatabase, _onChanged);
+  late final _library = VoiceLibrary(_renderer, _saveDatabase, _onChanged, castCards: _castCards);
   final _random = Random.secure();
   String? _path;
   Future<void>? _checking;

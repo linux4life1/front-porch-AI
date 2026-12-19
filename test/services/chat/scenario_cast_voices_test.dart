@@ -2,6 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'dart:async';
+import 'dart:convert';
+
+import 'package:drift/drift.dart' show Value;
+import 'package:front_porch_ai/database/database.dart' show GroupsCompanion, GroupMembersCompanion;
+import 'package:front_porch_ai/services/storage/settings/tts_settings.dart';
+import 'package:front_porch_ai/services/tts_engine.dart';
+
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -28,6 +35,31 @@ import 'package:front_porch_ai/services/tts_playback/tts_text.dart';
 import 'package:front_porch_ai/models/zonos_accent.dart';
 
 import '../../helpers/reprocess_needs_harness.dart';
+
+// Exercise the production service and speaker up to the engine boundary.
+// Returning no file keeps this deterministic on hosts without audio devices.
+class _HeldEngine extends Fake implements TtsEngine {
+  final calls = <SpeechPart>[];
+  final started = Completer<void>();
+  final release = Completer<void>();
+  @override
+  List<TtsVoiceInfo> get availableVoices => const [];
+  @override
+  Future<File?> generateAudio(String text, String voice, double speed, {void Function(double)? onProgress}) async {
+    calls.add((text: text, voice: voice));
+    if (calls.length == 2) {
+      started.complete();
+      await release.future;
+    }
+    return null;
+  }
+}
+
+class _HeldService extends TtsService {
+  _HeldService(StorageService storage) : super(storage, VoiceManager(storage));
+  @override
+  final _HeldEngine activeEngine = _HeldEngine();
+}
 
 class _SpeechLog extends TtsService {
   _SpeechLog(StorageService storage) : super(storage, VoiceManager(storage));
@@ -70,9 +102,11 @@ void main() {
     expect(planScenarioSpeech(text, auto, available: voices.take(2), picks: {key: 'b'}).dialogue.single.automatic, isNull);
   });
 
-  test('Automatic shows narration for filtered, unavailable and inactive voices', () {
+  test('Automatic shows narration for filtered, unavailable and inactive voices', () async {
+    final filters = TtsSettings();
+    await filters.setTtsIgnoreAsterisks(true);
     for (final line in ['(OOC: “Wait!” said Cap.)', '*“Wait!” said Cap.*', '[OOC: “Wait!” said Cap.]']) {
-      final plan = planScenarioSpeech(line, cast, available: voices, ignoreAsterisks: true);
+      final plan = planScenarioSpeech(line, cast, available: voices, filters: filters);
       expect(plan.dialogue.single.automatic, isNull);
       expect(plan.parts.single, (text: line, voice: null));
     }
@@ -81,6 +115,45 @@ void main() {
     ScenarioSpeech read(ScenarioCast setup) => planScenarioSpeech('Mara: Hello!', setup, available: voices, present: [guest]);
     expect(read(const ScenarioCast()).dialogue.single.automatic, isNull);
     expect(read(cast).dialogue.single.automatic, 'Mara');
+  });
+
+  test('only audible dialogue can reserve a voice or suggest its speaker', () async {
+    final filters = TtsSettings();
+    await filters.setTtsIgnoreAsterisks(true);
+    for (final skipped in ['*waves*', '[OOC: Stand by]', '(OOC: “Wait!”)', '🙂']) {
+      final text = 'Mara: $skipped\nOwen: Hello!';
+      final plan = planScenarioSpeech(
+        text,
+        const ScenarioCast(mode: 'auto'),
+        available: ['one'],
+        filters: filters,
+      );
+      expect(plan.parts.map((p) => p.text).join(), text);
+      expect(plan.dialogue.first.automatic, isNull, reason: skipped);
+      expect(plan.cast.roles.single.name, 'Owen');
+      expect(plan.parts.last.voice, 'one');
+      expect(
+        planScenarioSpeech(
+          text,
+          const ScenarioCast(mode: 'suggest'),
+          available: [],
+          filters: filters,
+        ).suggestions,
+        ['Owen'],
+      );
+    }
+  });
+
+  test('a title is part of the speaker name and cannot hide a competing list', () {
+    const titled = ScenarioCast(mode: 'auto', roles: [VoiceRole('doctor', 'Dr. Vale', '', 'af_bella')]);
+    for (final cue in ['Dr. Vale, Cap and Owen.', 'Mr. Owen, Mara.', 'J. Vale and Owen.', 'Dr. Cap, Owen and Mara.']) {
+      final result = planScenarioSpeech('“Wait,” said $cue', titled, available: voices);
+      expect(result.parts.single.voice, isNull, reason: cue);
+      expect(result.cast.roles, hasLength(1));
+    }
+    expect(planScenarioSpeech('“Wait,” said Dr. Vale.', const ScenarioCast(mode: 'suggest'), available: voices).suggestions, ['Dr. Vale']);
+    expect(planScenarioSpeech('“Wait,” said Dr. Vale.', titled, available: voices).parts.first.voice, 'af_bella');
+    expect(planScenarioSpeech('“Wait,” said Dr. Vale. Owen laughed.', titled, available: voices).parts.first.voice, 'af_bella');
   });
 
   test('authored PNG round trip holds references, roles and opening choices', () async {
@@ -156,6 +229,22 @@ void main() {
         ..voiceCast = preset();
       await h.repo.addCharacter(card);
       await h.chat.setActiveCharacter(card);
+    });
+
+    test('quoted-only discovery respects settings in chat, suggestions and the browser editor', () async {
+      final tts = _SpeechLog(h.storage);
+      addTearDown(tts.dispose);
+      await h.storage.ttsSettings.setTtsNarrateQuotedOnly(true);
+      const body = 'Mara: A silent aside.\nOwen: “Goodbye!”';
+      h.chat.editMessage(0, body);
+      const auto = ScenarioCast(mode: 'auto');
+      final speaker = turn().plan(['one'], draft: auto);
+      expect(speaker.cast.roles.single.name, 'Owen');
+      expect(speaker.dialogue.first.automatic, isNull);
+      await turn().apply(turn().baseline, const ScenarioCast(mode: 'suggest'), {}, []);
+      expect(turn().suggestedName, 'Owen');
+      final web = await castWire(h.chat, tts, {'text': body, 'cast': auto.toJson()});
+      expect(ScenarioCast.read(web['cast']).roles.single.name, 'Owen');
     });
 
     test('whole-passage filters hold across voices on desktop and browser while the raw plan stays intact', () async {
@@ -580,7 +669,7 @@ void main() {
       expect(before.current, isFalse);
     });
 
-    test('a cast voice is published once on acceptance, even on retry', () async {
+    test('a cast voice is published once, waits for speech and stays protected until every live assignment is removed', () async {
       final pool = VoiceDraftPool();
       final renderer = ZonosEngine(
         h.storage,
@@ -597,6 +686,7 @@ void main() {
         onChanged: () {},
         drafts: pool,
         saveDatabase: () => h.db,
+        castCards: () => h.repo.characters,
       );
       addTearDown(creator.shutdown);
       await creator.refresh();
@@ -632,6 +722,59 @@ void main() {
       expect(await creator.saveCastVoice('desktop', choice), id);
       expect((await creator.library()).single.id, id);
       expect(card.voiceCast.toJson(), preset().toJson());
+
+      final saved = ScenarioCast(roles: [VoiceRole('cast', 'Conductor', '', id)]);
+      Future<void> protected(String location) async {
+        final voice = (await creator.library()).single;
+        expect(voice.usage, '1 Scenario cast');
+        expect(voice.locations, contains(location));
+        await expectLater(creator.deleteVoice(id), throwsStateError);
+      }
+
+      await turn().apply(turn().baseline, saved, {}, [id]);
+      await protected('Night Depot');
+      await turn().apply(turn().baseline, null, {}, [id]);
+      expect((await creator.library()).single.usage, isEmpty);
+      card.voiceCast = saved;
+      await h.repo.updateCharacter(card);
+      await protected('Night Depot');
+      card.voiceCast = preset();
+      await h.repo.updateCharacter(card);
+      expect((await creator.library()).single.usage, isEmpty);
+
+      await h.db.into(h.db.groups).insert(GroupsCompanion.insert(id: 'group', name: 'Harbor'));
+      await h.db
+          .into(h.db.groupMembers)
+          .insert(
+            GroupMembersCompanion.insert(
+              id: 'member',
+              groupId: 'group',
+              name: 'Night Depot',
+              rawExtensions: Value(jsonEncode({castKey: saved.toJson()})),
+            ),
+          );
+      await protected('Night Depot in Harbor');
+      await h.db.customStatement('UPDATE group_members SET raw_extensions = NULL WHERE id = ?', ['member']);
+      expect((await creator.library()).single.usage, isEmpty);
+      final snapshot = ScenarioCardSnapshot.fromCard(card)!.withCast(saved);
+      for (final group in ['Harbor', 'Creek']) {
+        if (group == 'Creek') await h.db.into(h.db.groups).insert(GroupsCompanion.insert(id: group, name: group));
+        final settings = jsonEncode({
+          'group_scenario_cards': {'member': snapshot.toJson()},
+        });
+        await h.db.customStatement('INSERT INTO sessions (id,group_id,name,generation_settings) VALUES (?, ?, ?, ?)', [
+          group,
+          group == 'Harbor' ? 'group' : group,
+          'Night Depot',
+          settings,
+        ]);
+      }
+      expect((await creator.library()).single.usage, '2 Scenario casts');
+      await h.db.customStatement('UPDATE sessions SET deleted_at = 1 WHERE id = ?', ['Creek']);
+      await protected('Harbor');
+      await h.db.customStatement('UPDATE sessions SET generation_settings = NULL WHERE id = ?', ['Harbor']);
+      await creator.deleteVoice(id);
+      expect(await creator.library(), isEmpty);
     });
 
     test('corrupt choices fall back to visible narration and a deleted message cancels queued audio', () async {
@@ -661,6 +804,27 @@ void main() {
       await h.chat.deleteMessage(0);
       await run.timeout(const Duration(seconds: 3));
       expect(spoken, 1);
+    });
+
+    test('TtsService owns all voices until stopped, including an interrupted engine call', () async {
+      await h.storage.ttsSettings.setTtsEnabled(true);
+      await h.storage.ttsSettings.setTtsEngine('openai');
+      final service = _HeldService(h.storage);
+      addTearDown(service.dispose);
+      final engine = service.activeEngine;
+      final parts = [(text: 'One.', voice: 'alloy'), (text: 'Two.', voice: 'echo'), (text: 'Three.', voice: 'nova')];
+      final run = service.speakCast(parts, messageId: 'first', isCurrent: () => true);
+      await engine.started.future.timeout(const Duration(seconds: 5));
+      expect(engine.calls, parts.take(2));
+      expect(service.currentMessageId, 'first');
+      expect(service.isSpeaking, isTrue);
+      await service.stop();
+      expect(service.isSpeaking, isFalse);
+      await service.speakCast([(text: 'New.', voice: 'nova')], messageId: 'second', isCurrent: () => true);
+      engine.release.complete();
+      await run;
+      expect(engine.calls, [...parts.take(2), (text: 'New.', voice: 'nova')]);
+      expect(service.currentMessageId, isNull);
     });
 
     test('actual Scenario autoplay and replay share the visible plan', () async {
