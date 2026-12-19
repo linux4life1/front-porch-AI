@@ -23,6 +23,8 @@ class CharacterCardGrid extends StatelessWidget {
   const CharacterCardGrid({
     super.key,
     required this.searchQuery,
+    this.cardTypeFilter,
+    this.onCardTypeFilterChanged,
     required this.searchScope,
     required this.activeFolderId,
     required this.sortMode,
@@ -56,6 +58,7 @@ class CharacterCardGrid extends StatelessWidget {
     required this.onDeleteSelected,
     required this.onMoveToFolder,
     this.onExportSelected,
+    this.onChangeType,
     required this.onSortChanged,
     required this.onGridScaleChanged,
     this.onGridScaleChangeEnd,
@@ -72,6 +75,8 @@ class CharacterCardGrid extends StatelessWidget {
   });
 
   final String searchQuery;
+  final CardMode? cardTypeFilter;
+  final ValueChanged<CardMode?>? onCardTypeFilterChanged;
   final SearchScope searchScope;
   final String? activeFolderId;
   final String sortMode;
@@ -109,6 +114,7 @@ class CharacterCardGrid extends StatelessWidget {
   final void Function(Set<String> selectedIds) onMoveToFolder;
 
   final void Function(Set<String> selectedIds)? onExportSelected;
+  final VoidCallback? onChangeType;
   final void Function(String mode) onSortChanged;
   final void Function(double scale) onGridScaleChanged;
   final void Function(double scale)? onGridScaleChangeEnd;
@@ -134,6 +140,7 @@ class CharacterCardGrid extends StatelessWidget {
     folders: folderService,
     activeFolderId: activeFolderId,
     query: searchQuery,
+    cardTypeFilter: cardTypeFilter,
     scope: searchScope,
     sortMode: sortMode,
     lastActivity: lastActivityCache,
@@ -156,167 +163,169 @@ class CharacterCardGrid extends StatelessWidget {
     final addShown = selectAll == null ? null : () => selectAll(view.characterIds, view.groupIds);
     final moreToAdd = !selectedCharacterIds.containsAll(view.characterIds) || !selectedGroupIds.containsAll(view.groupIds);
 
-    return Stack(
+    return Column(
       children: [
-        Column(
-          children: [
-            HomeGridToolbar(
+        HomeGridToolbar(
+          isSelecting: isSelecting,
+          isOrganizing: isOrganizing,
+          activeFolderId: activeFolderId,
+          selectedCount: selectedCount,
+          hiddenSelectedCount: picks.hidden,
+          selectionActions: addShown == null && onSelectNone == null
+              ? null
+              : LibrarySelectionActions(selectAll: moreToAdd ? addShown : null, selectNone: selectedCount > 0 ? onSelectNone : null),
+          liveDrag: (selection?.dragCount ?? 0) > 0,
+          onDropOnLevel: onDropOnLevel,
+          sortMode: sortMode,
+          gridScale: gridScale,
+          modeToggle: modeToggle,
+          repo: repo,
+          folderService: folderService,
+          onCancelSelection: onCancelSelection,
+          onFolderNavigateBack: onFolderNavigateBack,
+          onFolderJump: onFolderJump,
+          onSortChanged: onSortChanged,
+          onGridScaleChanged: onGridScaleChanged,
+          onGridScaleChangeEnd: onGridScaleChangeEnd,
+          onToggleSelectMode: onToggleSelectMode,
+          onToggleOrganizeMode: onToggleOrganizeMode,
+          onFolderDialogAction: onFolderDialogAction,
+          onImport: onImport,
+        ),
+        HomeGridSearchBar(
+          searchController: searchController,
+          searchQuery: searchQuery,
+          searchScope: searchScope,
+          cardTypeFilter: cardTypeFilter,
+          onCardTypeFilterChanged: onCardTypeFilterChanged,
+          activeFolderId: activeFolderId,
+          onSearchScopeChanged: onSearchScopeChanged,
+          onSearchQueryChanged: onSearchQueryChanged,
+        ),
+        const SizedBox(height: 12),
+        Expanded(
+          child: LibraryGridKeys(
+            selecting: picking,
+            onSelectAll: addShown,
+            onEscape: selection != null && (picking || selection!.dragCount > 0) ? selection!.escape : (picking ? onCancelSelection : null),
+            child: CharacterLibraryGrid(
+              view: view,
+              searchQuery: searchQuery,
+              cardTypeFilter: cardTypeFilter,
+              activeFolderId: activeFolderId,
+              messageCountCache: messageCountCache,
+              gridScale: gridScale,
               isSelecting: isSelecting,
               isOrganizing: isOrganizing,
-              activeFolderId: activeFolderId,
-              selectedCount: selectedCount,
-              hiddenSelectedCount: picks.hidden,
-              selectionActions: addShown == null && onSelectNone == null
-                  ? null
-                  : LibrarySelectionActions(selectAll: moreToAdd ? addShown : null, selectNone: selectedCount > 0 ? onSelectNone : null),
-              liveDrag: (selection?.dragCount ?? 0) > 0,
-              onDropOnLevel: onDropOnLevel,
-              sortMode: sortMode,
-              gridScale: gridScale,
-              modeToggle: modeToggle,
-              repo: repo,
-              folderService: folderService,
-              onCancelSelection: onCancelSelection,
-              onFolderNavigateBack: onFolderNavigateBack,
-              onFolderJump: onFolderJump,
-              onSortChanged: onSortChanged,
-              onGridScaleChanged: onGridScaleChanged,
-              onGridScaleChangeEnd: onGridScaleChangeEnd,
-              onToggleSelectMode: onToggleSelectMode,
-              onToggleOrganizeMode: onToggleOrganizeMode,
+              selectedCharacterIds: selectedCharacterIds,
+              selectedGroupIds: selectedGroupIds,
+              gridScrollController: gridScrollController,
+              groupRepo: groupRepo,
+              imageCacheEpoch: repo.coverEpoch,
+              selection: selection,
+              onTapCharacter: onTapCharacter,
+              onTapGroup: onTapGroup,
+              onToggleSelect: onToggleSelect,
+              onToggleSelectGroup: onToggleSelectGroup,
+              onContextMenuAction: onContextMenuAction,
+              onGroupContextMenuAction: onGroupContextMenuAction,
+              onAcceptFolderDrop: onAcceptFolderDrop,
               onFolderDialogAction: onFolderDialogAction,
-              onImport: onImport,
+              onFolderTap: onFolderTap,
+              onResolveCharImage: onResolveCharImage,
             ),
-            HomeGridSearchBar(
-              searchController: searchController,
-              searchQuery: searchQuery,
-              searchScope: searchScope,
-              activeFolderId: activeFolderId,
-              onSearchScopeChanged: onSearchScopeChanged,
-              onSearchQueryChanged: onSearchQueryChanged,
-            ),
-            const SizedBox(height: 12),
-            Expanded(
-              child: LibraryGridKeys(
-                selecting: picking,
-                onSelectAll: addShown,
-                onEscape: selection != null && (picking || selection!.dragCount > 0) ? selection!.escape : (picking ? onCancelSelection : null),
-                child: CharacterLibraryGrid(
-                  view: view,
-                  searchQuery: searchQuery,
-                  activeFolderId: activeFolderId,
-                  messageCountCache: messageCountCache,
-                  gridScale: gridScale,
-                  isSelecting: isSelecting,
-                  isOrganizing: isOrganizing,
-                  selectedCharacterIds: selectedCharacterIds,
-                  selectedGroupIds: selectedGroupIds,
-                  gridScrollController: gridScrollController,
-                  groupRepo: groupRepo,
-                  imageCacheEpoch: repo.coverEpoch,
-                  selection: selection,
-                  onTapCharacter: onTapCharacter,
-                  onTapGroup: onTapGroup,
-                  onToggleSelect: onToggleSelect,
-                  onToggleSelectGroup: onToggleSelectGroup,
-                  onContextMenuAction: onContextMenuAction,
-                  onGroupContextMenuAction: onGroupContextMenuAction,
-                  onAcceptFolderDrop: onAcceptFolderDrop,
-                  onFolderDialogAction: onFolderDialogAction,
-                  onFolderTap: onFolderTap,
-                  onResolveCharImage: onResolveCharImage,
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
         if (isSelecting && selectedCount > 0)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceContainerOf(context),
-                border: Border(top: BorderSide(color: AppColors.borderOf(context))),
-                boxShadow: [BoxShadow(color: InkColors.dim(AppColors.isLight(context) ? 0.1 : 0.3), blurRadius: 8, offset: const Offset(0, -2))],
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.checklist, color: AppColors.porchHoneyOf(context).withValues(alpha: 0.8)),
-                  const SizedBox(width: 12),
-                  Text(picks.label, style: TextStyle(color: AppColors.textSecondary(context), fontSize: 14)),
-                  const Spacer(),
-                  TextButton(
-                    onPressed: onCancelSelection,
-                    child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary(context))),
-                  ),
-                  const SizedBox(width: 8),
-                  ElevatedButton.icon(
-                    onPressed: () => onMoveToFolder(selectedCharacterIds),
-                    icon: const Icon(Icons.drive_file_move, size: 18),
-                    label: const Text('Move to Folder'),
-                    style: ElevatedButton.styleFrom(backgroundColor: AppColors.porchAmberOf(context), foregroundColor: AppColors.onAccentOf(context)),
-                  ),
-                  if (onExportSelected != null) ...[
-                    const SizedBox(width: 8),
-                    OutlinedButton.icon(
-                      onPressed: () => onExportSelected!(selectedCharacterIds),
-                      icon: const Icon(Icons.ios_share, size: 18),
-                      label: const Text('Export'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.porchHoneyOf(context),
-                        side: BorderSide(color: AppColors.porchHoneyOf(context)),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceContainerOf(context),
+              border: Border(top: BorderSide(color: AppColors.borderOf(context))),
+              boxShadow: [BoxShadow(color: InkColors.dim(AppColors.isLight(context) ? 0.1 : 0.3), blurRadius: 8, offset: const Offset(0, -2))],
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.checklist, color: AppColors.porchHoneyOf(context).withValues(alpha: 0.8)),
+                const SizedBox(width: 12),
+                Text(picks.label, style: TextStyle(color: AppColors.textSecondary(context), fontSize: 14)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Wrap(
+                    runSpacing: 8,
+                    spacing: 8,
+                    alignment: WrapAlignment.end,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      TextButton(
+                        onPressed: onCancelSelection,
+                        child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary(context))),
                       ),
-                    ),
-                  ],
-                  const SizedBox(width: 8),
-                  ElevatedButton.icon(
-                    onPressed: () => onDeleteSelected(selectedCharacterIds),
-                    icon: const Icon(Icons.delete_forever, size: 18),
-                    label: Text('Delete $selectedCount Selected'),
-                    style: ElevatedButton.styleFrom(backgroundColor: AppColors.negativeAccentOf(context), foregroundColor: AppColors.userText),
+                      ElevatedButton.icon(
+                        onPressed: () => onMoveToFolder(selectedCharacterIds),
+                        icon: const Icon(Icons.drive_file_move, size: 18),
+                        label: const Text('Move to Folder'),
+                        style: ElevatedButton.styleFrom(backgroundColor: AppColors.porchAmberOf(context), foregroundColor: AppColors.onAccentOf(context)),
+                      ),
+                      if (onChangeType != null)
+                        OutlinedButton.icon(
+                          onPressed: onChangeType,
+                          icon: const Icon(Icons.swap_horiz, size: 18),
+                          label: const Text('Change type'),
+                          style: OutlinedButton.styleFrom(foregroundColor: AppColors.formAccentOf(context)),
+                        ),
+                      if (onExportSelected != null)
+                        OutlinedButton.icon(
+                          onPressed: () => onExportSelected!(selectedCharacterIds),
+                          icon: const Icon(Icons.ios_share, size: 18),
+                          label: const Text('Export'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.porchHoneyOf(context),
+                            side: BorderSide(color: AppColors.porchHoneyOf(context)),
+                          ),
+                        ),
+                      ElevatedButton.icon(
+                        onPressed: () => onDeleteSelected(selectedCharacterIds),
+                        icon: const Icon(Icons.delete_forever, size: 18),
+                        label: Text('Delete $selectedCount Selected'),
+                        style: ElevatedButton.styleFrom(backgroundColor: AppColors.negativeAccentOf(context), foregroundColor: AppColors.userText),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         if (isOrganizing && selectedCount > 0)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceContainerOf(context),
-                border: Border(top: BorderSide(color: AppColors.borderOf(context))),
-                boxShadow: [BoxShadow(color: InkColors.dim(AppColors.isLight(context) ? 0.1 : 0.3), blurRadius: 8, offset: const Offset(0, -2))],
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.drive_file_move, color: AppColors.formAccentOf(context).withValues(alpha: 0.7)),
-                  const SizedBox(width: 12),
-                  Text(picks.label, style: TextStyle(color: AppColors.textSecondary(context), fontSize: 14)),
-                  const Spacer(),
-                  TextButton(
-                    onPressed: onCancelSelection,
-                    child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary(context))),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceContainerOf(context),
+              border: Border(top: BorderSide(color: AppColors.borderOf(context))),
+              boxShadow: [BoxShadow(color: InkColors.dim(AppColors.isLight(context) ? 0.1 : 0.3), blurRadius: 8, offset: const Offset(0, -2))],
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.drive_file_move, color: AppColors.formAccentOf(context).withValues(alpha: 0.7)),
+                const SizedBox(width: 12),
+                Text(picks.label, style: TextStyle(color: AppColors.textSecondary(context), fontSize: 14)),
+                const Spacer(),
+                TextButton(
+                  onPressed: onCancelSelection,
+                  child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary(context))),
+                ),
+                const SizedBox(width: 8),
+                ElevatedButton.icon(
+                  onPressed: selectedCount > 0 ? () => onMoveToFolder(selectedCharacterIds) : null,
+                  icon: const Icon(Icons.drive_file_move, size: 18),
+                  label: const Text('Move to Folder'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.formAccentOf(context),
+                    foregroundColor: AppColors.onAccentOf(context),
+                    disabledBackgroundColor: InkColors.disabledFillOf(context),
                   ),
-                  const SizedBox(width: 8),
-                  ElevatedButton.icon(
-                    onPressed: selectedCount > 0 ? () => onMoveToFolder(selectedCharacterIds) : null,
-                    icon: const Icon(Icons.drive_file_move, size: 18),
-                    label: const Text('Move to Folder'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.formAccentOf(context),
-                      foregroundColor: AppColors.onAccentOf(context),
-                      disabledBackgroundColor: InkColors.disabledFillOf(context),
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
       ],

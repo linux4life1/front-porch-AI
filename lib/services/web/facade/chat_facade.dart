@@ -88,7 +88,7 @@ class ChatFacade {
     final card = _characters.characters.where((c) => c.dbId == characterId).firstOrNull;
     if (card == null) return false;
     await _chat.setActiveCharacter(card);
-    _notify();
+    _notifySelection();
     return true;
   }
 
@@ -120,7 +120,7 @@ class ChatFacade {
     final group = groups.getById(groupId);
     if (group == null) return false;
     await _chat.setActiveGroup(group, groupRepo: groups);
-    _notify();
+    _notifySelection();
     return true;
   }
 
@@ -138,7 +138,7 @@ class ChatFacade {
     } else {
       return false;
     }
-    _notify();
+    _notifySelection();
     return true;
   }
 
@@ -321,6 +321,9 @@ class ChatFacade {
   Future<String?> fork(int messageIndex) => _sessions.fork(messageIndex);
 
   String? get currentSessionId => _chat.currentSessionId;
+
+  // Other tabs can still be showing the previous chat when selection commits.
+  void _notifySelection() => _hub?.broadcast({'event': 'chat_updated', 'selectedSessionId': _chat.currentSessionId});
 
   void _notify() => _hub?.broadcastChatUpdate();
 }

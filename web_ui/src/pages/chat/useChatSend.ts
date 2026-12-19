@@ -4,7 +4,7 @@
 // Send / continue / regen (and the sibling transcript mutations). `postChatSend`
 // stays in chatSend.ts — this hook is the page wiring around it.
 
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { api } from '../../api/client';
 import { type ChatThemeOverrides, type Message } from '../../components/chatTypes';
 import { joinMessageEdit } from '../../components/messageEdit';
@@ -126,7 +126,15 @@ export function useChatSend(refresh: () => Promise<void>) {
     setEditTarget(null);
     await refresh();
   };
+  // Both controls write the note. Keep the lock here because hiding the
+  // desktop sidebar unmounts it while the request can still be in flight.
+  const [savingAuthorNote, setSavingAuthorNote] = useState(false);
+  // A second call can arrive before React disables the controls.
+  const noteSaveInFlight = useRef(false);
   const saveAuthorNote = async (note: string, strength: number, enabled?: boolean) => {
+    if (noteSaveInFlight.current) return;
+    noteSaveInFlight.current = true;
+    setSavingAuthorNote(true);
     try {
       await api.post('/api/chat/author-note', {
         authorNote: note,
@@ -136,6 +144,9 @@ export function useChatSend(refresh: () => Promise<void>) {
       await refresh();
     } catch (e) {
       failed("save the author's note", e);
+    } finally {
+      noteSaveInFlight.current = false;
+      setSavingAuthorNote(false);
     }
   };
   const saveTheme = async (overrides: ChatThemeOverrides) => {
@@ -194,6 +205,7 @@ export function useChatSend(refresh: () => Promise<void>) {
     cancelPending,
     beginEdit,
     saveEdit,
+    savingAuthorNote,
     saveAuthorNote,
     saveTheme,
     submitReprocess,

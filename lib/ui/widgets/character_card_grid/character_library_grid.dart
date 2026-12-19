@@ -36,6 +36,7 @@ class CharacterLibraryGrid extends StatelessWidget {
     super.key,
     required this.view,
     required this.searchQuery,
+    this.cardTypeFilter,
     required this.activeFolderId,
     required this.messageCountCache,
     required this.gridScale,
@@ -61,6 +62,7 @@ class CharacterLibraryGrid extends StatelessWidget {
 
   final LibraryView view;
   final String searchQuery;
+  final CardMode? cardTypeFilter;
   final String? activeFolderId;
   final Map<String, int> messageCountCache;
   final double gridScale;
@@ -93,14 +95,18 @@ class CharacterLibraryGrid extends StatelessWidget {
     if (totalItems == 0) {
       return Center(
         child: Text(
-          searchQuery.isNotEmpty ? 'No characters match "$searchQuery"' : 'This folder is empty',
+          cardTypeFilter != null
+              ? 'No cards match this filter.'
+              : searchQuery.isNotEmpty
+              ? 'No characters match "$searchQuery"'
+              : 'This folder is empty',
           style: TextStyle(color: AppColors.textTertiary(context), fontSize: 16),
         ),
       );
     }
 
     final picking = isSelecting || isOrganizing;
-    final padding = EdgeInsets.fromLTRB(24, 24, 24, picking ? 80 : 24);
+    const padding = EdgeInsets.all(24);
     final delegate = SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: gridScale, childAspectRatio: 0.7, crossAxisSpacing: 24, mainAxisSpacing: 24);
     final sel = selection;
     final payload = sel != null && picking && !sel.isEmpty ? sel.payload : null;

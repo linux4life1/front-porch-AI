@@ -18,6 +18,7 @@ import { useProgressiveList } from '../hooks/useProgressiveList';
 import { AvatarGalleryModal } from '../components/AvatarGalleryModal';
 import { CardMenu, type CardMenuItem, type MenuState } from '../components/library/CardMenu';
 import { CharacterCard, FolderCard, GroupCard } from '../components/library/LibraryCards';
+import { BulkCardTypeDialog, type TypeSelection, typeSelection } from '../components/library/BulkCardTypeDialog';
 import { LibraryToolbar, SelectionBar } from '../components/library/LibraryToolbar';
 import { ChatHistoryModal } from '../components/library/ChatHistoryModal';
 import {
@@ -64,6 +65,7 @@ type Dialog =
   | { kind: 'deleteFolderDeep'; folder: LibFolder }
   | { kind: 'deleteChar'; char: LibChar }
   | { kind: 'deleteGroup'; group: LibGroup }
+  | { kind: 'changeType'; selection: TypeSelection }
   | { kind: 'deleteSelected'; ids: string[] }
   | { kind: 'extractGroup'; group: LibGroup }
   | { kind: 'move'; ids: string[] }
@@ -187,16 +189,19 @@ export function CharactersPage() {
     return ids;
   }, [lib.folders, lib.folderId]);
   const visibleGroups = useMemo(() => {
+    if (lib.cardTypeFilter) return [];
     if (lib.searching) {
       const q = lib.search.trim().toLowerCase();
       let gs = lib.groups;
-      if (lib.scope !== 'allCharacters' && lib.folderId) {
-        gs = gs.filter((g) => subtreeFolderIds.has(g.folderId));
+      if (lib.scope === 'currentFolder') {
+        gs = gs.filter(g => (g.folderId || null) === lib.folderId);
+      } else if (lib.scope === 'folderRecursive' && lib.folderId) {
+        gs = gs.filter(g => subtreeFolderIds.has(g.folderId));
       }
       return gs.filter((g) => g.name.toLowerCase().includes(q));
     }
     return lib.groups.filter((g) => (g.folderId || null) === lib.folderId);
-  }, [lib.groups, lib.searching, lib.search, lib.scope, lib.folderId, subtreeFolderIds]);
+  }, [lib.groups, lib.cardTypeFilter, lib.searching, lib.search, lib.scope, lib.folderId, subtreeFolderIds]);
   const showGroups = visibleGroups.length > 0;
   const showSubfolders = !lib.searching && lib.subfolders.length > 0;
 
@@ -208,6 +213,8 @@ export function CharactersPage() {
       <LibraryToolbar
         search={lib.search}
         setSearch={lib.setSearch}
+        cardTypeFilter={lib.cardTypeFilter}
+        setCardTypeFilter={lib.setCardTypeFilter}
         sort={lib.sort}
         setSort={lib.setSort}
         scope={lib.scope}
@@ -272,9 +279,14 @@ export function CharactersPage() {
         <SelectionBar
           count={lib.selectedIds.size}
           organizing={lib.organizing}
+          selectionPending={lib.selectionPending}
           onSelectAll={() => lib.selectAll([...visibleGroups.map((g) => g.id), ...lib.chars.map((c) => c.id)])}
           onSelectNone={lib.selectNone}
           onMove={() => setDialog({ kind: 'move', ids: Array.from(lib.selectedIds) })}
+          onChangeType={() => setDialog({
+            kind: 'changeType',
+            selection: typeSelection(lib.selectedIds, lib.groups, [...visibleGroups, ...lib.chars]),
+          })}
           onExport={() => void porch.exportPorch(Array.from(lib.selectedIds))}
           exporting={porch.busy}
           onDelete={() => setDialog({ kind: 'deleteSelected', ids: Array.from(lib.selectedIds) })}
@@ -298,7 +310,7 @@ export function CharactersPage() {
         </p>
       )}
 
-      {!lib.searching && lib.folderId !== null && (
+      {!lib.search.trim() && lib.folderId !== null && (
         <div className="breadcrumb">
           <button
             className="link-btn crumb-drop"
@@ -362,7 +374,7 @@ export function CharactersPage() {
         <>
           {(showSubfolders || showGroups) && <h3 className="section-label">Characters</h3>}
           {lib.chars.length === 0 ? (
-            <p className="muted">No characters here.</p>
+            <p className="muted">{lib.cardTypeFilter ? 'No cards match this filter.' : 'No characters here.'}</p>
           ) : (
             <>
               <div className="lib-grid" style={gridStyle}>
@@ -519,6 +531,16 @@ export function CharactersPage() {
           danger
           onConfirm={() => lib.deleteCharacter(dialog.char.id)}
           onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.kind === 'changeType' && (
+        <BulkCardTypeDialog
+          selection={dialog.selection}
+          onClose={() => setDialog(null)}
+          onSaved={(complete) => {
+            lib.reload();
+            if (complete) lib.cancelSelecting();
+          }}
         />
       )}
       {dialog?.kind === 'deleteSelected' && (
