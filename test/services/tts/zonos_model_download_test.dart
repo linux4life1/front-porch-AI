@@ -137,6 +137,12 @@ void main() {
     expect(pack.status.phase, ZonosModelPhase.ready);
 
     await core.writeAsBytes([0, 0, 0, 0]);
+    // Both fixtures are 4 bytes, so a corrupt write can land in the same
+    // ~1ms filesystem timestamp tick as the write before it and leave the
+    // size/mtime/ctime re-check signature identical (measured: 8 distinct
+    // micro-timestamps per 200 rapid writes here). Pin a distinct mtime so
+    // the recheck fires deterministically.
+    await core.setLastModified((await core.stat()).modified.add(const Duration(seconds: 1)));
     await pack.inspect();
     expect(pack.status.phase, ZonosModelPhase.missing);
     await core.writeAsBytes(files['model.gguf']!);
