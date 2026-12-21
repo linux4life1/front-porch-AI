@@ -10,6 +10,8 @@ Last shipped nightly: `nightly-rawhide.20261219.f81ec2125`
 
 ## Unreleased
 
+- **Engine updates without a restart** — the "Up to date" buttons on Settings → Backend re-check KoboldCpp and OpenCode when tapped and confirm, like the app updater (#826).
+
 
 
 
