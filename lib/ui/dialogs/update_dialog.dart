@@ -55,6 +55,7 @@ class UpdateDialog extends StatelessWidget {
     return AlertDialog(
       backgroundColor: AppColors.surfaceOf(context),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      constraints: const BoxConstraints(minWidth: 280, maxWidth: 560),
       title: Row(
         children: [
           Icon(Icons.system_update, color: StatusColors.successOf(context), size: 28),
@@ -204,6 +205,7 @@ class UpdateDialog extends StatelessWidget {
     return AlertDialog(
       backgroundColor: AppColors.surfaceOf(context),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      constraints: const BoxConstraints(minWidth: 280, maxWidth: 560),
       title: Text('Downloading Update...', style: TextStyle(color: AppColors.textPrimary(context))),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -224,6 +226,7 @@ class UpdateDialog extends StatelessWidget {
     return AlertDialog(
       backgroundColor: AppColors.surfaceOf(context),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      constraints: const BoxConstraints(minWidth: 280, maxWidth: 560),
       title: Row(
         children: [
           Icon(Icons.check_circle, color: StatusColors.successOf(context), size: 28),

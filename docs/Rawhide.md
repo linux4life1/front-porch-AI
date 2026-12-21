@@ -16,3 +16,4 @@ Last shipped nightly: `nightly-rawhide.20261219.f81ec2125`
 
 
 
+- **Update prompt stays a normal size** — the "Update Available" window no longer stretches across the whole screen on wide displays (#824).

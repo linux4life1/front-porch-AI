@@ -113,4 +113,34 @@ void main() {
     expect(find.text('Downloading Update...'), findsOneWidget);
     expect(find.text('50%'), findsOneWidget);
   });
+
+  testWidgets('UpdateDialog — stays bounded on a wide desktop window', (tester) async {
+    // Issue #824: the prompt's full-width Ko-fi button asks IntrinsicWidth for
+    // double.infinity, and AlertDialog has no max width by default, so the
+    // dialog stretched to the window width. The constraints cap it at 560.
+    tester.view.physicalSize = const Size(1600, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final updateService = FakeUpdateService(
+      updateAvailable: true,
+      latestVersion: '0.9.1',
+      releaseNotes: "## What's New\n- Realism Engine improvements",
+    );
+    addTearDown(updateService.dispose);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<UpdateService>.value(
+        value: updateService,
+        child: const MaterialApp(home: Scaffold(body: UpdateDialog())),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final surface = tester.getSize(find.ancestor(of: find.text('Update Available'), matching: find.byType(Material)).first);
+    expect(surface.width, lessThanOrEqualTo(560));
+    expect(find.text('Update Available'), findsOneWidget);
+    expect(find.text('Support on Ko-fi'), findsOneWidget);
+  });
 }
