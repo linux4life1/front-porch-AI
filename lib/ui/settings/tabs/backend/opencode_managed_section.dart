@@ -53,8 +53,9 @@ class _OpenCodeManagedSectionState extends State<OpenCodeManagedSection> {
     if (mgr.isUpdateAvailable) {
       return () => mgr.upgrade();
     }
-    // Issue #826: an up-to-date button must still re-check on tap, like the
-    // app-updater button in General settings.
+    // Issue #826: an up-to-date button must still re-check on tap and
+    // confirm when nothing changed; a second tap mid-check is dropped by
+    // the guard in checkRemoteVersion.
     return () async {
       await mgr.checkRemoteVersion();
       if (mounted && mgr.versionError == null && !mgr.isUpdateAvailable) {

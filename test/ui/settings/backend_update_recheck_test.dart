@@ -208,11 +208,25 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
       expect(backend.checks, 1, reason: 'tap must run the version check again');
+      expect(find.text('You are up to date.'), findsOneWidget);
+
+      // Expire the Kobold confirmation before the OpenCode tap so the next
+      // assertion can only be satisfied by the OpenCode button's own SnackBar
+      // (hostile review, PR #841: back-to-back taps shared one confirmation).
+      // Pumping past the default 4s display timeout beats clearSnackBars(),
+      // whose exit animation kept the text hittable under the fake clock.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('You are up to date.'), findsNothing);
 
       await tester.tap(openCodeButton);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
-      expect(find.text('You are up to date.'), findsOneWidget);
+      expect(
+        find.text('You are up to date.'),
+        findsOneWidget,
+        reason: 'OpenCode tap must show its own confirmation',
+      );
     },
   );
 
