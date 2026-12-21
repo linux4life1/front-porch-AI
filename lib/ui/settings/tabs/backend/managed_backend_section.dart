@@ -119,7 +119,14 @@ class ManagedBackendSection extends StatelessWidget {
                         ? () => backendManager.checkForUpdates()
                         : backendManager.isUpdateAvailable
                         ? () => backendManager.downloadBackend()
-                        : null,
+                        : () async {
+                            // Issue #826: an up-to-date button must still re-check on
+                            // tap, like the app-updater button in General settings.
+                            await backendManager.checkForUpdates();
+                            if (context.mounted && backendManager.versionError == null && !backendManager.isUpdateAvailable) {
+                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('You are up to date.')));
+                            }
+                          },
                     child: Text(
                       backendManager.backendPath == null
                           ? 'Download'

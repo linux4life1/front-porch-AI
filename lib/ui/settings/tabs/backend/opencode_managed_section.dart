@@ -53,7 +53,14 @@ class _OpenCodeManagedSectionState extends State<OpenCodeManagedSection> {
     if (mgr.isUpdateAvailable) {
       return () => mgr.upgrade();
     }
-    return null;
+    // Issue #826: an up-to-date button must still re-check on tap, like the
+    // app-updater button in General settings.
+    return () async {
+      await mgr.checkRemoteVersion();
+      if (mounted && mgr.versionError == null && !mgr.isUpdateAvailable) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('You are up to date.')));
+      }
+    };
   }
 
   @override
