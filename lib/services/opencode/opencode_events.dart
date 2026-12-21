@@ -199,8 +199,10 @@ OpenCodeBusEvent? openCodeEventFromJson(Map<String, dynamic> json, {Map<String, 
       return _partUpdated(map, thinkByPart);
     case 'session.idle':
       return OpenCodeSessionIdle(map['sessionID']?.toString() ?? '');
-    case 'session.updated':
-      return _sessionTokens(map);
+    case 'message.updated':
+      final info = map['info'];
+      if (info is! Map || info['role'] != 'assistant') return null;
+      return _stepTokens(info, info['sessionID'] ?? map['sessionID']);
     case 'permission.asked':
     case 'permission.v2.asked':
       return _permissionAsked(map);
@@ -225,23 +227,24 @@ OpenCodeBusEvent? openCodeEventFromJson(Map<String, dynamic> json, {Map<String, 
 }
 
 int _asTokenCount(dynamic v) {
-  if (v is num) return v.round();
-  return int.tryParse(v?.toString() ?? '') ?? 0;
+  final count = v is num && v.isFinite ? v.round() : int.tryParse(v?.toString() ?? '');
+  return count != null && count > 0 ? count : 0;
 }
 
-OpenCodeSessionTokens? _sessionTokens(Map<String, dynamic> map) {
-  final sid = map['sessionID']?.toString() ?? map['id']?.toString() ?? '';
-  final tokens = map['tokens'];
+// Match OpenCode's session/overflow.ts. Session totals accumulate across
+// requests, while the context window belongs to just the latest step.
+OpenCodeSessionTokens? _stepTokens(Map step, Object? sessionId) {
+  if (sessionId is! String || sessionId.isEmpty) return null;
+  final tokens = step['tokens'];
   if (tokens is! Map) return null;
-  final input = _asTokenCount(tokens['input']);
-  final output = _asTokenCount(tokens['output']);
-  final reasoning = _asTokenCount(tokens['reasoning']);
-  var cacheRead = 0;
+  final total = _asTokenCount(tokens['total']);
   final cache = tokens['cache'];
-  if (cache is Map) cacheRead = _asTokenCount(cache['read']);
-  final prompt = input + reasoning + cacheRead;
-  if (prompt <= 0 && output <= 0) return null;
-  return OpenCodeSessionTokens(sessionId: sid, promptTokens: prompt, outputTokens: output);
+  final cached = cache is Map ? _asTokenCount(cache['read']) + _asTokenCount(cache['write']) : 0;
+  final prompt = _asTokenCount(tokens['input']) + cached;
+  final used = total > 0 ? total : prompt + _asTokenCount(tokens['output']);
+  if (used == 0) return null;
+  final input = prompt.clamp(0, used);
+  return OpenCodeSessionTokens(sessionId: sessionId, promptTokens: input, outputTokens: used - input);
 }
 
 OpenCodeErrorEvent _sessionError(Map<String, dynamic> map) {
@@ -296,7 +299,8 @@ OpenCodeBusEvent? _partUpdated(Map<String, dynamic> map, Map<String, bool>? thin
   final partType = part['type']?.toString() ?? '';
   final partId = part['id']?.toString() ?? '';
   final messageId = part['messageID']?.toString() ?? map['messageID']?.toString() ?? '';
-  final sessionId = map['sessionID']?.toString() ?? '';
+  final sessionId = (part['sessionID'] ?? map['sessionID'])?.toString() ?? '';
+  if (partType == 'step-finish') return _stepTokens(part, sessionId);
   if (partType == 'reasoning' || partType == 'thinking') {
     if (partId.isNotEmpty) thinkByPart?[partId] = true;
     final delta = map['delta']?.toString() ?? '';
@@ -310,10 +314,10 @@ OpenCodeBusEvent? _partUpdated(Map<String, dynamic> map, Map<String, bool>? thin
     if (delta.isEmpty) return null;
     return OpenCodeTextDelta(sessionId: sessionId, messageId: messageId, delta: delta, thinking: false);
   }
-  return _toolFromPart(map);
+  return _toolFromPart(map, sessionId);
 }
 
-OpenCodeToolEvent? _toolFromPart(Map<String, dynamic> map) {
+OpenCodeToolEvent? _toolFromPart(Map<String, dynamic> map, String sessionId) {
   final part = map['part'];
   if (part is! Map) return null;
   final partType = part['type']?.toString() ?? '';
@@ -324,7 +328,7 @@ OpenCodeToolEvent? _toolFromPart(Map<String, dynamic> map) {
   final ok = status == 'completed' || status == 'success';
   final detail = state is Map ? (state['title'] ?? state['output'] ?? status).toString() : status;
   return OpenCodeToolEvent(
-    sessionId: map['sessionID']?.toString() ?? '',
+    sessionId: sessionId,
     name: part['tool']?.toString() ?? 'tool',
     detail: detail,
     ok: ok,

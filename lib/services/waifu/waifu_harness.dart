@@ -33,6 +33,7 @@ import 'package:front_porch_ai/services/waifu/waifu_speech.dart';
 import 'package:front_porch_ai/services/waifu/waifu_stage.dart';
 import 'package:front_porch_ai/services/waifu/waifu_store.dart';
 import 'package:front_porch_ai/services/waifu/waifu_todos.dart';
+import 'package:front_porch_ai/services/waifu/waifu_tokens.dart';
 import 'package:front_porch_ai/services/waifu/waifu_tool_rows.dart';
 
 class WaifuHarness implements OpenCodeEventSink, OpenCodeToolMessageSink {
@@ -172,6 +173,11 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolMessageSink {
     beginCodingPass();
     session.running = true;
     session.transcript.add(WaifuMessage.user(text, imagePath: imagePath));
+    // Until this turn reports usage, grow the last reading by new text
+    // only. Recounting the transcript would resurrect compacted history.
+    session.tokensFromApi = false;
+    session.tokensUsed += waifuEstimateTokens(text);
+    final responseStart = session.transcript.length;
     if (session.title.isEmpty) session.title = waifuTitleFrom(text);
     _emit();
     try {
@@ -181,6 +187,18 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolMessageSink {
         await (hold == null ? turn() : hold(turn));
       } on LlmToolTransportException catch (e) {
         session.transcript.add(_stage.cannotReachModel(e.message));
+      }
+      if (!session.tokensFromApi) {
+        for (final message in session.transcript.skip(responseStart)) {
+          if (message.kind != WaifuMsgKind.stage) {
+            session.tokensUsed += waifuEstimateTokens(message.text);
+            // Coding prose lives in reasoning. onIdle can promote the same
+            // text to speech when the voice pass has no visible output.
+            if (message.reasoning.trim() != message.text.trim()) {
+              session.tokensUsed += waifuEstimateTokens(message.reasoning);
+            }
+          }
+        }
       }
       await store?.saveLast(session);
     } finally {

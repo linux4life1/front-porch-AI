@@ -191,16 +191,13 @@ class OpenCodeClient {
   Future<OpenCodeSessionTokens?> fetchSessionTokens(String sessionId) async {
     final client = _newClient();
     try {
-      final resp = await client.get(_uri('/session/$sessionId'));
-      if (resp.statusCode < 200 || resp.statusCode >= 300) return null;
-      final json = jsonDecode(resp.body);
-      if (json is! Map) return null;
-      final map = Map<String, dynamic>.from(json);
-      final info = map['info'];
-      final body = info is Map ? Map<String, dynamic>.from(info) : map;
-      body['sessionID'] = body['sessionID'] ?? body['id'] ?? sessionId;
-      final event = openCodeEventFromJson({'type': 'session.updated', 'properties': body});
-      return event is OpenCodeSessionTokens ? event : null;
+      final uri = _uri('/session/$sessionId/message');
+      final resp = await client.get(uri.replace(queryParameters: {...uri.queryParameters, 'limit': '1'})).timeout(const Duration(seconds: 3));
+      if (resp.statusCode != 200) return null;
+      final rows = jsonDecode(resp.body);
+      if (rows is! List || rows.isEmpty || rows.last is! Map) return null;
+      final event = openCodeEventFromJson({'type': 'message.updated', 'properties': rows.last});
+      return event is OpenCodeSessionTokens && event.sessionId == sessionId ? event : null;
     } catch (e) {
       debugPrint('[OpenCode] token totals unavailable for $sessionId: $e');
       return null;
@@ -259,6 +256,7 @@ class OpenCodeClient {
     Timer? settle;
     var codingIdle = false;
     var sawVoiceText = false;
+    var sawUsage = false;
     var aborted = false;
     try {
       final req = http.Request('GET', _uri('/event'))..headers['accept'] = 'text/event-stream';
@@ -285,6 +283,7 @@ class OpenCodeClient {
               OpenCodeErrorEvent(:final sessionId) => sessionId,
             };
             if (sid.isNotEmpty && sid != sessionId) continue;
+            if (event is OpenCodeSessionTokens) sawUsage = true;
             dispatchOpenCodeEvent(event, sink);
             if (event is OpenCodeErrorEvent && event.aborted) {
               aborted = true;
@@ -321,8 +320,10 @@ class OpenCodeClient {
       );
       await promptAsync(sessionId: sessionId, parts: parts, agent: agent, system: system, providerID: providerID, modelID: modelID);
       await idle.future;
-      final usage = await fetchSessionTokens(sessionId);
-      if (usage != null) dispatchOpenCodeEvent(usage, sink);
+      if (!sawUsage && !aborted) {
+        final usage = await fetchSessionTokens(sessionId);
+        if (!sawUsage && usage != null) dispatchOpenCodeEvent(usage, sink);
+      }
     } finally {
       settle?.cancel();
       await sub?.cancel();
