@@ -38,6 +38,7 @@ class WaifuSidebar extends StatelessWidget {
     required this.portrait,
     required this.onMode,
     this.onPathMode,
+    this.onInteraction,
     this.onPreserveThinking,
     this.onToolsOptIn,
     this.harness,
@@ -50,6 +51,7 @@ class WaifuSidebar extends StatelessWidget {
   final File? portrait;
   final ValueChanged<WaifuMode> onMode;
   final ValueChanged<WaifuPathMode>? onPathMode;
+  final ValueChanged<WaifuInteraction>? onInteraction;
   final ValueChanged<bool>? onPreserveThinking;
   final ValueChanged<bool>? onToolsOptIn;
   final WaifuHarness? harness;
@@ -70,7 +72,13 @@ class WaifuSidebar extends StatelessWidget {
       ),
       child: Column(
         children: [
-          CharacterPortrait(file: portrait, size: 160, shrinkIfEmpty: false),
+          Stack(
+            alignment: Alignment.bottomRight,
+            children: [
+              CharacterPortrait(file: portrait, size: 160, shrinkIfEmpty: false),
+              if (session.interaction != WaifuInteraction.focus) _WorkReaction(session),
+            ],
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
             child: Text(
@@ -103,13 +111,33 @@ class WaifuSidebar extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                    child: DropdownButtonFormField<WaifuInteraction>(
+                      key: ValueKey(session.interaction),
+                      initialValue: session.interaction,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'Working style', isDense: true, border: OutlineInputBorder()),
+                      items: const [
+                        DropdownMenuItem(value: WaifuInteraction.focus, child: Text('Focus · Just the essentials')),
+                        DropdownMenuItem(value: WaifuInteraction.pair, child: Text('Pair · Talk through choices')),
+                        DropdownMenuItem(value: WaifuInteraction.chatty, child: Text('Chatty · Share reactions')),
+                      ],
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 13, color: AppColors.textPrimary(context)),
+                      onChanged: session.running
+                          ? null
+                          : (style) {
+                              if (style != null) onInteraction?.call(style);
+                            },
+                    ),
+                  ),
                   WaifuContextBar(session: session, onCompact: onCompact),
                   const WaifuOpenCodeStatus(),
                   PorchAccordion(
                     id: 'waifu_harness',
-                    emoji: '🛠️',
-                    title: 'Harness',
-                    subtitle: session.mode.name,
+                    emoji: '',
+                    title: 'Workspace',
+                    subtitle: waifuModeLabel(session.mode),
                     accent: amber,
                     initiallyExpanded: true,
                     child: Column(
@@ -119,7 +147,7 @@ class WaifuSidebar extends StatelessWidget {
                           mode: session.mode,
                           pathMode: session.pathMode,
                           enabled: !session.running,
-                          pathEnabled: true,
+                          pathEnabled: !session.running,
                           onChanged: onMode,
                           onPathMode: onPathMode,
                           preserveThinking: session.preserveThinking,
@@ -165,5 +193,32 @@ class WaifuSidebar extends StatelessWidget {
               UiSettingsDialog(character: session.coworker, themeOverrides: session.themeOverrides, onThemeOverrides: (next) => onThemeOverrides?.call(next)),
         );
     }
+  }
+}
+
+class _WorkReaction extends StatelessWidget {
+  const _WorkReaction(this.session);
+  final WaifuSession session;
+
+  @override
+  Widget build(BuildContext context) {
+    final latest = session.transcript.reversed.takeWhile((m) => !m.isUser).expand((m) => m.chips.reversed).firstOrNull;
+    if (latest == null) return const SizedBox.shrink();
+    final (icon, label) = switch (latest) {
+      WaifuToolChip(pending: true) when session.running => (Icons.psychology_outlined, waifuToolDoing(latest.name, latest.detail)),
+      WaifuToolChip(pending: true) => (Icons.pause_circle_outline, 'Tool stopped'),
+      WaifuToolChip(ok: false) => (Icons.sentiment_dissatisfied, 'Tool reported an error'),
+      _ => (Icons.sentiment_satisfied_alt, 'Tool completed'),
+    };
+    return Tooltip(
+      message: label,
+      child: DecoratedBox(
+        decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.cardOf(context)),
+        child: Padding(
+          padding: const EdgeInsets.all(5),
+          child: Icon(icon, color: AppColors.formAccentOf(context), size: 24),
+        ),
+      ),
+    );
   }
 }

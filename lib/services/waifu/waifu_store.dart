@@ -63,24 +63,21 @@ Map<String, dynamic> _coworkerMap(CharacterCard c) => {
   'description': c.description,
   'systemPrompt': c.systemPrompt,
   'mesExample': c.mesExample,
-  if (c.isBotCard) ...{
-    'botScope': c.scenario,
-    'botBehaviorInstructions': c.behaviorInstructions,
-  },
+  if (c.isBotCard) ...{'botScope': c.scenario, 'botBehaviorInstructions': c.behaviorInstructions},
   if (c.imagePath != null) 'imagePath': c.imagePath,
   if (c.dbId != null) 'dbId': c.dbId,
 };
 
 CharacterCard _coworkerFrom(Map map) {
   final card = CharacterCard(
-  name: map['name']?.toString() ?? 'Coworker',
-  personality: map['personality']?.toString() ?? '',
-  description: map['description']?.toString() ?? '',
-  systemPrompt: map['systemPrompt']?.toString() ?? '',
-  mesExample: map['mesExample']?.toString() ?? '',
-  imagePath: map['imagePath']?.toString(),
-  dbId: _nonEmpty(map['dbId']),
-);
+    name: map['name']?.toString() ?? 'Coworker',
+    personality: map['personality']?.toString() ?? '',
+    description: map['description']?.toString() ?? '',
+    systemPrompt: map['systemPrompt']?.toString() ?? '',
+    mesExample: map['mesExample']?.toString() ?? '',
+    imagePath: map['imagePath']?.toString(),
+    dbId: _nonEmpty(map['dbId']),
+  );
   if (map['botScope'] case final String scope) {
     card.scenario = scope;
     final instructions = map['botBehaviorInstructions'];
@@ -221,6 +218,7 @@ class WaifuStore {
     'pathMode': session.pathMode.name,
     'honestyAccepted': true,
     'mcpOptIn': session.mcpOptIn,
+    'interaction': session.interaction.name,
     'preserveThinking': session.preserveThinking,
     'openCodeSessionId': ?session.openCodeSessionId,
     'toolsSupported': session.toolsSupported,
@@ -385,6 +383,7 @@ class WaifuStore {
               toolsSupported: map['toolsSupported'] != false,
               themeOverrides: rawTheme is Map ? ChatThemeOverrides.fromJson(Map<String, dynamic>.from(rawTheme)) : null,
             )
+            ..interaction = WaifuInteraction.values.firstWhere((v) => v.name == map['interaction'], orElse: () => WaifuInteraction.pair)
             ..tokensUsed = used < 0 ? 0 : used
             ..tokensFromApi = map['tokensFromApi'] == true
             ..openCodeSessionId = _nonEmpty(map['openCodeSessionId'])

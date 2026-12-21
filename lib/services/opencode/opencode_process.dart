@@ -32,9 +32,8 @@ class OpenCodeSpawnRequest {
 typedef OpenCodeSpawn = Future<OpenCodeProcessHandle> Function(OpenCodeSpawnRequest request);
 
 class OpenCodeProcessHandle {
-  OpenCodeProcessHandle({required this.pid, required void Function(ProcessSignal signal) kill, Future<int>? exitCode})
-    : _kill = kill,
-      tracksExit = exitCode != null,
+  OpenCodeProcessHandle({required this.pid, required this._kill, Future<int>? exitCode})
+    : tracksExit = exitCode != null,
       exitCode = exitCode ?? Future<int>.value(0);
 
   factory OpenCodeProcessHandle.fake({required int pid, void Function()? onKill}) {
@@ -58,9 +57,13 @@ Future<OpenCodeProcessHandle> openCodeSpawnProcess(OpenCodeSpawnRequest request)
   final process = await Process.start(
     request.executable,
     request.arguments,
-    environment: request.environment,
+    environment: {
+      for (final item in Platform.environment.entries)
+        if (!item.key.toUpperCase().startsWith('OPENCODE_')) item.key: item.value,
+      ...request.environment,
+    },
     workingDirectory: request.workingDirectory,
-    includeParentEnvironment: true,
+    includeParentEnvironment: false,
   );
   final logPath = request.logPath;
   if (logPath != null && logPath.isNotEmpty) {

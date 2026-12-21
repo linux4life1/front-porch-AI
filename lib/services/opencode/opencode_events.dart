@@ -40,6 +40,8 @@ class OpenCodeToolEvent extends OpenCodeBusEvent {
     required this.ok,
     this.pending = false,
     this.callId = '',
+    this.input = const {},
+    this.metadata = const {},
     this.messageId = '',
   });
   final String sessionId;
@@ -48,6 +50,8 @@ class OpenCodeToolEvent extends OpenCodeBusEvent {
   final bool ok;
   final bool pending;
   final String callId;
+  final Map<String, dynamic> input;
+  final Map<String, dynamic> metadata;
   final String messageId;
 }
 
@@ -62,6 +66,18 @@ class OpenCodePermissionAsked extends OpenCodeBusEvent {
   final String sessionId;
   final String permission;
   final List<String> patterns;
+}
+
+class OpenCodeQuestionAsked extends OpenCodeBusEvent {
+  const OpenCodeQuestionAsked(this.sessionId, this.id, this.questions);
+  final String sessionId;
+  final String id;
+  final List<Map<String, dynamic>> questions;
+}
+
+abstract interface class OpenCodeInteractionSink {
+  void onQuestionAsked(OpenCodeQuestionAsked event);
+  void onCompletedTool(OpenCodeToolEvent event);
 }
 
 class OpenCodeTodoItem {
@@ -121,7 +137,10 @@ void dispatchOpenCodeEvent(OpenCodeBusEvent event, OpenCodeEventSink sink) {
       if (delta.isNotEmpty) {
         sink.onTextDelta(delta, messageId: messageId, thinking: thinking);
       }
+    case OpenCodeQuestionAsked():
+      if (sink case final OpenCodeInteractionSink s) s.onQuestionAsked(event);
     case OpenCodeToolEvent():
+      if (sink case final OpenCodeInteractionSink s when event.ok) s.onCompletedTool(event);
       if (sink case final OpenCodeToolMessageSink m when event.messageId.isNotEmpty) {
         m.onToolMessage(event.messageId);
       }
@@ -206,6 +225,12 @@ OpenCodeBusEvent? openCodeEventFromJson(Map<String, dynamic> json, {Map<String, 
     case 'permission.asked':
     case 'permission.v2.asked':
       return _permissionAsked(map);
+    case 'question.asked':
+      final id = map['id'];
+      final sid = map['sessionID'];
+      final questions = map['questions'];
+      if (sid is! String || id is! String || !id.startsWith('que') || questions is! List) return null;
+      return OpenCodeQuestionAsked(sid, id, questions.whereType<Map<String, dynamic>>().toList());
     case 'todo.updated':
       return OpenCodeTodoUpdated(
         sessionId: map['sessionID']?.toString() ?? '',
@@ -326,13 +351,17 @@ OpenCodeToolEvent? _toolFromPart(Map<String, dynamic> map, String sessionId) {
   final status = state is Map ? state['status']?.toString() ?? '' : state?.toString() ?? '';
   final pending = status == 'pending' || status == 'running';
   final ok = status == 'completed' || status == 'success';
-  final detail = state is Map ? (state['title'] ?? state['output'] ?? status).toString() : status;
+  final input = state is Map && state['input'] is Map ? Map<String, dynamic>.from(state['input']) : <String, dynamic>{};
+  final action = input['command'] ?? input['filePath'];
+  final detail = state is Map ? (state['error'] ?? state['title'] ?? action ?? state['output'] ?? status).toString() : status;
   return OpenCodeToolEvent(
     sessionId: sessionId,
     name: part['tool']?.toString() ?? 'tool',
     detail: detail,
     ok: ok,
     pending: pending,
+    input: input,
+    metadata: state is Map && state['metadata'] is Map ? Map<String, dynamic>.from(state['metadata']) : const {},
     callId: part['callID']?.toString() ?? '',
     messageId: part['messageID']?.toString() ?? map['messageID']?.toString() ?? '',
   );

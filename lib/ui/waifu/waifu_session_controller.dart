@@ -86,6 +86,13 @@ class WaifuSessionController extends ChangeNotifier {
     await save();
   }
 
+  Future<void> setInteraction(WaifuInteraction next) async {
+    if (session.running || session.interaction == next) return;
+    session.interaction = next;
+    notifyListeners();
+    await save();
+  }
+
   Future<void> setPreserveThinking(bool value) async {
     session.preserveThinking = value;
     _harness?.refreshMeter();
@@ -133,7 +140,7 @@ class WaifuSessionController extends ChangeNotifier {
   }
 
   Future<void> armMeter({int mcpToolCount = 0}) async {
-    if (session.tokensUsed == 0 && !session.tokensFromApi) {
+    if (session.tokensUsed == 0 && !session.tokensFromApi && session.compactPasses == 0) {
       session.tokensUsed = waifuIdleRequestTokens(session, mcpToolCount: mcpToolCount);
     }
     _harness?.refreshMeter();

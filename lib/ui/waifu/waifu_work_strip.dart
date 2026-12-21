@@ -51,8 +51,8 @@ class WaifuWorkStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final amber = AppColors.porchAmberOf(context);
-    final before = record.before.isEmpty ? '(new file)' : waifuClipWorkPreview(record.before);
-    final after = waifuClipWorkPreview(record.after);
+    final before = record.before.isEmpty ? '(no previous text supplied)' : waifuClipWorkPreview(record.before);
+    final after = record.after.isEmpty ? '(no replacement text supplied)' : waifuClipWorkPreview(record.after);
     final files = writes.isEmpty ? [record] : writes;
     final headline = waifuTurnReceiptHeadline(files, name: name);
     final paths = waifuTurnTouchedPaths(files);
@@ -118,7 +118,7 @@ class WaifuWorkStrip extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: 8),
-              Text('Before', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12)),
+              Text('Before · ${record.relativePath}', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12)),
               Text(
                 before,
                 style: TextStyle(color: AppColors.textSecondary(context), fontFamily: 'monospace', fontSize: 12),

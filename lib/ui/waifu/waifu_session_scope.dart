@@ -19,7 +19,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
 import 'package:front_porch_ai/services/services.dart';
@@ -39,8 +39,8 @@ WaifuStore? waifuStoreForContext(BuildContext context, {WaifuStore? injected}) {
 
 int waifuIdleRequestTokens(WaifuSession session, {int mcpToolCount = 0}) {
   final sys = session.mode == WaifuMode.plan
-      ? buildWaifuPlanAgentPrompt(session.coworker, pathMode: session.pathMode)
-      : buildWaifuOpenCodeAgentPrompt(session.coworker, pathMode: session.pathMode);
+      ? buildWaifuPlanAgentPrompt(session.coworker, pathMode: session.pathMode, interaction: session.interaction)
+      : buildWaifuOpenCodeAgentPrompt(session.coworker, pathMode: session.pathMode, interaction: session.interaction);
   final speech = [
     for (final m in session.transcript)
       if (m.kind != WaifuMsgKind.stage) m.text,

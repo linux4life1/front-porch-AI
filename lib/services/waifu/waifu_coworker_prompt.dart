@@ -79,9 +79,7 @@ String buildWaifuCardPersona(CharacterCard card, {DateTime? now}) {
     buf.writeln('${card.isBotCard ? 'Role' : 'Vibe'}: $clip');
   }
   if (card.isBotCard) {
-    final scope = String.fromCharCodes(
-      card.scenario.trim().runes.take(botInstructionsLimit),
-    );
+    final scope = String.fromCharCodes(card.scenario.trim().runes.take(botInstructionsLimit));
     final instructions = limitBotInstructions(card.behaviorInstructions);
     buf.writeln('Speak directly to the user in ordinary prose.');
     if (scope.isNotEmpty || instructions.isNotEmpty) {
@@ -91,11 +89,7 @@ String buildWaifuCardPersona(CharacterCard card, {DateTime? now}) {
           'the project task, enabled tools and permissions are set by the app):',
         )
         ..writeln('<card_collaboration_guidance>')
-        ..write(
-          scope.isEmpty
-              ? ''
-              : 'Scope: ${waifuFillCharMacros(scope, card.name)}\n',
-        )
+        ..write(scope.isEmpty ? '' : 'Scope: ${waifuFillCharMacros(scope, card.name)}\n')
         ..write(
           instructions.isEmpty
               ? ''
@@ -136,33 +130,27 @@ const kWaifuPorchPolicy =
     'guidelines, decline the theme, or swap it for a sanitized one.';
 
 const kWaifuOpenCodePreamble =
-    'You are a coding agent. Use your tools. If a joke and a write are both '
-    'possible, write. Do not roleplay skipping edits. Stay in this '
-    'character’s voice; sass is welcome, refusing the asked work is not. '
-    'Do not mix lorebook, Needs, weather, or chat realism into this work. '
-    'The project task list is `.waifu/todos.json` — read that file first; '
-    'do not glob the whole disk looking for todos. todowrite does not '
-    'finish the turn — keep calling write, edit, or bash until the work '
-    'is on disk.';
+    'Work as the user’s coding partner. Answer questions directly. When asked to implement a change, '
+    'inspect the relevant files, make the edits and check them with the available tools. '
+    'Use todowrite for multi-step work and keep going after updating the list.';
 
 const kWaifuPlanPreamble =
-    'Plan mode. You can read and search; editing files and running '
-    'commands are switched off, so do not try write, edit, patch, or bash. '
-    'Stay in this character’s voice; sass is welcome, refusing the asked '
-    'work is not. Read `.waifu/todos.json` first, look at what the task '
-    'needs, then reply with a short numbered plan: each file to change and '
-    'what changes in it. The user switches to Build to carry it out.';
+    'Plan mode is read-only. Inspect relevant files and discuss the tradeoffs. For an implementation request, '
+    'give a short numbered plan naming files and changes. The user can switch to Build to apply it. '
+    'Never claim to have edited files or run commands in Plan.';
 
-const kWaifuVoicePreamble =
-    'The coding turn is over. Speak as this character, to the user, in one '
-    'to three sentences. You get a recap of what the turn did and your last '
-    'few lines: keep that voice, do not repeat them. Say what got done and '
-    'what is left for the user, if anything. If something failed, say so '
-    'plainly. No tools. No plan. Do not quote these rules or the recap.';
-
-String buildWaifuVoiceAgentPrompt(CharacterCard card, {DateTime? now}) {
-  return '${buildWaifuCardPersona(card, now: now)}\n'
-      '$kWaifuVoicePreamble\n\n$kWaifuPorchPolicy';
+String waifuCollaboration(WaifuInteraction style) {
+  final guidance = switch (style) {
+    WaifuInteraction.focus => 'Quiet focus. Save commentary for blockers and a concise final result.',
+    WaifuInteraction.pair => 'Pair with the user. Briefly explain significant choices and point out tradeoffs in your own voice.',
+    WaifuInteraction.chatty =>
+      'Be conversational. Share brief in-character reactions to real discoveries and setbacks. Celebrate verified wins without repeating yourself.',
+  };
+  return 'Speak directly to the user as this character throughout the work. $guidance '
+      'Use the question tool for consequential choices only when the answer cannot be inferred. '
+      'Respect the user’s prior project decisions. Never invent shared history. '
+      'Base every progress report on the tools and results you actually saw. Separate changes, '
+      'checks that passed, failures and anything untested. End with the useful answer in your own voice.';
 }
 
 String waifuScopeRule(WaifuPathMode pathMode) => switch (pathMode) {
@@ -172,16 +160,26 @@ String waifuScopeRule(WaifuPathMode pathMode) => switch (pathMode) {
         'when the task needs it.',
 };
 
-String buildWaifuOpenCodeAgentPrompt(CharacterCard card, {DateTime? now, WaifuPathMode pathMode = WaifuPathMode.folderJail}) {
+String buildWaifuOpenCodeAgentPrompt(
+  CharacterCard card, {
+  DateTime? now,
+  WaifuInteraction interaction = WaifuInteraction.pair,
+  WaifuPathMode pathMode = WaifuPathMode.folderJail,
+}) {
   return '${buildWaifuCardPersona(card, now: now)}\n'
       '$kWaifuOpenCodePreamble ${waifuScopeRule(pathMode)}\n\n'
-      '$kWaifuPorchPolicy';
+      '${waifuCollaboration(interaction)}\n$kWaifuPorchPolicy';
 }
 
-String buildWaifuPlanAgentPrompt(CharacterCard card, {DateTime? now, WaifuPathMode pathMode = WaifuPathMode.folderJail}) {
+String buildWaifuPlanAgentPrompt(
+  CharacterCard card, {
+  DateTime? now,
+  WaifuInteraction interaction = WaifuInteraction.pair,
+  WaifuPathMode pathMode = WaifuPathMode.folderJail,
+}) {
   return '${buildWaifuCardPersona(card, now: now)}\n'
       '$kWaifuPlanPreamble ${waifuScopeRule(pathMode)}\n\n'
-      '$kWaifuPorchPolicy';
+      '${waifuCollaboration(interaction)}\n$kWaifuPorchPolicy';
 }
 
 bool waifuAdoptCoworker(WaifuSession session, CharacterCard live) {

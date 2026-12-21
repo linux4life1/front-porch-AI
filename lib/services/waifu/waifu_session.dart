@@ -50,6 +50,8 @@ class WaifuWriteRecord {
   final String after;
 }
 
+enum WaifuInteraction { focus, pair, chatty }
+
 enum WaifuMsgKind { user, assistant, tool, recap, stage }
 
 WaifuMsgKind waifuMsgKindFromStored({String? kindName, required bool isUser, required bool hidden}) {
@@ -208,6 +210,7 @@ class WaifuSession {
   final queued = <WaifuQueuedFollowUp>[];
   bool mcpOptIn;
   bool preserveThinking;
+  WaifuInteraction interaction = WaifuInteraction.pair;
 
   String? openCodeSessionId;
 

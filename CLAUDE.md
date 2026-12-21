@@ -35,6 +35,10 @@ Worlds (places with lore and climate). AGPL-3.0-or-later.
 
 ## One UI (non-negotiable)
 
+Waifu Coder is permanently desktop-only by maintainer decision. Its managed
+OpenCode sessions, local file access and controls must stay off the web.
+All other features follow the rule below.
+
 There is one user interface. Desktop, web wide, web phone, 1:1 and group are
 the same screen with the same controls in the same places and the same
 order, doing the same thing. Only the layout may adapt (the phone sidebar

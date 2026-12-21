@@ -53,6 +53,7 @@ String waifuToolDoing(String tool, String detail) {
       return known ? 'is reading ${_clip(what, 48)}' : 'is reading a file';
     case 'edit':
     case 'write':
+    case 'apply_patch':
     case 'patch':
     case 'multiedit':
       return known ? 'is editing ${_clip(what, 48)}' : 'is editing a file';

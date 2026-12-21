@@ -69,8 +69,7 @@ class WaifuModeBar extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             title: Text('Preserve thinking', style: TextStyle(color: AppColors.textPrimary(context))),
             subtitle: Text(
-              'Send prior thought tokens back on the next turn. Off drops '
-              'them. Long drafts are clipped so they cannot eat the next turn.',
+              'Keep up to 4,096 characters of earlier reasoning for models that support it.',
               style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
             ),
             controlAffinity: ListTileControlAffinity.leading,

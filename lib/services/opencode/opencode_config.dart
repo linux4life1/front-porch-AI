@@ -22,47 +22,23 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import 'package:front_porch_ai/services/opencode/opencode_paths.dart';
-import 'package:front_porch_ai/services/opencode/opencode_voice_plugin.dart';
+import 'package:front_porch_ai/services/opencode/opencode_history_plugin.dart';
 
 const kOpenCodeCompatibleNpm = '@ai-sdk/openai-compatible';
 
 const kOpenCodePorchProvider = 'porch';
 const kOpenCodePorchModelSlot = 'current';
 
-String openCodeVoicePluginPath(OpenCodeCloset closet) => p.join(closet.configDir, 'waifu-voice.js');
+String historyPluginPath(OpenCodeCloset closet) => p.join(closet.configDir, 'waifu-history.js');
 
-String openCodeVoicePluginSpec(OpenCodeCloset closet) => Uri.file(openCodeVoicePluginPath(closet)).toString();
-
-String openCodeVoicePluginStalePath(OpenCodeCloset closet) => p.join(closet.configDir, 'plugins', 'waifu-voice.js');
-
-Future<bool> writeOpenCodeVoicePluginFile(OpenCodeCloset closet) async {
-  final file = File(openCodeVoicePluginPath(closet));
-  await file.parent.create(recursive: true);
-  final previous = await file.exists() ? await file.readAsString() : '';
-  if (previous != kWaifuVoicePluginSource) {
-    await file.writeAsString(kWaifuVoicePluginSource);
+Future<void> writeHistoryPlugin(OpenCodeCloset closet, {required bool preserveThinking}) async {
+  await closet.ensureLayout();
+  await File(historyPluginPath(closet)).writeAsString(waifuHistoryPlugin(preserveThinking: preserveThinking));
+  // Earlier builds auto-loaded a second, tool-less voice turn on every idle.
+  for (final dir in [closet.configDir, p.join(closet.configDir, 'plugins')]) {
+    final stale = File(p.join(dir, 'waifu-voice.js'));
+    if (await stale.exists()) await stale.delete();
   }
-  final stale = File(openCodeVoicePluginStalePath(closet));
-  var removedStale = false;
-  if (await stale.exists()) {
-    await stale.delete();
-    removedStale = true;
-  }
-  return previous != kWaifuVoicePluginSource || removedStale;
-}
-
-Map<String, dynamic> openCodeVoicePermissionMap() {
-  return {
-    'read': 'deny',
-    'edit': 'deny',
-    'glob': 'deny',
-    'grep': 'deny',
-    'list': 'deny',
-    'todowrite': 'deny',
-    'skill': 'deny',
-    'bash': 'deny',
-    'external_directory': 'deny',
-  };
 }
 
 Map<String, dynamic> buildOpenCodeConfigMap({
@@ -74,13 +50,15 @@ Map<String, dynamic> buildOpenCodeConfigMap({
   String defaultAgent = 'waifu',
   Map<String, dynamic>? mcp,
   Map<String, dynamic>? skills,
-  String? voicePrompt,
+  required int contextBudget,
+  int? outputLimit,
   String? pluginPath,
   String? planPrompt,
   Map<String, dynamic>? planPermission,
 }) {
   final slot = modelId.isEmpty ? kOpenCodePorchModelSlot : modelId;
-  final voice = openCodeVoicePermissionMap();
+  final context = contextBudget > 1 ? contextBudget : 8192;
+  final output = (outputLimit ?? 4096).clamp(1, context ~/ 4);
   final porchModel = '$kOpenCodePorchProvider/$slot';
   return {
     '\$schema': 'https://opencode.ai/config.json',
@@ -94,9 +72,14 @@ Map<String, dynamic> buildOpenCodeConfigMap({
       kOpenCodePorchProvider: {
         'npm': kOpenCodeCompatibleNpm,
         'name': 'Front Porch',
-        'options': {'baseURL': baseUrl, 'apiKey': apiKey},
+        'options': {'baseURL': baseUrl, 'apiKey': apiKey, 'includeUsage': true},
         'models': {
-          slot: {'id': slot, 'name': slot, 'tool_call': true},
+          slot: {
+            'id': slot,
+            'name': slot,
+            'tool_call': true,
+            'limit': {'context': context, 'output': output},
+          },
         },
       },
     },
@@ -109,8 +92,6 @@ Map<String, dynamic> buildOpenCodeConfigMap({
         'prompt': planPrompt ?? agentPrompt,
         'permission': planPermission ?? permission,
       },
-      if (voicePrompt != null && voicePrompt.isNotEmpty)
-        'voice': {'description': 'In-character wrap-up after tools', 'mode': 'primary', 'model': porchModel, 'prompt': voicePrompt, 'permission': voice},
     },
     'permission': permission,
     if (mcp != null && mcp.isNotEmpty) 'mcp': mcp,

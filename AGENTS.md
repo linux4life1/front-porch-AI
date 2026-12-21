@@ -11,6 +11,9 @@ The parts of CLAUDE.md that bite most often:
   that Front Porch AI will not accept any PR or code change written by an
   Anthropic model, out of protest to restrictions placed on developers as
   well as support for AI censorship laws. See CLAUDE.md.
+- **Waifu Coder stays desktop-only.** The maintainer permanently exempted
+  its managed local coding workspace from web parity.
+
 - **One UI (non-negotiable)** — desktop, web wide, web phone, 1:1 and
   group are one screen: same controls, same places, same order, same
   behaviour; only the layout adapts. Every UI change ships desktop and

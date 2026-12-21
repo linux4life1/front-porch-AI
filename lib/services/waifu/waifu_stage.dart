@@ -45,7 +45,7 @@ class WaifuStage {
 
   WaifuMessage noPhotos() => WaifuMessage.stage('$name cannot see photos on this model, so only the words go through.', detail: kWaifuPhotosUnsupported);
 
-  WaifuMessage quietFinish() => WaifuMessage.stage('$name finishes up without a word.', detail: 'The turn completed, but the wrap-up line did not arrive.');
+  WaifuMessage quietFinish() => WaifuMessage.stage('$name finishes up without a word.', detail: 'OpenCode finished without a visible reply.');
 
   WaifuMessage noModel() => WaifuMessage.stage('$name has nothing to work with yet. Your message is still in the box.', detail: kWaifuNoModel);
 

@@ -23,7 +23,7 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 String waifuContextBarLabel({required int used, required int budget, required bool fromApi}) {
   if (used == 0 && !fromApi) return '— / $budget';
-  return '$used / $budget';
+  return '${fromApi ? '' : '≈ '}$used / $budget';
 }
 
 class WaifuContextBar extends StatelessWidget {
@@ -36,8 +36,7 @@ class WaifuContextBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final budget = session.contextBudget < 1 ? kWaifuDefaultContextTokens : session.contextBudget;
-    final estimated = session.tokensUsed;
-    final used = waifuFillUsed(tokensUsed: session.tokensUsed, fromApi: session.tokensFromApi, estimated: estimated);
+    final used = session.tokensUsed;
     final unmetered = session.tokensUsed == 0 && !session.tokensFromApi;
     final fill = unmetered || budget <= 0 ? 0.0 : (used / budget).clamp(0.0, 1.0);
     final hot = !unmetered && fill >= kWaifuCompactAt;
@@ -71,11 +70,19 @@ class WaifuContextBar extends StatelessWidget {
         ],
       ),
     );
-    if (!hot || onCompact == null) return body;
-    return Semantics(
-      button: true,
-      label: 'Fold old turns',
-      child: InkWell(key: const Key('waifu-context-bar-compact'), onTap: onCompact, child: body),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Tooltip(message: session.tokensFromApi ? 'Tokens reported for the last model step' : 'Approximate usage until the next model reading', child: body),
+        if (unmetered && session.compactPasses > 0) const Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: Text('Updates on your next task.')),
+        if (hot && onCompact != null)
+          TextButton.icon(
+            key: const Key('waifu-context-bar-compact'),
+            onPressed: session.running ? null : onCompact,
+            icon: const Icon(Icons.compress, size: 18),
+            label: const Text('Fold older turns'),
+          ),
+      ],
     );
   }
 }

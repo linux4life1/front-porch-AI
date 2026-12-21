@@ -28,31 +28,34 @@ import 'package:front_porch_ai/services/waifu/waifu_todos.dart';
 import 'package:front_porch_ai/services/waifu/waifu_tools_mcp.dart';
 
 class WaifuSeatSignature {
-  const WaifuSeatSignature({required this.backend, required this.pathMode, required this.mcpOptIn, required this.persona});
+  const WaifuSeatSignature({required this.backend, required this.pathMode, required this.mcpOptIn, required this.persona, required this.options});
 
   final OpenCodePorchBackend backend;
   final WaifuPathMode pathMode;
   final bool mcpOptIn;
   final String persona;
+  final (int, int?, bool, WaifuInteraction) options;
 
   bool sameAs(WaifuSeatSignature other) =>
-      openCodeBackendSame(backend, other.backend) && pathMode == other.pathMode && mcpOptIn == other.mcpOptIn && persona == other.persona;
+      openCodeBackendSame(backend, other.backend) &&
+      pathMode == other.pathMode &&
+      mcpOptIn == other.mcpOptIn &&
+      persona == other.persona &&
+      options == other.options;
 }
 
 class WaifuOpenCodeSeat {
   WaifuOpenCodeSeat({
     required this.session,
     this.manager,
-    OpenCodeClient? client,
-    String? sessionId,
+    this._client,
+    this._sessionId,
     OpenCodePorchBackend? backend,
     this.backendOf,
     this.mcpConfigOf,
     this.skillsDirOf,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now,
-       _client = client,
-       _sessionId = sessionId,
        _backend = backend {
     if (backend != null) _seated = _signatureFor(backend);
   }
@@ -99,8 +102,7 @@ class WaifuOpenCodeSeat {
     final sid = _sessionId;
     if (client != null && sid != null && sid.isNotEmpty) {
       if (mgr == null) return client;
-      final reseat = needsReseat || await writeOpenCodeVoicePluginFile(mgr.closet);
-      if (!reseat) return client;
+      if (mgr.isRunning && !needsReseat) return client;
       await mgr.stop();
       drop();
     }
@@ -117,6 +119,10 @@ class WaifuOpenCodeSeat {
       backend: back,
       mcp: await porchToolsMcpForSitDown(optIn: session.mcpOptIn, mcpConfigOf: mcpConfigOf),
       skillsDir: skillsDirOf?.call(),
+      contextBudget: session.contextBudget,
+      outputLimit: session.genSettings.maxLength,
+      preserveThinking: session.preserveThinking,
+      interaction: session.interaction,
       resumeSessionId: session.openCodeSessionId,
     );
     _sessionId = info.id;
@@ -131,6 +137,7 @@ class WaifuOpenCodeSeat {
     backend: backend,
     pathMode: session.pathMode,
     mcpOptIn: session.mcpOptIn,
+    options: (session.contextBudget, session.genSettings.maxLength, session.preserveThinking, session.interaction),
     persona: buildWaifuCardPersona(session.coworker, now: _clock()),
   );
 }

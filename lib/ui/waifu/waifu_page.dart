@@ -44,6 +44,7 @@ import 'package:front_porch_ai/ui/waifu/waifu_transcript.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_whole_disk_dialog.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_work_strip.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
+import 'package:front_porch_ai/ui/widgets/warm_dialog.dart';
 
 class WaifuPage extends StatefulWidget {
   const WaifuPage({super.key, required this.session, this.harness, this.store});
@@ -110,18 +111,8 @@ class _WaifuPageState extends State<WaifuPage> {
     } on ProviderNotFoundException {
       return null;
     }
-    String? apiUrl;
-    try {
-      final llm = Provider.of<LLMProvider>(context, listen: false);
-      if (llm.activeBackend == BackendType.omlx) {
-        apiUrl = 'http://localhost:8000/v1';
-      } else if (llm.activeBackend == BackendType.openRouter) {
-        apiUrl = llm.openRouterService.apiUrl;
-      }
-    } on ProviderNotFoundException {
-      /* no-op */
-    }
-    return waifuResolveContextBudget(porchContextSize: settings.resolveContextSize(storage), apiUrl: apiUrl);
+    final budget = settings.resolveContextSize(storage);
+    return budget > 1 ? budget : kWaifuDefaultContextTokens;
   }
 
   int _libraryToolCount(BuildContext context) {
@@ -194,22 +185,22 @@ class _WaifuPageState extends State<WaifuPage> {
 
   Future<WaifuAskDecision> _ask(WaifuAskRequest request) async {
     if (!mounted) return WaifuAskDecision.deny;
-    final result = await showDialog<WaifuAskDecision>(
-      context: context,
+    final result = await showWarmDialogOf<WaifuAskDecision>(
+      context,
       barrierDismissible: false,
       builder: (_) => WaifuAskDialog(request: request, name: WaifuStage.of(_session).name, portrait: waifuCoworkerFace(context, _session.coworker)),
     );
     return result ?? WaifuAskDecision.deny;
   }
 
-  Future<String> _askQuestion(WaifuQuestionRequest request) async {
-    if (!mounted) return '';
-    final result = await showDialog<String>(
-      context: context,
+  Future<List<String>> _askQuestion(WaifuQuestionRequest request) async {
+    if (!mounted) return const [];
+    final result = await showWarmDialogOf<List<String>>(
+      context,
       barrierDismissible: false,
       builder: (_) => WaifuQuestionDialog(request: request, name: WaifuStage.of(_session).name, portrait: waifuCoworkerFace(context, _session.coworker)),
     );
-    return result ?? '';
+    return result ?? const [];
   }
 
   Future<void> _setPathMode(WaifuPathMode next) async {
@@ -322,6 +313,7 @@ class _WaifuPageState extends State<WaifuPage> {
               portrait: waifuCoworkerFace(context, session.coworker),
               onMode: c.setMode,
               onPathMode: _setPathMode,
+              onInteraction: c.setInteraction,
               onPreserveThinking: c.setPreserveThinking,
               onToolsOptIn: c.setToolsOptIn,
               harness: harness,
