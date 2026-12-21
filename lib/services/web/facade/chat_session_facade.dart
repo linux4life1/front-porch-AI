@@ -20,11 +20,12 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
 class ChatSessionFacade {
-  ChatSessionFacade(this._chat, this._characters, this._notify);
+  ChatSessionFacade(this._chat, this._characters, this._notify, {void Function()? onSelectionChanged}) : _notifySelection = onSelectionChanged ?? _notify;
 
   final ChatService _chat;
   final CharacterRepository _characters;
   final void Function() _notify;
+  final void Function() _notifySelection;
 
   Future<List<Map<String, dynamic>>> list({String? characterId, String? groupId}) async {
     List<Map<String, dynamic>> raw;
@@ -43,6 +44,7 @@ class ChatSessionFacade {
   }
 
   Future<String?> apply({String? action, String? sessionId, bool startReplacement = true}) async {
+    final before = _chat.currentSessionId;
     if (action == 'new') {
       await _chat.startNewChat();
     } else if (action == 'delete') {
@@ -53,8 +55,13 @@ class ChatSessionFacade {
     } else {
       return null;
     }
-    _notify();
-    return _chat.currentSessionId;
+    final after = _chat.currentSessionId;
+    if (after != before) {
+      _notifySelection();
+    } else {
+      _notify();
+    }
+    return after;
   }
 
   Future<String?> fork(int messageIndex) async {
@@ -62,7 +69,7 @@ class ChatSessionFacade {
     await _chat.forkFromMessage(messageIndex);
     final after = _chat.currentSessionId;
     if (after == null || after == before) return null;
-    _notify();
+    _notifySelection();
     return after;
   }
 }

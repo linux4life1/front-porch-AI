@@ -45,6 +45,8 @@ class ScenarioCast {
     }
   }
 
+  static bool _validRoleId(String id) => id.length <= 64 && RegExp(r'^[\w-]+$').hasMatch(id);
+
   static ScenarioCast parse(Object? input) {
     if (input is! Map || input['version'] != 1 || !const ['fixed', 'suggest', 'auto', 'narrator'].contains(input['mode'])) {
       throw const FormatException('Unsupported cast voice settings.');
@@ -65,7 +67,7 @@ class ScenarioCast {
     for (final row in entries) {
       if (row is! Map) throw const FormatException('Invalid cast voice.');
       final role = VoiceRole(field(row, 'id', 64), field(row, 'name', 64), field(row, 'aliases', 256), field(row, 'voice', 180));
-      if (!RegExp(r'^[\w-]+$').hasMatch(role.id) || !ids.add(role.id) || role.name.isEmpty || role.name.contains(',')) {
+      if (!_validRoleId(role.id) || !ids.add(role.id) || role.name.isEmpty || role.name.contains(',')) {
         throw const FormatException('Give each speaker a name without commas.');
       }
       for (final name in role.names) {
@@ -78,7 +80,7 @@ class ScenarioCast {
     return ScenarioCast(mode: input['mode'], roles: roles, opening: readPicks(input['opening'], ids));
   }
 
-  static Map<String, String> readPicks(Object? value, Set<String> ids) {
+  static Map<String, String> readPicks(Object? value, Set<String> ids, {bool narrateMissingRoles = false}) {
     if (value == null) return {};
     if (value is! Map || value.length > 128) throw const FormatException('Invalid dialogue choices.');
     final picks = <String, String>{};
@@ -87,8 +89,14 @@ class ScenarioCast {
       if (key is! String || key.length > 80 || !RegExp(r'^\d{1,5}:[a-f0-9]{64}$').hasMatch(key) || id is! String) {
         throw const FormatException('Invalid speaker.');
       }
-      if (id.isNotEmpty && !ids.contains(id)) throw const FormatException('Unknown speaker.');
-      picks[key] = id;
+      if (id.isNotEmpty && !ids.contains(id)) {
+        if (!narrateMissingRoles || !_validRoleId(id)) throw const FormatException('Unknown speaker.');
+        // A saved line can outlive its speaker. Explicit Narrator keeps
+        // automatic discovery from assigning a new voice to that line.
+        picks[key] = '';
+      } else {
+        picks[key] = id;
+      }
     }
     return picks;
   }

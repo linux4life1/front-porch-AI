@@ -638,15 +638,69 @@ void main() {
       expect(turn().plan(voices).parts[3].voice, 'af_bella');
     });
 
-    test('a dangling choice invalidates the whole passage, even with other valid assignments', () async {
+    test('removing Owen on an alternate greeting preserves Captain on the original after reopening', () async {
+      card.alternateGreetings = ['A different arrival.'];
+      final session = h.chat.currentSessionId!;
+      await h.chat.selectGreeting(1);
+      final alternate = turn();
+      await alternate.apply(alternate.baseline, ScenarioCast(roles: [cast.roles.first]), {}, voices);
+      await h.chat.selectGreeting(0);
+
+      void checkOpening() {
+        final plan = turn().plan(voices);
+        expect(plan.parts.map((p) => p.text).join(), opening);
+        expect(plan.parts.where((p) => p.voice != null).toList(), [(text: '“Last train,”', voice: 'af_bella')]);
+        expect(plan.parts.last.voice, isNull);
+        expect(turn().picks[plan.dialogue.last.key], '');
+      }
+
+      checkOpening();
+      await h.chat.startNewChat();
+      await h.chat.loadSession(session);
+      checkOpening();
+    });
+
+    test('earlier replies and swipes keep corrections without rediscovering a removed role', () async {
+      final transport = RecordingLlm()..mouth = '“Go!” said Owen. “Stay!”';
+      h.chat.testLlmServiceOverride = transport;
+      await h.chat.sendMessage('Which train?');
+      await h.settleTurn();
+      final session = h.chat.currentSessionId!;
+      final reply = turn();
+      final index = h.chat.messages.length - 1;
+      final lines = reply.plan(voices).dialogue;
+      await reply.apply(reply.baseline, reply.cast, {lines.first.key: 'b', lines.last.key: 'a'}, voices);
+      transport.mouth = 'A different reply.';
+      await h.chat.regenerateLastMessage();
+      await h.settleTurn();
+      final other = turn();
+      await other.apply(other.baseline, ScenarioCast(mode: 'auto', roles: [cast.roles.first]), {}, voices);
+      await h.chat.startNewChat();
+      await h.chat.loadSession(session);
+      await h.chat.swipeMessage(index, -1);
+      await h.chat.sendMessage('And then?');
+      await h.settleTurn();
+      final earlier = ScenarioTurn(h.chat.sessionStore, h.chat.messages[index], h.chat.sceneGuestCards);
+      expect(earlier.picks, {lines.first.key: '', lines.last.key: 'a'});
+      final plan = earlier.plan(voices);
+      expect(plan.parts.map((p) => p.text).join(), earlier.text);
+      expect(plan.parts.where((p) => p.voice != null).toList(), [(text: '“Stay!”', voice: 'af_bella')]);
+      expect(plan.cast.roles.single.id, 'a');
+    });
+
+    test('unknown speakers remain invalid for new assignments and malformed history still falls back', () {
       final first = turn();
       final lines = first.plan(voices).dialogue;
-      first.message.activeMetadata = {
-        ...?first.message.activeMetadata,
-        castChoicesKey: {lines.first.key: 'b', lines.last.key: 'gone'},
-      };
-      expect(first.plan(voices).parts.single, (text: opening, voice: null));
-      expect(first.picks, isEmpty);
+      final choices = {lines.first.key: 'b', lines.last.key: 'gone'};
+      expect(() => ScenarioCast.readPicks(choices, {'a', 'b'}), throwsFormatException);
+      for (final invalid in [42, 'bad id', 'x' * 65]) {
+        first.message.activeMetadata = {
+          ...?first.message.activeMetadata,
+          castChoicesKey: {...choices, lines.last.key: invalid},
+        };
+        expect(first.plan(voices).parts.single, (text: opening, voice: null));
+        expect(first.picks, isEmpty);
+      }
     });
 
     test('authored quote choices follow expanded Scenario macros across personas', () async {

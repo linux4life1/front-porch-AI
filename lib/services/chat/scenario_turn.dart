@@ -58,7 +58,7 @@ class ScenarioTurn {
       final metadata = message.activeMetadata;
       final primary = _swipe == 0 && (metadata?[kGreetingIndexMetadataKey] ?? 0) == 0;
       final stored = metadata?[castChoicesKey] ?? (primary ? (metadata?[openingChoicesKey]) : null);
-      return ScenarioCast.readPicks(stored, cast.roles.map((role) => role.id).toSet());
+      return ScenarioCast.readPicks(stored, cast.roles.map((role) => role.id).toSet(), narrateMissingRoles: true);
     } on FormatException {
       return null;
     }
