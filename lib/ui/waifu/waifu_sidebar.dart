@@ -16,9 +16,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-import 'dart:io';
-
 import 'waifu_aero.dart';
+import 'waifu_board.dart';
 
 import 'package:flutter/material.dart';
 
@@ -37,11 +36,10 @@ class WaifuSidebar extends StatelessWidget {
   const WaifuSidebar({
     super.key,
     required this.session,
-    required this.portrait,
+    required this.select,
     required this.onMode,
     this.onPathMode,
     this.onInteraction,
-    this.onPreserveThinking,
     this.onToolsOptIn,
     this.harness,
     this.onThemeOverrides,
@@ -50,11 +48,10 @@ class WaifuSidebar extends StatelessWidget {
   });
 
   final WaifuSession session;
-  final File? portrait;
+  final ValueChanged<int> select;
   final ValueChanged<WaifuMode> onMode;
   final ValueChanged<WaifuPathMode>? onPathMode;
   final ValueChanged<WaifuInteraction>? onInteraction;
-  final ValueChanged<bool>? onPreserveThinking;
   final ValueChanged<bool>? onToolsOptIn;
   final WaifuHarness? harness;
   WaifuTodos? get todos => harness?.todos;
@@ -65,7 +62,6 @@ class WaifuSidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ice = AppColors.frostAccentOf(context);
     final card = session.coworker;
     final hasVoice = [
       card.personality,
@@ -85,41 +81,7 @@ class WaifuSidebar extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.all(10),
             children: [
-              Stack(
-                alignment: Alignment.bottomRight,
-                children: [
-                  Center(
-                    child: Container(
-                      margin: const EdgeInsets.symmetric(vertical: 10),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: ice.withValues(alpha: .68)),
-                        boxShadow: [BoxShadow(blurRadius: 20, color: ice.withValues(alpha: .24))],
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(19),
-                        child: portrait == null
-                            ? Container(
-                                width: 144,
-                                height: 124,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  gradient: RadialGradient(colors: [ice.withValues(alpha: .42), AppColors.cardOf(context).withValues(alpha: .65)]),
-                                ),
-                                child: Text(card.name.characters.take(1).toString(), style: Theme.of(context).textTheme.displayMedium),
-                              )
-                            : CharacterPortrait(file: portrait, size: 160, imageKey: '${session.activeMember}', shrinkIfEmpty: false),
-                      ),
-                    ),
-                  ),
-                  if (session.interaction != WaifuInteraction.focus) _WorkReaction(session),
-                ],
-              ),
-              Text(
-                card.name,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
-              ),
+              StudioRoster(session: session, select: select, reaction: session.interaction == WaifuInteraction.focus ? null : _WorkReaction(session)),
               if (!hasVoice)
                 const Padding(
                   padding: EdgeInsets.all(6),
@@ -129,23 +91,28 @@ class WaifuSidebar extends StatelessWidget {
                     style: TextStyle(fontSize: 12),
                   ),
                 ),
-              ChatMainSettingsButton(
-                key: const Key('waifu-main-settings'),
-                onSelected: (value) => _openSettings(context, value),
-                items: const [
-                  PopupMenuItem(
-                    value: 'chat',
-                    child: SettingsMenuItem(icon: Icons.chat_bubble_outline, label: 'Chat Settings'),
-                  ),
-                  PopupMenuItem(
-                    value: 'model',
-                    child: SettingsMenuItem(icon: Icons.memory_outlined, label: 'Model Settings'),
-                  ),
-                  PopupMenuItem(
-                    value: 'ui',
-                    child: SettingsMenuItem(icon: Icons.tune_outlined, label: 'UI Settings'),
-                  ),
-                ],
+              Align(
+                alignment: Alignment.centerRight,
+                child: PopupMenuButton<String>(
+                  tooltip: 'Studio settings',
+                  icon: const Icon(Icons.tune_rounded),
+                  key: const Key('waifu-main-settings'),
+                  onSelected: (value) => _openSettings(context, value),
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(
+                      value: 'chat',
+                      child: SettingsMenuItem(icon: Icons.chat_bubble_outline, label: 'Chat Settings'),
+                    ),
+                    PopupMenuItem(
+                      value: 'model',
+                      child: SettingsMenuItem(icon: Icons.memory_outlined, label: 'Model Settings'),
+                    ),
+                    PopupMenuItem(
+                      value: 'ui',
+                      child: SettingsMenuItem(icon: Icons.tune_outlined, label: 'UI Settings'),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 12),
               Padding(
@@ -191,8 +158,6 @@ class WaifuSidebar extends StatelessWidget {
                       pathEnabled: !session.running,
                       onChanged: onMode,
                       onPathMode: onPathMode,
-                      preserveThinking: session.preserveThinking,
-                      onPreserveThinking: onPreserveThinking,
                     ),
                     WaifuLibraryToolsTile(session: session, onChanged: onToolsOptIn),
                   ],

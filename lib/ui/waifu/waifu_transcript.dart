@@ -47,16 +47,29 @@ class WaifuTranscript extends StatelessWidget {
     final visible = <WaifuMessage>[];
     final before = <WaifuMessage>[];
     final after = <List<WaifuMessage>>[];
+    final tools = <List<WaifuToolChip>>[];
+    final leadingTools = <WaifuToolChip>[];
     for (final m in session.transcript) {
+      // Tool calls create a streaming assistant placeholder before any speech.
+      if (m.kind == WaifuMsgKind.assistant && m.text.trim().isEmpty && m.imagePath == null) {
+        (tools.isEmpty ? leadingTools : tools.last).addAll(m.chips);
+        continue;
+      }
       if (m.kind == WaifuMsgKind.user || m.kind == WaifuMsgKind.assistant) {
         visible.add(m);
+        tools.add([...m.chips]);
         after.add([]);
       } else if (m.kind == WaifuMsgKind.stage) {
         (after.isEmpty ? before : after.last).add(m);
       }
     }
     if (visible.isEmpty) {
-      return Center(child: WaifuStageLines(lines: before));
+      return ListView(
+        children: [
+          if (leadingTools.isNotEmpty) WaifuToolLog(chips: leadingTools),
+          WaifuStageLines(lines: before),
+        ],
+      );
     }
     final chats = [for (final m in visible) m.toChatMessage(session.member(m.speaker).name)];
     var follow = true;
@@ -76,10 +89,17 @@ class WaifuTranscript extends StatelessWidget {
       },
       characterFor: (msg) => session.member(int.tryParse(msg.characterId ?? '') ?? 0),
       themeOverrides: session.themeOverrides,
-      aboveBubble: (msg, index) => index == 0 && before.isNotEmpty ? WaifuStageLines(lines: before) : null,
+      aboveBubble: (msg, index) => index == 0 && (before.isNotEmpty || leadingTools.isNotEmpty)
+          ? Column(
+              children: [
+                if (leadingTools.isNotEmpty) WaifuToolLog(chips: leadingTools),
+                if (before.isNotEmpty) WaifuStageLines(lines: before),
+              ],
+            )
+          : null,
       belowBubble: (msg, index) {
         if (index < 0 || index >= visible.length) return null;
-        final chips = msg.isUser ? const <WaifuToolChip>[] : visible[index].chips;
+        final chips = tools[index];
         final stage = after[index];
         if (chips.isEmpty && stage.isEmpty) return null;
         return Column(

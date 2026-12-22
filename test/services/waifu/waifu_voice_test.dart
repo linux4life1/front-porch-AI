@@ -18,8 +18,18 @@ void main() {
       firstMessage: '{{char}}: Tea first, detective?',
     );
     final s = WaifuSession(folderRoot: root.path, coworker: card);
+    s.transcript.addAll(const [
+      WaifuMessage.user('Check'),
+      WaifuMessage.tool(name: 'read', output: 'a.dart', ok: true),
+      WaifuMessage.assistant(''),
+      WaifuMessage.tool(name: 'edit', output: 'a.dart', ok: false),
+      WaifuMessage.user('Next'),
+      WaifuMessage.assistant('Checking'),
+    ]);
     await store.saveLast(s);
     final restored = (await store.loadLast())!;
+    expect(restored.transcript[2].chips.map((chip) => chip.ok), [true, false]);
+    expect(restored.transcript.last.chips, isEmpty);
     for (final prompt in [
       buildWaifuPlanAgentPrompt(restored.coworker),
       buildWaifuOpenCodeAgentPrompt(restored.coworker),

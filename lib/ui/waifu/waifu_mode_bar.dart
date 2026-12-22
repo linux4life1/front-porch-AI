@@ -31,8 +31,6 @@ class WaifuModeBar extends StatelessWidget {
     this.onPathMode,
     this.enabled = true,
     bool? pathEnabled,
-    this.preserveThinking = false,
-    this.onPreserveThinking,
   }) : pathEnabled = pathEnabled ?? enabled;
 
   final WaifuMode mode;
@@ -42,8 +40,6 @@ class WaifuModeBar extends StatelessWidget {
   final bool enabled;
 
   final bool pathEnabled;
-  final bool preserveThinking;
-  final ValueChanged<bool>? onPreserveThinking;
 
   @override
   Widget build(BuildContext context) {
@@ -61,19 +57,6 @@ class WaifuModeBar extends StatelessWidget {
             const SizedBox(height: 6),
             Text(waifuYoloWarning(pathMode), style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
           ],
-          CheckboxListTile(
-            key: const Key('waifu-preserve-thinking'),
-            value: preserveThinking,
-            onChanged: !enabled || onPreserveThinking == null ? null : (v) => onPreserveThinking!(v ?? false),
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            title: Text('Preserve thinking', style: TextStyle(color: AppColors.textPrimary(context))),
-            subtitle: Text(
-              'Keep up to 4,096 characters of earlier reasoning for models that support it.',
-              style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
-            ),
-            controlAffinity: ListTileControlAffinity.leading,
-          ),
         ],
       ),
     );

@@ -61,7 +61,8 @@ void main() {
     expect(config['provider']['porch']['options']['includeUsage'], isTrue);
     expect(model['limit']['context'], 16384);
     expect(model['limit']['output'], lessThan(16384));
-    expect(config['agent'].keys, unorderedEquals(['plan', 'waifu']));
+    expect(config['agent'].keys, unorderedEquals(['plan', 'waifu', 'waifu-report']));
+    expect(config['agent']['waifu-report']['permission'], {'*': 'deny'});
     for (final agent in ['plan', 'waifu']) {
       expect(config['agent'][agent]['prompt'], contains('Quiet focus'));
     }

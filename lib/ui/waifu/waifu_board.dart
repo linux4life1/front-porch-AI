@@ -327,78 +327,13 @@ class StudioTeam extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = session;
-    final locked = s.running || s.queued.isNotEmpty;
     final card = s.coworker;
     return AeroGlass(
       s,
       child: ListView(
         padding: const EdgeInsets.all(14),
         children: [
-          Row(
-            children: [
-              const Icon(Icons.groups_outlined),
-              const SizedBox(width: 8),
-              const Expanded(
-                child: Text('Studio team', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-              ),
-              IconButton(
-                tooltip: 'Add team member',
-                onPressed: locked ? null : () => WaifuTeamBar.invite(context, s, select),
-                icon: const Icon(Icons.person_add_alt_1_outlined),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          LayoutBuilder(
-            builder: (ctx, box) => ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: waifuCoworkerFace(context, card) == null
-                  ? Container(
-                      height: box.maxWidth * .64,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        gradient: RadialGradient(
-                          colors: [AppColors.frostAccentOf(context).withValues(alpha: .45), AppColors.cardOf(context).withValues(alpha: .7)],
-                        ),
-                      ),
-                      child: Text(card.name.characters.take(1).toString(), style: Theme.of(context).textTheme.displayMedium),
-                    )
-                  : CharacterPortrait(size: box.maxWidth, file: waifuCoworkerFace(context, card), imageKey: '${s.activeMember}', shrinkIfEmpty: false),
-            ),
-          ),
-          const SizedBox(height: 12),
-          for (int i = 0; i < s.memberCount; i++)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: ChoiceChip(
-                showCheckmark: false,
-                selected: s.activeMember == i,
-                onSelected: locked ? null : (_) => select(i),
-                avatar: ClipOval(child: CharacterPortrait(size: 34, file: waifuCoworkerFace(context, s.member(i)), shrinkIfEmpty: false)),
-                avatarBoxConstraints: const BoxConstraints.tightFor(width: 34, height: 34),
-                selectedColor: AppColors.frostAccentOf(context).withValues(alpha: .25),
-                backgroundColor: AppColors.cardOf(context).withValues(alpha: .36),
-                side: BorderSide(color: i == s.activeMember ? AppColors.frostAccentOf(context) : AppColors.borderOf(context)),
-                padding: const EdgeInsets.all(9),
-                label: SizedBox(
-                  width: double.infinity,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        s.member(i).name,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      Text(
-                        i == s.activeMember ? (s.running ? 'Working' : 'Replying next') : 'Available',
-                        style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+          StudioRoster(session: s, select: select),
           const Divider(height: 30),
           Text('Assigned to ${card.name}', style: const TextStyle(fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
@@ -407,6 +342,95 @@ class StudioTeam extends StatelessWidget {
             Padding(padding: const EdgeInsets.only(bottom: 8), child: Text('•  ${task.title}')),
         ],
       ),
+    );
+  }
+}
+
+class StudioRoster extends StatelessWidget {
+  const StudioRoster({super.key, required this.session, required this.select, this.reaction});
+  final WaifuSession session;
+  final ValueChanged<int> select;
+  final Widget? reaction;
+  @override
+  Widget build(BuildContext context) {
+    final s = session;
+    final card = s.coworker;
+    final locked = s.running || s.queued.isNotEmpty;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            const Icon(Icons.groups_outlined),
+            const SizedBox(width: 8),
+            const Expanded(
+              child: Text('Studio team', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            ),
+            IconButton(
+              tooltip: 'Add team member',
+              onPressed: locked ? null : () => WaifuTeamBar.invite(context, s, select),
+              icon: const Icon(Icons.person_add_alt_1_outlined),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Stack(
+          alignment: Alignment.bottomRight,
+          children: [
+            LayoutBuilder(
+              builder: (ctx, box) => ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: waifuCoworkerFace(context, card) == null
+                    ? Container(
+                        height: box.maxWidth * .64,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          gradient: RadialGradient(
+                            colors: [AppColors.frostAccentOf(context).withValues(alpha: .45), AppColors.cardOf(context).withValues(alpha: .7)],
+                          ),
+                        ),
+                        child: Text(card.name.characters.take(1).toString(), style: Theme.of(context).textTheme.displayMedium),
+                      )
+                    : CharacterPortrait(size: box.maxWidth, file: waifuCoworkerFace(context, card), imageKey: '${s.activeMember}', shrinkIfEmpty: false),
+              ),
+            ),
+            ?reaction,
+          ],
+        ),
+        const SizedBox(height: 12),
+        for (int i = 0; i < s.memberCount; i++)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: ChoiceChip(
+              showCheckmark: false,
+              selected: s.activeMember == i,
+              onSelected: locked ? null : (_) => select(i),
+              avatar: ClipOval(child: CharacterPortrait(size: 34, file: waifuCoworkerFace(context, s.member(i)), shrinkIfEmpty: false)),
+              avatarBoxConstraints: const BoxConstraints.tightFor(width: 34, height: 34),
+              selectedColor: AppColors.frostAccentOf(context).withValues(alpha: .25),
+              backgroundColor: AppColors.cardOf(context).withValues(alpha: .36),
+              side: BorderSide(color: i == s.activeMember ? AppColors.frostAccentOf(context) : AppColors.borderOf(context)),
+              padding: const EdgeInsets.all(9),
+              label: SizedBox(
+                width: double.infinity,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      s.member(i).name,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    Text(
+                      i == s.activeMember ? (s.running ? 'Working' : 'Replying next') : 'Available',
+                      style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

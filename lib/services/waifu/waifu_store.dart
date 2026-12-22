@@ -386,6 +386,26 @@ class WaifuStore {
           );
         }
       }
+      // Chips are presentation data. Rebuild them from the persisted tool
+      // rows, which may precede or follow the streaming assistant placeholder.
+      int? speakerRow;
+      final calls = <WaifuToolChip>[];
+      void finishTurn() {
+        final index = speakerRow;
+        if (index != null && calls.isNotEmpty) transcript[index] = transcript[index].copyWith(chips: List.of(calls));
+        calls.clear();
+        speakerRow = null;
+      }
+
+      for (var i = 0; i < transcript.length; i++) {
+        final row = transcript[i];
+        if (row.isUser) finishTurn();
+        if (row.kind == WaifuMsgKind.assistant) speakerRow = i;
+        if (row.kind == WaifuMsgKind.tool) {
+          calls.add(WaifuToolChip(name: row.toolName ?? 'tool', detail: row.text, ok: row.toolOk == true, callId: row.toolCallId ?? ''));
+        }
+      }
+      finishTurn();
       final used = (map['tokensUsed'] as num?)?.toInt() ?? 0;
       final budgetRaw = (map['contextBudget'] as num?)?.toInt();
       final rawTheme = map['themeOverrides'];

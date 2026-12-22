@@ -289,6 +289,7 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolMessageSink, OpenCo
       modelID: seat.modelSlot,
       sink: this,
     );
+    final start = session.transcript.length;
     try {
       try {
         await pump(imagePng);
@@ -301,7 +302,20 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolMessageSink, OpenCo
         await pump(null);
       }
       if (!_aborted && !waifuTurnSpoke(session.transcript, orNarrated: true)) {
-        session.transcript.add(_stage.quietFinish());
+        if (session.transcript.skip(start).any((m) => m.kind == WaifuMsgKind.tool)) {
+          await client.promptAndPump(
+            sessionId: sid,
+            parts: openCodePromptParts(
+              text: 'In one sentence, tell me what just happened in your own voice. Use only the observed tool results. Do not take any further actions.',
+            ),
+            system: waifuTurnVoice(session),
+            agent: 'waifu-report',
+            providerID: kOpenCodePorchProvider,
+            modelID: seat.modelSlot,
+            sink: this,
+          );
+        }
+        if (!_aborted && !waifuTurnSpoke(session.transcript, orNarrated: true)) session.transcript.add(_stage.quietFinish());
       }
     } on OpenCodeStreamClosed catch (e) {
       seat.drop();

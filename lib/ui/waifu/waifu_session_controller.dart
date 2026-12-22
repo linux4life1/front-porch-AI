@@ -93,13 +93,6 @@ class WaifuSessionController extends ChangeNotifier {
     await save();
   }
 
-  Future<void> setPreserveThinking(bool value) async {
-    session.preserveThinking = value;
-    _harness?.refreshMeter();
-    notifyListeners();
-    await save();
-  }
-
   Future<void> setToolsOptIn(bool value) async {
     final h = _harness;
     if (h != null) {

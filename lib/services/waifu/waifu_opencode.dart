@@ -104,7 +104,7 @@ Map<String, dynamic> buildWaifuOpenCodeConfigMap({
   Directory? skillsDir,
 }) {
   final jailed = pathMode == WaifuPathMode.folderJail;
-  return buildOpenCodeConfigMap(
+  final config = buildOpenCodeConfigMap(
     agentPrompt: buildWaifuOpenCodeAgentPrompt(coworker, pathMode: pathMode, interaction: interaction),
     planPrompt: buildWaifuPlanAgentPrompt(coworker, pathMode: pathMode, interaction: interaction),
     contextBudget: contextBudget,
@@ -119,6 +119,15 @@ Map<String, dynamic> buildWaifuOpenCodeConfigMap({
     mcp: mcp,
     skills: skillsDir == null ? null : openCodeSkillsConfig(skillsDir),
   );
+  // A silent tool turn may need one closing line. Never replay the task.
+  config['agent']['waifu-report'] = <String, Object>{
+    'description': 'Describe completed work without taking actions',
+    'mode': 'primary',
+    'model': config['agent']['waifu']['model'],
+    'prompt': buildWaifuCardPersona(coworker),
+    'permission': {'*': 'deny'},
+  };
+  return config;
 }
 
 Future<OpenCodeSessionInfo> waifuOpenCodeSitDown({

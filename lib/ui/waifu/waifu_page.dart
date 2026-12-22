@@ -338,7 +338,7 @@ class _WaifuPageState extends State<WaifuPage> {
     );
     final compact = Column(
       children: [
-        if (_board || session.memberCount > 1) WaifuTeamBar(session: session, select: _select),
+        if (_board || _sidebarWidth == 0) WaifuTeamBar(session: session, select: _select),
         Expanded(
           child: Row(
             children: [
@@ -354,11 +354,11 @@ class _WaifuPageState extends State<WaifuPage> {
                   onWidth: (w) => setState(() => _sidebarWidth = w),
                   child: WaifuSidebar(
                     session: session,
-                    portrait: waifuCoworkerFace(context, session.coworker),
+                    select: _select,
                     onMode: c.setMode,
                     onPathMode: _setPathMode,
                     onInteraction: c.setInteraction,
-                    onPreserveThinking: c.setPreserveThinking,
+
                     onToolsOptIn: c.setToolsOptIn,
                     harness: harness,
                     onThemeOverrides: c.setThemeOverrides,
@@ -396,12 +396,6 @@ class _WaifuPageState extends State<WaifuPage> {
                   icon: Icon(_board ? Icons.forum_outlined : Icons.view_kanban_outlined),
                   label: Text(_board ? 'Team chat' : 'Board'),
                 ),
-                if (!_board && session.memberCount == 1)
-                  IconButton(
-                    tooltip: 'Add team member',
-                    icon: const Icon(Icons.person_add_alt_1_outlined),
-                    onPressed: session.running ? null : () => WaifuTeamBar.invite(context, session, _select),
-                  ),
                 IconButton(
                   key: const Key('waifu-language-help'),
                   tooltip: 'Language help',
