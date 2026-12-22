@@ -65,9 +65,9 @@ class WaifuWorkStrip extends StatelessWidget {
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: AppColors.cardOf(context),
+          color: AppColors.cardOf(context).withValues(alpha: .72),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: amber.withValues(alpha: 0.45)),
+          border: Border.all(color: AppColors.frostAccentOf(context).withValues(alpha: 0.45)),
         ),
         child: SingleChildScrollView(
           child: Column(
@@ -118,17 +118,18 @@ class WaifuWorkStrip extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: 8),
-              Text('Before · ${record.relativePath}', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12)),
-              Text(
-                before,
-                style: TextStyle(color: AppColors.textSecondary(context), fontFamily: 'monospace', fontSize: 12),
-              ),
-              const SizedBox(height: 8),
-              Text('After', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12)),
-              Text(
-                after,
-                style: TextStyle(color: AppColors.textPrimary(context), fontFamily: 'monospace', fontSize: 12),
-              ),
+              Text(record.relativePath, style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
+              const SizedBox(height: 6),
+              for (final (prefix, value, ink) in [('−', before, AppColors.negativeAccentOf(context)), ('+', after, AppColors.verifiedAccentOf(context))])
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                  color: ink.withValues(alpha: .18),
+                  child: SelectableText(
+                    value.split('\n').map((line) => '$prefix  $line').join('\n'),
+                    style: TextStyle(color: AppColors.textPrimary(context), fontFamily: 'monospace', fontSize: 13),
+                  ),
+                ),
             ],
           ),
         ),

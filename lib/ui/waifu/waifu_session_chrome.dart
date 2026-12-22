@@ -77,3 +77,78 @@ class WaifuToolsUnsupportedBanner extends StatelessWidget {
     );
   }
 }
+
+class StudioTitle extends StatelessWidget {
+  const StudioTitle({super.key, required this.session});
+  final WaifuSession session;
+  @override
+  Widget build(BuildContext context) {
+    final ice = AppColors.frostAccentOf(context);
+    return Row(
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            boxShadow: [BoxShadow(color: ice.withValues(alpha: .45), blurRadius: 12)],
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [ice, AppColors.surfaceOf(context), ice],
+              stops: const [0, .57, 1],
+            ),
+          ),
+          child: const Padding(padding: EdgeInsets.all(7), child: Icon(Icons.code_rounded)),
+        ),
+        const SizedBox(width: 10),
+        const Text('Waifu Coder', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 19)),
+        const SizedBox(width: 22),
+        const Icon(Icons.folder_open, size: 19),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Tooltip(
+            message: session.folderRoot,
+            child: Text(
+              session.title.isEmpty ? p.basename(session.folderRoot) : session.title,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 15),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        WaifuModeBadge(mode: session.mode),
+      ],
+    );
+  }
+}
+
+class StudioMeter extends StatelessWidget {
+  const StudioMeter({super.key, required this.session});
+  final WaifuSession session;
+  @override
+  Widget build(BuildContext context) {
+    final s = session;
+    final value = s.contextBudget > 0 ? (s.tokensUsed / s.contextBudget).clamp(0.0, 1.0) : 0.0;
+    final unknown = !s.tokensFromApi && s.tokensUsed == 0;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 18),
+      child: Tooltip(
+        message: '${s.tokensFromApi ? "" : "Estimated "}${s.tokensUsed} / ${s.contextBudget} tokens',
+        child: Row(
+          children: [
+            SizedBox.square(
+              dimension: 22,
+              child: CircularProgressIndicator(
+                strokeWidth: 3,
+                value: value,
+                backgroundColor: AppColors.borderOf(context),
+                color: value >= kWaifuCompactAt ? AppColors.negativeAccentOf(context) : AppColors.verifiedAccentOf(context),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(unknown ? '— context' : '${s.tokensFromApi ? "" : "≈ "}${(value * 100).round()}% context'),
+          ],
+        ),
+      ),
+    );
+  }
+}

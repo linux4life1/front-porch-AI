@@ -26,6 +26,7 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/warm_dialog.dart';
 
 import 'waifu_coworker_face.dart';
+import 'waifu_aero.dart';
 import 'waifu_wizard_coworker_step.dart';
 
 class WaifuTeamBar extends StatelessWidget {
@@ -90,7 +91,9 @@ class WaifuTeamBar extends StatelessWidget {
 }
 
 class WaifuBoard extends StatelessWidget {
-  const WaifuBoard({super.key, required this.session, required this.changed, required this.discuss});
+  const WaifuBoard({super.key, required this.session, required this.changed, required this.discuss, required this.pick, required this.selected});
+  final ValueChanged<WaifuTask> pick;
+  final WaifuTask? selected;
   final WaifuSession session;
   final VoidCallback changed;
   final ValueChanged<WaifuTask> discuss;
@@ -152,39 +155,69 @@ class WaifuBoard extends StatelessWidget {
       ..title = title.trim()
       ..owner = owner
       ..lane = lane;
+    pick(item);
     changed();
   }
 
   Widget _card(BuildContext context, WaifuTask task) {
     final member = session.member(task.owner);
-    return Card(
-      color: AppColors.cardOf(context),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => _edit(context, task),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 6, 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('#${session.tasks.indexOf(task) + 1}', style: Theme.of(context).textTheme.labelSmall),
-              const SizedBox(height: 4),
-              Text(task.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-              Row(
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: AeroGlass(
+        session,
+        solid: true,
+        lit: selected == task,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: () {
+              final size = MediaQuery.sizeOf(context);
+              if (size.width < 1060 || size.height < 730) {
+                _edit(context, task);
+              } else {
+                pick(task);
+              }
+            },
+
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 6, 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  CharacterPortrait(size: 22, file: waifuCoworkerFace(context, member), shrinkIfEmpty: false),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(member.name, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelMedium),
+                  Row(
+                    children: [
+                      Text('#${session.tasks.indexOf(task) + 1}', style: Theme.of(context).textTheme.labelMedium),
+                      const Spacer(),
+                      if (task.lane == WaifuLane.done) Icon(Icons.check_circle, size: 17, color: AppColors.verifiedAccentOf(context)),
+                      IconButton(
+                        tooltip: 'Edit task',
+                        visualDensity: VisualDensity.compact,
+                        constraints: const BoxConstraints(),
+                        padding: const EdgeInsets.all(4),
+                        onPressed: () => _edit(context, task),
+                        icon: const Icon(Icons.edit_outlined, size: 15),
+                      ),
+                    ],
                   ),
-                  IconButton(
-                    tooltip: 'Draft message to ${member.name}',
-                    onPressed: session.running ? null : () => discuss(task),
-                    icon: const Icon(Icons.chat_bubble_outline, size: 18),
+                  const SizedBox(height: 4),
+                  Text(task.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+                  Row(
+                    children: [
+                      CharacterPortrait(size: 22, file: waifuCoworkerFace(context, member), shrinkIfEmpty: false),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(member.name, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelMedium),
+                      ),
+                      IconButton(
+                        tooltip: 'Draft message to ${member.name}',
+                        onPressed: session.running ? null : () => discuss(task),
+                        icon: const Icon(Icons.chat_bubble_outline, size: 18),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -199,44 +232,56 @@ class WaifuBoard extends StatelessWidget {
         d.data.lane = lane;
         changed();
       },
-      builder: (ctx, hover, _) => Container(
-        margin: const EdgeInsets.symmetric(horizontal: 4),
-        padding: const EdgeInsets.all(5),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceOf(context),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: hover.isEmpty ? AppColors.borderOf(context) : AppColors.porchAmberOf(context)),
-        ),
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(9),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(lane.label, style: const TextStyle(fontWeight: FontWeight.bold)),
-                  ),
-                  Text('${items.length}'),
-                ],
-              ),
-            ),
-            Expanded(
-              child: ListView(
-                children: [
-                  for (final t in items)
-                    Draggable<WaifuTask>(
-                      data: t,
-                      feedback: Material(
-                        type: MaterialType.transparency,
-                        child: SizedBox(width: 200, child: _card(context, t)),
+      builder: (ctx, hover, _) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: AeroGlass(
+          session,
+          lit: hover.isNotEmpty,
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(9),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.circle,
+                        size: 11,
+                        color: [
+                          AppColors.textSecondary(context),
+                          AppColors.frostAccentOf(context),
+                          AppColors.emotionAccentOf(context),
+                          AppColors.verifiedAccentOf(context),
+                        ][lane.index],
                       ),
-                      childWhenDragging: Opacity(opacity: 0.35, child: _card(context, t)),
-                      child: _card(context, t),
-                    ),
-                ],
-              ),
+                      const SizedBox(width: 7),
+                      Expanded(
+                        child: Text(lane.label, style: const TextStyle(fontWeight: FontWeight.bold)),
+                      ),
+                      Text('${items.length}'),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: ListView(
+                    children: [
+                      for (final t in items)
+                        Draggable<WaifuTask>(
+                          data: t,
+                          feedback: Material(
+                            type: MaterialType.transparency,
+                            child: SizedBox(width: 200, child: _card(context, t)),
+                          ),
+                          childWhenDragging: Opacity(opacity: 0.35, child: _card(context, t)),
+                          child: _card(context, t),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -251,8 +296,10 @@ class WaifuBoard extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(6, 4, 6, 16),
           child: Row(
             children: [
-              Expanded(child: Text('Project board', style: Theme.of(context).textTheme.titleLarge)),
-              FilledButton.icon(onPressed: () => _edit(context), icon: const Icon(Icons.add), label: const Text('Task')),
+              Text('Project board', style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(width: 16),
+              Expanded(child: Text('${session.tasks.where((t) => t.lane == WaifuLane.done).length} of ${session.tasks.length} done')),
+              AeroAction(label: 'Task', icon: Icons.add, press: () => _edit(context)),
             ],
           ),
         ),
@@ -271,4 +318,144 @@ class WaifuBoard extends StatelessWidget {
       ],
     ),
   );
+}
+
+class StudioTeam extends StatelessWidget {
+  const StudioTeam({super.key, required this.session, required this.select});
+  final WaifuSession session;
+  final ValueChanged<int> select;
+  @override
+  Widget build(BuildContext context) {
+    final s = session;
+    final locked = s.running || s.queued.isNotEmpty;
+    final card = s.coworker;
+    return AeroGlass(
+      s,
+      child: ListView(
+        padding: const EdgeInsets.all(14),
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.groups_outlined),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text('Studio team', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              ),
+              IconButton(
+                tooltip: 'Add team member',
+                onPressed: locked ? null : () => WaifuTeamBar.invite(context, s, select),
+                icon: const Icon(Icons.person_add_alt_1_outlined),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          LayoutBuilder(
+            builder: (ctx, box) => ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: waifuCoworkerFace(context, card) == null
+                  ? Container(
+                      height: box.maxWidth * .64,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        gradient: RadialGradient(
+                          colors: [AppColors.frostAccentOf(context).withValues(alpha: .45), AppColors.cardOf(context).withValues(alpha: .7)],
+                        ),
+                      ),
+                      child: Text(card.name.characters.take(1).toString(), style: Theme.of(context).textTheme.displayMedium),
+                    )
+                  : CharacterPortrait(size: box.maxWidth, file: waifuCoworkerFace(context, card), imageKey: '${s.activeMember}', shrinkIfEmpty: false),
+            ),
+          ),
+          const SizedBox(height: 12),
+          for (int i = 0; i < s.memberCount; i++)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: ChoiceChip(
+                showCheckmark: false,
+                selected: s.activeMember == i,
+                onSelected: locked ? null : (_) => select(i),
+                avatar: ClipOval(child: CharacterPortrait(size: 34, file: waifuCoworkerFace(context, s.member(i)), shrinkIfEmpty: false)),
+                avatarBoxConstraints: const BoxConstraints.tightFor(width: 34, height: 34),
+                selectedColor: AppColors.frostAccentOf(context).withValues(alpha: .25),
+                backgroundColor: AppColors.cardOf(context).withValues(alpha: .36),
+                side: BorderSide(color: i == s.activeMember ? AppColors.frostAccentOf(context) : AppColors.borderOf(context)),
+                padding: const EdgeInsets.all(9),
+                label: SizedBox(
+                  width: double.infinity,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        s.member(i).name,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      Text(
+                        i == s.activeMember ? (s.running ? 'Working' : 'Replying next') : 'Available',
+                        style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          const Divider(height: 30),
+          Text('Assigned to ${card.name}', style: const TextStyle(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 8),
+          if (!s.tasks.any((t) => t.owner == s.activeMember && t.lane != WaifuLane.done)) const Text('No open tasks'),
+          for (final task in s.tasks.where((t) => t.owner == s.activeMember && t.lane != WaifuLane.done))
+            Padding(padding: const EdgeInsets.only(bottom: 8), child: Text('•  ${task.title}')),
+        ],
+      ),
+    );
+  }
+}
+
+class StudioReview extends StatelessWidget {
+  const StudioReview({super.key, required this.session, required this.task, required this.changed, required this.receipt});
+  final WaifuSession session;
+  final WaifuTask? task;
+  final VoidCallback changed;
+  final Widget? receipt;
+  @override
+  Widget build(BuildContext context) {
+    final t = task;
+    return AeroGlass(
+      session,
+      child: ListView(
+        padding: const EdgeInsets.all(14),
+        children: [
+          if (t != null) ...[
+            Text('#${session.tasks.indexOf(t) + 1}   ${t.title}', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 12,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text('${session.member(t.owner).name} · ${t.lane.label}'),
+                AeroAction(
+                  icon: Icons.arrow_forward_rounded,
+                  press: () {
+                    t.lane = WaifuLane.values[(t.lane.index + 1) % 4];
+                    changed();
+                  },
+                  label: const ['Start task', 'Request review', 'Mark done', 'Reopen'][t.lane.index],
+                ),
+              ],
+            ),
+            const Divider(height: 22),
+          ],
+          const Row(
+            children: [
+              Icon(Icons.difference_outlined, size: 18),
+              SizedBox(width: 8),
+              Text('Latest turn', style: TextStyle(fontWeight: FontWeight.bold)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (receipt != null) receipt! else const Text('No edit preview for this turn.'),
+        ],
+      ),
+    );
+  }
 }

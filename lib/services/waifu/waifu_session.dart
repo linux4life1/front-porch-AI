@@ -227,6 +227,10 @@ class WaifuSession {
   final Set<String> suggestedLangs;
   final List<WaifuMessage> transcript;
   final WaifuTodos todos;
+  bool twilight = false;
+  bool rain = true;
+  double glassBlur = 20;
+  double glassOpacity = .54;
   int receiptOwner = 0;
   WaifuWriteRecord? lastWrite;
 

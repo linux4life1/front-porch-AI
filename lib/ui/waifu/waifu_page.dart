@@ -30,6 +30,7 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/chat_components/chat_components.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_ask_dialog.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_board.dart';
+import 'package:front_porch_ai/ui/waifu/waifu_aero.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_coworker_face.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_language_help.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_mcp_bind.dart';
@@ -40,6 +41,7 @@ import 'package:front_porch_ai/ui/waifu/waifu_session_chrome.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_session_controller.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_session_scope.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_sidebar.dart';
+import 'package:front_porch_ai/ui/waifu/waifu_scope_badge.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_status_line.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_transcript.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_whole_disk_dialog.dart';
@@ -63,6 +65,7 @@ class _WaifuPageState extends State<WaifuPage> {
   final _composer = TextEditingController();
   WaifuSessionController? _bound;
   bool _board = false;
+  WaifuTask? _selected;
   void _changed() {
     setState(() {});
     unawaited(_controller.save());
@@ -276,114 +279,203 @@ class _WaifuPageState extends State<WaifuPage> {
     final c = _controller;
     final amber = AppColors.porchAmberOf(context);
     final harness = c.harness;
-    final wide = MediaQuery.sizeOf(context).width >= 1250;
+    final size = MediaQuery.sizeOf(context);
+    final studio = _board && size.width >= 1060 && size.height >= 730;
+    final wide = size.width >= 1250;
     final showBoard = _board && (wide || !session.running);
-    return Scaffold(
-      backgroundColor: AppColors.backgroundOf(context),
-      appBar: AppBar(
-        backgroundColor: AppColors.surfaceOf(context),
-        toolbarHeight: 76,
-        title: WaifuSessionChrome(session: session),
-        actions: [
-          TextButton.icon(
-            onPressed: () => setState(() => _board = !_board),
-            icon: Icon(_board ? Icons.forum_outlined : Icons.view_kanban_outlined),
-            label: Text(_board ? 'Team chat' : 'Board'),
-          ),
-          if (!_board && session.memberCount == 1)
-            IconButton(
-              tooltip: 'Add team member',
-              icon: const Icon(Icons.person_add_alt_1_outlined),
-              onPressed: session.running ? null : () => WaifuTeamBar.invite(context, session, _select),
+    final receipt = waifuTurnReceiptVisible(lastWrite: session.lastWrite, writes: session.turnWrites)
+        ? WaifuWorkStrip(
+            record: session.lastWrite ?? session.turnWrites.last,
+            name: session.member(session.receiptOwner).name,
+            writes: session.turnWrites,
+            verifiedPaths: session.turnVerifyPaths,
+            onClose: c.dismissReceipt,
+          )
+        : null;
+    final selected = _selected ?? session.tasks.where((t) => t.lane == WaifuLane.review).firstOrNull ?? session.tasks.firstOrNull;
+    final board = WaifuBoard(session: session, changed: _changed, discuss: _discuss, selected: selected, pick: (task) => setState(() => _selected = task));
+    final chat = AeroGlass(
+      session,
+      child: Column(
+        children: [
+          if (studio)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 12, 16, 2),
+              child: Row(
+                children: [
+                  Icon(Icons.forum_outlined, size: 18),
+                  SizedBox(width: 8),
+                  Text('Team chat', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                ],
+              ),
             ),
-          IconButton(
-            key: const Key('waifu-language-help'),
-            tooltip: 'Language help',
-            onPressed: _openLanguageHelp,
-            icon: Icon(Icons.translate, color: amber),
+          if (!session.toolsSupported) const WaifuToolsUnsupportedBanner(),
+          Expanded(
+            child: WaifuTranscript(session: session, coworker: session.coworker.name),
           ),
-          if (!_board)
-            IconButton(
-              key: const Key('waifu-toggle-sidebar'),
-              tooltip: 'Toggle Sidebar',
-              onPressed: () => setState(() => _sidebarWidth = _sidebarWidth > 0 ? 0 : SidebarTokens.widthFromEnvironment()),
-              icon: Icon(_sidebarWidth > 0 ? Icons.last_page : Icons.first_page, color: amber),
-            ),
+
+          if (!studio && receipt != null) receipt,
+          WaifuStatusLine(session: session),
+          WaifuComposer(
+            controller: _composer,
+            session: session,
+            onSend: _send,
+            onStop: c.abort,
+            onRemoveQueued: c.removeQueued,
+            onUndo: c.undo,
+            onRedo: c.redo,
+            canUndo: c.canUndo,
+            canRedo: c.canRedo,
+            pendingImage: c.pendingImage,
+            visionOk: c.visionOk,
+            blindReason: c.blindReason,
+            onAttach: _attachImage,
+            onRemoveImage: c.dropImage,
+            onDropImage: _acceptImageBytes,
+          ),
         ],
       ),
-      body: Column(
-        children: [
-          if (_board || session.memberCount > 1) WaifuTeamBar(session: session, select: _select),
-          Expanded(
-            child: Row(
-              children: [
-                if (showBoard)
-                  Expanded(
-                    flex: 6,
-                    child: WaifuBoard(session: session, changed: _changed, discuss: _discuss),
+    );
+    final compact = Column(
+      children: [
+        if (_board || session.memberCount > 1) WaifuTeamBar(session: session, select: _select),
+        Expanded(
+          child: Row(
+            children: [
+              if (showBoard) Expanded(flex: 6, child: board),
+              if (!showBoard || wide)
+                Expanded(
+                  flex: _board ? 4 : 1,
+                  child: Padding(padding: const EdgeInsets.all(10), child: chat),
+                ),
+              if (!_board)
+                ChatResizeSidebar(
+                  width: _sidebarWidth,
+                  onWidth: (w) => setState(() => _sidebarWidth = w),
+                  child: WaifuSidebar(
+                    session: session,
+                    portrait: waifuCoworkerFace(context, session.coworker),
+                    onMode: c.setMode,
+                    onPathMode: _setPathMode,
+                    onInteraction: c.setInteraction,
+                    onPreserveThinking: c.setPreserveThinking,
+                    onToolsOptIn: c.setToolsOptIn,
+                    harness: harness,
+                    onThemeOverrides: c.setThemeOverrides,
+                    onGenSettings: _onGenSettings,
+                    onCompact: harness == null ? null : c.compact,
                   ),
-                if (_board && wide) const VerticalDivider(width: 1),
-                if (!showBoard || wide)
-                  Expanded(
-                    flex: _board ? 4 : 1,
-                    child: Column(
-                      children: [
-                        if (!session.toolsSupported) const WaifuToolsUnsupportedBanner(),
-                        Expanded(
-                          child: WaifuTranscript(session: session, coworker: session.coworker.name),
-                        ),
-                        if (waifuTurnReceiptVisible(lastWrite: session.lastWrite, writes: session.turnWrites))
-                          WaifuWorkStrip(
-                            record: session.lastWrite ?? session.turnWrites.last,
-                            name: session.member(session.receiptOwner).name,
-                            writes: session.turnWrites,
-                            verifiedPaths: session.turnVerifyPaths,
-                            onClose: c.dismissReceipt,
-                          ),
-                        WaifuStatusLine(session: session),
-                        WaifuComposer(
-                          controller: _composer,
-                          session: session,
-                          onSend: _send,
-                          onStop: c.abort,
-                          onRemoveQueued: c.removeQueued,
-                          onUndo: c.undo,
-                          onRedo: c.redo,
-                          canUndo: c.canUndo,
-                          canRedo: c.canRedo,
-                          pendingImage: c.pendingImage,
-                          visionOk: c.visionOk,
-                          blindReason: c.blindReason,
-                          onAttach: _attachImage,
-                          onRemoveImage: c.dropImage,
-                          onDropImage: _acceptImageBytes,
-                        ),
-                      ],
-                    ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        StudioSky(session: session),
+        BackdropGroup(
+          child: Scaffold(
+            backgroundColor: AppColors.backgroundOf(context).withValues(alpha: 0),
+            appBar: AppBar(
+              backgroundColor: AppColors.surfaceOf(context).withValues(alpha: .68),
+              toolbarHeight: 76,
+              title: studio ? StudioTitle(session: session) : WaifuSessionChrome(session: session),
+              actions: [
+                if (size.width >= 1050) StudioMeter(session: session),
+                AeroAction(
+                  icon: Icons.auto_awesome,
+                  label: 'Atmosphere',
+                  press: () async {
+                    if (await editAtmosphere(context, session) && mounted) _changed();
+                  },
+                ),
+                TextButton.icon(
+                  onPressed: () => setState(() => _board = !_board),
+                  icon: Icon(_board ? Icons.forum_outlined : Icons.view_kanban_outlined),
+                  label: Text(_board ? 'Team chat' : 'Board'),
+                ),
+                if (!_board && session.memberCount == 1)
+                  IconButton(
+                    tooltip: 'Add team member',
+                    icon: const Icon(Icons.person_add_alt_1_outlined),
+                    onPressed: session.running ? null : () => WaifuTeamBar.invite(context, session, _select),
                   ),
+                IconButton(
+                  key: const Key('waifu-language-help'),
+                  tooltip: 'Language help',
+                  onPressed: _openLanguageHelp,
+                  icon: Icon(Icons.translate, color: amber),
+                ),
                 if (!_board)
-                  ChatResizeSidebar(
-                    width: _sidebarWidth,
-                    onWidth: (w) => setState(() => _sidebarWidth = w),
-                    child: WaifuSidebar(
-                      session: session,
-                      portrait: waifuCoworkerFace(context, session.coworker),
-                      onMode: c.setMode,
-                      onPathMode: _setPathMode,
-                      onInteraction: c.setInteraction,
-                      onPreserveThinking: c.setPreserveThinking,
-                      onToolsOptIn: c.setToolsOptIn,
-                      harness: harness,
-                      onThemeOverrides: c.setThemeOverrides,
-                      onGenSettings: _onGenSettings,
-                      onCompact: harness == null ? null : c.compact,
-                    ),
+                  IconButton(
+                    key: const Key('waifu-toggle-sidebar'),
+                    tooltip: 'Toggle Sidebar',
+                    onPressed: () => setState(() => _sidebarWidth = _sidebarWidth > 0 ? 0 : SidebarTokens.widthFromEnvironment()),
+                    icon: Icon(_sidebarWidth > 0 ? Icons.last_page : Icons.first_page, color: amber),
                   ),
               ],
             ),
+
+            body: studio
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 12, 18, 16),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: (size.width * .213).clamp(230.0, 360.0),
+                          child: StudioTeam(session: session, select: _select),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            children: [
+                              Expanded(flex: 49, child: board),
+                              Expanded(
+                                flex: 51,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    children: [
+                                      Expanded(flex: 11, child: chat),
+                                      const SizedBox(width: 14),
+                                      Expanded(
+                                        flex: 10,
+                                        child: StudioReview(session: session, task: selected, changed: _changed, receipt: receipt),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : compact,
+            bottomNavigationBar: studio
+                ? AeroGlass(
+                    session,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.terminal, size: 18),
+                          const SizedBox(width: 8),
+                          Text('OpenCode  ·  ${session.interaction.name[0].toUpperCase()}${session.interaction.name.substring(1)}'),
+                          const Spacer(),
+                          WaifuScopeBadge(pathMode: session.pathMode),
+                        ],
+                      ),
+                    ),
+                  )
+                : null,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

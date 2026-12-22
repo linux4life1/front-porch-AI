@@ -231,6 +231,10 @@ class WaifuStore {
     'coworker': _coworkerMap(session.member(0)),
     'members': [for (var i = 1; i < session.memberCount; i++) _coworkerMap(session.member(i))],
     'activeMember': session.activeMember,
+    'twilight': session.twilight,
+    'rain': session.rain,
+    'glassBlur': session.glassBlur,
+    'glassOpacity': session.glassOpacity,
     'tasks': [
       for (final t in session.tasks) {'title': t.title, 'owner': t.owner, 'lane': t.lane.name},
     ],
@@ -390,6 +394,10 @@ class WaifuStore {
               toolsSupported: map['toolsSupported'] != false,
               themeOverrides: rawTheme is Map ? ChatThemeOverrides.fromJson(Map<String, dynamic>.from(rawTheme)) : null,
             )
+            ..twilight = map['twilight'] == true
+            ..rain = map['rain'] != false
+            ..glassBlur = (double.tryParse(map['glassBlur'].toString()) ?? 20).clamp(0.0, 24.0)
+            ..glassOpacity = (double.tryParse(map['glassOpacity'].toString()) ?? .54).clamp(.28, .90)
             ..interaction = WaifuInteraction.values.firstWhere((v) => v.name == map['interaction'], orElse: () => WaifuInteraction.pair)
             ..tokensUsed = used < 0 ? 0 : used
             ..tokensFromApi = map['tokensFromApi'] == true
