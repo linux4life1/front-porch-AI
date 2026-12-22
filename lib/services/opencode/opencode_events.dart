@@ -127,6 +127,10 @@ abstract class OpenCodeEventSink {
   void onTokens({required int promptTokens, required int outputTokens});
 }
 
+abstract interface class OpenCodeToolInputSink {
+  void onToolInput(OpenCodeToolEvent event);
+}
+
 abstract interface class OpenCodeToolMessageSink {
   void onToolMessage(String messageId);
 }
@@ -140,6 +144,7 @@ void dispatchOpenCodeEvent(OpenCodeBusEvent event, OpenCodeEventSink sink) {
     case OpenCodeQuestionAsked():
       if (sink case final OpenCodeInteractionSink s) s.onQuestionAsked(event);
     case OpenCodeToolEvent():
+      if (sink case final OpenCodeToolInputSink input) input.onToolInput(event);
       if (sink case final OpenCodeInteractionSink s when event.ok) s.onCompletedTool(event);
       if (sink case final OpenCodeToolMessageSink m when event.messageId.isNotEmpty) {
         m.onToolMessage(event.messageId);

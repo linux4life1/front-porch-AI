@@ -44,35 +44,29 @@ class WaifuLibraryToolsTile extends StatelessWidget {
     } on ProviderNotFoundException {
       /* no-op */
     }
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CheckboxListTile(
-            key: const Key('waifu-tools-opt-in'),
-            value: session.mcpOptIn,
-            onChanged: onChanged == null ? null : (v) => onChanged!(v ?? false),
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            title: Text('Use library tools', style: TextStyle(color: AppColors.textPrimary(context))),
-            subtitle: Text(
-              'Same JSON recipe cards as character chat, from $toolsPath. '
-              'Takes effect on your next message.',
-              style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
+
+    return Tooltip(
+      message:
+          'Library recipes from $toolsPath apply on the next message. Coding skills live in $skillsPath as <name>/SKILL.md. Skills ask first except in Yolo.',
+      child: Padding(
+        padding: const EdgeInsets.only(left: 6),
+        child: Row(
+          children: [
+            Icon(Icons.extension_outlined, size: 18, color: AppColors.frostAccentOf(context)),
+            const SizedBox(width: 9),
+            const Expanded(child: Text('Library tools', style: TextStyle(fontSize: 13))),
+            Switch(
+              key: const Key('waifu-tools-opt-in'),
+              value: session.mcpOptIn,
+              onChanged: onChanged,
+              inactiveTrackColor: AppColors.cardOf(context).withValues(alpha: .52),
+              inactiveThumbColor: AppColors.textSecondary(context),
+              activeTrackColor: AppColors.frostAccentOf(context).withValues(alpha: .3),
+              activeThumbColor: AppColors.frostAccentOf(context),
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
-            controlAffinity: ListTileControlAffinity.leading,
-          ),
-          Padding(
-            padding: const EdgeInsets.only(left: 12, right: 4, bottom: 4),
-            child: Text(
-              'Waifu-only skills live in $skillsPath as '
-              '<name>/SKILL.md folders. Chat does not load them. Using a '
-              'skill asks first, except in Yolo.',
-              style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

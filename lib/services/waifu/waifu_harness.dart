@@ -38,7 +38,7 @@ import 'package:front_porch_ai/services/waifu/waifu_tokens.dart';
 import 'package:front_porch_ai/services/waifu/waifu_tool_rows.dart';
 import 'package:front_porch_ai/services/waifu/waifu_turn_receipt.dart';
 
-class WaifuHarness implements OpenCodeEventSink, OpenCodeToolMessageSink, OpenCodeInteractionSink {
+class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCodeToolMessageSink, OpenCodeInteractionSink {
   WaifuHarness({
     required this.session,
     OpenCodeManager? manager,
@@ -80,6 +80,8 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolMessageSink, OpenCo
   String? _turnFirstId;
   String? _speechId;
   var _canRedo = false;
+  final _asides = <String, String>{};
+  bool _awaitingResult = false;
   final _completedCalls = <String>{};
   final _questions = <String>{};
   final _think = WaifuThinkGate();
@@ -204,6 +206,8 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolMessageSink, OpenCo
     _liveIndex = null;
     _canRedo = false;
     _lastAssistantMessageId = null;
+    _asides.clear();
+    _awaitingResult = false;
     _completedCalls.clear();
     _questions.clear();
     _clearReceipt();
@@ -301,7 +305,11 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolMessageSink, OpenCo
         session.transcript.add(_stage.noPhotos());
         await pump(null);
       }
-      if (!_aborted && !waifuTurnSpoke(session.transcript, orNarrated: true)) {
+      // A spoken intention before a tool is not a result. Keep the one-shot
+      // report for a silent finish, but never talk over errors or cancellation.
+      bool needsResult() =>
+          !_aborted && !session.transcript.skip(start).any((m) => m.kind == WaifuMsgKind.stage) && (_awaitingResult || !waifuTurnSpoke(session.transcript));
+      if (needsResult()) {
         if (session.transcript.skip(start).any((m) => m.kind == WaifuMsgKind.tool)) {
           await client.promptAndPump(
             sessionId: sid,
@@ -315,7 +323,7 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolMessageSink, OpenCo
             sink: this,
           );
         }
-        if (!_aborted && !waifuTurnSpoke(session.transcript, orNarrated: true)) session.transcript.add(_stage.quietFinish());
+        if (needsResult()) session.transcript.add(_stage.quietFinish());
       }
     } on OpenCodeStreamClosed catch (e) {
       seat.drop();
@@ -330,6 +338,7 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolMessageSink, OpenCo
     if (messageId.isNotEmpty) onToolMessage(messageId);
     if (delta.isEmpty) return;
     if (thinking && waifuThinkingNoise(delta)) return;
+    if (!thinking && delta.trim().isNotEmpty) _awaitingResult = false;
     final idx = _ensureLiveAssistant(thinking: thinking);
     if (!thinking && messageId.isNotEmpty) {
       if (_speechId != null && _speechId != messageId && session.transcript[idx].text.isNotEmpty) {
@@ -342,6 +351,33 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolMessageSink, OpenCo
   }
 
   @override
+  void onToolInput(OpenCodeToolEvent event) {
+    if (_aborted ||
+        session.interaction != WaifuInteraction.chatty ||
+        event.callId.isEmpty ||
+        _asides.length >= 3 ||
+        !const {'read', 'edit', 'write'}.contains(event.name) ||
+        _asides.containsKey(event.callId)) {
+      return;
+    }
+    final raw = event.input['coworkerLine'];
+    if (raw is! String || raw.length > 180 || raw.contains('\n')) return;
+    final line = raw.trim();
+    if (line.isEmpty || _asides.containsValue(line)) return;
+    final card = session.coworker;
+    final samples = '${card.firstMessage}\n${card.mesExample}'.toLowerCase();
+    final sentences = line.toLowerCase().split(RegExp(r'[.!?。！？]+'));
+    if (sentences.any((sentence) => sentence.trim().length >= 16 && samples.contains(sentence.trim()))) return;
+    _asides[event.callId] = line;
+    final index = _ensureLiveAssistant(thinking: false);
+    final message = session.transcript[index];
+    if (message.text.trimRight().endsWith(line)) return;
+    session.transcript[index] = message.copyWith(text: message.text.isEmpty ? line : '${message.text}\n\n$line');
+    _speechId = event.messageId;
+    _emit();
+  }
+
+  @override
   void onToolMessage(String messageId) {
     _lastAssistantMessageId = messageId;
     _turnFirstId ??= messageId;
@@ -349,6 +385,7 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolMessageSink, OpenCo
 
   @override
   void onTool({required String name, required String detail, required bool ok, bool pending = false, String callId = ''}) {
+    if (_asides.isNotEmpty) _awaitingResult = true;
     waifuUpsertToolRow(session.transcript, name: name, detail: detail, ok: ok, pending: pending, callId: callId);
     final idx = _ensureLiveAssistant(thinking: false);
     session.transcript[idx] = waifuWithToolChip(session.transcript[idx], WaifuToolChip(name: name, detail: detail, ok: ok, pending: pending, callId: callId));

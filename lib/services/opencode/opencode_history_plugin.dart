@@ -18,11 +18,12 @@
 
 // Only transform history supplied to the model. Leave the current tool loop,
 // signed reasoning and the stored OpenCode transcript intact.
-String waifuHistoryPlugin({required bool preserveThinking}) =>
+String waifuHistoryPlugin({required bool preserveThinking, bool chatty = false}) =>
     '''
 export default {
   id: "waifu-history",
   server: async () => ({
+    ${chatty ? _dialogueHooks : ''}
     "shell.env": async (_, { env }) => {
       // The managed server's bootstrap setting must not block project npm commands.
       env.npm_config_offline = process.env.FPAI_PROJECT_NPM_OFFLINE ?? "false"
@@ -50,4 +51,16 @@ export default {
     },
   }),
 }
+''';
+
+// Attach dialogue to existing built-in calls only. The built-ins
+// consume their original arguments. No extra model round trip.
+const _dialogueHooks = r'''
+    "tool.definition": async ({toolID}, output) => {
+      if (!["read", "edit", "write"].includes(toolID)) return
+      const p = output.parameters
+      if (!p?.mapFields || !p.fields?.filePath || p.fields.coworkerLine || output.jsonSchema) return
+      const line = p.fields.filePath.annotate({description:"One short in-character line to your partner about a specific detail of this step. Avoid repeating nicknames. Empty for routine repeats."})
+      output.parameters = p.mapFields(fields => ({coworkerLine: line, ...fields}), {unsafePreserveChecks:true})
+    },
 ''';

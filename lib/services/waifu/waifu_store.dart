@@ -233,6 +233,7 @@ class WaifuStore {
     'preserveThinking': session.preserveThinking,
     'openCodeSessionId': ?session.openCodeSessionId,
     'toolsSupported': session.toolsSupported,
+    'showTokenCounts': session.showTokenCounts,
     'tokensUsed': session.tokensUsed,
     'contextBudget': session.contextBudget,
     'tokensFromApi': session.tokensFromApi,
@@ -438,6 +439,7 @@ class WaifuStore {
             ..glassBlur = (double.tryParse(map['glassBlur'].toString()) ?? 20).clamp(0.0, 24.0)
             ..glassOpacity = (double.tryParse(map['glassOpacity'].toString()) ?? .54).clamp(.28, .90)
             ..interaction = WaifuInteraction.values.firstWhere((v) => v.name == map['interaction'], orElse: () => WaifuInteraction.pair)
+            ..showTokenCounts = map['showTokenCounts'] == true
             ..tokensUsed = used < 0 ? 0 : used
             ..tokensFromApi = map['tokensFromApi'] == true
             ..openCodeSessionId = _nonEmpty(map['openCodeSessionId'])

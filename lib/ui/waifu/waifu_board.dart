@@ -321,7 +321,8 @@ class WaifuBoard extends StatelessWidget {
 }
 
 class StudioTeam extends StatelessWidget {
-  const StudioTeam({super.key, required this.session, required this.select});
+  const StudioTeam({super.key, required this.session, required this.select, this.controls});
+  final Widget? controls;
   final WaifuSession session;
   final ValueChanged<int> select;
   @override
@@ -333,7 +334,7 @@ class StudioTeam extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.all(14),
         children: [
-          StudioRoster(session: s, select: select),
+          controls ?? StudioRoster(session: s, select: select),
           const Divider(height: 30),
           Text('Assigned to ${card.name}', style: const TextStyle(fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),

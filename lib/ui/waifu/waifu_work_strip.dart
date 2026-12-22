@@ -39,8 +39,17 @@ String waifuClipWorkPreview(String raw) {
 }
 
 class WaifuWorkStrip extends StatelessWidget {
-  const WaifuWorkStrip({super.key, required this.record, required this.name, this.writes = const [], this.verifiedPaths = const [], this.onClose});
+  const WaifuWorkStrip({
+    super.key,
+    required this.record,
+    required this.name,
+    this.writes = const [],
+    this.verifiedPaths = const [],
+    this.onClose,
+    this.inSidebar = false,
+  });
 
+  final bool inSidebar;
   final WaifuWriteRecord record;
 
   final String name;
@@ -50,7 +59,7 @@ class WaifuWorkStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final amber = AppColors.porchAmberOf(context);
+    final amber = inSidebar ? AppColors.frostAccentOf(context) : AppColors.porchAmberOf(context);
     final before = record.before.isEmpty ? '(no previous text supplied)' : waifuClipWorkPreview(record.before);
     final after = record.after.isEmpty ? '(no replacement text supplied)' : waifuClipWorkPreview(record.after);
     final files = writes.isEmpty ? [record] : writes;
@@ -62,7 +71,7 @@ class WaifuWorkStrip extends StatelessWidget {
       child: Container(
         key: const Key('waifu-work-strip'),
         width: double.infinity,
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        margin: inSidebar ? EdgeInsets.zero : const EdgeInsets.fromLTRB(16, 0, 16, 8),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: AppColors.cardOf(context).withValues(alpha: .72),
@@ -81,6 +90,7 @@ class WaifuWorkStrip extends StatelessWidget {
                       headline.isEmpty ? '$name changed ${record.relativePath}' : headline,
                       key: const Key('waifu-work-strip-headline'),
                       style: TextStyle(color: amber, fontWeight: FontWeight.w600, fontSize: 13),
+                      maxLines: inSidebar ? 2 : 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),

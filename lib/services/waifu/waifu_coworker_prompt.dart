@@ -67,7 +67,7 @@ String? waifuTalkFeel(String mesExample, String name) {
   return out.isEmpty ? null : out;
 }
 
-String buildWaifuCardPersona(CharacterCard card, {DateTime? now}) {
+String buildWaifuCardPersona(CharacterCard card, {DateTime? now, bool chatty = false}) {
   final buf = StringBuffer()..writeln('Name: ${card.name}');
   final personality = waifuFillCharMacros(card.personality, card.name).trim();
   final description = waifuFillCharMacros(card.description, card.name).trim();
@@ -112,7 +112,9 @@ String buildWaifuCardPersona(CharacterCard card, {DateTime? now}) {
       ..writeln('</card_author_voice_rules>');
   }
   // A greeting can be the only authored dialogue. Never treat it as a live turn.
-  final talk = waifuTalkFeel(card.mesExample, card.name) ?? waifuTalkFeel(card.firstMessage, card.name);
+  // A repeated greeting is especially distracting on short tool updates.
+  final useGreeting = !chatty || personality.isEmpty;
+  final talk = waifuTalkFeel(card.mesExample, card.name) ?? (useGreeting ? waifuTalkFeel(card.firstMessage, card.name) : null);
   if (talk != null) {
     buf
       ..writeln()
@@ -146,14 +148,17 @@ String waifuTurnVoice(WaifuSession session) {
   final name = session.coworker.name.trim();
   final style = switch (session.interaction) {
     WaifuInteraction.focus => 'Keep your distinctive phrasing even in a one-sentence result.',
-    WaifuInteraction.pair => 'Talk to your partner as you work. React to a concrete detail in the task in your own idiom, then explain the choice or result.',
+    WaifuInteraction.pair =>
+      'Before the first tool call, say one short line in your own idiom about the task, then call the tool in the SAME response. '
+          'Speak again only for a consequential choice or the result.',
     WaifuInteraction.chatty =>
-      'Let your personality show in brief spontaneous reactions to discoveries, setbacks and verified wins. Leave room for your partner to respond.',
+      'Use coworkerLine when offered to speak directly to your partner on the first action and at discoveries. '
+          'React to the task in your own idiom in under 15 words. Use an empty line for routine repeats. Finish with the actual outcome.',
   };
   return 'You are ${name.isEmpty ? "the selected coworker" : name}. You are speaking now, even if another teammate spoke earlier. '
       'Use the character card’s cadence, vocabulary, attitude and way of addressing the user in every visible reply, including after tool calls. '
       '$style Start with the substance of the answer. No greetings, generic status reports, speaker labels or copied catchphrases. '
-      'Keep this voice out of source files, commands and tool arguments unless requested. Report only actual work and verified outcomes.';
+      'Keep this voice out of source files, commands and tool arguments except designated dialogue fields. Report only actual work and verified outcomes.';
 }
 
 String waifuCollaboration(WaifuInteraction style) {
@@ -183,7 +188,7 @@ String buildWaifuOpenCodeAgentPrompt(
   WaifuInteraction interaction = WaifuInteraction.pair,
   WaifuPathMode pathMode = WaifuPathMode.folderJail,
 }) {
-  return '${buildWaifuCardPersona(card, now: now)}\n'
+  return '${buildWaifuCardPersona(card, now: now, chatty: interaction == WaifuInteraction.chatty)}\n'
       '$kWaifuOpenCodePreamble ${waifuScopeRule(pathMode)}\n\n'
       '${waifuCollaboration(interaction)}\n$kWaifuPorchPolicy';
 }
@@ -194,7 +199,7 @@ String buildWaifuPlanAgentPrompt(
   WaifuInteraction interaction = WaifuInteraction.pair,
   WaifuPathMode pathMode = WaifuPathMode.folderJail,
 }) {
-  return '${buildWaifuCardPersona(card, now: now)}\n'
+  return '${buildWaifuCardPersona(card, now: now, chatty: interaction == WaifuInteraction.chatty)}\n'
       '$kWaifuPlanPreamble ${waifuScopeRule(pathMode)}\n\n'
       '${waifuCollaboration(interaction)}\n$kWaifuPorchPolicy';
 }

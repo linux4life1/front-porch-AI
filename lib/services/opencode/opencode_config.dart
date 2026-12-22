@@ -31,9 +31,9 @@ const kOpenCodePorchModelSlot = 'current';
 
 String historyPluginPath(OpenCodeCloset closet) => p.join(closet.configDir, 'waifu-history.js');
 
-Future<void> writeHistoryPlugin(OpenCodeCloset closet, {required bool preserveThinking}) async {
+Future<void> writeHistoryPlugin(OpenCodeCloset closet, {required bool preserveThinking, bool chatty = false}) async {
   await closet.ensureLayout();
-  await File(historyPluginPath(closet)).writeAsString(waifuHistoryPlugin(preserveThinking: preserveThinking));
+  await File(historyPluginPath(closet)).writeAsString(waifuHistoryPlugin(preserveThinking: preserveThinking, chatty: chatty));
   // Earlier builds auto-loaded a second, tool-less voice turn on every idle.
   for (final dir in [closet.configDir, p.join(closet.configDir, 'plugins')]) {
     final stale = File(p.join(dir, 'waifu-voice.js'));

@@ -24,7 +24,7 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/chat_components/chat_components.dart';
-import 'package:front_porch_ai/ui/waifu/waifu_context_bar.dart';
+
 import 'package:front_porch_ai/ui/waifu/waifu_library_tools_tile.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_opencode_status.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_mode_bar.dart';
@@ -38,12 +38,14 @@ class WaifuSidebar extends StatelessWidget {
     required this.session,
     required this.select,
     required this.onMode,
+    this.separateTeam = false,
+    this.receipt,
     this.onPathMode,
     this.onInteraction,
     this.onToolsOptIn,
     this.harness,
     this.onThemeOverrides,
-    this.onCompact,
+
     this.onGenSettings,
   });
 
@@ -53,24 +55,16 @@ class WaifuSidebar extends StatelessWidget {
   final ValueChanged<WaifuPathMode>? onPathMode;
   final ValueChanged<WaifuInteraction>? onInteraction;
   final ValueChanged<bool>? onToolsOptIn;
+  final bool separateTeam;
+  final Widget? receipt;
   final WaifuHarness? harness;
   WaifuTodos? get todos => harness?.todos;
   final ValueChanged<ChatThemeOverrides>? onThemeOverrides;
-  final VoidCallback? onCompact;
 
   final ValueChanged<ChatGenerationSettings>? onGenSettings;
 
   @override
   Widget build(BuildContext context) {
-    final card = session.coworker;
-    final hasVoice = [
-      card.personality,
-      card.description,
-      card.systemPrompt,
-      card.firstMessage,
-      card.mesExample,
-      card.behaviorInstructions,
-    ].any((v) => v.trim().isNotEmpty);
     return Padding(
       padding: const EdgeInsets.fromLTRB(0, 10, 10, 10),
       child: AeroGlass(
@@ -81,88 +75,60 @@ class WaifuSidebar extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.all(10),
             children: [
-              StudioRoster(session: session, select: select, reaction: session.interaction == WaifuInteraction.focus ? null : _WorkReaction(session)),
-              if (!hasVoice)
-                const Padding(
-                  padding: EdgeInsets.all(6),
-                  child: Text(
-                    'This card has no voice details. Add personality or example dialogue in the library.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 12),
+              if (!separateTeam) WaifuTeamControls(session: session, select: select, onInteraction: onInteraction),
+              Row(
+                children: [
+                  Icon(Icons.terminal_rounded, color: AppColors.frostAccentOf(context), size: 19),
+                  const SizedBox(width: 8),
+                  const Expanded(
+                    child: Text('Workspace', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                   ),
-                ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: PopupMenuButton<String>(
-                  tooltip: 'Studio settings',
-                  icon: const Icon(Icons.tune_rounded),
-                  key: const Key('waifu-main-settings'),
-                  onSelected: (value) => _openSettings(context, value),
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(
-                      value: 'chat',
-                      child: SettingsMenuItem(icon: Icons.chat_bubble_outline, label: 'Chat Settings'),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: PopupMenuButton<String>(
+                      tooltip: 'Studio settings',
+                      icon: const Icon(Icons.tune_rounded),
+                      key: const Key('waifu-main-settings'),
+                      onSelected: (value) => _openSettings(context, value),
+                      itemBuilder: (_) => [
+                        PopupMenuItem(
+                          value: 'chat',
+                          child: SettingsMenuItem(icon: Icons.chat_bubble_outline, label: 'Chat Settings'),
+                        ),
+                        PopupMenuItem(
+                          enabled: !session.running && session.queued.isEmpty,
+                          value: 'model',
+                          child: SettingsMenuItem(icon: Icons.memory_outlined, label: 'Shared model settings'),
+                        ),
+                        PopupMenuItem(
+                          value: 'ui',
+                          child: SettingsMenuItem(icon: Icons.tune_outlined, label: 'UI Settings'),
+                        ),
+                      ],
                     ),
-                    PopupMenuItem(
-                      value: 'model',
-                      child: SettingsMenuItem(icon: Icons.memory_outlined, label: 'Model Settings'),
-                    ),
-                    PopupMenuItem(
-                      value: 'ui',
-                      child: SettingsMenuItem(icon: Icons.tune_outlined, label: 'UI Settings'),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                child: DropdownButtonFormField<WaifuInteraction>(
-                  key: ValueKey(session.interaction),
-                  initialValue: session.interaction,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: 'Working style',
-                    isDense: true,
-                    filled: true,
-                    fillColor: AppColors.cardOf(context).withValues(alpha: .46),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                   ),
-                  items: const [
-                    DropdownMenuItem(value: WaifuInteraction.focus, child: Text('Focus · Just the essentials')),
-                    DropdownMenuItem(value: WaifuInteraction.pair, child: Text('Pair · Talk through choices')),
-                    DropdownMenuItem(value: WaifuInteraction.chatty, child: Text('Chatty · Share reactions')),
-                  ],
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 13, color: AppColors.textPrimary(context)),
-                  onChanged: session.running
-                      ? null
-                      : (style) {
-                          if (style != null) onInteraction?.call(style);
-                        },
-                ),
+                ],
               ),
-              WaifuContextBar(session: session, onCompact: onCompact),
-              const WaifuOpenCodeStatus(),
-              const SizedBox(height: 8),
-              _StudioSection(
-                icon: Icons.terminal_rounded,
-                title: 'Workspace',
-                subtitle: waifuModeLabel(session.mode),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    WaifuModeBar(
-                      mode: session.mode,
-                      pathMode: session.pathMode,
-                      enabled: !session.running,
-                      pathEnabled: !session.running,
-                      onChanged: onMode,
-                      onPathMode: onPathMode,
-                    ),
-                    WaifuLibraryToolsTile(session: session, onChanged: onToolsOptIn),
-                  ],
-                ),
+              WaifuModeBar(mode: session.mode, pathMode: session.pathMode, enabled: !session.running, onChanged: onMode, onPathMode: onPathMode),
+              WaifuLibraryToolsTile(session: session, onChanged: session.running ? null : onToolsOptIn),
+              const Divider(height: 26),
+              Row(
+                children: [
+                  Icon(Icons.difference_outlined, size: 18, color: AppColors.frostAccentOf(context)),
+                  const SizedBox(width: 8),
+                  const Text('Changes', style: TextStyle(fontWeight: FontWeight.w600)),
+                  const Spacer(),
+                  Text('${session.turnWrites.length}', style: Theme.of(context).textTheme.labelMedium),
+                ],
               ),
+              const SizedBox(height: 10),
+              if (receipt != null)
+                receipt!
+              else
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(session.turnWrites.isEmpty ? 'No edits this turn' : 'Preview dismissed', style: Theme.of(context).textTheme.bodySmall),
+                ),
               if (todos != null && todos!.items.isNotEmpty) ...[
                 const SizedBox(height: SidebarTokens.sectionGap),
                 _StudioSection(
@@ -171,6 +137,7 @@ class WaifuSidebar extends StatelessWidget {
                   child: WaifuTodoList(todos: todos!),
                 ),
               ],
+              const WaifuOpenCodeStatus(),
             ],
           ),
         ),
@@ -225,10 +192,9 @@ class _WorkReaction extends StatelessWidget {
 }
 
 class _StudioSection extends StatelessWidget {
-  const _StudioSection({required this.icon, required this.title, this.subtitle, required this.child});
+  const _StudioSection({required this.icon, required this.title, required this.child});
   final IconData icon;
   final String title;
-  final String? subtitle;
   final Widget child;
   @override
   Widget build(BuildContext context) {
@@ -247,10 +213,70 @@ class _StudioSection extends StatelessWidget {
         dense: true,
         leading: Icon(icon, color: accent, size: 18),
         title: Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-        subtitle: subtitle == null ? null : Text(subtitle!, style: const TextStyle(fontSize: 11)),
         childrenPadding: const EdgeInsets.only(bottom: 10),
         children: [child],
       ),
+    );
+  }
+}
+
+class WaifuTeamControls extends StatelessWidget {
+  const WaifuTeamControls({super.key, required this.session, required this.select, this.onInteraction});
+  final WaifuSession session;
+  final ValueChanged<int> select;
+  final ValueChanged<WaifuInteraction>? onInteraction;
+  @override
+  Widget build(BuildContext context) {
+    final card = session.coworker;
+    final hasVoice = [
+      card.personality,
+      card.description,
+      card.systemPrompt,
+      card.firstMessage,
+      card.mesExample,
+      card.behaviorInstructions,
+    ].any((v) => v.trim().isNotEmpty);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        StudioRoster(session: session, select: select, reaction: session.interaction == WaifuInteraction.focus ? null : _WorkReaction(session)),
+        if (!hasVoice)
+          const Padding(
+            padding: EdgeInsets.all(6),
+            child: Text(
+              'This card has no voice details. Add personality or example dialogue in the library.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12),
+            ),
+          ),
+        const SizedBox(height: 12),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          child: DropdownButtonFormField<WaifuInteraction>(
+            key: ValueKey(session.interaction),
+            initialValue: session.interaction,
+            isExpanded: true,
+            decoration: InputDecoration(
+              labelText: 'Working style',
+              isDense: true,
+              filled: true,
+              fillColor: AppColors.cardOf(context).withValues(alpha: .46),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            items: const [
+              DropdownMenuItem(value: WaifuInteraction.focus, child: Text('Focus · Just the essentials')),
+              DropdownMenuItem(value: WaifuInteraction.pair, child: Text('Pair · Talk through choices')),
+              DropdownMenuItem(value: WaifuInteraction.chatty, child: Text('Chatty · Share reactions')),
+            ],
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 13, color: AppColors.textPrimary(context)),
+            onChanged: session.running
+                ? null
+                : (style) {
+                    if (style != null) onInteraction?.call(style);
+                  },
+          ),
+        ),
+      ],
     );
   }
 }

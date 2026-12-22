@@ -73,7 +73,7 @@ Future<void> writeWaifuOpenCodeConfig({
   bool preserveThinking = false,
   Directory? skillsDir,
 }) async {
-  await writeHistoryPlugin(closet, preserveThinking: preserveThinking);
+  await writeHistoryPlugin(closet, preserveThinking: preserveThinking, chatty: interaction == WaifuInteraction.chatty);
   return writeOpenCodeConfigFile(
     closet,
     buildWaifuOpenCodeConfigMap(

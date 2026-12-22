@@ -251,6 +251,7 @@ class WaifuSession {
 
   ChatGenerationSettings genSettings = ChatGenerationSettings();
   int contextBudget = 8192;
+  bool showTokenCounts = false;
   int tokensUsed = 0;
 
   bool tokensFromApi = false;

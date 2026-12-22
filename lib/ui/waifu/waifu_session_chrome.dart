@@ -17,6 +17,9 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'package:flutter/material.dart';
+
+import 'waifu_context_bar.dart';
+
 import 'package:path/path.dart' as p;
 
 import 'package:front_porch_ai/services/waifu/waifu.dart';
@@ -122,33 +125,56 @@ class StudioTitle extends StatelessWidget {
 }
 
 class StudioMeter extends StatelessWidget {
-  const StudioMeter({super.key, required this.session});
+  const StudioMeter({super.key, required this.session, required this.onToggle, this.onCompact});
   final WaifuSession session;
+  final VoidCallback onToggle;
+  final VoidCallback? onCompact;
   @override
   Widget build(BuildContext context) {
     final s = session;
     final value = s.contextBudget > 0 ? (s.tokensUsed / s.contextBudget).clamp(0.0, 1.0) : 0.0;
     final unknown = !s.tokensFromApi && s.tokensUsed == 0;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 18),
-      child: Tooltip(
-        message: '${s.tokensFromApi ? "" : "Estimated "}${s.tokensUsed} / ${s.contextBudget} tokens',
-        child: Row(
-          children: [
-            SizedBox.square(
-              dimension: 22,
+    final hot = value >= kWaifuCompactAt;
+    final count = s.showTokenCounts;
+    final used = unknown ? '—' : '${s.tokensFromApi ? "" : "≈"}${count ? studioTokenCount(s.tokensUsed) : "${(value * 100).round()}%"}';
+    final label = count
+        ? '$used / ${studioTokenCount(s.contextBudget)}'
+        : MediaQuery.sizeOf(context).width < 1050
+        ? used
+        : '$used context';
+    final tooltip = unknown ? 'Waiting for the next model reading' : '${s.tokensFromApi ? "" : "Estimated "}${s.tokensUsed} / ${s.contextBudget} tokens';
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Tooltip(
+          message: '$tooltip\nClick for ${count ? "percentage" : "token counts"}',
+          child: TextButton.icon(
+            key: const Key('waifu-meter'),
+            onPressed: onToggle,
+            icon: SizedBox.square(
+              dimension: 19,
               child: CircularProgressIndicator(
                 strokeWidth: 3,
                 value: value,
                 backgroundColor: AppColors.borderOf(context),
-                color: value >= kWaifuCompactAt ? AppColors.negativeAccentOf(context) : AppColors.verifiedAccentOf(context),
+                color: hot ? AppColors.negativeAccentOf(context) : AppColors.verifiedAccentOf(context),
               ),
             ),
-            const SizedBox(width: 8),
-            Text(unknown ? '— context' : '${s.tokensFromApi ? "" : "≈ "}${(value * 100).round()}% context'),
-          ],
+            label: Text(
+              label,
+              style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.w600),
+            ),
+          ),
         ),
-      ),
+        if (hot && onCompact != null)
+          IconButton(
+            key: const Key('waifu-context-bar-compact'),
+            tooltip: 'Fold older turns',
+            onPressed: s.running ? null : onCompact,
+            icon: const Icon(Icons.compress_rounded, size: 19),
+          ),
+        const SizedBox(width: 6),
+      ],
     );
   }
 }
