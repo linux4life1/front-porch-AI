@@ -386,7 +386,7 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolMessageSink, OpenCo
       }
     }
     final now = DateTime.now().millisecondsSinceEpoch;
-    session.transcript.add(WaifuMessage.assistant('', thinkingStartMs: thinking ? now : null));
+    session.transcript.add(WaifuMessage.assistant('', speaker: session.activeMember, thinkingStartMs: thinking ? now : null));
     _liveIndex = session.transcript.length - 1;
     return _liveIndex!;
   }
@@ -416,6 +416,7 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolMessageSink, OpenCo
   void onCompletedTool(OpenCodeToolEvent event) {
     if (event.callId.isNotEmpty && !_completedCalls.add(event.callId)) return;
     for (final change in waifuToolChanges(event, session.folderRoot)) {
+      session.receiptOwner = session.activeMember;
       session.turnWrites.add(change);
       session.lastWrite = change;
     }

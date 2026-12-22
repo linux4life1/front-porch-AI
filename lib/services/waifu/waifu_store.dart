@@ -228,11 +228,17 @@ class WaifuStore {
     'compactPasses': session.compactPasses,
     'themeOverrides': session.themeOverrides.toJson(),
     if (session.genSettings.hasOverrides) 'genSettings': session.genSettings.toJson(),
-    'coworker': _coworkerMap(session.coworker),
+    'coworker': _coworkerMap(session.member(0)),
+    'members': [for (var i = 1; i < session.memberCount; i++) _coworkerMap(session.member(i))],
+    'activeMember': session.activeMember,
+    'tasks': [
+      for (final t in session.tasks) {'title': t.title, 'owner': t.owner, 'lane': t.lane.name},
+    ],
     'transcript': [
       for (final m in session.transcript)
         {
           'kind': m.kind.name,
+          if (m.speaker != 0) 'speaker': m.speaker,
           'isUser': m.isUser,
           'text': m.text,
           if (m.reasoning.isNotEmpty) 'reasoning': m.reasoning,
@@ -252,7 +258,7 @@ class WaifuStore {
     final now = DateTime.now().millisecondsSinceEpoch;
     final projects = await _readIndex();
     final next = <WaifuProject>[
-      WaifuProject(folderRoot: session.folderRoot, title: session.title, coworker: session.coworker, touchedMs: now),
+      WaifuProject(folderRoot: session.folderRoot, title: session.title, coworker: session.member(0), touchedMs: now),
       for (final p in projects)
         if (p.folderRoot != session.folderRoot) p,
     ];
@@ -342,6 +348,7 @@ class WaifuStore {
           final text = e['text']?.toString() ?? '';
           transcript.add(
             WaifuMessage(
+              speaker: int.tryParse("${e['speaker']}") ?? 0,
               kind: waifuMsgKindFromStored(kindName: e['kind']?.toString(), isUser: e['isUser'] == true, hidden: e['hidden'] == true),
               text: text,
               reasoning: e['reasoning']?.toString() ?? '',
@@ -389,6 +396,26 @@ class WaifuStore {
             ..openCodeSessionId = _nonEmpty(map['openCodeSessionId'])
             ..compactPasses = (map['compactPasses'] as num?)?.toInt() ?? 0
             ..contextBudget = (budgetRaw != null && budgetRaw > 0) ? budgetRaw : 8192;
+      if (map['members'] case final List members) {
+        for (final raw in members.whereType<Map>()) {
+          session.addMember(_coworkerFrom(raw));
+        }
+      }
+      if (map['activeMember'] case final int slot) session.selectMember(slot);
+      if (map['tasks'] case final List tasks) {
+        for (final raw in tasks.whereType<Map>()) {
+          final title = _nonEmpty(raw['title']);
+          if (title == null) continue;
+          final owner = raw['owner'];
+          session.tasks.add(
+            WaifuTask(
+              title,
+              owner is int && owner >= 0 && owner < session.memberCount ? owner : 0,
+              lane: WaifuLane.values.firstWhere((l) => l.name == raw['lane'], orElse: () => WaifuLane.backlog),
+            ),
+          );
+        }
+      }
       final gen = map['genSettings'];
       if (gen is Map) {
         session.genSettings = ChatGenerationSettings.fromJson(Map<String, dynamic>.from(gen));

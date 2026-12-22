@@ -58,7 +58,7 @@ class WaifuTranscript extends StatelessWidget {
     if (visible.isEmpty) {
       return Center(child: WaifuStageLines(lines: before));
     }
-    final chats = [for (final m in visible) m.toChatMessage(coworker)];
+    final chats = [for (final m in visible) m.toChatMessage(session.member(m.speaker).name)];
     var follow = true;
     try {
       follow = Provider.of<StorageService>(context).uiSettings.followStreamingReplies;
@@ -69,8 +69,12 @@ class WaifuTranscript extends StatelessWidget {
       messages: chats,
       replyStreaming: session.running,
       followStreamingReplies: follow,
-      resolveSpeaker: (msg) => msg.isUser ? (null, null) : (waifuCoworkerFace(context, session.coworker), null),
-      characterFor: (_) => session.coworker,
+      resolveSpeaker: (msg) {
+        if (msg.isUser) return (null, null);
+        final slot = int.tryParse(msg.characterId ?? '') ?? 0;
+        return (waifuCoworkerFace(context, session.member(slot)), slot == 0 ? null : groupCharacterColor(slot - 1));
+      },
+      characterFor: (msg) => session.member(int.tryParse(msg.characterId ?? '') ?? 0),
       themeOverrides: session.themeOverrides,
       aboveBubble: (msg, index) => index == 0 && before.isNotEmpty ? WaifuStageLines(lines: before) : null,
       belowBubble: (msg, index) {

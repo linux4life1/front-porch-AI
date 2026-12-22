@@ -29,6 +29,7 @@ import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/chat_components/chat_components.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_ask_dialog.dart';
+import 'package:front_porch_ai/ui/waifu/waifu_board.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_coworker_face.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_language_help.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_mcp_bind.dart';
@@ -61,6 +62,35 @@ class WaifuPage extends StatefulWidget {
 class _WaifuPageState extends State<WaifuPage> {
   final _composer = TextEditingController();
   WaifuSessionController? _bound;
+  bool _board = false;
+  void _changed() {
+    setState(() {});
+    unawaited(_controller.save());
+  }
+
+  void _select(int slot) {
+    if (_session.running || _session.queued.isNotEmpty) return;
+    _session.selectMember(slot);
+    final live = waifuLibraryCard(context, _session.coworker);
+    if (live != null) waifuAdoptCoworker(_session, live);
+    _changed();
+  }
+
+  void _discuss(WaifuTask task) {
+    if (_session.running || _session.queued.isNotEmpty) return;
+    if (_composer.text.trim().isNotEmpty || _controller.pendingImage != null) {
+      _showError('Send or clear the current draft first.');
+      return;
+    }
+    _select(task.owner);
+    final text = 'Task #${_session.tasks.indexOf(task) + 1} — ${task.title}';
+    _composer.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    if (MediaQuery.sizeOf(context).width < 1250) setState(() => _board = false);
+  }
+
   double _sidebarWidth = SidebarTokens.widthFromEnvironment();
 
   WaifuSession get _session => widget.session;
@@ -246,6 +276,8 @@ class _WaifuPageState extends State<WaifuPage> {
     final c = _controller;
     final amber = AppColors.porchAmberOf(context);
     final harness = c.harness;
+    final wide = MediaQuery.sizeOf(context).width >= 1250;
+    final showBoard = _board && (wide || !session.running);
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
@@ -253,73 +285,101 @@ class _WaifuPageState extends State<WaifuPage> {
         toolbarHeight: 76,
         title: WaifuSessionChrome(session: session),
         actions: [
+          TextButton.icon(
+            onPressed: () => setState(() => _board = !_board),
+            icon: Icon(_board ? Icons.forum_outlined : Icons.view_kanban_outlined),
+            label: Text(_board ? 'Team chat' : 'Board'),
+          ),
+          if (!_board && session.memberCount == 1)
+            IconButton(
+              tooltip: 'Add team member',
+              icon: const Icon(Icons.person_add_alt_1_outlined),
+              onPressed: session.running ? null : () => WaifuTeamBar.invite(context, session, _select),
+            ),
           IconButton(
             key: const Key('waifu-language-help'),
             tooltip: 'Language help',
             onPressed: _openLanguageHelp,
             icon: Icon(Icons.translate, color: amber),
           ),
-          IconButton(
-            key: const Key('waifu-toggle-sidebar'),
-            tooltip: 'Toggle Sidebar',
-            onPressed: () => setState(() => _sidebarWidth = _sidebarWidth > 0 ? 0 : SidebarTokens.widthFromEnvironment()),
-            icon: Icon(_sidebarWidth > 0 ? Icons.last_page : Icons.first_page, color: amber),
-          ),
+          if (!_board)
+            IconButton(
+              key: const Key('waifu-toggle-sidebar'),
+              tooltip: 'Toggle Sidebar',
+              onPressed: () => setState(() => _sidebarWidth = _sidebarWidth > 0 ? 0 : SidebarTokens.widthFromEnvironment()),
+              icon: Icon(_sidebarWidth > 0 ? Icons.last_page : Icons.first_page, color: amber),
+            ),
         ],
       ),
-      body: Row(
+      body: Column(
         children: [
+          if (_board || session.memberCount > 1) WaifuTeamBar(session: session, select: _select),
           Expanded(
-            child: Column(
+            child: Row(
               children: [
-                if (!session.toolsSupported) const WaifuToolsUnsupportedBanner(),
-                Expanded(
-                  child: WaifuTranscript(session: session, coworker: session.coworker.name),
-                ),
-                if (waifuTurnReceiptVisible(lastWrite: session.lastWrite, writes: session.turnWrites))
-                  WaifuWorkStrip(
-                    record: session.lastWrite ?? session.turnWrites.last,
-                    name: WaifuStage.of(session).name,
-                    writes: session.turnWrites,
-                    verifiedPaths: session.turnVerifyPaths,
-                    onClose: c.dismissReceipt,
+                if (showBoard)
+                  Expanded(
+                    flex: 6,
+                    child: WaifuBoard(session: session, changed: _changed, discuss: _discuss),
                   ),
-                WaifuStatusLine(session: session),
-                WaifuComposer(
-                  controller: _composer,
-                  session: session,
-                  onSend: _send,
-                  onStop: c.abort,
-                  onRemoveQueued: c.removeQueued,
-                  onUndo: c.undo,
-                  onRedo: c.redo,
-                  canUndo: c.canUndo,
-                  canRedo: c.canRedo,
-                  pendingImage: c.pendingImage,
-                  visionOk: c.visionOk,
-                  blindReason: c.blindReason,
-                  onAttach: _attachImage,
-                  onRemoveImage: c.dropImage,
-                  onDropImage: _acceptImageBytes,
-                ),
+                if (_board && wide) const VerticalDivider(width: 1),
+                if (!showBoard || wide)
+                  Expanded(
+                    flex: _board ? 4 : 1,
+                    child: Column(
+                      children: [
+                        if (!session.toolsSupported) const WaifuToolsUnsupportedBanner(),
+                        Expanded(
+                          child: WaifuTranscript(session: session, coworker: session.coworker.name),
+                        ),
+                        if (waifuTurnReceiptVisible(lastWrite: session.lastWrite, writes: session.turnWrites))
+                          WaifuWorkStrip(
+                            record: session.lastWrite ?? session.turnWrites.last,
+                            name: session.member(session.receiptOwner).name,
+                            writes: session.turnWrites,
+                            verifiedPaths: session.turnVerifyPaths,
+                            onClose: c.dismissReceipt,
+                          ),
+                        WaifuStatusLine(session: session),
+                        WaifuComposer(
+                          controller: _composer,
+                          session: session,
+                          onSend: _send,
+                          onStop: c.abort,
+                          onRemoveQueued: c.removeQueued,
+                          onUndo: c.undo,
+                          onRedo: c.redo,
+                          canUndo: c.canUndo,
+                          canRedo: c.canRedo,
+                          pendingImage: c.pendingImage,
+                          visionOk: c.visionOk,
+                          blindReason: c.blindReason,
+                          onAttach: _attachImage,
+                          onRemoveImage: c.dropImage,
+                          onDropImage: _acceptImageBytes,
+                        ),
+                      ],
+                    ),
+                  ),
+                if (!_board)
+                  ChatResizeSidebar(
+                    width: _sidebarWidth,
+                    onWidth: (w) => setState(() => _sidebarWidth = w),
+                    child: WaifuSidebar(
+                      session: session,
+                      portrait: waifuCoworkerFace(context, session.coworker),
+                      onMode: c.setMode,
+                      onPathMode: _setPathMode,
+                      onInteraction: c.setInteraction,
+                      onPreserveThinking: c.setPreserveThinking,
+                      onToolsOptIn: c.setToolsOptIn,
+                      harness: harness,
+                      onThemeOverrides: c.setThemeOverrides,
+                      onGenSettings: _onGenSettings,
+                      onCompact: harness == null ? null : c.compact,
+                    ),
+                  ),
               ],
-            ),
-          ),
-          ChatResizeSidebar(
-            width: _sidebarWidth,
-            onWidth: (w) => setState(() => _sidebarWidth = w),
-            child: WaifuSidebar(
-              session: session,
-              portrait: waifuCoworkerFace(context, session.coworker),
-              onMode: c.setMode,
-              onPathMode: _setPathMode,
-              onInteraction: c.setInteraction,
-              onPreserveThinking: c.setPreserveThinking,
-              onToolsOptIn: c.setToolsOptIn,
-              harness: harness,
-              onThemeOverrides: c.setThemeOverrides,
-              onGenSettings: _onGenSettings,
-              onCompact: harness == null ? null : c.compact,
             ),
           ),
         ],

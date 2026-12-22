@@ -71,6 +71,7 @@ class WaifuMessage {
     bool isUser = false,
     bool hidden = false,
     required this.text,
+    this.speaker = 0,
     this.chips = const [],
     this.reasoning = '',
     this.thinkingStartMs,
@@ -88,6 +89,7 @@ class WaifuMessage {
 
   const WaifuMessage.assistant(
     String text, {
+    int speaker = 0,
     List<WaifuToolChip> chips = const [],
     String reasoning = '',
     int? thinkingStartMs,
@@ -96,6 +98,7 @@ class WaifuMessage {
   }) : this(
          kind: WaifuMsgKind.assistant,
          text: text,
+         speaker: speaker,
          chips: chips,
          reasoning: reasoning,
          thinkingStartMs: thinkingStartMs,
@@ -110,6 +113,7 @@ class WaifuMessage {
   const WaifuMessage.tool({required String name, required String output, required bool ok, String? path, String? callId, Map<String, dynamic>? args})
     : this(kind: WaifuMsgKind.tool, text: output, toolName: name, toolOk: ok, toolPath: path, toolCallId: callId, toolArgs: args);
 
+  final int speaker;
   final WaifuMsgKind kind;
   final String text;
   final List<WaifuToolChip> chips;
@@ -131,6 +135,7 @@ class WaifuMessage {
 
   WaifuMessage copyWith({String? text, List<WaifuToolChip>? chips, String? reasoning, int? thinkingStartMs, int? thinkingMs, String? imagePath}) {
     return WaifuMessage(
+      speaker: speaker,
       kind: kind,
       text: text ?? this.text,
       chips: chips ?? this.chips,
@@ -152,6 +157,7 @@ class WaifuMessage {
     final raw = think.isEmpty ? text : '<think>$think</think>\n$text';
     final msg = ChatMessage(
       text: raw,
+      characterId: isUser || speaker == 0 ? null : speaker.toString(),
       sender: isUser ? 'You' : coworkerName,
       isUser: isUser,
       metadata: imagePath == null ? null : {'is_user_image': true, 'image_path': imagePath},
@@ -173,7 +179,7 @@ class WaifuQueuedFollowUp {
 class WaifuSession {
   WaifuSession({
     required this.folderRoot,
-    required this.coworker,
+    required CharacterCard coworker,
     this.mode = WaifuMode.build,
     this.pathMode = WaifuPathMode.folderJail,
     this.title = '',
@@ -185,14 +191,35 @@ class WaifuSession {
     Set<String>? suggestedLangs,
     List<WaifuMessage>? transcript,
     WaifuTodos? todos,
-  }) : suggestedLangs = suggestedLangs ?? <String>{},
+  }) : _members = [coworker],
+       suggestedLangs = suggestedLangs ?? <String>{},
        transcript = transcript ?? <WaifuMessage>[],
        themeOverrides = themeOverrides ?? ChatThemeOverrides(),
        todos = todos ?? WaifuTodos();
 
   final String folderRoot;
 
-  CharacterCard coworker;
+  // Append-only slots keep message and task references stable across library renames.
+  final List<CharacterCard> _members;
+  int _activeMember = 0;
+  int get activeMember => _activeMember;
+  int get memberCount => _members.length;
+  CharacterCard member(int slot) => slot >= 0 && slot < memberCount ? _members[slot] : _members.first;
+  CharacterCard get coworker => member(activeMember);
+  set coworker(CharacterCard card) => _members[activeMember] = card;
+  void addMember(CharacterCard card) => _members.add(card);
+  void selectMember(int slot) {
+    if (running || queued.isNotEmpty || slot < 0 || slot >= memberCount) return;
+    _activeMember = slot;
+  }
+
+  final tasks = <WaifuTask>[];
+  WaifuTask addTask(String title) {
+    final task = WaifuTask(title.trim(), activeMember);
+    tasks.add(task);
+    return task;
+  }
+
   WaifuMode mode;
   WaifuPathMode pathMode;
   String title;
@@ -200,6 +227,7 @@ class WaifuSession {
   final Set<String> suggestedLangs;
   final List<WaifuMessage> transcript;
   final WaifuTodos todos;
+  int receiptOwner = 0;
   WaifuWriteRecord? lastWrite;
 
   final List<WaifuWriteRecord> turnWrites = [];
@@ -225,4 +253,21 @@ class WaifuSession {
   int compactPasses = 0;
 
   List<WaifuToolChip> get toolChips => [for (final m in transcript) ...m.chips];
+}
+
+enum WaifuLane {
+  backlog('Backlog'),
+  active('In progress'),
+  review('Review'),
+  done('Done');
+
+  const WaifuLane(this.label);
+  final String label;
+}
+
+class WaifuTask {
+  WaifuTask(this.title, this.owner, {this.lane = WaifuLane.backlog});
+  String title;
+  int owner;
+  WaifuLane lane;
 }
