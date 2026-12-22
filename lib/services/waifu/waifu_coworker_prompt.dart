@@ -69,8 +69,8 @@ String? waifuTalkFeel(String mesExample, String name) {
 
 String buildWaifuCardPersona(CharacterCard card, {DateTime? now}) {
   final buf = StringBuffer()..writeln('Name: ${card.name}');
-  final personality = card.personality.trim();
-  final description = card.description.trim();
+  final personality = waifuFillCharMacros(card.personality, card.name).trim();
+  final description = waifuFillCharMacros(card.description, card.name).trim();
   if (personality.isNotEmpty) {
     buf.writeln('Persona: $personality');
   }
@@ -111,11 +111,14 @@ String buildWaifuCardPersona(CharacterCard card, {DateTime? now}) {
       ..writeln(waifuFillCharMacros(authorRules, card.name))
       ..writeln('</card_author_voice_rules>');
   }
-  final talk = waifuTalkFeel(card.mesExample, card.name);
+  // A greeting can be the only authored dialogue. Never treat it as a live turn.
+  final talk = waifuTalkFeel(card.mesExample, card.name) ?? waifuTalkFeel(card.firstMessage, card.name);
   if (talk != null) {
     buf
       ..writeln()
-      ..writeln('How they talk (samples — diction only, not a scene to continue):')
+      ..writeln(
+        'Voice reference only. This greeting or example has already happened. Never repeat its wording, props or opening. Write fresh dialogue about the current task:',
+      )
       ..writeln(talk);
   }
   buf
@@ -138,6 +141,20 @@ const kWaifuPlanPreamble =
     'Plan mode is read-only. Inspect relevant files and discuss the tradeoffs. For an implementation request, '
     'give a short numbered plan naming files and changes. The user can switch to Build to apply it. '
     'Never claim to have edited files or run commands in Plan.';
+
+String waifuTurnVoice(WaifuSession session) {
+  final name = session.coworker.name.trim();
+  final style = switch (session.interaction) {
+    WaifuInteraction.focus => 'Keep your distinctive phrasing even in a one-sentence result.',
+    WaifuInteraction.pair => 'Talk to your partner as you work. React to a concrete detail in the task in your own idiom, then explain the choice or result.',
+    WaifuInteraction.chatty =>
+      'Let your personality show in brief spontaneous reactions to discoveries, setbacks and verified wins. Leave room for your partner to respond.',
+  };
+  return 'You are ${name.isEmpty ? "the selected coworker" : name}. You are speaking now, even if another teammate spoke earlier. '
+      'Use the character card’s cadence, vocabulary, attitude and way of addressing the user in every visible reply, including after tool calls. '
+      '$style Start with the substance of the answer. No greetings, generic status reports, speaker labels or copied catchphrases. '
+      'Keep this voice out of source files, commands and tool arguments unless requested. Report only actual work and verified outcomes.';
+}
 
 String waifuCollaboration(WaifuInteraction style) {
   final guidance = switch (style) {

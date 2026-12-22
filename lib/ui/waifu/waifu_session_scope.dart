@@ -45,7 +45,7 @@ int waifuIdleRequestTokens(WaifuSession session, {int mcpToolCount = 0}) {
     for (final m in session.transcript)
       if (m.kind != WaifuMsgKind.stage) m.text,
   ].join('\n');
-  return waifuOpenCodePromptEstimate(systemPrompt: sys, speech: speech, mcpToolCount: mcpToolCount);
+  return waifuOpenCodePromptEstimate(systemPrompt: '$sys\n${waifuTurnVoice(session)}', speech: speech, mcpToolCount: mcpToolCount);
 }
 
 WaifuHarness? waifuBindSessionHarness({

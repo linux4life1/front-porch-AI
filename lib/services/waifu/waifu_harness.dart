@@ -22,6 +22,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import 'package:front_porch_ai/services/services.dart';
+import 'package:front_porch_ai/services/waifu/waifu_coworker_prompt.dart';
 import 'package:front_porch_ai/services/waifu/waifu_jail.dart';
 import 'package:front_porch_ai/services/waifu/waifu_opencode.dart';
 import 'package:front_porch_ai/services/waifu/waifu_opencode_seat.dart';
@@ -282,6 +283,7 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolMessageSink, OpenCo
     Future<void> pump(Uint8List? png) => client.promptAndPump(
       sessionId: sid,
       parts: openCodePromptParts(text: text, imagePng: png),
+      system: waifuTurnVoice(session),
       agent: openCodeAgentForMode(session.mode),
       providerID: kOpenCodePorchProvider,
       modelID: seat.modelSlot,
