@@ -22,6 +22,9 @@ import 'package:provider/provider.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/services/services.dart';
+
+import 'waifu_aero.dart';
+
 import 'package:front_porch_ai/ui/waifu/waifu_home_atmosphere.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_new_porch_card.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_new_session_dialog.dart';
@@ -53,7 +56,7 @@ class _WaifuHomeViewState extends State<WaifuHomeView> {
     if (widget.projects != null) return widget.projects!;
     if (widget.lastSession != null) {
       final s = widget.lastSession!;
-      return [WaifuProject(folderRoot: s.folderRoot, title: s.title, coworker: s.coworker, touchedMs: 1)];
+      return [WaifuProject.snapshot(s, 1)];
     }
     return _stored;
   }
@@ -154,83 +157,97 @@ class _WaifuHomeViewState extends State<WaifuHomeView> {
 
   @override
   Widget build(BuildContext context) {
-    final amber = AppColors.porchAmberOf(context);
-    final honey = AppColors.porchHoneyOf(context);
-    final terra = AppColors.porchTerracottaOf(context);
     final projects = _projects;
+    final ice = AppColors.frostAccentOf(context);
     return WaifuHomeAtmosphere(
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(28, 22, 28, 8),
-            child: Row(
-              children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(colors: [amber, honey, terra], begin: Alignment.topLeft, end: Alignment.bottomRight),
-                    boxShadow: [BoxShadow(color: amber.withValues(alpha: 0.55), blurRadius: 16)],
-                  ),
-                  child: Icon(Icons.auto_awesome, color: AppColors.onAccentOf(context), size: 28),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1000),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(30, 38, 30, 40),
+            children: [
+              AeroGlass(
+                null,
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Row(
                     children: [
-                      ShaderMask(
-                        blendMode: BlendMode.srcIn,
-                        shaderCallback: (bounds) => LinearGradient(colors: [amber, honey, terra]).createShader(bounds),
-                        child: Text(
-                          kWaifuCoderName,
-                          style: Theme.of(
-                            context,
-                          ).textTheme.headlineMedium?.copyWith(color: AppColors.onAccentOf(context), fontWeight: FontWeight.w900, letterSpacing: 0.6),
+                      Icon(Icons.code_rounded, size: 38, color: ice),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(kWaifuCoderName, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+                            Text(
+                              projects.isEmpty
+                                  ? 'Start a coding sit-down with a character from your library.'
+                                  : 'Choose a project to pick up where you left off.',
+                            ),
+                          ],
                         ),
-                      ),
-                      Text(
-                        projects.isEmpty ? 'Pick a throwaway folder. They code in character.' : 'Your projects. Tap one to pick up where you left off.',
-                        style: TextStyle(color: AppColors.textSecondary(context), fontSize: 15, fontWeight: FontWeight.w600),
                       ),
                     ],
                   ),
                 ),
+              ),
+              const SizedBox(height: 22),
+              if (projects.isEmpty)
+                WaifuNewPorchCard(onTap: () => _startNew())
+              else ...[
+                LayoutBuilder(
+                  builder: (ctx, box) {
+                    final latest = _card(projects.first, 0);
+                    final start = WaifuNewPorchCard(onTap: () => _startNew());
+                    if (box.maxWidth < 660) return Column(children: [latest, const SizedBox(height: 12), start]);
+                    return Row(
+                      children: [
+                        Expanded(flex: 3, child: latest),
+                        const SizedBox(width: 16),
+                        Expanded(flex: 2, child: start),
+                      ],
+                    );
+                  },
+                ),
+                if (projects.length > 1) ...[
+                  const SizedBox(height: 24),
+                  AeroGlass(
+                    null,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Other projects', style: Theme.of(context).textTheme.titleMedium),
+                          for (var i = 1; i < projects.length; i++) ...[const Divider(height: 16), _card(projects[i], i)],
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ],
-            ),
+            ],
           ),
-          Expanded(child: _grid(projects)),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _grid(List<WaifuProject> projects) {
-    return GridView.builder(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 240, childAspectRatio: 0.70, crossAxisSpacing: 18, mainAxisSpacing: 18),
-      itemCount: projects.length + 1,
-      itemBuilder: (context, i) {
-        if (i == 0) {
-          return WaifuNewPorchCard(index: 0, onTap: () => _startNew());
-        }
-        final project = projects[i - 1];
-        return WaifuProjectCard(
-          project: project,
-          index: i,
-          isNewest: i == 1,
-          opening: _opening == project.folderRoot,
-          onResume: () => _resume(project),
-          onNewSession: () => _newInFolder(project),
-          onForget: widget.store == null && widget.lastSession != null
-              ? null
-              : () async {
-                  await _storeOf()?.forgetProject(project.folderRoot);
-                  _load();
-                },
-        );
-      },
+  Widget _card(WaifuProject project, int i) {
+    return WaifuProjectCard(
+      project: project,
+      index: i,
+      isNewest: i == 0,
+      opening: _opening == project.folderRoot,
+      onResume: () => _resume(project),
+      onNewSession: () => _newInFolder(project),
+      onForget: widget.store == null && widget.lastSession != null
+          ? null
+          : () async {
+              await _storeOf()?.forgetProject(project.folderRoot);
+              _load();
+            },
     );
   }
 }

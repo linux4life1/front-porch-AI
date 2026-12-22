@@ -219,7 +219,7 @@ class WaifuSessionController extends ChangeNotifier {
     final h = _harness;
     if (h != null) {
       h.onChanged = null;
-      h.abort();
+      if (session.running || session.queued.isNotEmpty) h.abort();
     }
     unawaited(_releaseTools());
     super.dispose();

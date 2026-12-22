@@ -83,7 +83,7 @@ Future<bool> editAtmosphere(BuildContext context, WaifuSession s) async {
 
 class AeroGlass extends StatelessWidget {
   const AeroGlass(this.session, {super.key, required this.child, this.lit = false, this.tint, this.solid = false});
-  final WaifuSession session;
+  final WaifuSession? session;
   final Widget child;
   final bool lit, solid;
   final Color? tint;
@@ -93,7 +93,8 @@ class AeroGlass extends StatelessWidget {
     final light = Theme.of(context).brightness == Brightness.light;
     final shine = light ? AppColors.surfaceOf(context) : AppColors.textPrimary(context);
     final base = _mix(AppColors.cardOf(context), ice, lit ? .26 : .09);
-    final alpha = solid ? .88 : session.glassOpacity;
+    final alpha = solid ? .88 : session?.glassOpacity ?? .54;
+    final blur = session?.glassBlur ?? 20.0;
     final radius = BorderRadius.circular(solid ? 10 : 14);
     final pane = DecoratedBox(
       decoration: BoxDecoration(
@@ -136,10 +137,10 @@ class AeroGlass extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: radius,
-        child: solid || session.glassBlur == 0
+        child: solid || blur == 0
             ? pane
             : BackdropFilter.grouped(
-                filter: ImageFilter.blur(sigmaX: session.glassBlur, sigmaY: session.glassBlur),
+                filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
                 child: pane,
               ),
       ),
@@ -148,8 +149,8 @@ class AeroGlass extends StatelessWidget {
 }
 
 class StudioSky extends StatefulWidget {
-  const StudioSky({super.key, required this.session});
-  final WaifuSession session;
+  const StudioSky({super.key, this.session});
+  final WaifuSession? session;
   @override
   State<StudioSky> createState() => _StudioSkyState();
 }
@@ -204,13 +205,20 @@ class _StudioSkyState extends State<StudioSky> with WindowListener, WidgetsBindi
     final ice = AppColors.frostAccentOf(context);
     final bg = AppColors.backgroundOf(context);
     final shine = Theme.of(context).brightness == Brightness.dark ? AppColors.textPrimary(context) : AppColors.cardOf(context);
-    final horizon = s.twilight ? AppColors.porchHoneyOf(context) : AppColors.verifiedAccentOf(context);
-    final moving = s.rain && focused && visible && !s.running && TickerMode.valuesOf(context).enabled && !MediaQuery.disableAnimationsOf(context);
+    final horizon = (s?.twilight ?? false) ? AppColors.porchHoneyOf(context) : AppColors.verifiedAccentOf(context);
+    final moving =
+        (s?.rain ?? true) &&
+        focused &&
+        visible &&
+        (ModalRoute.isCurrentOf(context) ?? true) &&
+        !(s?.running ?? false) &&
+        TickerMode.valuesOf(context).enabled &&
+        !MediaQuery.disableAnimationsOf(context);
     return IgnorePointer(
       child: Stack(
         fit: StackFit.expand,
         children: [
-          RepaintBoundary(child: CustomPaint(painter: _City(bg, ice, horizon, shine, s.twilight))),
+          RepaintBoundary(child: CustomPaint(painter: _City(bg, ice, horizon, shine, (s?.twilight ?? false)))),
           if (moving)
             ExcludeFocus(
               child: GameWidget.controlled(key: ValueKey(shine), gameFactory: () => _Rain(shine), autofocus: false),

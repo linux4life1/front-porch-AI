@@ -47,7 +47,16 @@ String waifuSessionSlug(String folderRoot) {
 }
 
 class WaifuProject {
-  const WaifuProject({required this.folderRoot, required this.title, required this.coworker, required this.touchedMs});
+  const WaifuProject({required this.folderRoot, required this.title, required this.coworker, required this.touchedMs, this.members, this.openTasks});
+  final int? members, openTasks;
+  factory WaifuProject.snapshot(WaifuSession s, int touchedMs) => WaifuProject(
+    folderRoot: s.folderRoot,
+    title: s.title,
+    coworker: s.member(0),
+    touchedMs: touchedMs,
+    members: s.memberCount,
+    openTasks: s.tasks.where((t) => t.lane != WaifuLane.done).length,
+  );
 
   final String folderRoot;
   final String title;
@@ -262,7 +271,7 @@ class WaifuStore {
     final now = DateTime.now().millisecondsSinceEpoch;
     final projects = await _readIndex();
     final next = <WaifuProject>[
-      WaifuProject(folderRoot: session.folderRoot, title: session.title, coworker: session.member(0), touchedMs: now),
+      WaifuProject.snapshot(session, now),
       for (final p in projects)
         if (p.folderRoot != session.folderRoot) p,
     ];
@@ -272,7 +281,15 @@ class WaifuStore {
   Future<void> _writeIndex(List<WaifuProject> projects) async {
     await Directory(directory).create(recursive: true);
     final list = [
-      for (final p in projects) {'folderRoot': p.folderRoot, 'title': p.title, 'touchedMs': p.touchedMs, 'coworker': _coworkerMap(p.coworker)},
+      for (final p in projects)
+        {
+          'folderRoot': p.folderRoot,
+          'title': p.title,
+          'touchedMs': p.touchedMs,
+          'members': p.members,
+          'openTasks': p.openTasks,
+          'coworker': _coworkerMap(p.coworker),
+        },
     ];
     await writeFileAtomically(_indexFile, _json(list));
   }
@@ -293,6 +310,8 @@ class WaifuStore {
             folderRoot: folder,
             title: e['title']?.toString() ?? '',
             coworker: coworker is Map ? _coworkerFrom(coworker) : CharacterCard(name: 'Coworker'),
+            members: int.tryParse(e['members'].toString()),
+            openTasks: int.tryParse(e['openTasks'].toString()),
             touchedMs: (e['touchedMs'] as num?)?.toInt() ?? 0,
           ),
         );
@@ -321,9 +340,7 @@ class WaifuStore {
       return;
     }
     if (last == null) return;
-    await _writeIndex([
-      WaifuProject(folderRoot: last.folderRoot, title: last.title, coworker: last.coworker, touchedMs: DateTime.now().millisecondsSinceEpoch),
-    ]);
+    await _writeIndex([WaifuProject.snapshot(last, DateTime.now().millisecondsSinceEpoch)]);
     await Directory(p.join(directory, 'sessions')).create(recursive: true);
     final sessionFile = _sessionFile(last.folderRoot);
     if (!await sessionFile.exists()) {
