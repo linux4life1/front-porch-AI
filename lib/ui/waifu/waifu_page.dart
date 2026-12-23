@@ -19,6 +19,7 @@
 import 'dart:async';
 
 import 'waifu_guide.dart';
+import 'waifu_practice.dart';
 
 import 'package:front_porch_ai/services/waifu/waifu_reflection.dart';
 
@@ -280,22 +281,14 @@ class _WaifuPageState extends State<WaifuPage> {
   }
 
   final _reflection = WaifuReflection();
-  int _step = -1;
-  bool _previousBoard = false, _previousTeam = true;
-  double _previousWidth = 0;
-
-  void _tour(int step) {
-    setState(() {
-      if (_step < 0) {
-        _previousBoard = _board;
-        _previousWidth = _sidebarWidth;
-        _previousTeam = _teamOpen;
-      }
-      _step = step;
-      _board = step < 0 ? _previousBoard : step == 4;
-      _teamOpen = step < 0 ? _previousTeam : true;
-      _sidebarWidth = step < 0 ? _previousWidth : 300;
-    });
+  Future<void> _tour() async {
+    if (_session.running || _session.queued.isNotEmpty) {
+      _showError('Finish the current task before starting practice.');
+      return;
+    }
+    _reflection.cancel();
+    final store = _controller.store;
+    await Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => WaifuPractice(store: store)));
   }
 
   void _openModel() {
@@ -362,7 +355,7 @@ class _WaifuPageState extends State<WaifuPage> {
         );
         setState(() => _board = false);
       case StudioCommand.tour:
-        _tour(0);
+        await _tour();
       case StudioCommand.memory:
         await _memory();
       case StudioCommand.learn:
@@ -456,7 +449,7 @@ class _WaifuPageState extends State<WaifuPage> {
             ),
           if (!session.toolsSupported) const WaifuToolsUnsupportedBanner(),
           Expanded(
-            child: WaifuTranscript(session: session, coworker: session.coworker.name, onTour: () => _tour(0)),
+            child: WaifuTranscript(session: session, coworker: session.coworker.name, onTour: _tour),
           ),
 
           if (!studio && !sideReceipt && receipt != null) receipt,
@@ -546,7 +539,6 @@ class _WaifuPageState extends State<WaifuPage> {
                 StudioMeter(
                   session: session,
                   onToggle: () {
-                    if (_step == 2) _tour(3);
                     session.showTokenCounts = !session.showTokenCounts;
                     _changed();
                   },
@@ -571,7 +563,7 @@ class _WaifuPageState extends State<WaifuPage> {
                   },
                 ),
                 TextButton.icon(
-                  onPressed: () => _step == 3 ? _tour(4) : setState(() => _board = !_board),
+                  onPressed: () => setState(() => _board = !_board),
                   icon: Icon(_board ? Icons.forum_outlined : Icons.view_kanban_outlined),
                   label: Text(_board ? 'Team chat' : 'Board'),
                 ),
@@ -665,16 +657,6 @@ class _WaifuPageState extends State<WaifuPage> {
                 : null,
           ),
         ),
-        if (_step >= 0)
-          Positioned.fill(
-            child: Align(
-              alignment: const Alignment(0, -.25),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: 420, maxHeight: size.height * .55),
-                child: StudioTour(session: session, step: _step, move: _tour, memory: _memory),
-              ),
-            ),
-          ),
       ],
     );
   }

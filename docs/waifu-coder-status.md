@@ -19,7 +19,11 @@ Desktop work on [draft PR #842](https://github.com/linux4life1/front-porch-AI/pu
 
 ## Guided setup and commands
 
-Use the question mark in the header to open the tour, command list or project memory. On an empty project, **Take the tour** appears inside chat. The guide uses the real meter and Board buttons. Exit restores the original layout.
+Use the question mark in the header to open the tour, command list or project memory. On an empty project, **Take the tour** appears inside chat. The Clock workshop is a scripted rehearsal. Clover and Luna always follow the same script. Their dialogue streams onto the screen, and simulated tool rows change from pending to complete. No model calls, file edits, commands, test runs or learning take place in practice. The example code, task, diff, test results and memory entry exist only in the simulation.
+
+Follow the highlighted controls to check context, assign the task, switch to Build, send the prepared request, approve the sample edit, undo and redo, request Luna’s review and save a practice lesson. Back replays a step. Exit returns to the workspace. The next visit resumes from the saved step. Restart returns to the beginning, and Finish resets progress. The checkpoint is shared across projects in the same desktop profile.
+
+[Practice edit](screenshots/waifu-coder/practice-edit-dark.png) · [Scripted review](screenshots/waifu-coder/practice-review-light.png)
 
 | Command | Action |
 | --- | --- |
@@ -40,7 +44,7 @@ The team automatically saves a valid extracted lesson with a topic. Inspect entr
 
 The next task recalls at most three matching or general lessons from a maximum of 24. Matching uses case-insensitive phrases. Automatically generated lessons also match shared keywords in the note. There is no external Hindsight service, vector index or automatic executable skill installation. Existing SKILL.md support remains separate.
 
-[View project memory](screenshots/waifu-coder/guide-enabled-dark.png) · [View the tour](screenshots/waifu-coder/guide-tour-dark.png)
+[View project memory](screenshots/waifu-coder/guide-enabled-dark.png) · [View the tour](screenshots/waifu-coder/practice-intro-dark.png)
 
 ## Verified on Linux
 

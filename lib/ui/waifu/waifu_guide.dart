@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/widgets/warm_dialog.dart';
 
-import 'waifu_aero.dart';
-
 enum StudioCommand {
   help('Browse commands'),
   tour('Take the interactive tour'),
@@ -195,69 +193,3 @@ Future<void> showLessons(BuildContext context, WaifuSession session, VoidCallbac
     ),
   ),
 );
-
-class StudioTour extends StatelessWidget {
-  const StudioTour({super.key, required this.session, required this.step, required this.move, required this.memory});
-  final WaifuSession session;
-  final int step;
-  final ValueChanged<int> move;
-  final VoidCallback memory;
-  @override
-  Widget build(BuildContext context) {
-    final pages = [
-      ('Meet your team', 'Choose who speaks next in Studio team. Try Chatty for remarks during file work. Everyone uses Shared model.'),
-      (
-        'Choose your boundaries',
-        'Find Plan, Build and Yolo in Workspace. Plan inspects files. Build can edit. Keep Project folder only until you need broader access.',
-      ),
-      ('Read the context meter', 'Click the ring in the header to switch between percent and tokens. Hover for exact usage. A ≈ marks an estimate.'),
-      ('Hand off a task', 'Open Board in the header. Create a task, pick an owner and use the speech bubble to draft a request. Only Send starts work.'),
-      ('Review the work', 'Drag cards between lanes to track progress. Check the actual tool log and latest edits before marking a task done.'),
-      ('Teach the team', 'Open Project memory to enable automatic learning or type /learn to save a lesson yourself. Type /help for all supported commands.'),
-    ];
-    final page = pages[step];
-    return AeroGlass(
-      session,
-      solid: true,
-      child: Material(
-        type: MaterialType.transparency,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(child: Text('${step + 1} / ${pages.length}   ${page.$1}', style: Theme.of(context).textTheme.titleMedium)),
-                    IconButton(tooltip: 'Exit tour', onPressed: () => move(-1), icon: const Icon(Icons.close)),
-                  ],
-                ),
-                LinearProgressIndicator(value: (step + 1) / pages.length),
-                const SizedBox(height: 12),
-                Text(page.$2),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    if (step > 0) TextButton(onPressed: () => move(step - 1), child: const Text('Back')),
-                    if (step == 5) TextButton(onPressed: memory, child: const Text('Project memory')),
-                    FilledButton(
-                      onPressed: () => move(step == 5 ? -1 : step + 1),
-                      child: Text(switch (step) {
-                        2 || 3 => 'Skip step',
-                        5 => 'Finish',
-                        _ => 'Next',
-                      }),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}

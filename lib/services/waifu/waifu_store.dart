@@ -136,6 +136,23 @@ class WaifuStore {
     return next;
   }
 
+  // Only a checkpoint is persistent. Never index the training project.
+  File get _practiceFile => File(p.join(directory, 'practice-v1.txt'));
+
+  Future<int> practiceStep() async {
+    await _queues[p.normalize(directory)];
+    try {
+      return int.tryParse(await _practiceFile.readAsString()) ?? 0;
+    } on FileSystemException {
+      return 0;
+    }
+  }
+
+  Future<void> savePracticeStep(int step) => _serial(() async {
+    await Directory(directory).create(recursive: true);
+    await writeFileAtomically(_practiceFile, step.toString());
+  });
+
   File get _lastFile => File(p.join(directory, kWaifuLastFile));
   File get _indexFile => File(p.join(directory, kWaifuProjectsFile));
   File _sessionFile(String folder) => File(p.join(directory, 'sessions', '${waifuSessionSlug(folder)}.json'));
