@@ -49,7 +49,8 @@ Start with `//` to send a literal slash. These commands belong to the workspace.
 
 ## Verified
 
-- 46 focused Waifu tests passed and the Linux debug build succeeded. Light and dark desktop renders cover the current workspace and Board, settings, setup and practice.
+- The Linux release build, branch preflight and 81 focused Waifu Coder and GPU routing tests passed. Light and dark desktop renders cover the current workspace and Board, settings, setup and practice.
+- In the Linux release app, Qwen3.8 27B asked a multiple-choice question through OpenCode. Clover waited for the answer and separate read and edit approvals before updating a disposable Git project. Undo restored the original file. Redo restored the change and its preview.
 - A separate Linux test switched a managed KoboldCpp engine from Qwen3.8 27B to Dark Scarlett 27B for a real completion, rejected overlapping work, restored Qwen after an interrupted turn and blocked dispatch with a malformed preset. The test exercised the model routing service directly.
 - With a local 27B model on KoboldCpp, Clover worked in character through read and edit approvals. Her duration formatter passed 14 fixture checks. Luna reviewed work on the Board, with the owner retained across reopens.
 - Qwen3.8 27B generated an attributed teammate aside in a live Linux run. A later run verified that reviewer attribution persisted after reopening and that credit, milestone and a pinned line persisted after Done. That run used a line seeded from an earlier live response because it produced no usable aside.
@@ -58,7 +59,7 @@ Start with `//` to send a literal slash. These commands belong to the workspace.
 
 ## Still to verify
 
-- Live OpenCode questions and undo/redo in a disposable project. The practice workshop simulates those paths.
+- Run a complete multi-character Board assignment, coding, peer review and handoff in the release desktop app.
 - Windows and macOS startup, paths and file handling.
 - Longer coding sessions, rendering cost during inference, and consistency across more models and cards.
 

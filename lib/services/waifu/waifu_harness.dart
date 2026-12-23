@@ -82,7 +82,9 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
 
   String? _turnFirstId;
   String? _speechId;
-  var _canRedo = false;
+  // Keep the preview for exactly as long as OpenCode can restore this turn.
+  ({int owner, List<WaifuPatch> patches, List<WaifuWriteRecord> writes, WaifuWriteRecord? last, List<String> verified})? _redoReceipt;
+  bool get _canRedo => _redoReceipt != null;
   final _asides = <String, String>{};
   bool _awaitingResult = false;
   final _completedCalls = <String>{};
@@ -115,7 +117,7 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
     final client = seat.client;
     final sid = seat.sessionId;
     var mid = _turnFirstId ?? _lastAssistantMessageId;
-    if (client == null || sid == null || session.running) return;
+    if (client == null || sid == null || session.running || _canRedo) return;
     mid ??= waifuTurnStartAssistantId(await client.listMessages(sid));
     if (mid == null || mid.isEmpty) {
       session.transcript.add(_stage.nothingToUndo());
@@ -125,7 +127,13 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
     try {
       await client.revert(sessionId: sid, messageId: mid);
       _lastAssistantMessageId = mid;
-      _canRedo = true;
+      _redoReceipt = (
+        owner: session.receiptOwner,
+        patches: session.latestPatches,
+        writes: session.turnWrites.toList(),
+        last: session.lastWrite,
+        verified: session.turnVerifyPaths.toList(),
+      );
       _clearReceipt();
       session.transcript.add(_stage.reverted());
     } catch (e) {
@@ -138,10 +146,21 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
   Future<void> redo() async {
     final client = seat.client;
     final sid = seat.sessionId;
-    if (client == null || sid == null || !_canRedo || session.running) return;
+    final saved = _redoReceipt;
+    if (client == null || sid == null || saved == null || session.running) return;
     try {
       await client.unrevert(sid);
-      _canRedo = false;
+      if (!identical(_redoReceipt?.writes, saved.writes)) return;
+      session.receiptOwner = saved.owner;
+      session.latestPatches = saved.patches;
+      session.lastWrite = saved.last;
+      session.turnWrites
+        ..clear()
+        ..addAll(saved.writes);
+      session.turnVerifyPaths
+        ..clear()
+        ..addAll(saved.verified);
+      _redoReceipt = null;
       session.transcript.add(_stage.restored());
     } catch (e) {
       session.transcript.add(_stage.snag(e));
@@ -182,7 +201,7 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
       session.tokensUsed = 0;
       _lastAssistantMessageId = null;
       _turnFirstId = null;
-      _canRedo = false;
+      _redoReceipt = null;
       session.transcript.add(const WaifuMessage.stage('Older turns folded. The full transcript stays here.'));
     } catch (e) {
       if (!_aborted) session.transcript.add(_stage.snag(e));
@@ -213,7 +232,7 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
     }
     _aborted = false;
     _liveIndex = null;
-    _canRedo = false;
+    _redoReceipt = null;
     _lastAssistantMessageId = null;
     _asides.clear();
     _awaitingResult = false;
