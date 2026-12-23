@@ -81,6 +81,7 @@ class CreatorBackendModels {
               .listSync(recursive: true) // io-ok: catalog scan
               .whereType<File>()
               .where((f) => f.path.toLowerCase().endsWith('.gguf'))
+              .where((f) => !isInsideManagedTtsPack(f.path, modelsRoot: modelsDir.path))
               .toList()
             ..sort((a, b) => p.basename(a.path).toLowerCase().compareTo(p.basename(b.path).toLowerCase()));
       state.localModels = files;
