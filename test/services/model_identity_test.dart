@@ -91,4 +91,46 @@ void main() {
     final hash = await resolveModelHash(path);
     expect(hash!.kind, ModelHashKind.headerFingerprint);
   });
+
+  test(
+    'sidecar size or mtime mismatch falls back to the header fingerprint',
+    () async {
+      final path = await writeGguf();
+      const sha =
+          'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+      await saveHuggingFaceSha256(path, sha);
+      expect(await readHuggingFaceSha256(path), sha);
+
+      await File(path)
+          .writeAsBytes([...await File(path).readAsBytes(), 1, 2, 3]);
+      expect(await readHuggingFaceSha256(path), isNull);
+      final hash = await resolveModelHash(path);
+      expect(hash, isNotNull);
+      expect(hash!.kind, ModelHashKind.headerFingerprint);
+      expect(hash.value, isNot(sha));
+    },
+  );
+
+  test('missing model file ignores a leftover sidecar', () async {
+    final path = await writeGguf();
+    const sha =
+        'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+    await saveHuggingFaceSha256(path, sha);
+    await File(path).delete();
+    expect(await readHuggingFaceSha256(path), isNull);
+    expect(await resolveModelHash(path), isNull);
+  });
+
+  test('oversized or non-regular sidecars are ignored', () async {
+    final path = await writeGguf();
+    await File(modelShaSidecarPath(path)).writeAsString('x' * 200);
+    expect(await readHuggingFaceSha256(path), isNull);
+
+    await File(modelShaSidecarPath(path)).delete();
+    final fifo = await Process.run('mkfifo', [modelShaSidecarPath(path)]);
+    expect(fifo.exitCode, 0, reason: fifo.stderr.toString());
+    expect(await readHuggingFaceSha256(path), isNull);
+    final hash = await resolveModelHash(path);
+    expect(hash!.kind, ModelHashKind.headerFingerprint);
+  });
 }

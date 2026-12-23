@@ -275,6 +275,8 @@ class DownloadManager extends ChangeNotifier {
       final sha = task.expectedSha256;
       if (sha != null && sha.isNotEmpty) {
         await saveHuggingFaceSha256(task.targetPath, sha);
+      } else {
+        await deleteModelShaSidecar(task.targetPath);
       }
     } on DownloadSpaceException catch (e) {
       task.fail(e.message);

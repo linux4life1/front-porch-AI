@@ -25,6 +25,7 @@ import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as path;
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/download_manager.dart';
+import 'package:front_porch_ai/services/model_identity.dart';
 import 'package:front_porch_ai/services/hf_readme.dart';
 import 'package:front_porch_ai/services/hf_repo_files.dart';
 import 'package:front_porch_ai/services/hf_search.dart';
@@ -53,7 +54,9 @@ class ModelManager extends ChangeNotifier {
   }
 
   Set<String> get downloadedFilenames {
-    return _allGgufPaths.map((p) => p.split(Platform.pathSeparator).last).toSet();
+    return _allGgufPaths
+        .map((p) => p.split(Platform.pathSeparator).last)
+        .toSet();
   }
 
   Map<String, DownloadTask> get downloadingFiles {
@@ -73,7 +76,8 @@ class ModelManager extends ChangeNotifier {
     _downloadManager.headersFor = _hfHeaders;
   }
 
-  Map<String, String> _hfHeaders(Uri url) => _storageService.backendSettings.hf.headersFor(url, Uri.parse(hfBaseUrl).host);
+  Map<String, String> _hfHeaders(Uri url) => _storageService.backendSettings.hf
+      .headersFor(url, Uri.parse(hfBaseUrl).host);
 
   String? _lastScannedRoot;
   void _onStorageChanged() {
@@ -88,12 +92,17 @@ class ModelManager extends ChangeNotifier {
   String _queueShape = '';
 
   void _onDownloadChanged() {
-    final completedIds = {for (final task in _downloadManager.completedDownloads) task.id};
+    final completedIds = {
+      for (final task in _downloadManager.completedDownloads) task.id,
+    };
     final discovered = completedIds.difference(_seenCompletedDownloadIds);
     _seenCompletedDownloadIds
       ..clear()
       ..addAll(completedIds);
-    final shape = [for (final task in _downloadManager.queue) '${task.id}:${task.state.name}'].join(',');
+    final shape = [
+      for (final task in _downloadManager.queue)
+        '${task.id}:${task.state.name}',
+    ].join(',');
     if (shape != _queueShape) {
       _queueShape = shape;
       notifyListeners();
@@ -106,7 +115,10 @@ class ModelManager extends ChangeNotifier {
 
   Future<void> _pairProjectors() async {
     final presets = _storageService.presetSettings;
-    final pairs = ProjectorPairing.pairs(_downloadManager.completedDownloads, existing: presets.modelMmprojMap);
+    final pairs = ProjectorPairing.pairs(
+      _downloadManager.completedDownloads,
+      existing: presets.modelMmprojMap,
+    );
     for (final e in pairs.entries) {
       await presets.setModelMmproj(e.key, e.value);
     }
@@ -207,6 +219,7 @@ class ModelManager extends ChangeNotifier {
 
     try {
       await sourceFile.copy(destinationPath);
+      await deleteModelShaSidecar(destinationPath);
       _statusMessage = 'Imported $fileName';
       await refreshModels();
     } catch (e) {
@@ -219,16 +232,29 @@ class ModelManager extends ChangeNotifier {
   @visibleForTesting
   static String hfBaseUrl = 'https://huggingface.co';
 
-  Future<List<HFModel>> searchHFModels(String query, {int limit = HfSearch.shown}) => searchHFModelsFiltered(query, limit: limit);
+  Future<List<HFModel>> searchHFModels(
+    String query, {
+    int limit = HfSearch.shown,
+  }) => searchHFModelsFiltered(query, limit: limit);
 
-  Future<List<HFModel>> searchHFModelsFiltered(String query, {int limit = HfSearch.shown, HfSearchOptions options = const HfSearchOptions()}) async {
+  Future<List<HFModel>> searchHFModelsFiltered(
+    String query, {
+    int limit = HfSearch.shown,
+    HfSearchOptions options = const HfSearchOptions(),
+  }) async {
     final url = HfSearch.searchUri(hfBaseUrl, query, sort: options.sort);
 
     try {
       final response = await http.get(url, headers: _hfHeaders(url));
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(response.body);
-        return HfSearch.rank(data.map((m) => HFModel.fromSearchResult(m as Map<String, dynamic>)).toList(), limit: limit, options: options);
+        return HfSearch.rank(
+          data
+              .map((m) => HFModel.fromSearchResult(m as Map<String, dynamic>))
+              .toList(),
+          limit: limit,
+          options: options,
+        );
       }
       print('HF Search Error: HTTP ${response.statusCode}');
     } catch (e) {
@@ -237,11 +263,20 @@ class ModelManager extends ChangeNotifier {
     return [];
   }
 
-  Future<List<HFModelFile>> getModelFiles(String repoId) async => (await listModelFiles(repoId)).files;
+  Future<List<HFModelFile>> getModelFiles(String repoId) async =>
+      (await listModelFiles(repoId)).files;
 
-  Future<HfFilesResult> listModelFiles(String repoId) => HfRepoFiles.list(hfBaseUrl, repoId, headers: _hfHeaders(Uri.parse(hfBaseUrl)));
+  Future<HfFilesResult> listModelFiles(String repoId) => HfRepoFiles.list(
+    hfBaseUrl,
+    repoId,
+    headers: _hfHeaders(Uri.parse(hfBaseUrl)),
+  );
 
-  Future<HfReadme> fetchModelCard(String repoId) => HfReadme.fetch(hfBaseUrl, repoId, headers: _hfHeaders(Uri.parse(hfBaseUrl)));
+  Future<HfReadme> fetchModelCard(String repoId) => HfReadme.fetch(
+    hfBaseUrl,
+    repoId,
+    headers: _hfHeaders(Uri.parse(hfBaseUrl)),
+  );
 
   Future<Map<String, HFModel>> fetchFilesForModels(List<HFModel> models) async {
     const concurrency = 6;
@@ -261,15 +296,27 @@ class ModelManager extends ChangeNotifier {
       }
     }
 
-    await Future.wait(List.generate(concurrency.clamp(1, models.isEmpty ? 1 : models.length), (_) => worker()));
+    await Future.wait(
+      List.generate(
+        concurrency.clamp(1, models.isEmpty ? 1 : models.length),
+        (_) => worker(),
+      ),
+    );
     return {for (final m in fetched) m.id: m};
   }
 
   DownloadTask queueDownload(HFModelFile file) {
-    return _downloadManager.addDownload(url: file.downloadUrl, filename: file.localFilename, repoId: file.repoId, expectedSha256: file.sha256);
+    return _downloadManager.addDownload(
+      url: file.downloadUrl,
+      filename: file.localFilename,
+      repoId: file.repoId,
+      expectedSha256: file.sha256,
+    );
   }
 
-  List<DownloadTask> queueQuant(HfQuant quant) => [for (final part in quant.parts) queueDownload(part)];
+  List<DownloadTask> queueQuant(HfQuant quant) => [
+    for (final part in quant.parts) queueDownload(part),
+  ];
 
   bool pauseDownload(String taskId) {
     return _downloadManager.pauseDownload(taskId);
@@ -301,8 +348,12 @@ class ModelManager extends ChangeNotifier {
 
   Future<void> deleteModel(String filePath) async {
     final file = File(filePath);
-    if (await file.exists()) {
+    final existed = await file.exists();
+    if (existed) {
       await file.delete();
+    }
+    await deleteModelShaSidecar(filePath);
+    if (existed) {
       await refreshModels();
     }
   }
@@ -330,12 +381,17 @@ class ModelManager extends ChangeNotifier {
 /// Their GGUFs are not KoboldCpp chat models, so LLM discovery skips them
 /// and leaves the files where the voice engines already look.
 bool isManagedTtsPackDirectory(String directoryName) {
-  return directoryName.startsWith('voice-design-') || directoryName.startsWith('zonos3-mini-') || directoryName == 'zonos3-voices-v1' || directoryName.startsWith('.voice-model-');
+  return directoryName.startsWith('voice-design-') ||
+      directoryName.startsWith('zonos3-mini-') ||
+      directoryName == 'zonos3-voices-v1' ||
+      directoryName.startsWith('.voice-model-');
 }
 
 bool isInsideManagedTtsPack(String filePath, {required String modelsRoot}) {
   final relative = path.relative(filePath, from: modelsRoot);
-  if (relative == '.' || path.isAbsolute(relative) || relative.startsWith('..')) {
+  if (relative == '.' ||
+      path.isAbsolute(relative) ||
+      relative.startsWith('..')) {
     return false;
   }
   return path.split(relative).any(isManagedTtsPackDirectory);

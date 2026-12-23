@@ -220,4 +220,184 @@ void main() {
       expect(notes, hasLength(1));
     },
   );
+
+  ChatMessage regenReply({
+    required List<String> swipes,
+    required int swipeIndex,
+    required List<Map<String, dynamic>> generations,
+  }) {
+    return ChatMessage(
+      text: swipes[swipeIndex],
+      sender: 'Misty',
+      isUser: false,
+      swipes: swipes,
+      swipeIndex: swipeIndex,
+      swipeMetadata: [
+        for (final gen in generations) {kGenerationMeta: gen},
+      ],
+    );
+  }
+
+  test(
+    'Configuration Info follows the active swipe after a regen on model B',
+    () {
+      final modelA = {
+        'backend': 'KoboldCpp',
+        'model_name': 'Model A',
+        'model_filename': 'a.gguf',
+      };
+      final modelB = {
+        'backend': 'OpenRouter',
+        'model_name': 'Model B',
+        'model_filename': 'b',
+      };
+      final text = encodeChatPlainText(
+        input(
+          messages: [
+            ChatMessage(text: 'Hi', sender: 'Alex', isUser: true),
+            regenReply(
+              swipes: const ['from A', 'from B'],
+              swipeIndex: 1,
+              generations: [modelA, modelB],
+            ),
+          ],
+        ),
+      );
+      expect(text, contains('Model: Model B (b)'));
+      expect(text, contains('Misty: from B'));
+      expect(text, contains('(Model B (b))'));
+      expect(text, isNot(contains('Model: Model A (a.gguf)')));
+    },
+  );
+
+  test('Configuration Info follows swipe-back to model B after regen A then B then C', () {
+    final modelA = {'model_name': 'Model A', 'model_filename': 'a.gguf'};
+    final modelB = {'model_name': 'Model B', 'model_filename': 'b.gguf'};
+    final modelC = {'model_name': 'Model C', 'model_filename': 'c.gguf'};
+    final text = encodeChatPlainText(
+      input(
+        messages: [
+          ChatMessage(text: 'Hi', sender: 'Alex', isUser: true),
+          regenReply(
+            swipes: const ['from A', 'from B', 'from C'],
+            swipeIndex: 1,
+            generations: [modelA, modelB, modelC],
+          ),
+        ],
+      ),
+    );
+    expect(text, contains('Model: Model B (b.gguf)'));
+    expect(text, contains('Misty: from B'));
+    expect(text, isNot(contains('Model: Model A (a.gguf)')));
+    expect(text, isNot(contains('Model: Model C (c.gguf)')));
+  });
+
+  test('unstamped legacy chat labels live fallback as current export-time configuration', () {
+    final live = {
+      'backend': 'OpenRouter',
+      'model_name': 'current-remote',
+      'context_size': 4096,
+    };
+    final text = encodeChatPlainText(
+      input(
+        messages: [
+          ChatMessage(text: 'Hi', sender: 'Alex', isUser: true),
+          ChatMessage(text: 'Hello', sender: 'Misty', isUser: false),
+        ],
+        live: live,
+      ),
+    );
+    expect(
+      text,
+      contains('Current configuration at export (not recorded for this chat)'),
+    );
+    expect(text, contains('Model: current-remote'));
+    expect(text, contains('Misty: Hello'));
+  });
+
+  test('wrong-typed generation metadata does not throw during export', () {
+    final crafted = ChatMessage(
+      text: 'Hello',
+      sender: 'Misty',
+      isUser: false,
+      metadata: {
+        kGenerationMeta: {
+          'model_name': 12,
+          'model_filename': true,
+          'backend': ['KoboldCpp'],
+          'sha256': 99,
+        },
+      },
+    );
+    expect(
+      () => encodeChatPlainText(
+        input(
+          messages: [
+            ChatMessage(text: 'Hi', sender: 'Alex', isUser: true),
+            crafted,
+          ],
+        ),
+      ),
+      returnsNormally,
+    );
+    expect(
+      () => encodeChatHtml(
+        input(
+          messages: [
+            ChatMessage(text: 'Hi', sender: 'Alex', isUser: true),
+            crafted,
+          ],
+        ),
+      ),
+      returnsNormally,
+    );
+  });
+
+  test(
+    'an impersonated user turn does not swallow the next AI switch note',
+    () {
+      final text = encodeChatPlainText(
+        input(
+          messages: [
+            ChatMessage(text: 'Hi', sender: 'Alex', isUser: true),
+            _ai('one', first),
+            ChatMessage(
+              text: 'as the bot',
+              sender: 'Alex',
+              isUser: true,
+              metadata: {kGenerationMeta: second},
+            ),
+            _ai('two', second),
+          ],
+        ),
+      );
+      expect(
+        text,
+        contains(
+          '[Switched to other/model (model), Context 8,192 at message 4]',
+        ),
+      );
+      final html = encodeChatHtml(
+        input(
+          messages: [
+            ChatMessage(text: 'Hi', sender: 'Alex', isUser: true),
+            _ai('one', first),
+            ChatMessage(
+              text: 'as the bot',
+              sender: 'Alex',
+              isUser: true,
+              metadata: {kGenerationMeta: second},
+            ),
+            _ai('two', second),
+          ],
+        ),
+      );
+      expect(
+        html,
+        contains(
+          '<p class="switch">Switched to other/model (model), Context 8,192 at message 4</p>',
+        ),
+      );
+    },
+  );
 }

@@ -80,9 +80,14 @@ String _formatContext(num value) {
   return buf.toString();
 }
 
+String _metaString(Map<String, dynamic> meta, String key) {
+  final value = meta[key];
+  return value is String ? value.trim() : '';
+}
+
 String _modelLabel(Map<String, dynamic> meta) {
-  final name = (meta['model_name'] as String?)?.trim() ?? '';
-  final filename = (meta['model_filename'] as String?)?.trim() ?? '';
+  final name = _metaString(meta, 'model_name');
+  final filename = _metaString(meta, 'model_filename');
   if (name.isNotEmpty && filename.isNotEmpty && name != filename) {
     return '$name ($filename)';
   }
@@ -105,8 +110,13 @@ List<String> _configLines(ChatReadableExportInput input) {
   final platform = (input.platformLabel ?? defaultPlatformLabel()).trim();
   lines.add('Frontend: Front Porch AI $version ($platform)');
 
-  final primary = _primaryGeneration(input);
+  final recorded = _recordedPrimary(input);
+  final live = input.liveGeneration;
+  final primary = recorded ?? (live != null && live.isNotEmpty ? live : null);
   if (primary != null) {
+    if (recorded == null) {
+      lines.add('Current configuration at export (not recorded for this chat)');
+    }
     lines.add('--- Primary ---');
     _appendGenerationLines(lines, primary);
   }
@@ -179,19 +189,12 @@ void _appendGenerationLines(List<String> lines, Map<String, dynamic> meta) {
   }
 }
 
-Map<String, dynamic>? _primaryGeneration(ChatReadableExportInput input) {
+Map<String, dynamic>? _recordedPrimary(ChatReadableExportInput input) {
   for (final m in input.messages) {
     if (m.isUser) continue;
-    for (var i = 0; i < m.swipes.length; i++) {
-      final meta = i < m.swipeMetadata.length ? m.swipeMetadata[i] : null;
-      final gen = meta?[kGenerationMeta];
-      if (gen is Map && gen.isNotEmpty) return Map<String, dynamic>.from(gen);
-    }
     final active = generationMetaOf(m);
     if (active != null && active.isNotEmpty) return active;
   }
-  final live = input.liveGeneration;
-  if (live != null && live.isNotEmpty) return live;
   return null;
 }
 
@@ -260,7 +263,7 @@ String encodeChatPlainText(ChatReadableExportInput input) {
         meta != null) {
       buf.writeln('[Switched to ${_switchSummary(meta)} at message ${i + 1}]');
     }
-    if (key != null) lastKey = key;
+    if (!m.isUser && key != null) lastKey = key;
     final speaker = m.isUser
         ? input.userName
         : (m.sender.trim().isEmpty ? input.characterName : m.sender);
@@ -330,7 +333,7 @@ String encodeChatHtml(ChatReadableExportInput input) {
         '<p class="switch">${htmlEscape('Switched to ${_switchSummary(meta)} at message ${i + 1}')}</p>',
       );
     }
-    if (key != null) lastKey = key;
+    if (!m.isUser && key != null) lastKey = key;
     final speaker = htmlEscape(
       m.isUser
           ? input.userName

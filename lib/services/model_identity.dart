@@ -24,6 +24,8 @@ const String kModelShaSidecarSuffix = '.fpai-sha256';
 
 const int kGgufFingerprintPrefixBytes = 16 * 1024 * 1024;
 
+const int kModelShaSidecarMaxBytes = 128;
+
 enum ModelHashKind { sha256, headerFingerprint }
 
 class ModelHash {
@@ -44,11 +46,35 @@ bool looksLikeSha256(String? value) {
   return RegExp(r'^[0-9a-fA-F]{64}$').hasMatch(value.trim());
 }
 
+Future<bool> _isRegularFile(String path) async {
+  try {
+    return (await File(path).stat()).type == FileSystemEntityType.file;
+  } catch (e) {
+    debugPrint('[ModelIdentity] stat failed for ${p.basename(path)}: $e');
+    return false;
+  }
+}
+
+Future<void> deleteModelShaSidecar(String modelPath) async {
+  try {
+    final file = File(modelShaSidecarPath(modelPath));
+    if (await file.exists()) await file.delete();
+  } catch (e) {
+    debugPrint(
+      '[ModelIdentity] could not delete SHA256 sidecar for ${p.basename(modelPath)}: $e',
+    );
+  }
+}
+
 Future<void> saveHuggingFaceSha256(String modelPath, String sha256Hex) async {
   final hex = sha256Hex.trim().toLowerCase();
   if (!looksLikeSha256(hex)) return;
   try {
-    await File(modelShaSidecarPath(modelPath)).writeAsString('$hex\n');
+    if (!await _isRegularFile(modelPath)) return;
+    final stat = await File(modelPath).stat();
+    await File(modelShaSidecarPath(modelPath)).writeAsString(
+      '$hex\n${stat.size}\n${stat.modified.millisecondsSinceEpoch}\n',
+    );
   } catch (e) {
     debugPrint(
       '[ModelIdentity] could not save Hugging Face SHA256 for ${p.basename(modelPath)}: $e',
@@ -58,10 +84,36 @@ Future<void> saveHuggingFaceSha256(String modelPath, String sha256Hex) async {
 
 Future<String?> readHuggingFaceSha256(String modelPath) async {
   try {
-    final file = File(modelShaSidecarPath(modelPath));
-    if (!await file.exists()) return null;
-    final hex = (await file.readAsString()).trim().toLowerCase();
-    return looksLikeSha256(hex) ? hex : null;
+    if (!await _isRegularFile(modelPath)) return null;
+    final sidecarPath = modelShaSidecarPath(modelPath);
+    if (!await _isRegularFile(sidecarPath)) return null;
+    final sidecar = File(sidecarPath);
+    final sidecarStat = await sidecar.stat();
+    if (sidecarStat.size <= 0 || sidecarStat.size > kModelShaSidecarMaxBytes) {
+      return null;
+    }
+    final raf = await sidecar.open(mode: FileMode.read);
+    late final List<int> bytes;
+    try {
+      bytes = await raf.read(kModelShaSidecarMaxBytes);
+    } finally {
+      await raf.close();
+    }
+    final lines = utf8
+        .decode(bytes, allowMalformed: true)
+        .trim()
+        .split(RegExp(r'\r?\n'));
+    if (lines.length < 3) return null;
+    final hex = lines[0].trim().toLowerCase();
+    final size = int.tryParse(lines[1].trim());
+    final mtimeMs = int.tryParse(lines[2].trim());
+    if (!looksLikeSha256(hex) || size == null || mtimeMs == null) return null;
+    final modelStat = await File(modelPath).stat();
+    if (modelStat.size != size ||
+        modelStat.modified.millisecondsSinceEpoch != mtimeMs) {
+      return null;
+    }
+    return hex;
   } catch (e) {
     debugPrint(
       '[ModelIdentity] could not read Hugging Face SHA256 for ${p.basename(modelPath)}: $e',
@@ -90,7 +142,7 @@ void clearModelFingerprintCache() => _fingerprintCache.clear();
 Future<String?> fingerprintGgufHeader(String modelPath) async {
   try {
     final file = File(modelPath);
-    if (!await file.exists()) return null;
+    if (!await _isRegularFile(modelPath)) return null;
     final stat = await file.stat();
     final size = stat.size;
     final mtimeMs = stat.modified.millisecondsSinceEpoch;
@@ -147,7 +199,7 @@ Future<ModelHash?> resolveModelHash(String? modelPath) async {
   final path = modelPath.trim();
   final sha = await readHuggingFaceSha256(path);
   if (sha != null) return ModelHash(kind: ModelHashKind.sha256, value: sha);
-  if (!await File(path).exists()) return null;
+  if (!await _isRegularFile(path)) return null;
   final fingerprint = await fingerprintGgufHeader(path);
   if (fingerprint == null) return null;
   return ModelHash(kind: ModelHashKind.headerFingerprint, value: fingerprint);

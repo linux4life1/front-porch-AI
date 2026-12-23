@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/database/database.dart';
+import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/model_identity.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/chat/generation_metadata.dart';
@@ -138,5 +139,50 @@ void main() {
     expect(meta.containsKey('swa'), isFalse);
     expect(meta.containsKey('backend_version'), isFalse);
     expect(meta['context_size'], isA<int>());
+  });
+
+  test(
+    'stampGenerationMetadata mutates the existing metadata map in place',
+    () async {
+      await storage.backendSettings.setBackendType('openRouter');
+      await storage.backendSettings.setRemoteModelName('scripted/remote-model');
+      final slot = <String, dynamic>{'story_clock_before': 'kept'};
+      final reply = ChatMessage(
+        text: 'Hi',
+        sender: 'Misty',
+        isUser: false,
+        metadata: slot,
+      );
+      expect(identical(reply.metadata, reply.activeMetadata), isTrue);
+      expect(identical(reply.metadata, reply.swipeMetadata.first), isTrue);
+
+      await stampGenerationMetadata(reply, storage: storage);
+
+      expect(identical(reply.metadata, reply.swipeMetadata.first), isTrue);
+      expect(identical(reply.metadata, reply.activeMetadata), isTrue);
+      expect(reply.metadata?['story_clock_before'], 'kept');
+      expect(reply.metadata?[kGenerationMeta], isA<Map>());
+      expect(generationMetaOf(reply)?['model_name'], 'scripted/remote-model');
+    },
+  );
+
+  test('wrong-typed generation fields do not throw in identity key', () {
+    expect(
+      () => generationIdentityKey({
+        'model_name': 12,
+        'model_filename': true,
+        'backend': ['KoboldCpp'],
+        'sha256': 99,
+      }),
+      returnsNormally,
+    );
+    expect(
+      generationIdentityKey({
+        'model_name': 12,
+        'model_filename': true,
+        'backend': ['KoboldCpp'],
+      }),
+      isNull,
+    );
   });
 }

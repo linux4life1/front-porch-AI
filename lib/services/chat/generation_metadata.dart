@@ -35,17 +35,34 @@ Map<String, dynamic>? generationMetaOf(ChatMessage message) {
   return null;
 }
 
+String _metaString(Map<String, dynamic> meta, String key) {
+  final value = meta[key];
+  return value is String ? value.trim() : '';
+}
+
 String? generationIdentityKey(Map<String, dynamic>? meta) {
   if (meta == null || meta.isEmpty) return null;
-  final filename = (meta['model_filename'] as String?)?.trim() ?? '';
-  final name = (meta['model_name'] as String?)?.trim() ?? '';
-  final backend = (meta['backend'] as String?)?.trim() ?? '';
-  final hash =
-      (meta['sha256'] as String?) ??
-      (meta['header_fingerprint'] as String?) ??
-      '';
+  final filename = _metaString(meta, 'model_filename');
+  final name = _metaString(meta, 'model_name');
+  final backend = _metaString(meta, 'backend');
+  final sha = meta['sha256'];
+  final fingerprint = meta['header_fingerprint'];
+  final hash = sha is String
+      ? sha
+      : fingerprint is String
+      ? fingerprint
+      : '';
   final key = [backend, filename.isNotEmpty ? filename : name, hash].join('|');
   return key == '||' ? null : key;
+}
+
+Future<bool> _isRegularFile(String path) async {
+  try {
+    return (await File(path).stat()).type == FileSystemEntityType.file;
+  } catch (e) {
+    debugPrint('[GenerationMetadata] stat failed for ${p.basename(path)}: $e');
+    return false;
+  }
 }
 
 void _put(Map<String, dynamic> out, String key, Object? value) {
@@ -57,7 +74,7 @@ void _put(Map<String, dynamic> out, String key, Object? value) {
 Future<String?> _quantFromGguf(String path) async {
   try {
     final file = File(path);
-    if (!await file.exists()) return null;
+    if (!await _isRegularFile(path)) return null;
     final raf = await file.open(mode: FileMode.read);
     try {
       final size = await raf.length();
@@ -118,7 +135,7 @@ String? _ggufFileTypeName(int fileType) {
 Future<String?> _ggufDisplayName(String path) async {
   try {
     final file = File(path);
-    if (!await file.exists()) return null;
+    if (!await _isRegularFile(path)) return null;
     final raf = await file.open(mode: FileMode.read);
     try {
       final size = await raf.length();
@@ -146,7 +163,7 @@ Future<({bool? swa, String? kvCache})> _localKoboldLaunchFlags({
   if (kcppsPath != null && kcppsPath.isNotEmpty) {
     try {
       final file = File(kcppsPath);
-      if (await file.exists()) {
+      if (await _isRegularFile(kcppsPath)) {
         final map = jsonDecode(await file.readAsString());
         if (map is Map<String, dynamic>) {
           final swa = kcppsHasSwaOn(map) && map['nofastforward'] == true;
@@ -268,11 +285,12 @@ Future<void> stampGenerationMetadata(
       sessionSettings: sessionSettings,
     );
     if (captured.isEmpty) return;
-    final meta = Map<String, dynamic>.from(
-      target.activeMetadata ?? const <String, dynamic>{},
-    );
-    meta[kGenerationMeta] = captured;
-    target.activeMetadata = meta;
+    final existing = target.activeMetadata;
+    if (existing != null) {
+      existing[kGenerationMeta] = captured;
+    } else {
+      target.activeMetadata = {kGenerationMeta: captured};
+    }
   } catch (e) {
     debugPrint('[GenerationMetadata] stamp failed: $e');
   }
