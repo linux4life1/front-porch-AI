@@ -11,6 +11,7 @@ Last shipped nightly: `nightly-rawhide.20261219.f81ec2125`
 ## Unreleased
 
 - **Voice-design models stay out of the LLM list** — Qwen VoiceDesign, MOSS, and ZONOS3 GGUF packs under `models/` no longer appear in Model Manager or the KoboldCpp picker.
+
 - **Copy a chat message** — User and AI bubbles get a Copy message button that puts the raw text on the clipboard (#843).
 
 - **Engine updates without a restart** — the "Up to date" buttons on Settings → Backend re-check KoboldCpp and OpenCode when tapped and confirm, like the app updater (#826).
