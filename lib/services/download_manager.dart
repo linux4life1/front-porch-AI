@@ -18,10 +18,12 @@
 
 import 'dart:async';
 import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/download_transfer.dart';
+import 'package:front_porch_ai/services/model_identity.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
 class DownloadManager extends ChangeNotifier {
@@ -38,19 +40,24 @@ class DownloadManager extends ChangeNotifier {
 
   final List<DownloadTask> _queue = [];
 
-  final StreamController<DownloadAction> _actionController = StreamController<DownloadAction>.broadcast();
+  final StreamController<DownloadAction> _actionController =
+      StreamController<DownloadAction>.broadcast();
 
   bool _isProcessing = false;
 
   List<DownloadTask> get queue => List.unmodifiable(_queue);
 
-  List<DownloadTask> get activeDownloads => _queue.where((t) => t.state.isActive).toList();
+  List<DownloadTask> get activeDownloads =>
+      _queue.where((t) => t.state.isActive).toList();
 
-  List<DownloadTask> get pendingDownloads => _queue.where((t) => t.state == DownloadTaskState.pending).toList();
+  List<DownloadTask> get pendingDownloads =>
+      _queue.where((t) => t.state == DownloadTaskState.pending).toList();
 
-  List<DownloadTask> get completedDownloads => _queue.where((t) => t.state == DownloadTaskState.completed).toList();
+  List<DownloadTask> get completedDownloads =>
+      _queue.where((t) => t.state == DownloadTaskState.completed).toList();
 
-  List<DownloadTask> get failedDownloads => _queue.where((t) => t.state == DownloadTaskState.failed).toList();
+  List<DownloadTask> get failedDownloads =>
+      _queue.where((t) => t.state == DownloadTaskState.failed).toList();
 
   double get overallProgress {
     final active = activeDownloads;
@@ -59,15 +66,25 @@ class DownloadManager extends ChangeNotifier {
     return sum / active.length;
   }
 
-  double get overallSpeed => activeDownloads.fold<double>(0, (s, t) => s + t.speedBytesPerSec);
+  double get overallSpeed =>
+      activeDownloads.fold<double>(0, (s, t) => s + t.speedBytesPerSec);
 
   final DownloadTransfer _transfer;
 
-  set headersFor(Map<String, String> Function(Uri url)? value) => _transfer.headersFor = value;
+  set headersFor(Map<String, String> Function(Uri url)? value) =>
+      _transfer.headersFor = value;
 
-  DownloadManager({required String targetDir, this.maxConcurrent = 3, FreeDiskBytes? freeBytes, int segmentMinBytes = 32 * 1024 * 1024})
-    : _targetDir = targetDir,
-      _transfer = DownloadTransfer(freeBytes: freeBytes, segmentMinBytes: segmentMinBytes, progressEvery: progressNotifyInterval) {
+  DownloadManager({
+    required String targetDir,
+    this.maxConcurrent = 3,
+    FreeDiskBytes? freeBytes,
+    int segmentMinBytes = 32 * 1024 * 1024,
+  }) : _targetDir = targetDir,
+       _transfer = DownloadTransfer(
+         freeBytes: freeBytes,
+         segmentMinBytes: segmentMinBytes,
+         progressEvery: progressNotifyInterval,
+       ) {
     _ensureTargetDir();
     _startProcessing();
   }
@@ -80,7 +97,9 @@ class DownloadManager extends ChangeNotifier {
         await dir.create(recursive: true);
       }
     } catch (e) {
-      debugPrint('[DownloadManager] Could not create models dir "$targetDir": $e');
+      debugPrint(
+        '[DownloadManager] Could not create models dir "$targetDir": $e',
+      );
     }
   }
 
@@ -95,7 +114,12 @@ class DownloadManager extends ChangeNotifier {
     _actionController.close();
   }
 
-  DownloadTask addDownload({required String url, required String filename, String? repoId, String? expectedSha256}) {
+  DownloadTask addDownload({
+    required String url,
+    required String filename,
+    String? repoId,
+    String? expectedSha256,
+  }) {
     final existingIndex = _queue.indexWhere((t) => t.filename == filename);
     DownloadTask? existing;
     if (existingIndex != -1) {
@@ -103,9 +127,11 @@ class DownloadManager extends ChangeNotifier {
     }
 
     if (existing != null) {
-      if (existing.state == DownloadTaskState.pending || existing.state == DownloadTaskState.downloading) {
+      if (existing.state == DownloadTaskState.pending ||
+          existing.state == DownloadTaskState.downloading) {
         return existing; // Already in queue
-      } else if (existing.state == DownloadTaskState.paused || existing.state == DownloadTaskState.failed) {
+      } else if (existing.state == DownloadTaskState.paused ||
+          existing.state == DownloadTaskState.failed) {
         _requeue(existing);
         _actionController.add(const DownloadAction.resume());
         notifyListeners();
@@ -115,7 +141,13 @@ class DownloadManager extends ChangeNotifier {
       }
     }
 
-    final task = DownloadTask(url: url, filename: filename, targetDir: targetDir, repoId: repoId, expectedSha256: expectedSha256);
+    final task = DownloadTask(
+      url: url,
+      filename: filename,
+      targetDir: targetDir,
+      repoId: repoId,
+      expectedSha256: expectedSha256,
+    );
 
     _queue.add(task);
     _actionController.add(const DownloadAction.start());
@@ -126,7 +158,8 @@ class DownloadManager extends ChangeNotifier {
   bool pauseDownload(String taskId) {
     final task = _queue.where((t) => t.id == taskId).firstOrNull;
     if (task == null) return false;
-    if (task.state != DownloadTaskState.downloading && task.state != DownloadTaskState.verifying) {
+    if (task.state != DownloadTaskState.downloading &&
+        task.state != DownloadTaskState.verifying) {
       return false;
     }
 
@@ -171,7 +204,8 @@ class DownloadManager extends ChangeNotifier {
 
   void pauseAll() {
     for (final task in _queue) {
-      if (task.state == DownloadTaskState.downloading || task.state == DownloadTaskState.verifying) {
+      if (task.state == DownloadTaskState.downloading ||
+          task.state == DownloadTaskState.verifying) {
         task.pause();
       }
     }
@@ -238,6 +272,10 @@ class DownloadManager extends ChangeNotifier {
       }
 
       task.complete();
+      final sha = task.expectedSha256;
+      if (sha != null && sha.isNotEmpty) {
+        await saveHuggingFaceSha256(task.targetPath, sha);
+      }
     } on DownloadSpaceException catch (e) {
       task.fail(e.message);
     } catch (e) {
@@ -263,7 +301,13 @@ class DownloadManager extends ChangeNotifier {
   static const progressNotifyInterval = Duration(milliseconds: 100);
 
   @visibleForTesting
-  Future<void> pumpBody(DownloadTask task, Stream<List<int>> body, IOSink sink, {required int startOffset, required int totalSize}) async {
+  Future<void> pumpBody(
+    DownloadTask task,
+    Stream<List<int>> body,
+    IOSink sink, {
+    required int startOffset,
+    required int totalSize,
+  }) async {
     try {
       final received = await pumpBytes(
         task,

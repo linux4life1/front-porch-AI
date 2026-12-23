@@ -37,7 +37,9 @@ import 'package:front_porch_ai/ui/pages/edit_group_page.dart';
 Future<void> showGroupSettings(BuildContext context, ChatService chatService) {
   final group = chatService.activeGroup;
   if (group == null) return Future.value();
-  return Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => EditGroupPage(group: group)));
+  return Navigator.of(
+    context,
+  ).push<void>(MaterialPageRoute(builder: (_) => EditGroupPage(group: group)));
 }
 
 Future<void> importChatPackageFile(BuildContext context) async {
@@ -71,10 +73,16 @@ Future<void> importChatPackageFile(BuildContext context) async {
               'Restore full Front Porch state anyway, or import dialogue only?',
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Dialogue only')),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Dialogue only'),
+              ),
               ElevatedButton(
                 onPressed: () => Navigator.pop(ctx, true),
-                style: ElevatedButton.styleFrom(backgroundColor: AppColors.formAccentOf(context), foregroundColor: AppColors.onAccentOf(context)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.formAccentOf(context),
+                  foregroundColor: AppColors.onAccentOf(context),
+                ),
                 child: const Text('Full restore'),
               ),
             ],
@@ -87,10 +95,19 @@ Future<void> importChatPackageFile(BuildContext context) async {
     if (!context.mounted) return;
 
     final msg = outcome.fullRestore
-        ? (outcome.warning != null ? 'Chat imported (with note: ${outcome.warning})' : 'Chat imported with full Front Porch state')
-        : (outcome.warning != null ? 'Chat imported as dialogue only (${outcome.warning})' : 'Chat imported (dialogue only)');
+        ? (outcome.warning != null
+              ? 'Chat imported (with note: ${outcome.warning})'
+              : 'Chat imported with full Front Porch state')
+        : (outcome.warning != null
+              ? 'Chat imported as dialogue only (${outcome.warning})'
+              : 'Chat imported (dialogue only)');
 
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), backgroundColor: AppColors.formAccentOf(context)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg),
+        backgroundColor: AppColors.formAccentOf(context),
+      ),
+    );
   } catch (e) {
     if (!context.mounted) return;
 
@@ -100,7 +117,12 @@ Future<void> importChatPackageFile(BuildContext context) async {
         backgroundColor: AppColors.surfaceOf(context),
         title: const Text('Import Failed'),
         content: Text('Error importing chat: $e'),
-        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('OK'))],
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('OK'),
+          ),
+        ],
       ),
     );
   }
@@ -110,7 +132,12 @@ Future<void> exportChatFile(BuildContext context) async {
   try {
     final chatService = Provider.of<ChatService>(context, listen: false);
     if (chatService.messages.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: const Text('No chat to export'), backgroundColor: AppColors.formAccentOf(context)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('No chat to export'),
+          backgroundColor: AppColors.formAccentOf(context),
+        ),
+      );
       return;
     }
 
@@ -122,13 +149,28 @@ Future<void> exportChatFile(BuildContext context) async {
         content: const Text(
           'Full Front Porch keeps Realism, Needs, swipes, journal, Growth, '
           'and objectives so you can reimport and fork mid-history.\n\n'
-          'Transcript is SillyTavern JSONL (dialogue only) for other apps.',
+          'Transcript is SillyTavern JSONL (dialogue only) for other apps.\n\n'
+          'Plain Text and HTML are readable copies with a Configuration Info header.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, 'transcript'), child: const Text('Transcript (JSONL)')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, 'transcript'),
+            child: const Text('Transcript (JSONL)'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, 'txt'),
+            child: const Text('Plain Text (.txt)'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, 'html'),
+            child: const Text('HTML (.html)'),
+          ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, 'fpchat'),
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.formAccentOf(context), foregroundColor: AppColors.onAccentOf(context)),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.formAccentOf(context),
+              foregroundColor: AppColors.onAccentOf(context),
+            ),
             child: const Text('Full Front Porch'),
           ),
         ],
@@ -136,14 +178,26 @@ Future<void> exportChatFile(BuildContext context) async {
     );
     if (mode == null || !context.mounted) return;
 
-    final characterName = chatService.activeCharacter?.name ?? chatService.activeGroup?.name ?? 'chat';
-    final timestamp = DateTime.now().toIso8601String().replaceAll(':', '-').split('.').first;
+    final characterName =
+        chatService.activeCharacter?.name ??
+        chatService.activeGroup?.name ??
+        'chat';
+    final timestamp = DateTime.now()
+        .toIso8601String()
+        .replaceAll(':', '-')
+        .split('.')
+        .first;
 
     if (mode == 'fpchat') {
       final bytes = await chatService.exportToFpchat();
       if (bytes == null) {
         if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: const Text('No chat to export'), backgroundColor: AppColors.formAccentOf(context)));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('No chat to export'),
+            backgroundColor: AppColors.formAccentOf(context),
+          ),
+        );
         return;
       }
       final fileName = '${characterName}_$timestamp.fpchat';
@@ -157,11 +211,41 @@ Future<void> exportChatFile(BuildContext context) async {
         allowedExtensions: ['fpchat'],
       );
       if (outPath == null) return;
+    } else if (mode == 'txt' || mode == 'html') {
+      final text = mode == 'txt'
+          ? await chatService.exportChatPlainText()
+          : await chatService.exportChatHtml();
+      if (text == null) {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('No chat to export'),
+            backgroundColor: AppColors.formAccentOf(context),
+          ),
+        );
+        return;
+      }
+      final fileName = '${characterName}_$timestamp.$mode';
+      final outPath = await GuardedPicker.saveFile(
+        context,
+        category: PickerPrefs.catExport,
+        bytes: Uint8List.fromList(utf8.encode(text)),
+        dialogTitle: mode == 'txt' ? 'Export Plain Text' : 'Export HTML',
+        fileName: fileName,
+        type: FileType.custom,
+        allowedExtensions: [mode],
+      );
+      if (outPath == null) return;
     } else {
       final jsonl = chatService.exportToSillyTavern();
       if (jsonl == null) {
         if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: const Text('No chat to export'), backgroundColor: AppColors.formAccentOf(context)));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('No chat to export'),
+            backgroundColor: AppColors.formAccentOf(context),
+          ),
+        );
         return;
       }
       final fileName = '${characterName}_$timestamp.jsonl';
@@ -179,8 +263,17 @@ Future<void> exportChatFile(BuildContext context) async {
 
     if (!context.mounted) return;
 
+    final done = switch (mode) {
+      'fpchat' => 'Full Front Porch chat exported',
+      'txt' => 'Plain text chat exported',
+      'html' => 'HTML chat exported',
+      _ => 'Transcript exported',
+    };
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(mode == 'fpchat' ? 'Full Front Porch chat exported' : 'Transcript exported'), backgroundColor: AppColors.formAccentOf(context)),
+      SnackBar(
+        content: Text(done),
+        backgroundColor: AppColors.formAccentOf(context),
+      ),
     );
   } catch (e) {
     if (!context.mounted) return;
@@ -191,7 +284,12 @@ Future<void> exportChatFile(BuildContext context) async {
         backgroundColor: AppColors.surfaceOf(context),
         title: const Text('Export Failed'),
         content: Text('Error exporting chat: $e'),
-        actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('OK'))],
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('OK'),
+          ),
+        ],
       ),
     );
   }
@@ -204,7 +302,9 @@ void showNewChatConfirmation(BuildContext context) {
     builder: (context) => AlertDialog(
       backgroundColor: AppColors.surfaceOf(context),
       title: const Text('New Chat'),
-      content: const Text('Start a fresh conversation. Your current one is saved in Manage Chats.'),
+      content: const Text(
+        'Start a fresh conversation. Your current one is saved in Manage Chats.',
+      ),
       actions: [
         warmDialogCancel(context),
         warmDialogConfirm(
@@ -222,5 +322,9 @@ void showNewChatConfirmation(BuildContext context) {
 
 void showManageChats(BuildContext context) {
   final chatService = Provider.of<ChatService>(context, listen: false);
-  showChatHistoryDialog(context: context, chatService: chatService, onNewChat: chatService.startNewChat);
+  showChatHistoryDialog(
+    context: context,
+    chatService: chatService,
+    onNewChat: chatService.startNewChat,
+  );
 }

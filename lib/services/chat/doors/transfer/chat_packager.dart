@@ -23,9 +23,11 @@ import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/app_version.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat_import_busy.dart';
+import 'package:front_porch_ai/services/chat/chat_readable_export.dart';
 import 'package:front_porch_ai/services/chat/fpchat_cast.dart';
 import 'package:front_porch_ai/services/chat/fpchat_codec.dart';
 import 'package:front_porch_ai/services/chat/fpchat_format.dart';
+import 'package:front_porch_ai/services/chat/generation_metadata.dart';
 import 'package:front_porch_ai/services/chat/session_state.dart';
 import 'package:front_porch_ai/utils/character_id.dart';
 
@@ -35,7 +37,9 @@ import 'package_images.dart';
 import 'transfer_host.dart';
 
 class ChatPackager {
-  ChatPackager(this._session, this._host, {required ChatImporter importer}) : _importer = importer, _extras = PackageExtras(_session, _host);
+  ChatPackager(this._session, this._host, {required ChatImporter importer})
+    : _importer = importer,
+      _extras = PackageExtras(_session, _host);
 
   final ChatSessionState _session;
   final TransferHost _host;
@@ -48,8 +52,75 @@ class ChatPackager {
     if (_session.messages.isEmpty) return null;
     final personaName = _host.personas.persona.name.trim();
     final userName = personaName.isEmpty ? 'User' : personaName;
-    final charName = _session.activeCharacter?.name ?? _session.activeGroup?.name ?? 'Character';
-    return encodeSillyTavernJsonl(List<ChatMessage>.from(_session.messages), userName: userName, characterName: charName);
+    final charName =
+        _session.activeCharacter?.name ??
+        _session.activeGroup?.name ??
+        'Character';
+    return encodeSillyTavernJsonl(
+      List<ChatMessage>.from(_session.messages),
+      userName: userName,
+      characterName: charName,
+    );
+  }
+
+  Future<ChatReadableExportInput?> readableExportInput({
+    String? platformLabel,
+  }) async {
+    if (_session.messages.isEmpty) return null;
+    final personaName = _host.personas.persona.name.trim();
+    final userName = personaName.isEmpty ? 'User' : personaName;
+    final group = _session.activeGroup;
+    final char = _session.activeCharacter;
+    final charName = char?.name ?? group?.name ?? 'Character';
+    final sessionId = _session.currentSessionId;
+    final sessionMs = int.tryParse(sessionId ?? '') ?? 0;
+    String prompt = '';
+    var groupPrompt = false;
+    if (group != null) {
+      groupPrompt = true;
+      prompt = group.systemPrompt.trim().isNotEmpty
+          ? group.systemPrompt
+          : _host.storage.generationSettings.groupSystemPrompt;
+    } else if (char != null) {
+      final source = _host.sessions().genSettings.systemPromptSource;
+      prompt = source != 'user' && char.systemPrompt.isNotEmpty
+          ? char.systemPrompt
+          : _host.storage.generationSettings.systemPrompt;
+      prompt = _host.storage.generationSettings.withSystemPromptAddition(
+        prompt,
+      );
+    }
+    final live = await captureGenerationMetadata(
+      storage: _host.storage,
+      sessionSettings: _host.sessions().genSettings,
+    );
+    return ChatReadableExportInput(
+      messages: List<ChatMessage>.from(_session.messages),
+      characterName: charName,
+      userName: userName,
+      exportedAt: DateTime.now(),
+      sessionStartedAt: sessionMs > 0
+          ? DateTime.fromMillisecondsSinceEpoch(sessionMs)
+          : null,
+      characterVersion: char?.characterVersion,
+      characterId: char?.stableGroupId,
+      systemPrompt: prompt,
+      groupPrompt: groupPrompt,
+      liveGeneration: live,
+      platformLabel: platformLabel,
+    );
+  }
+
+  Future<String?> exportPlainText({String? platformLabel}) async {
+    final input = await readableExportInput(platformLabel: platformLabel);
+    if (input == null) return null;
+    return encodeChatPlainText(input);
+  }
+
+  Future<String?> exportHtml({String? platformLabel}) async {
+    final input = await readableExportInput(platformLabel: platformLabel);
+    if (input == null) return null;
+    return encodeChatHtml(input);
   }
 
   Future<Uint8List?> exportToFpchat() async {
@@ -80,7 +151,10 @@ class ChatPackager {
       'schema_version': _host.db().schemaVersion,
       'stamp_version': kFpchatStampVersion,
       'character': {
-        if (char != null) ...{'name': char.name, 'stable_group_id': char.stableGroupId},
+        if (char != null) ...{
+          'name': char.name,
+          'stable_group_id': char.stableGroupId,
+        },
         if (group != null) 'group_id': group.id,
         if (group != null) 'group_name': group.name,
       },
@@ -101,15 +175,33 @@ class ChatPackager {
     };
 
     final payload = Map<String, dynamic>.from(root);
-    final imageCopy = <String, List<int>>{for (final e in images.entries) e.key: List<int>.from(e.value)};
-    return Isolate.run(() => encodeFpchatZip(chatJson: payload, images: imageCopy));
+    final imageCopy = <String, List<int>>{
+      for (final e in images.entries) e.key: List<int>.from(e.value),
+    };
+    return Isolate.run(
+      () => encodeFpchatZip(chatJson: payload, images: imageCopy),
+    );
   }
 
   List<Map<String, dynamic>> _captureCastForPackage() {
     if (_session.activeGroup != null) {
-      return [for (final c in _session.groupCharacters) encodeFpchatCastMember(id: _host.characterIdFor(c), name: c.name, lite: c.isLite)];
+      return [
+        for (final c in _session.groupCharacters)
+          encodeFpchatCastMember(
+            id: _host.characterIdFor(c),
+            name: c.name,
+            lite: c.isLite,
+          ),
+      ];
     }
-    return [for (final g in _host.sceneGuests.cards) encodeFpchatCastMember(id: _host.characterIdFor(g), name: g.name, lite: true)];
+    return [
+      for (final g in _host.sceneGuests.cards)
+        encodeFpchatCastMember(
+          id: _host.characterIdFor(g),
+          name: g.name,
+          lite: true,
+        ),
+    ];
   }
 
   void debugSeedTranscript(List<ChatMessage> msgs) {
@@ -128,7 +220,9 @@ class ChatPackager {
 
   Future<List<Uint8List>> exportChatPackagesOf(CharacterCard card) async {
     if (_host.turn().isTurnBusy) throw ChatImportBusy();
-    final sessions = await _host.sessions().loader.getSessionsForId(card.stableGroupId);
+    final sessions = await _host.sessions().loader.getSessionsForId(
+      card.stableGroupId,
+    );
     if (sessions.isEmpty) return const [];
     final packages = <Uint8List>[];
     await _host.setActiveCharacter(card);
@@ -140,14 +234,23 @@ class ChatPackager {
     return packages;
   }
 
-  Future<int> importChatPackagesOnto(CharacterCard card, List<Uint8List> packages, {void Function(int done, int total)? onProgress}) async {
+  Future<int> importChatPackagesOnto(
+    CharacterCard card,
+    List<Uint8List> packages, {
+    void Function(int done, int total)? onProgress,
+  }) async {
     if (packages.isEmpty) return 0;
-    final hadChats = (await _host.sessions().loader.getSessionsForId(card.stableGroupId)).isNotEmpty;
+    final hadChats = (await _host.sessions().loader.getSessionsForId(
+      card.stableGroupId,
+    )).isNotEmpty;
     await _host.setActiveCharacter(card);
     final opening = hadChats ? null : _session.currentSessionId;
     var restored = 0;
     for (final bytes in packages.reversed) {
-      final result = await _importer.importChatPackage(bytes, onCharacterMismatch: (_, _) async => true);
+      final result = await _importer.importChatPackage(
+        bytes,
+        onCharacterMismatch: (_, _) async => true,
+      );
       if (result.fullRestore) restored++;
       onProgress?.call(restored, packages.length);
     }
@@ -157,7 +260,11 @@ class ChatPackager {
     return restored;
   }
 
-  Future<int> copyChatsForEnhance({required CharacterCard from, required CharacterCard to, void Function(int done, int total)? onProgress}) async {
+  Future<int> copyChatsForEnhance({
+    required CharacterCard from,
+    required CharacterCard to,
+    void Function(int done, int total)? onProgress,
+  }) async {
     if (_host.turn().isTurnBusy) throw ChatImportBusy();
     if (from.dbId != null && from.dbId == to.dbId) {
       throw ArgumentError('copyChatsForEnhance needs two different characters');
