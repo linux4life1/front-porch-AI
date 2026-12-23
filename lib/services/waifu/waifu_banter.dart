@@ -5,8 +5,12 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
+import 'package:front_porch_ai/services/kobold_service.dart';
 import 'package:front_porch_ai/services/llm_service.dart';
+import 'package:front_porch_ai/services/open_router_service.dart';
+import 'package:front_porch_ai/services/reasoning_effort.dart' show isLocalRemoteUrl;
 import 'package:front_porch_ai/utils/utils.dart' show stripThinkTags;
+import 'package:path/path.dart' as p;
 
 import 'waifu_coworker_prompt.dart';
 import 'waifu_session.dart';
@@ -49,7 +53,16 @@ class WaifuBanter {
       _request = request;
       try {
         final raw = await model
-            .generateStream(GenerationParams(prompt: reaction.prompt, maxLength: 160, temperature: .75, reasoningMaxTokens: 0, cancel: request))
+            .generateStream(
+              GenerationParams(
+                prompt: reaction.prompt,
+                maxLength: 160,
+                temperature: .75,
+                reasoningMaxTokens: 0,
+                cancel: request,
+                chatMessages: _answerPrefill(model, reaction.prompt),
+              ),
+            )
             .join()
             .timeout(const Duration(seconds: 10));
         if (request.isCancelled || !ready()) return;
@@ -71,6 +84,21 @@ class WaifuBanter {
     });
     return true;
   }
+}
+
+// KoboldCpp's Qwen3 chat template can reopen thinking even with the
+// request toggle off. A final assistant prefix continues after that block.
+List<Map<String, Object>>? _answerPrefill(LLMService model, String prompt) {
+  final qwen3OnKobold = switch (model) {
+    KoboldService() => p.basename(model.requestModel ?? '').toLowerCase().startsWith('qwen3'),
+    OpenRouterService() => isLocalRemoteUrl(model.apiUrl) && model.modelName.toLowerCase().startsWith('koboldcpp/qwen3'),
+    _ => false,
+  };
+  if (!qwen3OnKobold) return null;
+  return [
+    {'role': 'user', 'content': prompt},
+    {'role': 'assistant', 'content': '<think>\n\n</think>\n\n'},
+  ];
 }
 
 ({int speaker, String prompt})? waifuBanterPrompt(WaifuSession session) {
