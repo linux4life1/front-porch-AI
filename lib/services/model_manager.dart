@@ -326,6 +326,21 @@ class ModelManager extends ChangeNotifier {
   }
 }
 
+/// Folders the app owns under `models/` for TTS and voice-design weights.
+/// Their GGUFs are not KoboldCpp chat models, so LLM discovery skips them
+/// and leaves the files where the voice engines already look.
+bool isManagedTtsPackDirectory(String directoryName) {
+  return directoryName.startsWith('voice-design-') || directoryName.startsWith('zonos3-mini-') || directoryName == 'zonos3-voices-v1' || directoryName.startsWith('.voice-model-');
+}
+
+bool isInsideManagedTtsPack(String filePath, {required String modelsRoot}) {
+  final relative = path.relative(filePath, from: modelsRoot);
+  if (relative == '.' || path.isAbsolute(relative) || relative.startsWith('..')) {
+    return false;
+  }
+  return path.split(relative).any(isManagedTtsPackDirectory);
+}
+
 List<String> _scanGgufPathsSync(String rootPath) {
   final seen = <String>{};
   final results = <String>[];
@@ -333,6 +348,7 @@ List<String> _scanGgufPathsSync(String rootPath) {
     try {
       for (final entity in dir.listSync(followLinks: true)) {
         if (entity is Directory) {
+          if (isManagedTtsPackDirectory(path.basename(entity.path))) continue;
           walk(entity);
         } else if (entity.path.toLowerCase().endsWith('.gguf')) {
           String canonical;
