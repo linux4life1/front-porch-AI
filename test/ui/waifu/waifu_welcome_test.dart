@@ -28,6 +28,7 @@ void main() {
       WaifuSessionController(session: s, releaseTools: () async {})
         ..attach(h)
         ..dispose();
+      expect(h.onChanged, isNull);
       expect(h.stops, running ? 1 : 0);
     }
   });

@@ -79,6 +79,18 @@ void main() {
       );
     }
     expect(s.transcript, isEmpty);
+    harness.onToolInput(
+      const OpenCodeToolEvent(
+        sessionId: 's',
+        name: 'read',
+        detail: 'a.dart',
+        callId: 'read',
+        ok: false,
+        pending: true,
+        input: {'coworkerLine': 'Checking the import.'},
+      ),
+    );
+    expect(s.transcript.single.kind, WaifuMsgKind.assistant);
   });
   test('meter preference survives reopening the project', () async {
     final root = await Directory.systemTemp.createTemp('waifu-meter');
@@ -90,5 +102,8 @@ void main() {
     )..showTokenCounts = true;
     await store.saveLast(s);
     expect((await store.loadLast())!.showTokenCounts, isTrue);
+    s.showTokenCounts = false;
+    await store.saveLast(s);
+    expect((await store.loadSession(root.path))!.showTokenCounts, isFalse);
   });
 }

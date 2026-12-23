@@ -119,6 +119,12 @@ Map<String, dynamic> buildWaifuOpenCodeConfigMap({
     mcp: mcp,
     skills: skillsDir == null ? null : openCodeSkillsConfig(skillsDir),
   );
+  // Custom OpenCode agents default to denying questions. Enable the dialog
+  // only for interactive speakers, leaving the global and report rules alone.
+  for (final agent in ['waifu', 'plan']) {
+    final settings = config['agent'][agent] as Map<String, dynamic>;
+    settings['permission'] = <String, dynamic>{...settings['permission'] as Map<String, dynamic>, 'question': 'allow'};
+  }
   // A silent tool turn may need one closing line. Never replay the task.
   config['agent']['waifu-report'] = <String, Object>{
     'description': 'Describe completed work without taking actions',

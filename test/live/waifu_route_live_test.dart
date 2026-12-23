@@ -132,6 +132,28 @@ void main() {
         await liveLoadedModel(port),
         contains(p.basenameWithoutExtension(liveEngineModel)),
       );
+      s.selectMember(0);
+      await route.run(() async {
+        expect(kobold.loadedModelPath, liveEngineModel);
+      }, print);
+    },
+    timeout: _slow,
+    skip:
+        liveEngineSkip ??
+        (second.isEmpty ? 'set KOBOLD_LIVE_SECOND_MODEL' : null),
+  );
+  test(
+    'a malformed preset keeps the shared model and blocks dispatch',
+    () async {
+      final s =
+          WaifuSession(
+              folderRoot: root.path,
+              coworker: CharacterCard(name: 'Clover'),
+            )
+            ..addMember(CharacterCard(name: 'Luna'))
+            ..selectMember(1)
+            ..configure(1, StudioRole.tester, second);
+      final route = WaifuModelRoute(s, provider, storage, () => [second]);
       final broken = await File(p.join(root.path, 'bad.kcpps'))
           .writeAsString('{');
       await storage.presetSettings.setModelPreset(second, broken.path);
@@ -145,10 +167,6 @@ void main() {
         await liveLoadedModel(port),
         contains(p.basenameWithoutExtension(liveEngineModel)),
       );
-      s.selectMember(0);
-      await route.run(() async {
-        expect(kobold.loadedModelPath, liveEngineModel);
-      }, print);
     },
     timeout: _slow,
     skip:

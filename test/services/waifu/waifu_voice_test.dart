@@ -2,11 +2,33 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import 'dart:io';
 
+import 'package:front_porch_ai/services/opencode/opencode.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 
 void main() {
+  test('interactive speakers can ask questions while the report agent stays tool-free', () {
+    final config = buildWaifuOpenCodeConfigMap(
+      closet: OpenCodeCloset('support'),
+      coworker: CharacterCard(name: 'Clover'),
+      backend: const OpenCodePorchBackend(
+        baseUrl: 'http://localhost',
+        apiKey: '',
+        modelId: 'local',
+      ),
+      pathMode: WaifuPathMode.folderJail,
+      mode: WaifuMode.build,
+    );
+    final agents = config['agent'];
+    expect(agents['waifu']['permission']['question'], 'allow');
+    expect(agents['plan']['permission']['question'], 'allow');
+    expect(agents['plan']['permission']['edit'], 'deny');
+    expect(agents['waifu']['permission']['edit'], 'ask');
+    expect(agents['waifu-report']['permission'], {'*': 'deny'});
+    expect(config['permission'], isNot(contains('question')));
+  });
   test('a reopened card keeps greeting diction and resolves speaker macros in both modes', () async {
     final root = await Directory.systemTemp.createTemp('voice-');
     addTearDown(() => root.delete(recursive: true));
