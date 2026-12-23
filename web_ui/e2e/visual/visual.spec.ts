@@ -202,6 +202,12 @@ test.describe('web screenshot goldens', () => {
     // Wait for the overlay to clear and the reply row to land before shooting.
     await expect(page.locator('.proc-overlay')).toHaveCount(0, { timeout: 30_000 });
     await expect(page.locator('.msg-row').last().locator('.bubble.ai')).toBeVisible();
+    // Chips and Manual Reprocess land after the reply row. Run 51251013204
+    // shot chat-transcript.png while the reply bubble was visible and the
+    // chip rows were still missing, so the masked baseline cannot be compared
+    // until those rows are on screen.
+    await expect(page.locator('.msg-row').last().locator('.chips-row')).toHaveCount(2);
+    await expect(page.getByRole('button', { name: 'Manual Reprocess' })).toBeVisible();
     await page.mouse.move(0, 0);
     await expect(page).toHaveScreenshot('chat-transcript.png', { ...SHOT, mask: chatMasks(page) });
   });
