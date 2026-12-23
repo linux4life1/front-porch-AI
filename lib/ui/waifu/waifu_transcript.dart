@@ -28,8 +28,9 @@ import 'package:front_porch_ai/ui/waifu/waifu_stage_lines.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_tool_log.dart';
 
 class WaifuTranscript extends StatelessWidget {
-  const WaifuTranscript({super.key, required this.session, required this.coworker, this.onTour});
+  const WaifuTranscript({super.key, required this.session, required this.coworker, this.onTour, this.rememberAside});
   final VoidCallback? onTour;
+  final bool Function(WaifuMessage)? rememberAside;
 
   final WaifuSession session;
   final String coworker;
@@ -110,6 +111,23 @@ class WaifuTranscript extends StatelessWidget {
           : null,
       belowBubble: (msg, index) {
         if (index < 0 || index >= visible.length) return null;
+        final entry = visible[index];
+        if (entry.kind == WaifuMsgKind.banter && entry.detail != null && rememberAside != null) {
+          return Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              icon: const Icon(Icons.bookmark_add_outlined, size: 15),
+              label: const Text('Remember this line'),
+              onPressed: session.running || session.queued.isNotEmpty
+                  ? null
+                  : () {
+                      final saved = rememberAside!(entry);
+                      ScaffoldMessenger.maybeOf(context)
+                          ?.showSnackBar(SnackBar(content: Text(saved ? 'Saved as a running joke.' : 'This line is already saved or unavailable.')));
+                    },
+            ),
+          );
+        }
         final chips = tools[index];
         final stage = after[index];
         if (chips.isEmpty && stage.isEmpty) return null;

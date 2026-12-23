@@ -35,6 +35,17 @@ The coding turn finishes before the aside is requested. The app waits two idle s
 
 [Teammate aside](screenshots/waifu-coder/teammate-aside-dark.png)
 
+### Earned relationships and shared memories
+
+1. Move a Board card to Review. Choose **Draft review**, pick a teammate and send the draft. A completed reply records the reviewer on the card.
+2. Mark the reviewed card Done to give both characters 5 friendship points. The owner gains 2 respect for the reviewer, and the reviewer gains 1 respect for the owner. A card earns credit once, including after reopening the project. Reassigning it clears the pending reviewer.
+3. Turn on **Playful rivalry** in either direction. Two credited reviews grow that side from First challenge to Growing rivalry. Four reach Friendly rivals. Turning the switch off resets that side’s rivalry progress.
+4. Use **Remember this line** below a teammate aside to save it as a running joke. Completed reviews save their task title as a milestone. Open **Shared memories** for the pair to see or forget either kind. The project keeps the most recent 24 memories.
+
+Respect and rivalry affect the tone of later handoffs. In Chatty, the pair can recall one recent milestone and one saved joke. The same memory can influence a handoff or a spontaneous aside. The model decides whether a callback fits. Progress and saved memories require zero extra model calls.
+
+[Relationship progression and shared memories](screenshots/waifu-coder/relationship-progress-dark.png) · [Reviewed Board card](screenshots/waifu-coder/relationship-review-light.png)
+
 ## Guided setup and commands
 
 Use the question mark in the header to open the tour, command list or project memory. On an empty project, **Take the tour** appears inside chat. The Clock workshop is a scripted rehearsal. Clover and Luna always follow the same script. Their dialogue streams onto the screen, and simulated tool rows change from pending to complete. No model calls, file edits, commands, test runs or learning take place in practice. The example code, task, diff, test results and memory entry exist only in the simulation.
@@ -84,7 +95,6 @@ The characters took turns under user control. Luna’s answer was technically co
 
 ## Proposed work
 
-- **Relationship progression.** Earn friendship and respect through collaboration, remember shared milestones and let rivalry evolve. Settings are currently manual.
 - **Review workflows.** Per-task conversation history and full diffs.
 - **Model routing.** Keep one shared model by default. For different local models, schedule switches between turns, wait for readiness and recover from a failed load. Budget for reload time and loss of the previous prompt cache. Independent servers would need separate resource budgets.
 - **Roster management.** Add roles, removal and reassignment without losing historical attribution.

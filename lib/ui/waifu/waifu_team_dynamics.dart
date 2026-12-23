@@ -50,6 +50,8 @@ class WaifuTeamDynamics extends StatelessWidget {
             builder: (context) {
               final to = int.parse(f.memberId);
               final rival = session.dynamics.competes(from, to);
+              final rank = session.dynamics.rivalry(from, to);
+              final history = session.dynamics.memories(from, to);
               void update(int bond, bool compete) {
                 if (session.running || session.queued.isNotEmpty || session.activeMember != from) return;
                 session.dynamics.set(from, to, bond: bond, rival: compete);
@@ -101,6 +103,7 @@ class WaifuTeamDynamics extends StatelessWidget {
                           ),
                         ),
                       ),
+                      Text('Respect · ${session.dynamics.respect(from, to)} / 12', style: Theme.of(context).textTheme.bodySmall),
                       SwitchListTile.adaptive(
                         dense: true,
                         contentPadding: EdgeInsets.zero,
@@ -108,6 +111,31 @@ class WaifuTeamDynamics extends StatelessWidget {
                         value: rival,
                         onChanged: locked ? null : (value) => update(f.score, value),
                       ),
+                      if (rank > 0) Text(['', 'First challenge', 'Growing rivalry', 'Friendly rivals'][rank], style: Theme.of(context).textTheme.bodySmall),
+                      if (history.isNotEmpty)
+                        ExpansionTile(
+                          title: Text('Shared memories · ${history.length}', style: Theme.of(context).textTheme.bodySmall),
+                          tilePadding: EdgeInsets.zero,
+                          children: [
+                            for (final memory in history)
+                              ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                dense: true,
+                                title: Text(memory.text),
+                                subtitle: Text(memory.joke ? 'Running joke' : 'Completed review'),
+                                trailing: IconButton(
+                                  tooltip: 'Forget memory',
+                                  icon: const Icon(Icons.close, size: 16),
+                                  onPressed: locked
+                                      ? null
+                                      : () {
+                                          session.dynamics.forget(memory);
+                                          changed();
+                                        },
+                                ),
+                              ),
+                          ],
+                        ),
                     ],
                   ),
                 ),

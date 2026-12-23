@@ -489,7 +489,16 @@ class _WaifuPageState extends State<WaifuPage> {
             ),
           if (!session.toolsSupported) const WaifuToolsUnsupportedBanner(),
           Expanded(
-            child: WaifuTranscript(session: session, coworker: session.coworker.name, onTour: _tour),
+            child: WaifuTranscript(
+              session: session,
+              coworker: session.coworker.name,
+              onTour: _tour,
+              rememberAside: (message) {
+                final saved = session.rememberAside(message);
+                if (saved) _changed();
+                return saved;
+              },
+            ),
           ),
 
           if (!studio && !sideReceipt && receipt != null) receipt,

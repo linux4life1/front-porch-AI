@@ -252,6 +252,8 @@ class WaifuStore {
     'mcpOptIn': session.mcpOptIn,
     'interaction': session.interaction.name,
     'teamDynamics': session.dynamics.toJson(),
+    'teamProgress': session.dynamics.progressToJson(),
+    'teamMemories': session.dynamics.memoriesToJson(),
     'preserveThinking': session.preserveThinking,
     'openCodeSessionId': ?session.openCodeSessionId,
     'toolsSupported': session.toolsSupported,
@@ -272,7 +274,8 @@ class WaifuStore {
     'glassBlur': session.glassBlur,
     'glassOpacity': session.glassOpacity,
     'tasks': [
-      for (final t in session.tasks) {'title': t.title, 'owner': t.owner, 'lane': t.lane.name},
+      for (final t in session.tasks)
+        {'title': t.title, 'owner': t.owner, 'lane': t.lane.name, 'reviewer': ?t.reviewer, if (t.reviewCredited) 'reviewCredited': true},
     ],
     'transcript': [
       for (final m in session.transcript)
@@ -477,6 +480,7 @@ class WaifuStore {
         }
       }
       session.dynamics.restore(map['teamDynamics'], session.memberCount);
+      session.dynamics.restoreProgress(map['teamProgress'], map['teamMemories'], session.memberCount);
       if (map['activeMember'] case final int slot) session.selectMember(slot);
       if (map['tasks'] case final List tasks) {
         for (final raw in tasks.whereType<Map>()) {
@@ -485,10 +489,12 @@ class WaifuStore {
           final owner = raw['owner'];
           session.tasks.add(
             WaifuTask(
-              title,
-              owner is int && owner >= 0 && owner < session.memberCount ? owner : 0,
-              lane: WaifuLane.values.firstWhere((l) => l.name == raw['lane'], orElse: () => WaifuLane.backlog),
-            ),
+                title,
+                owner is int && owner >= 0 && owner < session.memberCount ? owner : 0,
+                lane: WaifuLane.values.firstWhere((l) => l.name == raw['lane'], orElse: () => WaifuLane.backlog),
+              )
+              ..reviewCredited = raw['reviewCredited'] == true
+              ..reviewer = raw['reviewer'] is int && raw['lane'] == WaifuLane.review.name ? raw['reviewer'] as int : null,
           );
         }
       }

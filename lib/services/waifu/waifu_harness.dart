@@ -222,6 +222,9 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
     session.tokensFromApi = false;
     session.tokensUsed += waifuEstimateTokens(text + lessonContext(session.lessons, text));
     final responseStart = session.transcript.length;
+    final review = imagePng == null ? session.reviewTaskFor(text) : null;
+    final owner = review?.owner;
+    final reviewer = session.activeMember;
     if (session.title.isEmpty) session.title = waifuTitleFrom(text);
     _emit();
     try {
@@ -233,6 +236,9 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
         session.transcript.add(_stage.cannotReachModel(e.message));
       } catch (e) {
         session.transcript.add(_stage.snag(e));
+      }
+      if (!_aborted && review != null && owner != null) {
+        session.recordReview(review, owner: owner, reviewer: reviewer, replies: session.transcript.skip(responseStart));
       }
       if (!session.tokensFromApi) {
         for (final message in session.transcript.skip(responseStart)) {

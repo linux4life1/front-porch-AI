@@ -151,7 +151,8 @@ String _handoffVoice(WaifuSession session) {
   final feeling = session.feelings.feelings.where((f) => f.memberId == other.toString()).firstOrNull;
   if (feeling == null) return '';
   final rival = session.dynamics.competes(session.activeMember, other);
-  if (!rival && feeling.score == 0) return '';
+  final social = session.dynamics.socialContext(session.activeMember, other, callbacks: session.interaction == WaifuInteraction.chatty);
+  if (!rival && feeling.score == 0 && social.isEmpty) return '';
   final tone = feeling.tier >= 6
       ? 'close friends'
       : feeling.tier >= 4
@@ -159,7 +160,7 @@ String _handoffVoice(WaifuSession session) {
       : 'new teammates';
   final name = String.fromCharCodes(feeling.name.replaceAll(RegExp(r'\s+'), ' ').runes.take(48));
   return ' On this handoff you see teammate "$name" as one of your $tone. '
-      '${rival ? "You enjoy a playful rivalry. Keep teasing kind and about the work." : "Be supportive and give specific credit."} '
+      '${rival ? "Keep teasing kind and about the work." : "Be supportive and give specific credit."} $social '
       '${session.interaction == WaifuInteraction.chatty ? "In your final answer address $name directly by name once. React to a real detail in your own distinctive voice." : "Let this color one brief acknowledgement of their work."} '
       'Never speak for them, invent shared history or let rapport affect technical judgment, permissions or scope.';
 }

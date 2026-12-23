@@ -151,10 +151,8 @@ class WaifuBoard extends StatelessWidget {
     );
     if (saved != true || !context.mounted) return;
     final item = task ?? session.addTask(title);
-    item
-      ..title = title.trim()
-      ..owner = owner
-      ..lane = lane;
+    item.title = title.trim();
+    session.moveTask(item, lane, owner: owner);
     pick(item);
     changed();
   }
@@ -250,7 +248,7 @@ class WaifuBoard extends StatelessWidget {
     return DragTarget<WaifuTask>(
       onWillAcceptWithDetails: (d) => d.data.lane != lane,
       onAcceptWithDetails: (d) {
-        d.data.lane = lane;
+        session.moveTask(d.data, lane);
         changed();
       },
       builder: (ctx, hover, _) => Padding(
@@ -479,10 +477,11 @@ class StudioReview extends StatelessWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text('${session.member(t.owner).name} · ${t.lane.label}'),
+                if (t.reviewer case final int reviewer) Text('Reviewed by ${session.member(reviewer).name}'),
                 AeroAction(
                   icon: Icons.arrow_forward_rounded,
                   press: () {
-                    t.lane = WaifuLane.values[(t.lane.index + 1) % 4];
+                    session.moveTask(t, WaifuLane.values[(t.lane.index + 1) % 4]);
                     changed();
                   },
                   label: const ['Start task', 'Move to review', 'Mark done', 'Reopen'][t.lane.index],

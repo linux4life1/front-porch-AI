@@ -234,17 +234,59 @@ class WaifuSession {
         '${playful ? " Include one playful line in your own voice challenging $owner about a real detail of the code." : ""}';
   }
 
-  // A Board review can target someone other than the last person who spoke.
-  // Resolve the visible draft at send time so clearing it leaves no hidden target.
-  int? get handoffFrom {
-    final latest = transcript.lastOrNull;
-    if (latest != null && latest.isUser && latest.text.startsWith('Review task #')) {
-      final number = int.tryParse(latest.text.substring('Review task #'.length).split(' ').first);
-      if (number != null && number > 0 && number <= tasks.length) {
-        final task = tasks[number - 1];
-        if (latest.text.startsWith(reviewPrefix(task))) return task.owner;
+  WaifuTask? reviewTaskFor(String text) {
+    const prefix = 'Review task #';
+    if (!text.startsWith(prefix)) return null;
+    final number = int.tryParse(text.substring(prefix.length).split(' ').first);
+    if (number == null || number < 1 || number > tasks.length) return null;
+    final task = tasks[number - 1];
+    return text.startsWith(reviewPrefix(task)) ? task : null;
+  }
+
+  void recordReview(WaifuTask task, {required int owner, required int reviewer, required Iterable<WaifuMessage> replies}) {
+    if (task.owner != owner || task.lane != WaifuLane.review || task.reviewCredited || !_eligiblePair(reviewer, owner)) return;
+    if (replies.any((m) => m.kind == WaifuMsgKind.stage || (m.kind == WaifuMsgKind.tool && m.toolOk == false)) ||
+        !replies.any(
+          (m) =>
+              m.kind == WaifuMsgKind.assistant && m.speaker == reviewer && m.text.trim().isNotEmpty && !m.text.trimLeft().startsWith('(Made a function call'),
+        )) {
+      return;
+    }
+    task.reviewer = reviewer;
+  }
+
+  void moveTask(WaifuTask task, WaifuLane lane, {int? owner}) {
+    if (owner != null && owner != task.owner) {
+      task.owner = owner;
+      task.reviewer = null;
+    }
+    if (task.lane == lane) return;
+    if (lane == WaifuLane.done && task.reviewer != null) {
+      final reviewer = task.reviewer!;
+      if (!task.reviewCredited && _eligiblePair(task.owner, reviewer)) {
+        dynamics.creditReview(task.owner, reviewer, task.title);
+        task.reviewCredited = true;
       }
     }
+    task.reviewer = null;
+    task.lane = lane;
+  }
+
+  bool _eligiblePair(int from, int to) => from >= 0 && from < memberCount && dynamics.read(_members, from).feelings.any((f) => f.memberId == to.toString());
+
+  bool rememberAside(WaifuMessage message) {
+    final peer = int.tryParse(message.detail ?? '');
+    return message.kind == WaifuMsgKind.banter &&
+        peer != null &&
+        _eligiblePair(message.speaker, peer) &&
+        dynamics.remember(message.speaker, peer, message.text, joke: true);
+  }
+
+  // Clearing the draft also clears the visible review target.
+  int? get handoffFrom {
+    final latest = transcript.lastOrNull;
+    final task = latest != null && latest.isUser ? reviewTaskFor(latest.text) : null;
+    if (task != null) return task.owner;
     for (final m in transcript.reversed) {
       if (m.kind == WaifuMsgKind.assistant && m.text.trim().isNotEmpty) return m.speaker;
     }
@@ -315,4 +357,6 @@ class WaifuTask {
   String title;
   int owner;
   WaifuLane lane;
+  int? reviewer;
+  bool reviewCredited = false;
 }
