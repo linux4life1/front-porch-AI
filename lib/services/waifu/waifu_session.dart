@@ -22,6 +22,7 @@ import 'package:front_porch_ai/services/chat/group_dynamics.dart';
 
 import 'waifu_dynamics.dart';
 import 'waifu_lessons.dart';
+import 'waifu_review.dart';
 
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/waifu/waifu_brand.dart';
@@ -221,6 +222,22 @@ class WaifuSession {
   final dynamics = WaifuDynamics();
   GroupDynamics get feelings => dynamics.read(_members, activeMember);
 
+  String taskPrefix(WaifuTask task) => 'Task #${tasks.indexOf(task) + 1} — ';
+
+  WaifuTask? taskFor(String text) {
+    final match = RegExp(r'^Task #([1-9][0-9]*) — ').firstMatch(text);
+    if (match == null) return reviewTaskFor(text);
+    final number = int.tryParse(match.group(1)!);
+    return number != null && number <= tasks.length ? tasks[number - 1] : null;
+  }
+
+  List<WaifuMessage> taskMessages(WaifuTaskTurn turn) {
+    final end = turn.end < transcript.length && transcript[turn.end].kind == WaifuMsgKind.banter ? turn.end + 1 : turn.end;
+    return transcript.sublist(turn.start, end);
+  }
+
+  List<WaifuPatch> latestPatches = const [];
+
   String reviewPrefix(WaifuTask task) => 'Review task #${tasks.indexOf(task) + 1} by ${member(task.owner).name} — ';
 
   String reviewDraft(WaifuTask task) {
@@ -359,4 +376,5 @@ class WaifuTask {
   WaifuLane lane;
   int? reviewer;
   bool reviewCredited = false;
+  final turns = <WaifuTaskTurn>[];
 }

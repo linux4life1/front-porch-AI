@@ -204,6 +204,19 @@ class OpenCodeClient {
     }
   }
 
+  Future<List<Object?>> fetchMessageDiff(String sessionId, String messageId) async {
+    final client = _newClient();
+    try {
+      final uri = _uri('/session/$sessionId/diff');
+      final response = await client.get(uri.replace(queryParameters: {...uri.queryParameters, 'messageID': messageId})).timeout(const Duration(seconds: 2));
+      if (response.statusCode != 200) return const [];
+      final value = jsonDecode(utf8.decode(response.bodyBytes));
+      return value is List ? value : const [];
+    } finally {
+      client.close();
+    }
+  }
+
   Future<OpenCodeSessionTokens?> fetchSessionTokens(String sessionId) async {
     try {
       final info = await latestAssistant(sessionId);

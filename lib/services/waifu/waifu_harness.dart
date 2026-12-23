@@ -20,6 +20,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'waifu_lessons.dart';
+import 'waifu_review.dart';
 
 import 'package:flutter/foundation.dart';
 
@@ -222,6 +223,7 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
     session.tokensFromApi = false;
     session.tokensUsed += waifuEstimateTokens(text + lessonContext(session.lessons, text));
     final responseStart = session.transcript.length;
+    final boardTask = session.taskFor(text);
     final review = imagePng == null ? session.reviewTaskFor(text) : null;
     final owner = review?.owner;
     final reviewer = session.activeMember;
@@ -250,6 +252,9 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
           }
         }
       }
+      boardTask?.turns.add(
+        WaifuTaskTurn(start: responseStart - 1, end: session.transcript.length, speaker: reviewer, review: review != null, patches: session.latestPatches),
+      );
       await store?.saveLast(session);
     } finally {
       session.running = false;
@@ -312,6 +317,9 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
         debugPrint('[waifu] photo turn failed, retrying as text: $e');
         session.transcript.add(_stage.noPhotos());
         await pump(null);
+      }
+      if (!_aborted && _turnFirstId != null && session.mode != WaifuMode.plan) {
+        await _captureDiff(client, sid);
       }
       // A spoken intention before a tool is not a result. Keep the one-shot
       // report for a silent finish, but never talk over errors or cancellation.
@@ -467,7 +475,27 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
     _emit();
   }
 
+  Future<void> _captureDiff(OpenCodeClient client, String sid) async {
+    try {
+      final info = await client.latestAssistant(sid);
+      if (info?['id'] != _lastAssistantMessageId) return;
+      final parent = info?['parentID'];
+      if (parent is! String || parent.isEmpty) return;
+      var patches = WaifuPatch.fromSnapshots(await client.fetchMessageDiff(sid, parent));
+      // Snapshot summaries finish asynchronously inside OpenCode.
+      if (patches.isEmpty && session.turnWrites.isNotEmpty) {
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        if (_aborted) return;
+        patches = WaifuPatch.fromSnapshots(await client.fetchMessageDiff(sid, parent));
+      }
+      if (!_aborted && patches.isNotEmpty) session.latestPatches = waifuBoundPatches(patches);
+    } catch (e) {
+      debugPrint('[Waifu] Turn diff unavailable (${e.runtimeType})');
+    }
+  }
+
   void _clearReceipt() {
+    session.latestPatches = const [];
     session.turnWrites.clear();
     session.lastWrite = null;
     session.turnVerifyPaths.clear();
@@ -476,6 +504,8 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
   @override
   void onCompletedTool(OpenCodeToolEvent event) {
     if (event.callId.isNotEmpty && !_completedCalls.add(event.callId)) return;
+    final toolPatches = waifuToolPatches(event, session.folderRoot).toList();
+    if (toolPatches.isNotEmpty) session.latestPatches = waifuBoundPatches([...session.latestPatches, ...toolPatches]);
     for (final change in waifuToolChanges(event, session.folderRoot)) {
       session.receiptOwner = session.activeMember;
       session.turnWrites.add(change);

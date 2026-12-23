@@ -26,6 +26,7 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/warm_dialog.dart';
 
 import 'waifu_coworker_face.dart';
+import 'waifu_task_history.dart';
 import 'waifu_aero.dart';
 import 'waifu_wizard_coworker_step.dart';
 
@@ -91,12 +92,21 @@ class WaifuTeamBar extends StatelessWidget {
 }
 
 class WaifuBoard extends StatelessWidget {
-  const WaifuBoard({super.key, required this.session, required this.changed, required this.discuss, required this.pick, required this.selected});
+  const WaifuBoard({
+    super.key,
+    required this.session,
+    required this.changed,
+    required this.discuss,
+    required this.openHistory,
+    required this.pick,
+    required this.selected,
+  });
   final ValueChanged<WaifuTask> pick;
   final WaifuTask? selected;
   final WaifuSession session;
   final VoidCallback changed;
   final void Function(WaifuTask, [int?]) discuss;
+  final ValueChanged<WaifuTask> openHistory;
 
   Future<void> _edit(BuildContext context, [WaifuTask? task]) async {
     var title = task?.title ?? '';
@@ -226,6 +236,12 @@ class WaifuBoard extends StatelessWidget {
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(member.name, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelMedium),
+                      ),
+                      IconButton(
+                        tooltip: 'Task history',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () => openHistory(task),
+                        icon: const Icon(Icons.history, size: 16),
                       ),
                       IconButton(
                         tooltip: 'Draft message to ${member.name}',
@@ -456,11 +472,12 @@ class StudioRoster extends StatelessWidget {
 }
 
 class StudioReview extends StatelessWidget {
-  const StudioReview({super.key, required this.session, required this.task, required this.changed, required this.receipt});
+  const StudioReview({super.key, required this.session, required this.task, required this.changed, required this.receipt, required this.openHistory});
   final WaifuSession session;
   final WaifuTask? task;
   final VoidCallback changed;
   final Widget? receipt;
+  final ValueChanged<WaifuTask> openHistory;
   @override
   Widget build(BuildContext context) {
     final t = task;
@@ -478,6 +495,7 @@ class StudioReview extends StatelessWidget {
               children: [
                 Text('${session.member(t.owner).name} · ${t.lane.label}'),
                 if (t.reviewer case final int reviewer) Text('Reviewed by ${session.member(reviewer).name}'),
+                AeroAction(icon: Icons.history, label: 'Task history', press: () => openHistory(t)),
                 AeroAction(
                   icon: Icons.arrow_forward_rounded,
                   press: () {
@@ -498,7 +516,13 @@ class StudioReview extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          if (receipt != null) receipt! else const Text('No edit preview for this turn.'),
+          if (receipt != null) receipt! else const Text('No edit preview for the latest project turn.'),
+          if (receipt == null && session.latestPatches.isNotEmpty)
+            TextButton.icon(
+              icon: const Icon(Icons.difference_outlined),
+              label: const Text('Full turn diff'),
+              onPressed: () => openWaifuDiffs(context, session.latestPatches),
+            ),
         ],
       ),
     );

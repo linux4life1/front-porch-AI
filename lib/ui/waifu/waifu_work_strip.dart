@@ -46,6 +46,7 @@ class WaifuWorkStrip extends StatelessWidget {
     this.writes = const [],
     this.verifiedPaths = const [],
     this.onClose,
+    this.onFullDiff,
     this.inSidebar = false,
   });
 
@@ -56,6 +57,7 @@ class WaifuWorkStrip extends StatelessWidget {
   final List<WaifuWriteRecord> writes;
   final List<String> verifiedPaths;
   final VoidCallback? onClose;
+  final VoidCallback? onFullDiff;
 
   @override
   Widget build(BuildContext context) {
@@ -104,6 +106,8 @@ class WaifuWorkStrip extends StatelessWidget {
                     ),
                 ],
               ),
+              if (onFullDiff != null)
+                TextButton.icon(onPressed: onFullDiff, icon: const Icon(Icons.difference_outlined, size: 16), label: const Text('Full diff')),
               if (paths.length > 1) ...[
                 const SizedBox(height: 6),
                 Wrap(

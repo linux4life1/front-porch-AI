@@ -17,8 +17,35 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'package:path/path.dart' as p;
+
+import 'waifu_review.dart';
+
 import 'package:front_porch_ai/services/opencode/opencode.dart';
 import 'package:front_porch_ai/services/waifu/waifu_session.dart';
+
+Iterable<WaifuPatch> waifuToolPatches(OpenCodeToolEvent event, String root) sync* {
+  if (!event.ok || event.pending) return;
+  String relative(String path) => p.isAbsolute(path) ? p.relative(path, from: root) : path;
+  if (event.name == 'apply_patch' || event.name == 'patch') {
+    final files = event.metadata['files'];
+    if (files is List) {
+      for (final file in files) {
+        if (file case {'patch': final String patch}) {
+          final map = file;
+          final path = map['relativePath'] ?? map['filePath'];
+          if (path is String && path.isNotEmpty) yield WaifuPatch(relative(path), patch, snapshot: false);
+        }
+      }
+    }
+    return;
+  }
+  if (!const {'write', 'edit', 'multiedit'}.contains(event.name)) return;
+  final path = event.input['filePath'] ?? event.metadata['filepath'];
+  final patch = event.metadata['diff'] ?? event.metadata['patch'];
+  if (path is String && path.isNotEmpty && patch is String && patch.isNotEmpty) {
+    yield WaifuPatch(relative(path), patch, snapshot: false);
+  }
+}
 
 Iterable<WaifuWriteRecord> waifuToolChanges(OpenCodeToolEvent event, String root) sync* {
   if (!event.ok || event.pending) return;

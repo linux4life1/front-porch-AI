@@ -28,16 +28,18 @@ import 'package:front_porch_ai/ui/waifu/waifu_stage_lines.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_tool_log.dart';
 
 class WaifuTranscript extends StatelessWidget {
-  const WaifuTranscript({super.key, required this.session, required this.coworker, this.onTour, this.rememberAside});
+  const WaifuTranscript({super.key, required this.session, required this.coworker, this.onTour, this.rememberAside, this.messages});
   final VoidCallback? onTour;
   final bool Function(WaifuMessage)? rememberAside;
+  final List<WaifuMessage>? messages;
 
   final WaifuSession session;
   final String coworker;
 
   @override
   Widget build(BuildContext context) {
-    if (session.transcript.isEmpty) {
+    final transcript = messages ?? session.transcript;
+    if (transcript.isEmpty) {
       return Center(
         child: SingleChildScrollView(
           child: Column(
@@ -59,7 +61,7 @@ class WaifuTranscript extends StatelessWidget {
     final after = <List<WaifuMessage>>[];
     final tools = <List<WaifuToolChip>>[];
     final leadingTools = <WaifuToolChip>[];
-    for (final m in session.transcript) {
+    for (final m in transcript) {
       // Tool calls create a streaming assistant placeholder before any speech.
       if (m.kind == WaifuMsgKind.assistant && m.text.trim().isEmpty && m.imagePath == null) {
         (tools.isEmpty ? leadingTools : tools.last).addAll(m.chips);
@@ -90,7 +92,7 @@ class WaifuTranscript extends StatelessWidget {
     }
     return ChatMessageList(
       messages: chats,
-      replyStreaming: session.running,
+      replyStreaming: messages == null && session.running,
       followStreamingReplies: follow,
       resolveSpeaker: (msg) {
         if (msg.isUser) return (null, null);

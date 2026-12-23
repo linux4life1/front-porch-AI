@@ -21,6 +21,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'waifu_lessons.dart';
+import 'waifu_review.dart';
 
 import 'package:flutter/foundation.dart';
 
@@ -275,7 +276,14 @@ class WaifuStore {
     'glassOpacity': session.glassOpacity,
     'tasks': [
       for (final t in session.tasks)
-        {'title': t.title, 'owner': t.owner, 'lane': t.lane.name, 'reviewer': ?t.reviewer, if (t.reviewCredited) 'reviewCredited': true},
+        {
+          'title': t.title,
+          'owner': t.owner,
+          'lane': t.lane.name,
+          'reviewer': ?t.reviewer,
+          if (t.reviewCredited) 'reviewCredited': true,
+          if (t.turns.isNotEmpty) 'turns': t.turns.map((turn) => turn.toJson()).toList(),
+        },
     ],
     'transcript': [
       for (final m in session.transcript)
@@ -494,7 +502,11 @@ class WaifuStore {
                 lane: WaifuLane.values.firstWhere((l) => l.name == raw['lane'], orElse: () => WaifuLane.backlog),
               )
               ..reviewCredited = raw['reviewCredited'] == true
-              ..reviewer = raw['reviewer'] is int && raw['lane'] == WaifuLane.review.name ? raw['reviewer'] as int : null,
+              ..reviewer = raw['reviewer'] is int && raw['lane'] == WaifuLane.review.name ? raw['reviewer'] as int : null
+              ..turns.addAll([
+                if (raw['turns'] case final List turns)
+                  for (final item in turns) ?WaifuTaskTurn.restore(item, transcript.length, session.memberCount),
+              ]),
           );
         }
       }

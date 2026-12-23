@@ -52,6 +52,9 @@ import 'package:front_porch_ai/ui/waifu/waifu_sidebar.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_scope_badge.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_status_line.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_transcript.dart';
+
+import 'waifu_task_history.dart';
+
 import 'package:front_porch_ai/ui/waifu/waifu_whole_disk_dialog.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_work_strip.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
@@ -96,12 +99,22 @@ class _WaifuPageState extends State<WaifuPage> {
       return;
     }
     _select(reviewer ?? task.owner);
-    final text = reviewer == null ? 'Task #${_session.tasks.indexOf(task) + 1} — ${task.title}' : _session.reviewDraft(task);
+    final text = reviewer == null ? '${_session.taskPrefix(task)}${task.title}' : _session.reviewDraft(task);
     _composer.value = TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
     );
     if (MediaQuery.sizeOf(context).width < 1250) setState(() => _board = false);
+  }
+
+  Future<void> _openTaskHistory(WaifuTask task) async {
+    _cancelBackgroundWork();
+    final followUp = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => WaifuTaskHistory(session: _session, task: task),
+      ),
+    );
+    if (mounted && followUp == true) _discuss(task);
   }
 
   double _sidebarWidth = SidebarTokens.widthFromEnvironment();
@@ -468,10 +481,24 @@ class _WaifuPageState extends State<WaifuPage> {
             writes: session.turnWrites,
             verifiedPaths: session.turnVerifyPaths,
             onClose: c.dismissReceipt,
+            onFullDiff: session.latestPatches.isEmpty ? null : () => openWaifuDiffs(context, session.latestPatches),
+          )
+        : session.latestPatches.isNotEmpty
+        ? TextButton.icon(
+            onPressed: () => openWaifuDiffs(context, session.latestPatches),
+            icon: const Icon(Icons.difference_outlined),
+            label: const Text('Full turn diff'),
           )
         : null;
     final selected = _selected ?? session.tasks.where((t) => t.lane == WaifuLane.review).firstOrNull ?? session.tasks.firstOrNull;
-    final board = WaifuBoard(session: session, changed: _changed, discuss: _discuss, selected: selected, pick: (task) => setState(() => _selected = task));
+    final board = WaifuBoard(
+      session: session,
+      changed: _changed,
+      discuss: _discuss,
+      openHistory: _openTaskHistory,
+      selected: selected,
+      pick: (task) => setState(() => _selected = task),
+    );
     final chat = AeroGlass(
       session,
       child: Column(
@@ -679,7 +706,13 @@ class _WaifuPageState extends State<WaifuPage> {
                                       const SizedBox(width: 14),
                                       Expanded(
                                         flex: 10,
-                                        child: StudioReview(session: session, task: selected, changed: _changed, receipt: receipt),
+                                        child: StudioReview(
+                                          session: session,
+                                          task: selected,
+                                          changed: _changed,
+                                          receipt: receipt,
+                                          openHistory: _openTaskHistory,
+                                        ),
                                       ),
                                     ],
                                   ),

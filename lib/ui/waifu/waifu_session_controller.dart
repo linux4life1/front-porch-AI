@@ -141,6 +141,7 @@ class WaifuSessionController extends ChangeNotifier {
   }
 
   void dismissReceipt() {
+    session.latestPatches = const [];
     session.lastWrite = null;
     session.turnWrites.clear();
     session.turnVerifyPaths.clear();
