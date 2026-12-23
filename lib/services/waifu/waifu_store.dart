@@ -55,9 +55,9 @@ class WaifuProject {
   factory WaifuProject.snapshot(WaifuSession s, int touchedMs) => WaifuProject(
     folderRoot: s.folderRoot,
     title: s.title,
-    coworker: s.member(0),
+    coworker: s.member(s.roster.first),
     touchedMs: touchedMs,
-    members: s.memberCount,
+    members: s.roster.length,
     openTasks: s.tasks.where((t) => t.lane != WaifuLane.done).length,
   );
 
@@ -268,6 +268,7 @@ class WaifuStore {
     'themeOverrides': session.themeOverrides.toJson(),
     if (session.genSettings.hasOverrides) 'genSettings': session.genSettings.toJson(),
     'coworker': _coworkerMap(session.member(0)),
+    'teamSettings': session.teamSettings,
     'members': [for (var i = 1; i < session.memberCount; i++) _coworkerMap(session.member(i))],
     'activeMember': session.activeMember,
     'twilight': session.twilight,
@@ -487,6 +488,7 @@ class WaifuStore {
           session.addMember(_coworkerFrom(raw));
         }
       }
+      session.restoreTeam(map['teamSettings']);
       session.dynamics.restore(map['teamDynamics'], session.memberCount);
       session.dynamics.restoreProgress(map['teamProgress'], map['teamMemories'], session.memberCount);
       if (map['activeMember'] case final int slot) session.selectMember(slot);
@@ -498,11 +500,11 @@ class WaifuStore {
           session.tasks.add(
             WaifuTask(
                 title,
-                owner is int && owner >= 0 && owner < session.memberCount ? owner : 0,
+                owner is int && session.roster.contains(owner) ? owner : session.roster.first,
                 lane: WaifuLane.values.firstWhere((l) => l.name == raw['lane'], orElse: () => WaifuLane.backlog),
               )
               ..reviewCredited = raw['reviewCredited'] == true
-              ..reviewer = raw['reviewer'] is int && raw['lane'] == WaifuLane.review.name ? raw['reviewer'] as int : null
+              ..reviewer = session.roster.contains(raw['reviewer']) && raw['lane'] == WaifuLane.review.name ? raw['reviewer'] as int : null
               ..turns.addAll([
                 if (raw['turns'] case final List turns)
                   for (final item in turns) ?WaifuTaskTurn.restore(item, transcript.length, session.memberCount),

@@ -120,9 +120,9 @@ class WaifuDynamics {
 
   bool competes(int from, int to) => _edges[(from, to)]?.rival ?? false;
 
-  GroupDynamics read(List<CharacterCard> roster, int from) => GroupDynamics.of(
+  GroupDynamics read(List<CharacterCard> roster, int from, {List<int>? slots}) => GroupDynamics.of(
     focused: roster[from],
-    roster: roster,
+    roster: slots == null ? roster : [for (final i in slots) roster[i]],
     idOf: (card) => roster.indexWhere((c) => identical(c, card)).toString(),
     relationships: {
       for (final entry in _edges.entries)

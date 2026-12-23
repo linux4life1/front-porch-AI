@@ -218,6 +218,8 @@ class LLMProvider extends ChangeNotifier {
   LaneHost? laneHost({required String type, required String url, required String model, String kcpps = ''}) =>
       _storyLanes.host(type: type, url: url, model: model, kcpps: kcpps);
 
+  LaneHost? codingLane(String model, String preset) => _storyLanes.host(type: 'kobold', url: '', model: model, kcpps: preset, coding: true);
+
   KoboldService get koboldService => _koboldService;
   OpenRouterService get openRouterService => _openRouterService;
   BackendManager get backendManager => _backendManager;

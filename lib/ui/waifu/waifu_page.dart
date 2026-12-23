@@ -227,6 +227,8 @@ class _WaifuPageState extends State<WaifuPage> {
     return waifuBindSessionHarness(
       session: _session,
       provider: provider,
+      models: context.read<ModelManager?>(),
+      storage: context.read<StorageService?>(),
       manager: oc,
       store: _controller.store,
       onAsk: _ask,
@@ -622,7 +624,7 @@ class _WaifuPageState extends State<WaifuPage> {
                   onCompact: harness == null ? null : () => _command(StudioCommand.compact),
                 ),
                 Tooltip(
-                  message: modelLocked ? 'Finish the current work before changing models' : 'Model settings apply to the whole app and all teammates',
+                  message: modelLocked ? 'Finish the current work before changing models' : 'App default for teammates without a local override',
                   child: size.width >= 1200
                       ? TextButton.icon(
                           key: const Key('waifu-shared-model'),

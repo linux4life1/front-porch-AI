@@ -9,7 +9,9 @@ This page describes [draft PR #842](https://github.com/linux4life1/front-porch-A
 | Projects and setup | Start or resume a folder in the Aero workspace. Choose a library character and review the project’s access settings before starting. | Windows and macOS startup and path handling still need verification. |
 | Context meter | Click the meter to switch between a percentage and tokens used out of the context limit. Hover for exact numbers. | Usage follows the latest model step. Estimates are marked with ≈. |
 | Coding and review | Managed OpenCode runs in Plan, Build or Yolo. The workspace shows permissions, questions, tool calls and the latest change preview. Compact, undo and redo are available. | The compact preview covers the latest turn. Open **Full diff** to inspect the captured patch. Live questions and undo/redo still need a dedicated check. |
-| Board and team chat | Invite library characters. Assign cards, move them between lanes, draft a message to the owner or pick a reviewer for a card in Review. Press Send to start a turn. | The roster takes turns in one OpenCode session, with one shared model and the same project permissions. Lane changes track status. |
+| Board and team chat | Invite library characters. Assign cards, move them between lanes, draft a message to the owner or pick a reviewer for a card in Review. Press Send to start a turn. | The roster takes turns in one OpenCode session, with the same project permissions. Lane changes track status. |
+| Team management | Select a teammate and open **Member settings** beside Studio team or in the Board’s speaker strip. Assign a role or remove the member and transfer their cards. | The last teammate stays. Roles guide responses without changing permissions. |
+| Coding models | Use the shared model or assign a local GGUF to a teammate in **Member settings**. | Overrides require managed KoboldCpp. Banter and project learning use the shared model. |
 | Character voice and team banter | Focus, Pair and Chatty set how much the speaker talks while working. Chatty supports short comments during tool calls and occasional teammate asides after an edit or handoff. | Exact delivery depends on the model. A background aside waits for idle time and can be cancelled by new work. |
 | Friendship, respect and rivalry | Set friendship and playful rivalry in each direction. Closing a completed review earns friendship and respect, advances enabled rivalries and saves a shared milestone. Pin an aside to save it as a running joke. | Two to four full characters per tracked team. Lite characters sit out. Credit is once per card, and the project keeps the most recent 24 shared memories. |
 | Task review history | Open **Task history** from a Board card. Switch between Conversation and Changes, select a work or review turn, and open a file for its full patch. | Captures new turns sent with a Board task heading. The team still shares one OpenCode session. |
@@ -21,6 +23,9 @@ This page describes [draft PR #842](https://github.com/linux4life1/front-porch-A
 Chatty supports live teammate asides, and Team Dynamics supports manual and earned friendship, earned respect, evolving friendly rivalry, shared milestones and pinned running jokes. Model delivery varies. These features are part of this branch.
 
 ## Quick routes
+
+- **Roles and transfers.** Choose Generalist, Builder, Reviewer, Tester or Architect. Removing a teammate transfers every assigned card, including completed cards, to the teammate you choose. Past messages, review turns and patches retain their authors. Pending review credit clears on reassignment. Reinviting the same character restores the original relationship history and role, with the shared model selected.
+- **Local models.** Start the shared KoboldCpp model and add local models through Model Manager. Assign one under **Coding model**. Selecting a speaker does no loading. Sending work or compacting context waits for the chosen model, then restores the app default afterward. A different 27B model can mean two large loads per turn. A missing or failed model blocks dispatch. Correct the preset or select **Shared model** and resend.
 
 - **Team review.** Move a card to Review, choose **Draft review** and send it to a teammate. The review keeps the original owner. Use Plan for read-only inspection. A completed response records the reviewer. Interrupted turns and failed tools can’t earn review credit.
 - **Task history and full diffs.** Keep the task heading when you send an owner draft, review draft or follow-up. Task history saves the conversation and available patches by turn. For a Git project, OpenCode can supply snapshot patches with the net change for that turn. Otherwise the app shows patches reported by successful edit tools when available. Binary files and unavailable text patches are listed without a text diff. The app keeps whole patches within a 524,288-character budget and up to 100 patch entries per turn.
@@ -44,7 +49,8 @@ Start with `//` to send a literal slash. These commands belong to the workspace.
 
 ## Verified
 
-- 44 focused Waifu tests passed and the Linux debug build succeeded. Light and dark desktop renders cover the current workspace and Board, settings, setup and practice.
+- 46 focused Waifu tests passed and the Linux debug build succeeded. Light and dark desktop renders cover the current workspace and Board, settings, setup and practice.
+- A separate Linux test switched a managed KoboldCpp engine from Qwen3.8 27B to Dark Scarlett 27B for a real completion, rejected overlapping work, restored Qwen after an interrupted turn and blocked dispatch with a malformed preset. The test exercised the model routing service directly.
 - With a local 27B model on KoboldCpp, Clover worked in character through read and edit approvals. Her duration formatter passed 14 fixture checks. Luna reviewed work on the Board, with the owner retained across reopens.
 - Qwen3.8 27B generated an attributed teammate aside in a live Linux run. A later run verified that reviewer attribution persisted after reopening and that credit, milestone and a pinned line persisted after Done. That run used a line seeded from an earlier live response because it produced no usable aside.
 - In a disposable Git project, a live Qwen3.8 27B edit produced an OpenCode snapshot patch. The task turn and its full patch were restorable and viewable from the Board.
@@ -56,11 +62,6 @@ Start with `//` to send a literal slash. These commands belong to the workspace.
 - Windows and macOS startup, paths and file handling.
 - Longer coding sessions, rendering cost during inference, and consistency across more models and cards.
 
-## Proposed follow-ups
-
-- **Roster management.** Team roles, member removal, and reassignment that preserves historical attribution.
-- **Per-character model routing.** Schedule local model swaps between turns, wait for readiness and recover from failed loads. The current workspace uses one shared model.
-
 ## Screenshots
 
-[Workspace](screenshots/waifu-coder/current-workspace-dark.png) · [Board review](screenshots/waifu-coder/relationship-review-light.png) · [Task conversation](screenshots/waifu-coder/review-conversation-dark.png) · [Full patch](screenshots/waifu-coder/review-full-diff-light.png) · [Shared history and banter](screenshots/waifu-coder/relationship-progress-dark.png) · [Project memory](screenshots/waifu-coder/current-memory-light.png) · [Practice](screenshots/waifu-coder/practice-intro-dark.png)
+[Member settings](screenshots/waifu-coder/member-settings-dark.png) · [Card transfer](screenshots/waifu-coder/member-transfer-light.png) · [Workspace](screenshots/waifu-coder/current-workspace-dark.png) · [Board review](screenshots/waifu-coder/relationship-review-light.png) · [Task conversation](screenshots/waifu-coder/review-conversation-dark.png) · [Full patch](screenshots/waifu-coder/review-full-diff-light.png) · [Shared history and banter](screenshots/waifu-coder/relationship-progress-dark.png) · [Project memory](screenshots/waifu-coder/current-memory-light.png) · [Practice](screenshots/waifu-coder/practice-intro-dark.png)

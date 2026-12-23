@@ -28,6 +28,7 @@ import 'package:front_porch_ai/ui/widgets/warm_dialog.dart';
 import 'waifu_coworker_face.dart';
 import 'waifu_task_history.dart';
 import 'waifu_aero.dart';
+import 'waifu_member_settings.dart';
 import 'waifu_wizard_coworker_step.dart';
 
 class WaifuTeamBar extends StatelessWidget {
@@ -37,7 +38,7 @@ class WaifuTeamBar extends StatelessWidget {
 
   static Future<void> invite(BuildContext context, WaifuSession session, ValueChanged<int> select) async {
     final library = context.read<CharacterRepository?>()?.characters ?? <CharacterCard>[];
-    final members = List.generate(session.memberCount, session.member);
+    final members = session.roster.map(session.member);
     final available = library.where((card) => !members.any((m) => waifuSameCard(m, card))).toList();
     final card = await showWarmDialogOf<CharacterCard>(
       context,
@@ -54,8 +55,7 @@ class WaifuTeamBar extends StatelessWidget {
       ),
     );
     if (card == null || !context.mounted || session.running) return;
-    session.addMember(card);
-    select(session.memberCount - 1);
+    select(session.invite(card));
   }
 
   @override
@@ -67,8 +67,9 @@ class WaifuTeamBar extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         children: [
+          MemberSettings(session: session, select: select),
           const Center(child: Text('Reply from  ')),
-          for (int i = 0; i < session.memberCount; i++)
+          for (final i in session.roster)
             Padding(
               padding: const EdgeInsets.only(right: 6),
               child: Center(
@@ -135,7 +136,7 @@ class WaifuBoard extends StatelessWidget {
                   isExpanded: true,
                   decoration: const InputDecoration(labelText: 'Owner'),
                   items: [
-                    for (int i = 0; i < session.memberCount; i++)
+                    for (final i in session.roster)
                       DropdownMenuItem(
                         value: i,
                         child: Text(session.member(i).name, overflow: TextOverflow.ellipsis),
@@ -209,12 +210,12 @@ class WaifuBoard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(task.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-                  if (task.lane == WaifuLane.review && session.memberCount > 1)
+                  if (task.lane == WaifuLane.review && session.roster.length > 1)
                     PopupMenuButton<int>(
                       tooltip: 'Choose reviewer',
                       enabled: !session.running && session.queued.isEmpty,
                       itemBuilder: (_) => [
-                        for (var i = 0; i < session.memberCount; i++)
+                        for (final i in session.roster)
                           if (i != task.owner) PopupMenuItem(value: i, child: Text('Ask ${session.member(i).name} to review')),
                       ],
                       onSelected: (i) => discuss(task, i),
@@ -402,6 +403,7 @@ class StudioRoster extends StatelessWidget {
             const Expanded(
               child: Text('Studio team', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             ),
+            MemberSettings(session: s, select: select),
             IconButton(
               tooltip: 'Add team member',
               onPressed: locked ? null : () => WaifuTeamBar.invite(context, s, select),
@@ -434,7 +436,7 @@ class StudioRoster extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
-        for (int i = 0; i < s.memberCount; i++)
+        for (final i in s.roster)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: ChoiceChip(
@@ -458,7 +460,12 @@ class StudioRoster extends StatelessWidget {
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                     Text(
-                      i == s.activeMember ? (s.running ? 'Working' : 'Replying next') : 'Available',
+                      [
+                        if (s.role(i) != StudioRole.general) s.role(i).label,
+                        if (s.model(i) != null) 'Local',
+                        i == s.activeMember ? (s.running ? 'Working' : 'Replying next') : 'Available',
+                      ].join(' · '),
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
                     ),
                   ],

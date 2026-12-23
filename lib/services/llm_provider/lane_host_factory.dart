@@ -38,6 +38,7 @@ String _koboldRolePurpose(String role) => switch (role) {
   kKoboldChatRole => 'chat',
   kKoboldWorkerRole => 'Realism checks',
   kKoboldTrialRole => 'the speed test',
+  _ when role.startsWith('coding-') => 'Waifu Coder',
   _ => 'the story',
 };
 

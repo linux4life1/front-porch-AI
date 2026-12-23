@@ -145,7 +145,7 @@ const kWaifuPlanPreamble =
     'Never claim to have edited files or run commands in Plan.';
 
 String _handoffVoice(WaifuSession session) {
-  if (session.interaction == WaifuInteraction.focus || session.memberCount < 2) return '';
+  if (session.interaction == WaifuInteraction.focus || session.roster.length < 2) return '';
   final other = session.handoffFrom;
   if (other == null || other == session.activeMember) return '';
   final feeling = session.feelings.feelings.where((f) => f.memberId == other.toString()).firstOrNull;
@@ -176,7 +176,11 @@ String waifuTurnVoice(WaifuSession session) {
       'Use coworkerLine when offered to speak directly to your partner on the first action and at discoveries. '
           'React to the task in your own idiom in under 15 words. Use an empty line for routine repeats. Finish with the actual outcome.',
   };
-  return 'You are ${name.isEmpty ? "the selected coworker" : name}. You are speaking now, even if another teammate spoke earlier. '
+  final role = session.role(session.activeMember);
+  final guidance = role == StudioRole.general
+      ? ''
+      : 'Your team role is ${role.label}. ${role.guidance} Follow the task and existing mode and permission limits. ';
+  return '${guidance}You are ${name.isEmpty ? "the selected coworker" : name}. You are speaking now, even if another teammate spoke earlier. '
       'Use the character card’s cadence, vocabulary, attitude and way of addressing the user in every visible reply, including after tool calls. '
       '$style Start with the substance of the answer. No greetings, generic status reports, speaker labels or copied catchphrases. '
       'Keep this voice out of source files, commands and tool arguments except designated dialogue fields. Report only actual work and verified outcomes.${_handoffVoice(session)}';

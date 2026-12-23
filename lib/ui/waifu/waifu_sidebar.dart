@@ -280,12 +280,12 @@ class WaifuTeamControls extends StatelessWidget {
                   },
           ),
         ),
-        if (session.memberCount > 1 && session.interaction == WaifuInteraction.chatty)
+        if (session.roster.length > 1 && session.interaction == WaifuInteraction.chatty)
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
             child: Text('Teammates may chime in between tasks. Uses the shared model.', style: Theme.of(context).textTheme.bodySmall),
           ),
-        if (session.memberCount > 1) WaifuTeamDynamics(session: session, changed: changed),
+        if (session.roster.length > 1) WaifuTeamDynamics(session: session, changed: changed),
       ],
     );
   }

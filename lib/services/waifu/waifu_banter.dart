@@ -128,10 +128,7 @@ List<Map<String, Object>>? _answerPrefill(LLMService model, String prompt) {
   final persona = buildWaifuCardPersona(session.member(speaker), chatty: true).characters.take(2000).toString();
   final author = session.member(answer.speaker).name;
   final rival = session.dynamics.competes(speaker, answer.speaker);
-  final bond = session.dynamics
-      .read(List.generate(session.memberCount, session.member), speaker)
-      .feelings
-      .firstWhere((f) => f.memberId == answer.speaker.toString());
+  final bond = session.feelingsOf(speaker).feelings.firstWhere((f) => f.memberId == answer.speaker.toString());
   final tone = rival
       ? 'You enjoy a playful rivalry. Tease kindly about the work.'
       : bond.tier >= 4

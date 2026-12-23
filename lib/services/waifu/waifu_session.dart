@@ -21,6 +21,7 @@ import 'dart:typed_data';
 import 'package:front_porch_ai/services/chat/group_dynamics.dart';
 
 import 'waifu_dynamics.dart';
+import 'waifu_card_match.dart';
 import 'waifu_lessons.dart';
 import 'waifu_review.dart';
 
@@ -54,6 +55,18 @@ class WaifuWriteRecord {
   final String relativePath;
   final String before;
   final String after;
+}
+
+enum StudioRole {
+  general('Generalist', ''),
+  builder('Builder', 'Prioritize small, maintainable changes and verify the result.'),
+  reviewer('Reviewer', 'Lead with concrete defects, regressions and supporting evidence.'),
+  tester('Tester', 'Look for edge cases and reproducible tests.'),
+  architect('Architect', 'Explain boundaries, dependencies and design tradeoffs.');
+
+  const StudioRole(this.label, this.guidance);
+  final String label;
+  final String guidance;
 }
 
 enum WaifuInteraction { focus, pair, chatty }
@@ -214,13 +227,79 @@ class WaifuSession {
   CharacterCard get coworker => member(activeMember);
   set coworker(CharacterCard card) => _members[activeMember] = card;
   void addMember(CharacterCard card) => _members.add(card);
+  final _removed = <int>{};
+  final _roles = <int, StudioRole>{};
+  final _models = <int, String>{};
+  List<int> get roster => [
+    for (var i = 0; i < memberCount; i++)
+      if (!_removed.contains(i)) i,
+  ];
+  StudioRole role(int slot) => _roles[slot] ?? StudioRole.general;
+  String? model(int slot) => _models[slot];
+  bool get teamLocked => running || queued.isNotEmpty;
+
+  void configure(int slot, StudioRole role, String? path) {
+    if (teamLocked || !roster.contains(slot)) return;
+    _roles[slot] = role;
+    if (path == null || path.isEmpty) {
+      _models.remove(slot);
+    } else {
+      _models[slot] = path;
+    }
+  }
+
+  int invite(CharacterCard card) {
+    if (teamLocked) return activeMember;
+    for (var i = 0; i < memberCount; i++) {
+      if (waifuSameCard(member(i), card)) {
+        _removed.remove(i);
+        _members[i] = card;
+        return i;
+      }
+    }
+    addMember(card);
+    return memberCount - 1;
+  }
+
+  bool removeMember(int slot, int successor) {
+    if (teamLocked || slot == successor || !roster.contains(slot) || !roster.contains(successor)) return false;
+    for (final task in tasks) {
+      if (task.owner == slot) moveTask(task, task.lane, owner: successor);
+      if (task.reviewer == slot) task.reviewer = null;
+    }
+    _removed.add(slot);
+    _models.remove(slot);
+    if (activeMember == slot) _activeMember = successor;
+    return true;
+  }
+
+  List<Map<String, Object>> get teamSettings => [
+    for (var i = 0; i < memberCount; i++) {'role': role(i).name, if (_removed.contains(i)) 'removed': true, if (model(i) case final String path) 'model': path},
+  ];
+
+  void restoreTeam(Object? rows) {
+    if (rows is! List) return;
+    for (var i = 0; i < rows.length && i < memberCount; i++) {
+      final row = rows[i];
+      if (row is! Map) continue;
+      _roles[i] = StudioRole.values.where((r) => r.name == row['role']).firstOrNull ?? StudioRole.general;
+      if (row['removed'] == true && _removed.length < memberCount - 1) {
+        _removed.add(i);
+      } else if (row['model'] case final String path when path.isNotEmpty) {
+        _models[i] = path;
+      }
+    }
+    if (_removed.contains(activeMember)) _activeMember = roster.first;
+  }
+
   void selectMember(int slot) {
-    if (running || queued.isNotEmpty || slot < 0 || slot >= memberCount) return;
+    if (teamLocked || !roster.contains(slot)) return;
     _activeMember = slot;
   }
 
   final dynamics = WaifuDynamics();
-  GroupDynamics get feelings => dynamics.read(_members, activeMember);
+  GroupDynamics feelingsOf(int slot) => dynamics.read(_members, slot, slots: roster);
+  GroupDynamics get feelings => feelingsOf(activeMember);
 
   String taskPrefix(WaifuTask task) => 'Task #${tasks.indexOf(task) + 1} — ';
 
@@ -289,7 +368,7 @@ class WaifuSession {
     task.lane = lane;
   }
 
-  bool _eligiblePair(int from, int to) => from >= 0 && from < memberCount && dynamics.read(_members, from).feelings.any((f) => f.memberId == to.toString());
+  bool _eligiblePair(int from, int to) => roster.contains(from) && feelingsOf(from).feelings.any((f) => f.memberId == to.toString());
 
   bool rememberAside(WaifuMessage message) {
     final peer = int.tryParse(message.detail ?? '');
@@ -337,6 +416,7 @@ class WaifuSession {
 
   final List<String> turnVerifyPaths = [];
   bool running = false;
+  String? modelStatus;
 
   final queued = <WaifuQueuedFollowUp>[];
   bool mcpOptIn;

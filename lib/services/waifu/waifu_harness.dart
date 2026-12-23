@@ -158,10 +158,16 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
     try {
       final previous = session.openCodeSessionId ?? seat.sessionId;
       if (previous == null) throw StateError('Send a task before folding older turns.');
-      final client = await seat.ensure();
-      if (_aborted) return;
-      if (client == null || seat.sessionId != previous) throw StateError('The original OpenCode session is unavailable.');
-      Future<void> fold() => client.summarize(previous, providerId: kOpenCodePorchProvider, modelId: seat.modelSlot);
+      late final OpenCodeClient client;
+      Future<void> fold() async {
+        if (_aborted) return;
+        final ready = await seat.ensure();
+        if (_aborted) return;
+        if (ready == null || seat.sessionId != previous) throw StateError('The original OpenCode session is unavailable.');
+        client = ready;
+        await client.summarize(previous, providerId: kOpenCodePorchProvider, modelId: seat.modelSlot);
+      }
+
       final hold = keepLoaded;
       await (hold == null ? fold() : hold(fold));
       if (_aborted) return;
@@ -231,7 +237,10 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
     _emit();
     try {
       final hold = keepLoaded;
-      Future<void> turn() => _forward(text, imagePng: imagePng);
+      Future<void> turn() async {
+        if (!_aborted) await _forward(text, imagePng: imagePng);
+      }
+
       try {
         await (hold == null ? turn() : hold(turn));
       } on LlmToolTransportException catch (e) {

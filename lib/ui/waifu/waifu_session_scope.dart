@@ -17,6 +17,9 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'dart:async';
+
+import 'package:front_porch_ai/services/waifu/waifu_model_route.dart';
+
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
@@ -51,6 +54,8 @@ int waifuIdleRequestTokens(WaifuSession session, {int mcpToolCount = 0}) {
 WaifuHarness? waifuBindSessionHarness({
   required WaifuSession session,
   LLMProvider? provider,
+  ModelManager? models,
+  StorageService? storage,
   OpenCodeManager? manager,
   WaifuStore? store,
   void Function()? onChanged,
@@ -73,17 +78,19 @@ WaifuHarness? waifuBindSessionHarness({
     backend = backendOf();
   }
   if (manager == null && backend == null) return null;
-  return WaifuHarness(
+  final route = provider == null ? null : WaifuModelRoute(session, provider, storage, () => models?.models.map((m) => m.path) ?? const <String>[]);
+  late final WaifuHarness harness;
+  return harness = WaifuHarness(
     session: session,
     manager: manager,
     backend: backend,
     backendOf: backendOf,
-    keepLoaded: provider == null
+    keepLoaded: route == null
         ? null
-        : (turn) {
-            final svc = provider.activeService;
-            return svc is KoboldService ? svc.keepLoadedFor(turn) : turn();
-          },
+        : (turn) => route.run(turn, (status) {
+            session.modelStatus = status;
+            harness.onChanged?.call();
+          }),
     store: store,
     onChanged: onChanged,
     onAsk: onAsk,
