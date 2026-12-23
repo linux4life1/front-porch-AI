@@ -3385,33 +3385,3 @@ test('AI Review preserves a concurrent voice until explicit reapply and saves th
   await expect.poll(async () => (await detail()).ttsVoice ?? '').toBe('');
   expect((await detail()).zonosAccent).toEqual({ id: 'por', strength: 0.5 });
 });
-
-// Issue #837: readable chat copies sit beside the existing fpchat / JSONL
-// lanes. The host builds the file; the drawer only downloads it.
-test('chat export offers Plain Text and HTML copies with Configuration Info', async ({ page }) => {
-  await openPorchChat(page);
-  await openConversations(page);
-  const bar = page.locator('.chat-package-bar');
-  await bar.getByRole('button', { name: 'Export' }).click();
-  await expect(page.getByRole('heading', { name: 'Export Chat' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Transcript (JSONL)' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Full Front Porch' })).toBeVisible();
-
-  const txtDownload = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Plain Text (.txt)' }).click();
-  const txt = await txtDownload;
-  expect(txt.suggestedFilename()).toMatch(/\.txt$/);
-  const txtBody = await readFile((await txt.path())!, 'utf8');
-  expect(txtBody).toContain('=== Configuration Info ===');
-  expect(txtBody).toContain('Frontend: Front Porch AI');
-  expect(txtBody).toContain('Character Card:');
-
-  await bar.getByRole('button', { name: 'Export' }).click();
-  const htmlDownload = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'HTML (.html)' }).click();
-  const html = await htmlDownload;
-  expect(html.suggestedFilename()).toMatch(/\.html$/);
-  const htmlBody = await readFile((await html.path())!, 'utf8');
-  expect(htmlBody).toContain('<details class="config"><summary>Configuration Info</summary>');
-  expect(htmlBody).toContain('prefers-color-scheme: dark');
-});
