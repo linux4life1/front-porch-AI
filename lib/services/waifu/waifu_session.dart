@@ -57,7 +57,7 @@ class WaifuWriteRecord {
 
 enum WaifuInteraction { focus, pair, chatty }
 
-enum WaifuMsgKind { user, assistant, tool, recap, stage }
+enum WaifuMsgKind { user, assistant, tool, recap, stage, banter }
 
 WaifuMsgKind waifuMsgKindFromStored({String? kindName, required bool isUser, required bool hidden}) {
   final name = kindName?.trim() ?? '';

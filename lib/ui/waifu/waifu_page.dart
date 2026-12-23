@@ -22,6 +22,7 @@ import 'waifu_guide.dart';
 import 'waifu_practice.dart';
 
 import 'package:front_porch_ai/services/waifu/waifu_reflection.dart';
+import 'package:front_porch_ai/services/waifu/waifu_banter.dart';
 
 import 'dart:io';
 import 'dart:typed_data';
@@ -81,6 +82,7 @@ class _WaifuPageState extends State<WaifuPage> {
 
   void _select(int slot) {
     if (_session.running || _session.queued.isNotEmpty) return;
+    _cancelBackgroundWork();
     _session.selectMember(slot);
     final live = waifuLibraryCard(context, _session.coworker);
     if (live != null) waifuAdoptCoworker(_session, live);
@@ -117,6 +119,7 @@ class _WaifuPageState extends State<WaifuPage> {
         store: waifuStoreForContext(context, injected: widget.store),
       )..onError = _showError;
       _controller.addListener(_refresh);
+      _composer.addListener(_cancelBanterWhileTyping);
     }
     final supported = _toolsSupportedOf(context);
     if (supported != null) _controller.setToolsSupported(supported);
@@ -130,7 +133,8 @@ class _WaifuPageState extends State<WaifuPage> {
 
   @override
   void dispose() {
-    _reflection.cancel();
+    _cancelBackgroundWork();
+    _composer.removeListener(_cancelBanterWhileTyping);
     _composer.dispose();
     _controller.removeListener(_refresh);
     _controller.dispose();
@@ -281,24 +285,42 @@ class _WaifuPageState extends State<WaifuPage> {
   }
 
   final _reflection = WaifuReflection();
+  final _banter = WaifuBanter();
+  int _backgroundGeneration = 0;
+
+  void _cancelBackgroundWork() {
+    _backgroundGeneration++;
+    _reflection.cancel();
+    _banter.cancel();
+  }
+
+  void _cancelBanterWhileTyping() {
+    if (_composer.text.isNotEmpty) _banter.cancel();
+  }
+
+  Future<void> _setInteraction(WaifuInteraction style) {
+    _cancelBackgroundWork();
+    return _controller.setInteraction(style);
+  }
+
   Future<void> _tour() async {
     if (_session.running || _session.queued.isNotEmpty) {
       _showError('Finish the current task before starting practice.');
       return;
     }
-    _reflection.cancel();
+    _cancelBackgroundWork();
     final store = _controller.store;
     await Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => WaifuPractice(store: store)));
   }
 
   void _openModel() {
     if (_session.running || _session.queued.isNotEmpty) return;
-    _reflection.cancel();
+    _cancelBackgroundWork();
     showDialog<void>(context: context, builder: (_) => const ModelSettingsDialog());
   }
 
   Future<void> _memory() async {
-    _reflection.cancel();
+    _cancelBackgroundWork();
     await showLessons(context, _session, _changed);
     if (mounted) _refresh();
   }
@@ -307,11 +329,29 @@ class _WaifuPageState extends State<WaifuPage> {
     final text = _composer.text.trim();
     final match = RegExp(r'^/([a-zA-Z][a-zA-Z0-9_-]*)(?:\s+([\s\S]*))?$').firstMatch(text);
     if (match == null && text != '/') {
-      _reflection.cancel();
-      final service = _session.autoLearn ? context.read<LLMProvider?>()?.activeService : null;
+      _cancelBackgroundWork();
+      final generation = _backgroundGeneration;
+      final service = context.read<LLMProvider?>()?.activeService;
+      final textOnly = _controller.pendingImage == null;
       final sent = await _controller.send(text.startsWith('//') ? text.substring(1) : text, onAccepted: _composer.clear);
-      if (sent && mounted && service != null && _session.autoLearn && identical(service, context.read<LLMProvider?>()?.activeService)) {
-        _reflection.schedule(_session, service, _controller.save, _refresh);
+      bool current() => mounted && generation == _backgroundGeneration && identical(service, context.read<LLMProvider?>()?.activeService);
+      if (sent && service != null && current()) {
+        void learn() {
+          if (current() && _session.autoLearn) _reflection.schedule(_session, service, _controller.save, _refresh);
+        }
+
+        if (!textOnly ||
+            _composer.text.isNotEmpty ||
+            !_banter.schedule(
+              _session,
+              service,
+              idle: () => current() && _composer.text.isEmpty && _controller.pendingImage == null && (ModalRoute.of(context)?.isCurrent ?? true),
+              save: _controller.save,
+              changed: _refresh,
+              finished: learn,
+            )) {
+          learn();
+        }
       }
       return;
     }
@@ -360,7 +400,7 @@ class _WaifuPageState extends State<WaifuPage> {
         await _memory();
       case StudioCommand.learn:
       case StudioCommand.remember:
-        _reflection.cancel();
+        _cancelBackgroundWork();
         if (_session.lessons.length >= WaifuLesson.capacity) {
           _showError('Project memory is full. Remove a lesson in /memory first.');
           return;
@@ -389,18 +429,18 @@ class _WaifuPageState extends State<WaifuPage> {
       case StudioCommand.focus:
       case StudioCommand.pair:
       case StudioCommand.chatty:
-        await c.setInteraction(WaifuInteraction.values.byName(cmd.name));
+        await _setInteraction(WaifuInteraction.values.byName(cmd.name));
       case StudioCommand.stop:
-        _reflection.cancel();
+        _cancelBackgroundWork();
         c.abort();
       case StudioCommand.compact:
-        _reflection.cancel();
+        _cancelBackgroundWork();
         await c.compact();
       case StudioCommand.undo:
-        _reflection.cancel();
+        _cancelBackgroundWork();
         await c.undo();
       case StudioCommand.redo:
-        _reflection.cancel();
+        _cancelBackgroundWork();
         await c.redo();
     }
   }
@@ -491,7 +531,7 @@ class _WaifuPageState extends State<WaifuPage> {
                       key: const Key('waifu-team-panel'),
                       session: session,
                       select: _select,
-                      controls: WaifuTeamControls(session: session, changed: _changed, select: _select, onInteraction: c.setInteraction),
+                      controls: WaifuTeamControls(session: session, changed: _changed, select: _select, onInteraction: _setInteraction),
                     ),
                   ),
                 ),
@@ -513,7 +553,7 @@ class _WaifuPageState extends State<WaifuPage> {
                     receipt: sideReceipt ? receipt : null,
                     onMode: c.setMode,
                     onPathMode: _setPathMode,
-                    onInteraction: c.setInteraction,
+                    onInteraction: _setInteraction,
                     onToolsOptIn: c.setToolsOptIn,
                     harness: harness,
                     onThemeOverrides: c.setThemeOverrides,
@@ -611,7 +651,7 @@ class _WaifuPageState extends State<WaifuPage> {
                           child: StudioTeam(
                             session: session,
                             select: _select,
-                            controls: WaifuTeamControls(session: session, select: _select, changed: _changed, onInteraction: c.setInteraction),
+                            controls: WaifuTeamControls(session: session, select: _select, changed: _changed, onInteraction: _setInteraction),
                           ),
                         ),
                         const SizedBox(width: 8),

@@ -27,6 +27,14 @@ Pair asks the next speaker to acknowledge the previous speaker’s work briefly.
 
 [Team dynamics](screenshots/waifu-coder/team-bonds-dark.png) · [Choose a reviewer](screenshots/waifu-coder/team-review-light.png)
 
+### Spontaneous teammate banter
+
+Choose Chatty in a team with two to four full characters. After a completed edit or a turn handed from one teammate to another, another teammate can chime in. Their card and their feelings toward the speaker shape a line marked **Teammate aside**. The previous speaker gets first chance to react.
+
+The coding turn finishes before the aside is requested. The app waits two idle seconds, then uses the shared model for a single tool-free response, with a ten-second deadline and a 160-token cap. The model receives a short excerpt of the visible coding result. Asides stay in the project transcript outside OpenCode history. At least three user turns must pass between asides. Typing, sending new work, switching speakers, or changing the working style cancels pending banter. Pair and Focus skip spontaneous reactions. If automatic learning is enabled, its request waits until the aside finishes or is skipped.
+
+[Teammate aside](screenshots/waifu-coder/teammate-aside-dark.png)
+
 ## Guided setup and commands
 
 Use the question mark in the header to open the tour, command list or project memory. On an empty project, **Take the tour** appears inside chat. The Clock workshop is a scripted rehearsal. Clover and Luna always follow the same script. Their dialogue streams onto the screen, and simulated tool rows change from pending to complete. No model calls, file edits, commands, test runs or learning take place in practice. The example code, task, diff, test results and memory entry exist only in the simulation.
@@ -76,7 +84,6 @@ The characters took turns under user control. Luna’s answer was technically co
 
 ## Proposed work
 
-- **Spontaneous banter.** Optional, interruptible reactions from a teammate outside the active turn.
 - **Relationship progression.** Earn friendship and respect through collaboration, remember shared milestones and let rivalry evolve. Settings are currently manual.
 - **Review workflows.** Per-task conversation history and full diffs.
 - **Model routing.** Keep one shared model by default. For different local models, schedule switches between turns, wait for readiness and recover from a failed load. Budget for reload time and loss of the previous prompt cache. Independent servers would need separate resource budgets.

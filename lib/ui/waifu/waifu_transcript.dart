@@ -64,7 +64,7 @@ class WaifuTranscript extends StatelessWidget {
         (tools.isEmpty ? leadingTools : tools.last).addAll(m.chips);
         continue;
       }
-      if (m.kind == WaifuMsgKind.user || m.kind == WaifuMsgKind.assistant) {
+      if (m.kind == WaifuMsgKind.user || m.kind == WaifuMsgKind.assistant || m.kind == WaifuMsgKind.banter) {
         visible.add(m);
         tools.add([...m.chips]);
         after.add([]);
@@ -105,6 +105,8 @@ class WaifuTranscript extends StatelessWidget {
                 if (before.isNotEmpty) WaifuStageLines(lines: before),
               ],
             )
+          : index >= 0 && index < visible.length && visible[index].kind == WaifuMsgKind.banter
+          ? Center(child: Text('Teammate aside', style: Theme.of(context).textTheme.labelSmall))
           : null,
       belowBubble: (msg, index) {
         if (index < 0 || index >= visible.length) return null;
