@@ -28,7 +28,8 @@ import 'package:front_porch_ai/ui/waifu/waifu_stage_lines.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_tool_log.dart';
 
 class WaifuTranscript extends StatelessWidget {
-  const WaifuTranscript({super.key, required this.session, required this.coworker});
+  const WaifuTranscript({super.key, required this.session, required this.coworker, this.onTour});
+  final VoidCallback? onTour;
 
   final WaifuSession session;
   final String coworker;
@@ -37,10 +38,18 @@ class WaifuTranscript extends StatelessWidget {
   Widget build(BuildContext context) {
     if (session.transcript.isEmpty) {
       return Center(
-        child: Text(
-          waifuEmptyPrompt(session.pathMode, coworker),
-          textAlign: TextAlign.center,
-          style: TextStyle(color: AppColors.textSecondary(context)),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                waifuEmptyPrompt(session.pathMode, coworker),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.textSecondary(context)),
+              ),
+              if (onTour != null) TextButton.icon(icon: const Icon(Icons.explore_outlined), onPressed: onTour, label: const Text('Take the tour')),
+            ],
+          ),
         ),
       );
     }

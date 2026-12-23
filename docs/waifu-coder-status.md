@@ -17,7 +17,34 @@ Desktop work on [draft PR #842](https://github.com/linux4life1/front-porch-AI/pu
 | Appearance | Adjust the sky, glass and Flame rain in Atmosphere. | Narrow chat windows combine the two sidebars. |
 | Model | Open Shared model in the top bar. | App-wide settings. Changing speakers keeps the current model loaded. |
 
+## Guided setup and commands
+
+Use the question mark in the header to open the tour, command list or project memory. On an empty project, **Take the tour** appears inside chat. The guide uses the real meter and Board buttons. Exit restores the original layout.
+
+| Command | Action |
+| --- | --- |
+| `/help`, `/tour` | Browse the supported commands or replay the tour. |
+| `/board`, `/chat`, `/model` | Open the board, team chat or shared model settings. |
+| `/plan`, `/build` | Change work mode. Yolo remains an explicit UI choice. |
+| `/focus`, `/pair`, `/chatty` | Set the working style. |
+| `/compact`, `/undo`, `/redo`, `/stop` | Fold older turns, revert, restore or stop the active turn. |
+| `/memory`, `/remember text`, `/learn` | Manage lessons, review a new note or edit the last reply into a lesson. |
+
+These are local workspace commands. Regular chat and OpenCode terminal commands are separate. Start with `//` to send a literal slash.
+
+## Project learning
+
+**Learn automatically** is off by default. Enable it in Project memory for the current folder. After three idle seconds following a completed text turn, the shared model gets one tool-free request containing up to 900 characters from the latest task and 2,400 from the visible answer. This can cost tokens on remote providers. New work cancels pending reflection. A burst of queued work uses only the last exchange.
+
+The team automatically saves a valid extracted lesson with a topic. Inspect entries marked Auto, edit them or remove them. Automatic notes can be incorrect. Avoid secrets. Basic credential filtering is incomplete. Disabling learning stops new extractions. Existing lessons remain available until removed. Removal cannot retract earlier model requests.
+
+The next task recalls at most three matching or general lessons from a maximum of 24. Matching uses case-insensitive phrases. Automatically generated lessons also match shared keywords in the note. There is no external Hindsight service, vector index or automatic executable skill installation. Existing SKILL.md support remains separate.
+
+[View project memory](screenshots/waifu-coder/guide-enabled-dark.png) · [View the tour](screenshots/waifu-coder/guide-tour-dark.png)
+
 ## Verified on Linux
+
+With learning enabled, the local model extracted a duration formatting convention automatically. A fresh OpenCode session for the same project received the saved note, even with new learning switched off. The model correctly formatted 7,201 seconds as `2h 1s`.
 
 With a local 27B model on KoboldCpp, Clover spoke before the read and edit approvals, implemented a duration formatter and passed 14 independent checks. After reopening the project, a Board task went to Luna in the same session. Luna correctly explained the 3,601-second edge case without modifying the file. The task retained its owner and Done status after reloading.
 

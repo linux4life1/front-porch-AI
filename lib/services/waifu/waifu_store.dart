@@ -20,6 +20,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'waifu_lessons.dart';
+
 import 'package:flutter/foundation.dart';
 
 import 'package:front_porch_ai/models/models.dart';
@@ -233,6 +235,8 @@ class WaifuStore {
     'preserveThinking': session.preserveThinking,
     'openCodeSessionId': ?session.openCodeSessionId,
     'toolsSupported': session.toolsSupported,
+    'autoLearn': session.autoLearn,
+    'lessons': [for (final l in session.lessons) l.toJson()],
     'showTokenCounts': session.showTokenCounts,
     'tokensUsed': session.tokensUsed,
     'contextBudget': session.contextBudget,
@@ -445,6 +449,8 @@ class WaifuStore {
             ..openCodeSessionId = _nonEmpty(map['openCodeSessionId'])
             ..compactPasses = (map['compactPasses'] as num?)?.toInt() ?? 0
             ..contextBudget = (budgetRaw != null && budgetRaw > 0) ? budgetRaw : 8192;
+      session.autoLearn = map['autoLearn'] == true;
+      session.lessons.addAll(WaifuLesson.restore(map['lessons']));
       if (map['members'] case final List members) {
         for (final raw in members.whereType<Map>()) {
           session.addMember(_coworkerFrom(raw));

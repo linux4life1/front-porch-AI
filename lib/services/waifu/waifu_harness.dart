@@ -19,6 +19,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'waifu_lessons.dart';
+
 import 'package:flutter/foundation.dart';
 
 import 'package:front_porch_ai/services/services.dart';
@@ -218,7 +220,7 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
     // Until this turn reports usage, grow the last reading by new text
     // only. Recounting the transcript would resurrect compacted history.
     session.tokensFromApi = false;
-    session.tokensUsed += waifuEstimateTokens(text);
+    session.tokensUsed += waifuEstimateTokens(text + lessonContext(session.lessons, text));
     final responseStart = session.transcript.length;
     if (session.title.isEmpty) session.title = waifuTitleFrom(text);
     _emit();
@@ -286,7 +288,7 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
     }
     Future<void> pump(Uint8List? png) => client.promptAndPump(
       sessionId: sid,
-      parts: openCodePromptParts(text: text, imagePng: png),
+      parts: openCodePromptParts(text: text + lessonContext(session.lessons, text), imagePng: png),
       system: waifuTurnVoice(session),
       agent: openCodeAgentForMode(session.mode),
       providerID: kOpenCodePorchProvider,

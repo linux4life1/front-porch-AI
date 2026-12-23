@@ -45,3 +45,4 @@ export 'waifu_tokens.dart';
 export 'waifu_tool_rows.dart';
 export 'waifu_tools_mcp.dart';
 export 'waifu_turn_receipt.dart';
+export 'waifu_lessons.dart';

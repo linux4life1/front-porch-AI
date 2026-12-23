@@ -17,6 +17,11 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'dart:async';
+
+import 'waifu_guide.dart';
+
+import 'package:front_porch_ai/services/waifu/waifu_reflection.dart';
+
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -124,6 +129,7 @@ class _WaifuPageState extends State<WaifuPage> {
 
   @override
   void dispose() {
+    _reflection.cancel();
     _composer.dispose();
     _controller.removeListener(_refresh);
     _controller.dispose();
@@ -273,7 +279,138 @@ class _WaifuPageState extends State<WaifuPage> {
     );
   }
 
-  Future<void> _send() => _controller.send(_composer.text, onAccepted: _composer.clear);
+  final _reflection = WaifuReflection();
+  int _step = -1;
+  bool _previousBoard = false, _previousTeam = true;
+  double _previousWidth = 0;
+
+  void _tour(int step) {
+    setState(() {
+      if (_step < 0) {
+        _previousBoard = _board;
+        _previousWidth = _sidebarWidth;
+        _previousTeam = _teamOpen;
+      }
+      _step = step;
+      _board = step < 0 ? _previousBoard : step == 4;
+      _teamOpen = step < 0 ? _previousTeam : true;
+      _sidebarWidth = step < 0 ? _previousWidth : 300;
+    });
+  }
+
+  void _openModel() {
+    if (_session.running || _session.queued.isNotEmpty) return;
+    _reflection.cancel();
+    showDialog<void>(context: context, builder: (_) => const ModelSettingsDialog());
+  }
+
+  Future<void> _memory() async {
+    _reflection.cancel();
+    await showLessons(context, _session, _changed);
+    if (mounted) _refresh();
+  }
+
+  Future<void> _send() async {
+    final text = _composer.text.trim();
+    final match = RegExp(r'^/([a-zA-Z][a-zA-Z0-9_-]*)(?:\s+([\s\S]*))?$').firstMatch(text);
+    if (match == null && text != '/') {
+      _reflection.cancel();
+      final service = _session.autoLearn ? context.read<LLMProvider?>()?.activeService : null;
+      final sent = await _controller.send(text.startsWith('//') ? text.substring(1) : text, onAccepted: _composer.clear);
+      if (sent && mounted && service != null && _session.autoLearn && identical(service, context.read<LLMProvider?>()?.activeService)) {
+        _reflection.schedule(_session, service, _controller.save, _refresh);
+      }
+      return;
+    }
+    final name = match?.group(1)?.toLowerCase() ?? 'help';
+    final cmd = StudioCommand.values.where((c) => c.name == name).firstOrNull;
+    final args = match?.group(2) ?? '';
+    if (cmd == null || (args.isNotEmpty && cmd != StudioCommand.remember)) {
+      _showError('Unknown command or arguments. Use /help or start with // for literal text.');
+      return;
+    }
+    final c = _controller;
+    if ((_session.running || _session.queued.isNotEmpty) &&
+        !const {StudioCommand.help, StudioCommand.stop, StudioCommand.chat, StudioCommand.board}.contains(cmd)) {
+      _showError('Wait for the current task to finish.');
+      return;
+    }
+    if (cmd == StudioCommand.undo && !c.canUndo ||
+        cmd == StudioCommand.redo && !c.canRedo ||
+        cmd == StudioCommand.compact && _session.openCodeSessionId == null) {
+      _showError('That action is unavailable for this session.');
+      return;
+    }
+    _composer.clear();
+    await _command(cmd, args);
+  }
+
+  Future<void> _command(StudioCommand cmd, [String args = '']) async {
+    final c = _controller;
+    switch (cmd) {
+      case StudioCommand.help:
+        final selection = await commandGuide(context);
+        if (!mounted || selection == null) return;
+        if (_composer.text.isNotEmpty) {
+          _showError('Clear your draft before inserting a command.');
+          return;
+        }
+        final text = '/${selection.name}${selection == StudioCommand.remember ? " " : ""}';
+        _composer.value = TextEditingValue(
+          text: text,
+          selection: TextSelection.collapsed(offset: text.length),
+        );
+        setState(() => _board = false);
+      case StudioCommand.tour:
+        _tour(0);
+      case StudioCommand.memory:
+        await _memory();
+      case StudioCommand.learn:
+      case StudioCommand.remember:
+        _reflection.cancel();
+        if (_session.lessons.length >= WaifuLesson.capacity) {
+          _showError('Project memory is full. Remove a lesson in /memory first.');
+          return;
+        }
+        final last = _session.transcript.reversed.where((m) => m.kind == WaifuMsgKind.assistant && m.text.trim().isNotEmpty).firstOrNull;
+        final note = cmd == StudioCommand.learn ? last?.text.trim() ?? '' : args;
+        final result = await editLesson(context, WaifuLesson('', note));
+        if (!mounted) return;
+        if (result != null) {
+          _session.lessons.add(result);
+          _changed();
+          _showError('Project lesson saved.');
+        } else if (args.isNotEmpty) {
+          _composer.text = '/remember $args';
+        }
+      case StudioCommand.board:
+        setState(() => _board = true);
+      case StudioCommand.chat:
+        setState(() => _board = false);
+      case StudioCommand.model:
+        _openModel();
+      case StudioCommand.plan:
+        await c.setMode(WaifuMode.plan);
+      case StudioCommand.build:
+        await c.setMode(WaifuMode.build);
+      case StudioCommand.focus:
+      case StudioCommand.pair:
+      case StudioCommand.chatty:
+        await c.setInteraction(WaifuInteraction.values.byName(cmd.name));
+      case StudioCommand.stop:
+        _reflection.cancel();
+        c.abort();
+      case StudioCommand.compact:
+        _reflection.cancel();
+        await c.compact();
+      case StudioCommand.undo:
+        _reflection.cancel();
+        await c.undo();
+      case StudioCommand.redo:
+        _reflection.cancel();
+        await c.redo();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -319,7 +456,7 @@ class _WaifuPageState extends State<WaifuPage> {
             ),
           if (!session.toolsSupported) const WaifuToolsUnsupportedBanner(),
           Expanded(
-            child: WaifuTranscript(session: session, coworker: session.coworker.name),
+            child: WaifuTranscript(session: session, coworker: session.coworker.name, onTour: () => _tour(0)),
           ),
 
           if (!studio && !sideReceipt && receipt != null) receipt,
@@ -330,8 +467,8 @@ class _WaifuPageState extends State<WaifuPage> {
             onSend: _send,
             onStop: c.abort,
             onRemoveQueued: c.removeQueued,
-            onUndo: c.undo,
-            onRedo: c.redo,
+            onUndo: () => _command(StudioCommand.undo),
+            onRedo: () => _command(StudioCommand.redo),
             canUndo: c.canUndo,
             canRedo: c.canRedo,
             pendingImage: c.pendingImage,
@@ -345,7 +482,7 @@ class _WaifuPageState extends State<WaifuPage> {
       ),
     );
     final modelLocked = session.running || session.queued.isNotEmpty;
-    void openModel() => showDialog<void>(context: context, builder: (_) => const ModelSettingsDialog());
+
     final compact = Column(
       children: [
         if (_board || (!split && (canSplit || rightWidth == 0))) WaifuTeamBar(session: session, select: _select),
@@ -409,10 +546,11 @@ class _WaifuPageState extends State<WaifuPage> {
                 StudioMeter(
                   session: session,
                   onToggle: () {
+                    if (_step == 2) _tour(3);
                     session.showTokenCounts = !session.showTokenCounts;
                     _changed();
                   },
-                  onCompact: harness == null ? null : c.compact,
+                  onCompact: harness == null ? null : () => _command(StudioCommand.compact),
                 ),
                 Tooltip(
                   message: modelLocked ? 'Finish the current work before changing models' : 'Model settings apply to the whole app and all teammates',
@@ -421,9 +559,9 @@ class _WaifuPageState extends State<WaifuPage> {
                           key: const Key('waifu-shared-model'),
                           icon: const Icon(Icons.memory_rounded, size: 18),
                           label: const Text('Shared model'),
-                          onPressed: modelLocked ? null : openModel,
+                          onPressed: modelLocked ? null : _openModel,
                         )
-                      : IconButton(key: const Key('waifu-shared-model'), icon: const Icon(Icons.memory_rounded), onPressed: modelLocked ? null : openModel),
+                      : IconButton(key: const Key('waifu-shared-model'), icon: const Icon(Icons.memory_rounded), onPressed: modelLocked ? null : _openModel),
                 ),
                 AeroAction(
                   icon: Icons.auto_awesome,
@@ -433,9 +571,20 @@ class _WaifuPageState extends State<WaifuPage> {
                   },
                 ),
                 TextButton.icon(
-                  onPressed: () => setState(() => _board = !_board),
+                  onPressed: () => _step == 3 ? _tour(4) : setState(() => _board = !_board),
                   icon: Icon(_board ? Icons.forum_outlined : Icons.view_kanban_outlined),
                   label: Text(_board ? 'Team chat' : 'Board'),
+                ),
+                PopupMenuButton<StudioCommand>(
+                  key: const Key('waifu-guide'),
+                  tooltip: 'Tour, commands and memory',
+                  icon: Icon(_reflection.busy ? Icons.auto_stories : Icons.help_outline),
+                  onSelected: (v) => _command(v),
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: StudioCommand.tour, child: Text('Take the tour')),
+                    PopupMenuItem(value: StudioCommand.help, child: Text('Slash commands')),
+                    PopupMenuItem(value: StudioCommand.memory, child: Text('Project memory')),
+                  ],
                 ),
                 IconButton(
                   key: const Key('waifu-language-help'),
@@ -516,6 +665,16 @@ class _WaifuPageState extends State<WaifuPage> {
                 : null,
           ),
         ),
+        if (_step >= 0)
+          Positioned.fill(
+            child: Align(
+              alignment: const Alignment(0, -.25),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: 420, maxHeight: size.height * .55),
+                child: StudioTour(session: session, step: _step, move: _tour, memory: _memory),
+              ),
+            ),
+          ),
       ],
     );
   }

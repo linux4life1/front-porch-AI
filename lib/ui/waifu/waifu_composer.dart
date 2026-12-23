@@ -156,7 +156,7 @@ class WaifuComposer extends StatelessWidget {
                       textInputAction: TextInputAction.newline,
                       style: TextStyle(color: AppColors.textPrimary(context)),
                       decoration: InputDecoration(
-                        hintText: session.running ? 'Queue a follow-up for ${session.coworker.name}' : 'A task for ${session.coworker.name}',
+                        hintText: session.running ? 'Queue a follow-up for ${session.coworker.name}' : 'A task for ${session.coworker.name} · /help',
                         filled: true,
                         fillColor: AppColors.surfaceContainerOf(context),
                         border: OutlineInputBorder(

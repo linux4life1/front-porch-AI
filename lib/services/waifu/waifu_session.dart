@@ -18,6 +18,8 @@
 
 import 'dart:typed_data';
 
+import 'waifu_lessons.dart';
+
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/waifu/waifu_brand.dart';
 import 'package:front_porch_ai/services/waifu/waifu_jail.dart';
@@ -213,6 +215,8 @@ class WaifuSession {
     _activeMember = slot;
   }
 
+  bool autoLearn = false;
+  final lessons = <WaifuLesson>[];
   final tasks = <WaifuTask>[];
   WaifuTask addTask(String title) {
     final task = WaifuTask(title.trim(), activeMember);
