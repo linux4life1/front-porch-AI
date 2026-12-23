@@ -19,11 +19,26 @@
 part of 'kobold_service.dart';
 
 extension KoboldServiceAdmin on KoboldService {
-  static final RegExp _readyPattern = RegExp(r'(please connect|server listen|starting server|ready to)', caseSensitive: false);
-  static final RegExp _loadModelPattern = RegExp(r'loading (the )?model', caseSensitive: false);
-  static final RegExp _loadFilePattern = RegExp(r'loading (hf|gguf|safetensors|model file)', caseSensitive: false);
-  static final RegExp _mappingPattern = RegExp(r'(mapping model|ggml_backend|allocat)', caseSensitive: false);
-  static final RegExp _warmupPattern = RegExp(r'warm(ing)? up', caseSensitive: false);
+  static final RegExp _readyPattern = RegExp(
+    r'(please connect|server listen|starting server|ready to)',
+    caseSensitive: false,
+  );
+  static final RegExp _loadModelPattern = RegExp(
+    r'loading (the )?model',
+    caseSensitive: false,
+  );
+  static final RegExp _loadFilePattern = RegExp(
+    r'loading (hf|gguf|safetensors|model file)',
+    caseSensitive: false,
+  );
+  static final RegExp _mappingPattern = RegExp(
+    r'(mapping model|ggml_backend|allocat)',
+    caseSensitive: false,
+  );
+  static final RegExp _warmupPattern = RegExp(
+    r'warm(ing)? up',
+    caseSensitive: false,
+  );
 
   void _markModelReady() {
     _modelLoadingStatus = '';
@@ -100,7 +115,8 @@ extension KoboldServiceAdmin on KoboldService {
     if (loadedBack || changed) notify();
   }
 
-  String? get requestModel => _loadedModelPath ?? _storageService.backendSettings.lastUsedModelPath;
+  String? get requestModel =>
+      _loadedModelPath ?? _storageService.backendSettings.lastUsedModelPath;
 
   void forgetAdminLoadedPair() {
     _loadedModelPath = null;
@@ -155,7 +171,10 @@ extension KoboldServiceAdmin on KoboldService {
     since: since,
   );
 
-  Future<void> waitUntilReadyAfterSwap({required int attempts, Duration delay = const Duration(milliseconds: 250)}) async {
+  Future<void> waitUntilReadyAfterSwap({
+    required int attempts,
+    Duration delay = const Duration(milliseconds: 250),
+  }) async {
     final n = attempts < 1 ? 1 : attempts;
     for (var i = 0; i < n; i++) {
       final ready = await probeKoboldGenerationReady(baseUrl: _baseUrl);
@@ -180,7 +199,10 @@ extension KoboldServiceAdmin on KoboldService {
 
   void _startReadinessProbe() {
     _stopReadinessProbe(); // Cancel any prior timer.
-    _readinessProbe = Timer.periodic(const Duration(seconds: 5), (_) => _probeVersion());
+    _readinessProbe = Timer.periodic(
+      const Duration(seconds: 5),
+      (_) => _probeVersion(),
+    );
   }
 
   void _stopReadinessProbe() {
@@ -197,7 +219,9 @@ extension KoboldServiceAdmin on KoboldService {
     final client = http.Client();
     try {
       final uri = Uri.parse('$_baseUrl/api/extra/version');
-      final response = await client.get(uri).timeout(const Duration(seconds: 3));
+      final response = await client
+          .get(uri)
+          .timeout(const Duration(seconds: 3));
       if (response.statusCode == 200) {
         if (!identical(_process, engine)) return;
         debugPrint('[KoboldService] Readiness probe: 200 OK — model ready.');
@@ -240,7 +264,12 @@ extension KoboldServiceAdmin on KoboldService {
     try {
       final v = jsonDecode(response.body)['version'] as String?;
       if (v != null && v.isNotEmpty) {
-        await KoboldBinaryVersion.write(path.dirname(_executablePath!), version: v, size: File(_executablePath!).lengthSync());
+        _engineVersion = v;
+        await KoboldBinaryVersion.write(
+          path.dirname(_executablePath!),
+          version: v,
+          size: File(_executablePath!).lengthSync(),
+        );
       }
     } catch (_) {
       /* no-op */
@@ -251,7 +280,9 @@ extension KoboldServiceAdmin on KoboldService {
     final client = http.Client();
     try {
       final uri = Uri.parse('$_baseUrl/api/extra/perf');
-      final response = await client.get(uri).timeout(const Duration(seconds: 2));
+      final response = await client
+          .get(uri)
+          .timeout(const Duration(seconds: 2));
       if (response.statusCode == 200) {
         return jsonDecode(response.body) as Map<String, dynamic>;
       }
@@ -271,7 +302,11 @@ extension KoboldServiceAdmin on KoboldService {
       final client = http.Client();
       try {
         final response = await client
-            .post(uri, headers: {'Content-Type': 'application/json'}, body: jsonEncode({'prompt': text}))
+            .post(
+              uri,
+              headers: {'Content-Type': 'application/json'},
+              body: jsonEncode({'prompt': text}),
+            )
             .timeout(const Duration(seconds: 5));
         if (response.statusCode == 200) {
           final data = jsonDecode(response.body);

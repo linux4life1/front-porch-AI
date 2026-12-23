@@ -36,6 +36,8 @@ export 'fpchat_cast.dart';
 export 'fpchat_codec.dart';
 export 'fpchat_format.dart';
 export 'fpchat_image_names.dart';
+export 'chat_readable_export.dart';
+export 'generation_metadata.dart';
 export 'generation_error_messages.dart';
 export 'growth_bb_link.dart';
 export 'growth_boons_bogies.dart';

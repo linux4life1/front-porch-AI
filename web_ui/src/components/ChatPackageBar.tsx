@@ -2,15 +2,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Web twin of desktop Import / Export Chat (folder menu). Conversations
-// drawer on both desktop and phone — same two lanes: Full Front Porch
-// (.fpchat) and Transcript (JSONL). The host decodes the file.
+// drawer on both desktop and phone — same lanes: Full Front Porch
+// (.fpchat), Transcript (JSONL), Plain Text (.txt), and HTML (.html).
+// The host builds the file.
 
 import { useRef, useState } from 'react';
 import { api, ApiError } from '../api/client';
 import { downloadBlob } from '../pages/story/storyUtil';
 import {
   chatExportFilename,
+  chatExportSuccessMessage,
   importResultMessage,
+  type ChatExportLane,
   type ImportOutcome,
 } from './chatPackage';
 
@@ -34,14 +37,14 @@ export function ChatPackageBar({
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
-  const exportChat = async (lane: 'fpchat' | 'jsonl') => {
+  const exportChat = async (lane: ChatExportLane) => {
     setBusy(true);
     setErr('');
     setMsg('');
     try {
       const blob = await api.getForBlob(`/api/chat/export.${lane}`);
       downloadBlob(blob, chatExportFilename(title, lane));
-      setMsg(lane === 'fpchat' ? 'Full Front Porch chat exported' : 'Transcript exported');
+      setMsg(chatExportSuccessMessage(lane));
       setExportOpen(false);
     } catch (e) {
       setErr(e instanceof ApiError ? e.message : 'Export failed');
@@ -124,9 +127,19 @@ export function ChatPackageBar({
             <p>
               Transcript is SillyTavern JSONL (dialogue only) for other apps.
             </p>
-            <div className="modal-actions">
+            <p>
+              Plain Text and HTML are readable copies with a Configuration Info
+              header.
+            </p>
+            <div className="modal-actions chat-export-actions">
               <button type="button" className="ghost" disabled={busy} onClick={() => void exportChat('jsonl')}>
                 Transcript (JSONL)
+              </button>
+              <button type="button" className="ghost" disabled={busy} onClick={() => void exportChat('txt')}>
+                Plain Text (.txt)
+              </button>
+              <button type="button" className="ghost" disabled={busy} onClick={() => void exportChat('html')}>
+                HTML (.html)
               </button>
               <button type="button" className="primary" disabled={busy} onClick={() => void exportChat('fpchat')}>
                 Full Front Porch
