@@ -1,9 +1,9 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Per-message action toolbar (swipe / regenerate / continue / edit / fork /
-// delete / speak). Extracted from ChatPage to keep that page under the file-size
-// cap.
+// Per-message action toolbar (swipe / regenerate / continue / copy / edit /
+// fork / delete / speak). Extracted from ChatPage to keep that page under the
+// file-size cap.
 //
 // Two surfaces live here. MessageActions is the phone/tablet row under the
 // bubble — byte-for-byte what it has always rendered. BubbleActions and
@@ -20,6 +20,8 @@ import { ContextBudgetModal } from './ContextBudgetModal';
 import { TokenAlternativesModal } from './TokenAlternativesModal';
 import { SpeakButton } from './VoiceControls';
 import { VariantPickerModal } from './VariantPickerModal';
+import { CopyMessageButton } from './CopyMessageButton';
+import { joinMessageEdit } from './messageEdit';
 import {
   IconChevronLeft, IconChevronRight, IconContinue, IconEdit, IconFork, IconInspect, IconList,
   IconRegenerate, IconShuffle, IconSpeaker, IconTrash,
@@ -217,6 +219,7 @@ export function MessageActions({
       {m.sender !== 'System' && (
         <button className="icon-btn" title="Fork from here" disabled={busy} onClick={onFork}>⑂</button>
       )}
+      <CopyMessageButton text={joinMessageEdit(m.thinkingContent ?? '', m.text)} />
       <button className="icon-btn" title="Edit" disabled={busy} onClick={onEdit}>✎</button>
       <button className="icon-btn" title="Delete" disabled={busy && isLast} onClick={onDelete}>🗑</button>
       </div>
@@ -346,6 +349,7 @@ export function BubbleActions({
       {!m.isUser && m.hasTokenAlts && (
         <button className="icon-btn" title="Other words" onClick={() => setOtherWords(true)}><IconShuffle /></button>
       )}
+      <CopyMessageButton text={joinMessageEdit(m.thinkingContent ?? '', m.text)} icons="line" />
       <button className="icon-btn" title="Edit" disabled={busy} onClick={onEdit}><IconEdit /></button>
       {m.sender !== 'System' && (
         <button className="icon-btn" title="Fork from here" disabled={busy} onClick={onFork}><IconFork /></button>

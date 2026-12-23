@@ -10,7 +10,7 @@ import type { StoryRunEntry } from '../../../storyTypes';
 import { Dialog, Segmented } from '../setup/primitives';
 import { Chip } from '../StudioShell';
 import { bothText, seconds, verdictTone } from './runLogShape';
-import { copyText } from './copyText';
+import { copyText } from '../../../utils/copyText';
 
 type View = 'prompt' | 'reply';
 

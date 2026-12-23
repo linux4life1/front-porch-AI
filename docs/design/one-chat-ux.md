@@ -29,8 +29,8 @@ CLAUDE.md "Parity" carries the short form of rules 1 to 3.
 6. **Removed:** the pinned Group Settings button (it opens from Main
    Settings → Group Settings…), the group-wide Afterglow switch, member
    cards in the sidebar, every "Reset ALL".
-7. **Message buttons do not move.** Speak / inspect / other words / edit /
-   fork / delete stay in the bubble's top row; regenerate / continue /
+7. **Message buttons do not move.** Speak / inspect / other words / copy /
+   edit / fork / delete stay in the bubble's top row; regenerate / continue /
    swipe / pick version stay under the newest reply. Web adopts this.
 8. **Group memory (RAG) is per member.** A character recalls only what they
    were there for, never a scene they were Away for.

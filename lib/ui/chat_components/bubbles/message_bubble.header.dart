@@ -32,6 +32,7 @@ import 'package:front_porch_ai/ui/chat_components/chat_find_controller.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
+import 'message_copy_button.dart';
 import 'theme_border_resolver.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
@@ -235,6 +236,10 @@ class MessageBubbleHeader extends StatelessWidget {
             tooltip: 'Other words',
             onPressed: onOtherWords,
           ),
+          const SizedBox(width: 8),
+        ],
+        if (chatService != null && messageHasCopyableText(message.text)) ...[
+          MessageCopyButton(text: message.text, color: theme.accent ?? AppColors.textTertiary(context)),
           const SizedBox(width: 8),
         ],
         if (chatService != null && message.sender != 'System')
