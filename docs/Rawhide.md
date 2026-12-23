@@ -11,6 +11,7 @@ Last shipped nightly: `nightly-rawhide.20261219.f81ec2125`
 ## Unreleased
 
 - **More chat export formats** — Export Chat can save Plain Text (.txt) and HTML (.html) copies with a Configuration Info header, including per-swipe model metadata when it was recorded (#837).
+- **Voice-design models stay out of the LLM list** — Qwen VoiceDesign, MOSS, and ZONOS3 GGUF packs under `models/` no longer appear in Model Manager or the KoboldCpp picker.
 
 - **Engine updates without a restart** — the "Up to date" buttons on Settings → Backend re-check KoboldCpp and OpenCode when tapped and confirm, like the app updater (#826).
 
