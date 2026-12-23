@@ -18,6 +18,9 @@
 
 import 'dart:typed_data';
 
+import 'package:front_porch_ai/services/chat/group_dynamics.dart';
+
+import 'waifu_dynamics.dart';
 import 'waifu_lessons.dart';
 
 import 'package:front_porch_ai/models/models.dart';
@@ -213,6 +216,39 @@ class WaifuSession {
   void selectMember(int slot) {
     if (running || queued.isNotEmpty || slot < 0 || slot >= memberCount) return;
     _activeMember = slot;
+  }
+
+  final dynamics = WaifuDynamics();
+  GroupDynamics get feelings => dynamics.read(_members, activeMember);
+
+  String reviewPrefix(WaifuTask task) => 'Review task #${tasks.indexOf(task) + 1} by ${member(task.owner).name} — ';
+
+  String reviewDraft(WaifuTask task) {
+    final owner = member(task.owner).name;
+    final playful =
+        interaction == WaifuInteraction.chatty &&
+        dynamics.competes(activeMember, task.owner) &&
+        feelings.feelings.any((f) => f.memberId == task.owner.toString());
+    return '${reviewPrefix(task)}${task.title}\n'
+        'Inspect the implementation and explain your findings to $owner directly, with evidence. Do not edit files.'
+        '${playful ? " Include one playful line in your own voice challenging $owner about a real detail of the code." : ""}';
+  }
+
+  // A Board review can target someone other than the last person who spoke.
+  // Resolve the visible draft at send time so clearing it leaves no hidden target.
+  int? get handoffFrom {
+    final latest = transcript.lastOrNull;
+    if (latest != null && latest.isUser && latest.text.startsWith('Review task #')) {
+      final number = int.tryParse(latest.text.substring('Review task #'.length).split(' ').first);
+      if (number != null && number > 0 && number <= tasks.length) {
+        final task = tasks[number - 1];
+        if (latest.text.startsWith(reviewPrefix(task))) return task.owner;
+      }
+    }
+    for (final m in transcript.reversed) {
+      if (m.kind == WaifuMsgKind.assistant && m.text.trim().isNotEmpty) return m.speaker;
+    }
+    return null;
   }
 
   bool autoLearn = false;

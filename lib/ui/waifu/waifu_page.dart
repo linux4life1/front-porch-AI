@@ -87,14 +87,14 @@ class _WaifuPageState extends State<WaifuPage> {
     _changed();
   }
 
-  void _discuss(WaifuTask task) {
+  void _discuss(WaifuTask task, [int? reviewer]) {
     if (_session.running || _session.queued.isNotEmpty) return;
     if (_composer.text.trim().isNotEmpty || _controller.pendingImage != null) {
       _showError('Send or clear the current draft first.');
       return;
     }
-    _select(task.owner);
-    final text = 'Task #${_session.tasks.indexOf(task) + 1} — ${task.title}';
+    _select(reviewer ?? task.owner);
+    final text = reviewer == null ? 'Task #${_session.tasks.indexOf(task) + 1} — ${task.title}' : _session.reviewDraft(task);
     _composer.value = TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
@@ -491,7 +491,7 @@ class _WaifuPageState extends State<WaifuPage> {
                       key: const Key('waifu-team-panel'),
                       session: session,
                       select: _select,
-                      controls: WaifuTeamControls(session: session, select: _select, onInteraction: c.setInteraction),
+                      controls: WaifuTeamControls(session: session, changed: _changed, select: _select, onInteraction: c.setInteraction),
                     ),
                   ),
                 ),
@@ -506,6 +506,7 @@ class _WaifuPageState extends State<WaifuPage> {
                   width: rightWidth,
                   onWidth: (w) => setState(() => _sidebarWidth = w),
                   child: WaifuSidebar(
+                    changed: _changed,
                     session: session,
                     select: _select,
                     separateTeam: canSplit,
@@ -607,7 +608,11 @@ class _WaifuPageState extends State<WaifuPage> {
                       children: [
                         SizedBox(
                           width: (size.width * .213).clamp(230.0, 360.0),
-                          child: StudioTeam(session: session, select: _select),
+                          child: StudioTeam(
+                            session: session,
+                            select: _select,
+                            controls: WaifuTeamControls(session: session, select: _select, changed: _changed, onInteraction: c.setInteraction),
+                          ),
                         ),
                         const SizedBox(width: 8),
                         Expanded(

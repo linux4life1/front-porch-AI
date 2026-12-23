@@ -18,6 +18,7 @@
 
 import 'waifu_aero.dart';
 import 'waifu_board.dart';
+import 'waifu_team_dynamics.dart';
 
 import 'package:flutter/material.dart';
 
@@ -39,6 +40,7 @@ class WaifuSidebar extends StatelessWidget {
     required this.select,
     required this.onMode,
     this.separateTeam = false,
+    required this.changed,
     this.receipt,
     this.onPathMode,
     this.onInteraction,
@@ -51,6 +53,7 @@ class WaifuSidebar extends StatelessWidget {
 
   final WaifuSession session;
   final ValueChanged<int> select;
+  final VoidCallback changed;
   final ValueChanged<WaifuMode> onMode;
   final ValueChanged<WaifuPathMode>? onPathMode;
   final ValueChanged<WaifuInteraction>? onInteraction;
@@ -75,7 +78,7 @@ class WaifuSidebar extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.all(10),
             children: [
-              if (!separateTeam) WaifuTeamControls(session: session, select: select, onInteraction: onInteraction),
+              if (!separateTeam) WaifuTeamControls(session: session, changed: changed, select: select, onInteraction: onInteraction),
               Row(
                 children: [
                   Icon(Icons.terminal_rounded, color: AppColors.frostAccentOf(context), size: 19),
@@ -221,9 +224,10 @@ class _StudioSection extends StatelessWidget {
 }
 
 class WaifuTeamControls extends StatelessWidget {
-  const WaifuTeamControls({super.key, required this.session, required this.select, this.onInteraction});
+  const WaifuTeamControls({super.key, required this.session, required this.select, required this.changed, this.onInteraction});
   final WaifuSession session;
   final ValueChanged<int> select;
+  final VoidCallback changed;
   final ValueChanged<WaifuInteraction>? onInteraction;
   @override
   Widget build(BuildContext context) {
@@ -276,6 +280,7 @@ class WaifuTeamControls extends StatelessWidget {
                   },
           ),
         ),
+        if (session.memberCount > 1) WaifuTeamDynamics(session: session, changed: changed),
       ],
     );
   }

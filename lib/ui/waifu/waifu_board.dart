@@ -96,7 +96,7 @@ class WaifuBoard extends StatelessWidget {
   final WaifuTask? selected;
   final WaifuSession session;
   final VoidCallback changed;
-  final ValueChanged<WaifuTask> discuss;
+  final void Function(WaifuTask, [int?]) discuss;
 
   Future<void> _edit(BuildContext context, [WaifuTask? task]) async {
     var title = task?.title ?? '';
@@ -201,6 +201,27 @@ class WaifuBoard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(task.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+                  if (task.lane == WaifuLane.review && session.memberCount > 1)
+                    PopupMenuButton<int>(
+                      tooltip: 'Choose reviewer',
+                      enabled: !session.running && session.queued.isEmpty,
+                      itemBuilder: (_) => [
+                        for (var i = 0; i < session.memberCount; i++)
+                          if (i != task.owner) PopupMenuItem(value: i, child: Text('Ask ${session.member(i).name} to review')),
+                      ],
+                      onSelected: (i) => discuss(task, i),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 7),
+                        child: Row(
+                          children: [
+                            Icon(Icons.rate_review_outlined, size: 16, color: AppColors.frostAccentOf(context)),
+                            const SizedBox(width: 6),
+                            const Expanded(child: Text('Draft review', style: TextStyle(fontSize: 12))),
+                            const Icon(Icons.expand_more, size: 16),
+                          ],
+                        ),
+                      ),
+                    ),
                   Row(
                     children: [
                       CharacterPortrait(size: 22, file: waifuCoworkerFace(context, member), shrinkIfEmpty: false),
@@ -464,7 +485,7 @@ class StudioReview extends StatelessWidget {
                     t.lane = WaifuLane.values[(t.lane.index + 1) % 4];
                     changed();
                   },
-                  label: const ['Start task', 'Request review', 'Mark done', 'Reopen'][t.lane.index],
+                  label: const ['Start task', 'Move to review', 'Mark done', 'Reopen'][t.lane.index],
                 ),
               ],
             ),

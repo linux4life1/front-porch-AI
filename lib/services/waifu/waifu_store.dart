@@ -70,6 +70,7 @@ class WaifuProject {
 
 Map<String, dynamic> _coworkerMap(CharacterCard c) => {
   'name': c.name,
+  if (c.isLite) 'lite': true,
   'personality': c.personality,
   'description': c.description,
   'systemPrompt': c.systemPrompt,
@@ -82,6 +83,7 @@ Map<String, dynamic> _coworkerMap(CharacterCard c) => {
 
 CharacterCard _coworkerFrom(Map map) {
   final card = CharacterCard(
+    frontPorchExtensions: map['lite'] == true ? FrontPorchExtensions(tier: 'lite') : null,
     name: map['name']?.toString() ?? 'Coworker',
     personality: map['personality']?.toString() ?? '',
     description: map['description']?.toString() ?? '',
@@ -249,6 +251,7 @@ class WaifuStore {
     'honestyAccepted': true,
     'mcpOptIn': session.mcpOptIn,
     'interaction': session.interaction.name,
+    'teamDynamics': session.dynamics.toJson(),
     'preserveThinking': session.preserveThinking,
     'openCodeSessionId': ?session.openCodeSessionId,
     'toolsSupported': session.toolsSupported,
@@ -473,6 +476,7 @@ class WaifuStore {
           session.addMember(_coworkerFrom(raw));
         }
       }
+      session.dynamics.restore(map['teamDynamics'], session.memberCount);
       if (map['activeMember'] case final int slot) session.selectMember(slot);
       if (map['tasks'] case final List tasks) {
         for (final raw in tasks.whereType<Map>()) {

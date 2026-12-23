@@ -144,6 +144,26 @@ const kWaifuPlanPreamble =
     'give a short numbered plan naming files and changes. The user can switch to Build to apply it. '
     'Never claim to have edited files or run commands in Plan.';
 
+String _handoffVoice(WaifuSession session) {
+  if (session.interaction == WaifuInteraction.focus || session.memberCount < 2) return '';
+  final other = session.handoffFrom;
+  if (other == null || other == session.activeMember) return '';
+  final feeling = session.feelings.feelings.where((f) => f.memberId == other.toString()).firstOrNull;
+  if (feeling == null) return '';
+  final rival = session.dynamics.competes(session.activeMember, other);
+  if (!rival && feeling.score == 0) return '';
+  final tone = feeling.tier >= 6
+      ? 'close friends'
+      : feeling.tier >= 4
+      ? 'friends'
+      : 'new teammates';
+  final name = String.fromCharCodes(feeling.name.replaceAll(RegExp(r'\s+'), ' ').runes.take(48));
+  return ' On this handoff you see teammate "$name" as one of your $tone. '
+      '${rival ? "You enjoy a playful rivalry. Keep teasing kind and about the work." : "Be supportive and give specific credit."} '
+      '${session.interaction == WaifuInteraction.chatty ? "In your final answer address $name directly by name once. React to a real detail in your own distinctive voice." : "Let this color one brief acknowledgement of their work."} '
+      'Never speak for them, invent shared history or let rapport affect technical judgment, permissions or scope.';
+}
+
 String waifuTurnVoice(WaifuSession session) {
   final name = session.coworker.name.trim();
   final style = switch (session.interaction) {
@@ -158,7 +178,7 @@ String waifuTurnVoice(WaifuSession session) {
   return 'You are ${name.isEmpty ? "the selected coworker" : name}. You are speaking now, even if another teammate spoke earlier. '
       'Use the character card’s cadence, vocabulary, attitude and way of addressing the user in every visible reply, including after tool calls. '
       '$style Start with the substance of the answer. No greetings, generic status reports, speaker labels or copied catchphrases. '
-      'Keep this voice out of source files, commands and tool arguments except designated dialogue fields. Report only actual work and verified outcomes.';
+      'Keep this voice out of source files, commands and tool arguments except designated dialogue fields. Report only actual work and verified outcomes.${_handoffVoice(session)}';
 }
 
 String waifuCollaboration(WaifuInteraction style) {
@@ -206,7 +226,10 @@ String buildWaifuPlanAgentPrompt(
 
 bool waifuAdoptCoworker(WaifuSession session, CharacterCard live) {
   final now = DateTime.now();
-  final same = buildWaifuCardPersona(live, now: now) == buildWaifuCardPersona(session.coworker, now: now) && live.imagePath == session.coworker.imagePath;
+  final same =
+      live.isLite == session.coworker.isLite &&
+      buildWaifuCardPersona(live, now: now) == buildWaifuCardPersona(session.coworker, now: now) &&
+      live.imagePath == session.coworker.imagePath;
   if (same) return false;
   session.coworker = live;
   return true;
