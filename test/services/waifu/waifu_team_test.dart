@@ -86,4 +86,42 @@ void main() {
       expect(loaded.coworker.name, 'Clover');
     },
   );
+
+  test('the work ledger tells the speaking member who wrote what', () {
+    final s = WaifuSession(
+      folderRoot: 'project',
+      coworker: CharacterCard(name: 'Vera'),
+    );
+    s.addMember(CharacterCard(name: 'Pip'));
+    s.transcript.addAll([
+      WaifuMessage.user('look around'),
+      WaifuMessage.assistant('', speaker: 0),
+      WaifuMessage.tool(name: 'read', output: 'lib/a.dart', ok: true),
+      WaifuMessage.user('fix the meatballs'),
+      WaifuMessage.assistant('', speaker: 1),
+      WaifuMessage.tool(name: 'edit', output: 'lib/src/produce.dart', ok: true),
+      WaifuMessage.tool(name: 'bash', output: 'dart test', ok: true),
+    ]);
+    final ledger = waifuWorkLedger(s);
+    expect(
+      ledger,
+      contains('Pip: edited lib/src/produce.dart; ran "dart test"'),
+    );
+    expect(ledger, contains('Vera (you): none of your own in this repo yet'));
+    expect(waifuTurnVoice(s), contains('Work ledger'));
+  });
+
+  test('a solo member gets no ledger noise', () {
+    final s = WaifuSession(
+      folderRoot: 'project',
+      coworker: CharacterCard(name: 'Vera'),
+    );
+    s.transcript.addAll([
+      WaifuMessage.user('fix'),
+      WaifuMessage.assistant('', speaker: 0),
+      WaifuMessage.tool(name: 'edit', output: 'lib/a.dart', ok: true),
+    ]);
+    expect(waifuWorkLedger(s), isEmpty);
+    expect(waifuTurnVoice(s), isNot(contains('Work ledger')));
+  });
 }
