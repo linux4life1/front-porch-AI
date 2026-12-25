@@ -49,6 +49,50 @@ class OpenCodeProcessHandle {
   void kill([ProcessSignal signal = ProcessSignal.sigterm]) => _kill(signal);
 }
 
+typedef OpenCodeOrphanSweep = Future<int> Function(String binaryPath);
+
+/// PIDs of `opencode serve` processes launched from [binaryPath], parsed from
+/// `ps -ax -o pid=,command=` output. Excludes [currentPid].
+List<int> openCodeOrphanPidsFromPs(String psOutput, String binaryPath, {int? currentPid}) {
+  if (binaryPath.isEmpty) return const <int>[];
+  final out = <int>[];
+  final line = RegExp(r'^(\d+)\s+(.*)$');
+  for (final raw in psOutput.split('\n')) {
+    final match = line.firstMatch(raw.trimLeft());
+    if (match == null) continue;
+    final pid = int.tryParse(match.group(1)!);
+    if (pid == null || pid == currentPid) continue;
+    final command = match.group(2)!;
+    if (!command.contains(binaryPath)) continue;
+    if (!RegExp(r'\bserve\b').hasMatch(command)) continue;
+    out.add(pid);
+  }
+  return out;
+}
+
+/// Stops any `opencode serve` left behind by an earlier app run or a crash so
+/// only one server ever owns the closet (a second one causes 404s on replies).
+Future<int> openCodeSweepOrphans(String binaryPath) async {
+  if (Platform.isWindows || binaryPath.isEmpty) return 0;
+  try {
+    final result = await Process.run('ps', ['-ax', '-o', 'pid=,command=']);
+    if (result.exitCode != 0) return 0;
+    final pids = openCodeOrphanPidsFromPs(result.stdout.toString(), binaryPath, currentPid: pid);
+    if (pids.isEmpty) return 0;
+    for (final p in pids) {
+      Process.killPid(p, ProcessSignal.sigterm);
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    for (final p in pids) {
+      Process.killPid(p, ProcessSignal.sigkill);
+    }
+    return pids.length;
+  } catch (e) {
+    stderr.writeln('[OpenCode] orphan sweep failed: $e');
+    return 0;
+  }
+}
+
 OpenCodeProcessHandle openCodeHandleForProcess(Process process) {
   return OpenCodeProcessHandle(pid: process.pid, kill: process.kill, exitCode: process.exitCode);
 }
