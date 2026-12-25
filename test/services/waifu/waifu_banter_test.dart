@@ -49,6 +49,29 @@ void main() {
     },
   );
 
+  test('banter fires on a conversational turn with no file edits', () {
+    final s =
+        WaifuSession(
+            folderRoot: 'chat',
+            coworker: CharacterCard(name: 'Clover'),
+          )
+          ..addMember(CharacterCard(name: 'Luna'))
+          ..interaction = WaifuInteraction.chatty
+          ..selectMember(1)
+          ..dynamics.set(0, 1, bond: 40, rival: false)
+          ..transcript.addAll([
+            const WaifuMessage.user('How did the migration go?'),
+            const WaifuMessage.assistant('Cleanly, no conflicts.', speaker: 1),
+          ]);
+    // No turnWrites and no prior different-speaker turn: the old gate refused
+    // banter here. A conversational reply is enough now.
+    expect(s.turnWrites, isEmpty);
+    final prompt = waifuBanterPrompt(s);
+    expect(prompt, isNotNull);
+    expect(prompt!.peer, 1);
+    expect(prompt.speaker, isNot(1));
+  });
+
   test('asides persist without changing speaker routing, and cannot prompt another aside', () async {
     final root = await Directory.systemTemp.createTemp('waifu-banter');
     addTearDown(() => root.delete(recursive: true));
