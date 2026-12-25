@@ -20,9 +20,10 @@ afterEach(() => {
   container.remove();
 });
 
+const noop = () => {};
+
 describe('SelectionBar parity', () => {
-  it('shows hidden count only when selections are hidden and preserves data-organizing on .sel-count', () => {
-    const noop = () => {};
+  it('shows hidden count only when selections are hidden', () => {
     act(() =>
       root.render(
         <SelectionBar
@@ -40,6 +41,43 @@ describe('SelectionBar parity', () => {
       ),
     );
     expect(container.querySelector('.sel-summary')?.textContent).toBe('3 selected');
+
+    act(() =>
+      root.render(
+        <SelectionBar
+          count={3}
+          hiddenCount={2}
+          organizing={false}
+          selectionPending={false}
+          onSelectAll={noop}
+          onSelectNone={noop}
+          onMove={noop}
+          onChangeType={noop}
+          onDelete={noop}
+          onCancel={noop}
+        />,
+      ),
+    );
+    expect(container.querySelector('.sel-summary')?.textContent).toBe('3 selected (2 hidden)');
+  });
+
+  it('preserves data-organizing on .sel-count for Organize-mode accent styling', () => {
+    act(() =>
+      root.render(
+        <SelectionBar
+          count={3}
+          hiddenCount={0}
+          organizing={false}
+          selectionPending={false}
+          onSelectAll={noop}
+          onSelectNone={noop}
+          onMove={noop}
+          onChangeType={noop}
+          onDelete={noop}
+          onCancel={noop}
+        />,
+      ),
+    );
     expect(container.querySelector('.sel-count[data-organizing]')).toBeNull();
 
     act(() =>
@@ -58,7 +96,6 @@ describe('SelectionBar parity', () => {
         />,
       ),
     );
-    expect(container.querySelector('.sel-summary')?.textContent).toBe('3 selected (2 hidden)');
     expect(container.querySelector('.sel-count[data-organizing]')?.textContent).toBe('3 selected');
   });
 });

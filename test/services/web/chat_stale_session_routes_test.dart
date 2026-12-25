@@ -16,15 +16,20 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setupReprocessPathProviderMock();
 
-  test('chat write routes reject stale sessionId without mutating the active conversation', () async {
+  Future<
+    ({
+      ReprocessHarness h,
+      String aliceSession,
+      String bobSession,
+      Future<shelf.Response> Function(String path, Map<String, dynamic> body) post,
+    })
+  >
+  bootRoutes() async {
     final h = ReprocessHarness();
     addTearDown(h.dispose);
     await h.boot();
 
-    final alice = CharacterCard(
-      name: 'Alice',
-      firstMessage: 'Hello from Alice.',
-    );
+    final alice = CharacterCard(name: 'Alice', firstMessage: 'Hello from Alice.');
     final bob = CharacterCard(name: 'Bob', firstMessage: 'Hello from Bob.');
     await h.repo.addCharacter(alice);
     await h.repo.addCharacter(bob);
@@ -34,113 +39,81 @@ void main() {
     WebChatRoutes(facade, router);
 
     Future<shelf.Response> post(String path, Map<String, dynamic> body) =>
-        router.call(
-          shelf.Request(
-            'POST',
-            Uri.parse('http://localhost$path'),
-            body: jsonEncode(body),
-            headers: {'content-type': 'application/json'},
-          ),
-        );
+        router.call(shelf.Request('POST', Uri.parse('http://localhost$path'), body: jsonEncode(body), headers: {'content-type': 'application/json'}));
 
     await h.chat.setActiveCharacter(alice);
     final aliceSession = h.chat.currentSessionId!;
     await h.chat.setActiveCharacter(bob);
     final bobSession = h.chat.currentSessionId!;
-    expect(bobSession, isNot(aliceSession));
-    expect(h.chat.messages.length, 1);
-    expect(h.chat.messages.single.text, 'Hello from Bob.');
+    return (h: h, aliceSession: aliceSession, bobSession: bobSession, post: post);
+  }
 
-    // Stale sessionId must be rejected on delete, edit, fork, swipe, send, author-note, and theme-overrides.
+  test('stale or empty sessionId is rejected with 409 stale_session without mutating the active chat', () async {
+    final env = await bootRoutes();
+    expect(env.bobSession, isNot(env.aliceSession));
+    expect(env.h.chat.messages.length, 1);
+    expect(env.h.chat.messages.single.text, 'Hello from Bob.');
+
     for (final req in [
-      ('/api/chat/delete', {'index': 0, 'sessionId': aliceSession}),
-      (
-        '/api/chat/edit',
-        {'index': 0, 'text': 'Corrupted', 'sessionId': aliceSession},
-      ),
-      ('/api/chat/fork', {'index': 0, 'sessionId': aliceSession}),
-      (
-        '/api/chat/swipe',
-        {'messageIndex': 0, 'direction': 1, 'sessionId': aliceSession},
-      ),
-      ('/api/chat/send', {'text': 'Wrong chat', 'sessionId': aliceSession}),
-      ('/api/chat/regenerate', {'sessionId': aliceSession}),
-      ('/api/chat/continue', {'sessionId': aliceSession}),
-      (
-        '/api/chat/author-note',
-        {'authorNote': 'Wrong note', 'strength': 5, 'sessionId': aliceSession},
-      ),
-      ('/api/chat/theme-overrides', {'sessionId': aliceSession}),
-      (
-        '/api/chat/reprocess-needs',
-        {'index': 0, 'critique': 'redo', 'sessionId': aliceSession},
-      ),
-      ('/api/chat/reprocess-feelings', {'index': 0, 'sessionId': aliceSession}),
-      (
-        '/api/chat/revert-needs-reprocess',
-        {'index': 0, 'sessionId': aliceSession},
-      ),
+      ('/api/chat/delete', {'index': 0, 'sessionId': env.aliceSession}),
+      ('/api/chat/edit', {'index': 0, 'text': 'Corrupted', 'sessionId': env.aliceSession}),
+      ('/api/chat/fork', {'index': 0, 'sessionId': env.aliceSession}),
+      ('/api/chat/swipe', {'messageIndex': 0, 'direction': 1, 'sessionId': env.aliceSession}),
+      ('/api/chat/send', {'text': 'Wrong chat', 'sessionId': env.aliceSession}),
+      ('/api/chat/regenerate', {'sessionId': env.aliceSession}),
+      ('/api/chat/continue', {'sessionId': env.aliceSession}),
+      ('/api/chat/author-note', {'authorNote': 'Wrong note', 'strength': 5, 'sessionId': env.aliceSession}),
+      ('/api/chat/theme-overrides', {'sessionId': env.aliceSession}),
+      ('/api/chat/reprocess-needs', {'index': 0, 'critique': 'redo', 'sessionId': env.aliceSession}),
+      ('/api/chat/reprocess-feelings', {'index': 0, 'sessionId': env.aliceSession}),
+      ('/api/chat/revert-needs-reprocess', {'index': 0, 'sessionId': env.aliceSession}),
       ('/api/chat/delete', {'index': 0, 'sessionId': ''}),
     ]) {
-      final res = await post(req.$1, req.$2);
-      expect(
-        res.statusCode,
-        409,
-        reason: '${req.$1} should reject stale sessionId',
-      );
+      final res = await env.post(req.$1, req.$2);
+      expect(res.statusCode, 409, reason: '${req.$1} should reject stale sessionId');
       final payload = jsonDecode(await res.readAsString()) as Map<String, dynamic>;
-      expect(
-        payload['code'],
-        'stale_session',
-        reason: '${req.$1} should tag stale_session code',
-      );
+      expect(payload['code'], 'stale_session', reason: '${req.$1} should tag stale_session code');
     }
 
-    // Bob's conversation must remain completely untouched.
-    expect(h.chat.currentSessionId, bobSession);
-    expect(h.chat.messages.length, 1);
-    expect(h.chat.messages.single.text, 'Hello from Bob.');
-    expect(h.chat.authorNote, isEmpty);
+    expect(env.h.chat.currentSessionId, env.bobSession);
+    expect(env.h.chat.messages.length, 1);
+    expect(env.h.chat.messages.single.text, 'Hello from Bob.');
+    expect(env.h.chat.authorNote, isEmpty);
+  });
+
+  test('omitted or matching sessionId succeeds, invalidates prior session after fork, and keeps domain 409s untagged', () async {
+    final env = await bootRoutes();
 
     // Omitting sessionId remains backward-compatible for callers without a captured session.
-    final editWithoutSession = await post('/api/chat/edit', {
-      'index': 0,
-      'text': 'Legacy edit.',
-    });
+    final editWithoutSession = await env.post('/api/chat/edit', {'index': 0, 'text': 'Legacy edit.'});
     expect(editWithoutSession.statusCode, 200);
-    expect(h.chat.messages.single.text, 'Legacy edit.');
+    expect(env.h.chat.messages.single.text, 'Legacy edit.');
 
     // Matching sessionId succeeds on edit, fork, and delete.
-    final editOk = await post('/api/chat/edit', {
-      'index': 0,
-      'text': 'Updated Bob.',
-      'sessionId': bobSession,
-    });
+    final editOk = await env.post('/api/chat/edit', {'index': 0, 'text': 'Updated Bob.', 'sessionId': env.bobSession});
     expect(editOk.statusCode, 200);
-    expect(h.chat.messages.single.text, 'Updated Bob.');
+    expect(env.h.chat.messages.single.text, 'Updated Bob.');
 
-    final forkOk = await post('/api/chat/fork', {
-      'index': 0,
-      'sessionId': bobSession,
-    });
+    // A non-stale domain 409 (e.g. out-of-range fork index) must not carry code: stale_session.
+    final domainConflict = await env.post('/api/chat/fork', {'index': 99, 'sessionId': env.bobSession});
+    expect(domainConflict.statusCode, 409);
+    final domainPayload = jsonDecode(await domainConflict.readAsString()) as Map<String, dynamic>;
+    expect(domainPayload['code'], isNull);
+
+    final forkOk = await env.post('/api/chat/fork', {'index': 0, 'sessionId': env.bobSession});
     expect(forkOk.statusCode, 200);
-    final forkedSession = h.chat.currentSessionId!;
-    expect(forkedSession, isNot(bobSession));
+    final forkedSession = env.h.chat.currentSessionId!;
+    expect(forkedSession, isNot(env.bobSession));
 
-    // Old bobSession is now stale after fork!
-    final deleteAfterFork = await post('/api/chat/delete', {
-      'index': 0,
-      'sessionId': bobSession,
-    });
+    // Old bobSession is now stale after fork.
+    final deleteAfterFork = await env.post('/api/chat/delete', {'index': 0, 'sessionId': env.bobSession});
     expect(deleteAfterFork.statusCode, 409);
-    expect(h.chat.messages.length, 1);
+    expect((jsonDecode(await deleteAfterFork.readAsString()) as Map<String, dynamic>)['code'], 'stale_session');
+    expect(env.h.chat.messages.length, 1);
 
     // Current forkedSession succeeds.
-    final deleteOk = await post('/api/chat/delete', {
-      'index': 0,
-      'sessionId': forkedSession,
-    });
+    final deleteOk = await env.post('/api/chat/delete', {'index': 0, 'sessionId': forkedSession});
     expect(deleteOk.statusCode, 200);
-    expect(h.chat.messages, isEmpty);
+    expect(env.h.chat.messages, isEmpty);
   });
 }
