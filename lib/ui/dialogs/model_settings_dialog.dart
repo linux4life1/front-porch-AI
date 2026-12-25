@@ -17,6 +17,7 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -28,11 +29,16 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/settings/widgets/widgets.dart';
 import 'package:front_porch_ai/ui/settings/tabs/backend/backend.dart';
 import 'package:front_porch_ai/ui/dialogs/model_settings/model_settings.dart';
+import 'package:front_porch_ai/ui/waifu/waifu_member_model_dialog.dart';
 import 'package:front_porch_ai/services/storage/settings/remote_provider.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
 class ModelSettingsDialog extends StatefulWidget {
-  const ModelSettingsDialog({super.key});
+  const ModelSettingsDialog({super.key, this.member});
+
+  /// When set, the dialog configures this teammate (role, backend lane and
+  /// model) instead of the workspace's shared model settings.
+  final WaifuMemberScope? member;
 
   @override
   State<ModelSettingsDialog> createState() => _ModelSettingsDialogState();
@@ -62,7 +68,8 @@ class _ModelSettingsDialogState extends State<ModelSettingsDialog> {
     final storage = Provider.of<StorageService>(context, listen: false);
     _selectedModelPath = storage.backendSettings.lastUsedModelPath;
     _gpuLayersController.text = storage.backendSettings.gpuLayers.toString();
-    _contextSizeController.text = storage.backendSettings.contextSize.toString();
+    _contextSizeController.text = storage.backendSettings.contextSize
+        .toString();
     _contextPreset = storage.backendSettings.activeKcppsPath;
     _apiUrlController.text = storage.backendSettings.remoteApiUrl;
     _apiKeyController.text = typedRemoteApiKey(storage.backendSettings);
@@ -85,7 +92,9 @@ class _ModelSettingsDialogState extends State<ModelSettingsDialog> {
     final storage = Provider.of<StorageService>(context, listen: false);
     await chooseKoboldPreset(storage, path);
     if (!mounted) return;
-    if (path != null && storage.backendSettings.kcppsHasModel && _kcppsModelExists.of(storage.backendSettings.kcppsModelPath)) {
+    if (path != null &&
+        storage.backendSettings.kcppsHasModel &&
+        _kcppsModelExists.of(storage.backendSettings.kcppsModelPath)) {
       setState(() {
         _selectedModelPath = null;
       });
@@ -97,7 +106,8 @@ class _ModelSettingsDialogState extends State<ModelSettingsDialog> {
     if (mounted) _scanLocalPresets();
   }
 
-  Future<void> _restartBackend() => restartKoboldBackend(context, pickedModel: () => _selectedModelPath);
+  Future<void> _restartBackend() =>
+      restartKoboldBackend(context, pickedModel: () => _selectedModelPath);
 
   void _saveRemoteSettings({bool snackbar = false}) {
     final storage = Provider.of<StorageService>(context, listen: false);
@@ -110,11 +120,16 @@ class _ModelSettingsDialogState extends State<ModelSettingsDialog> {
       modelName: _modelNameController.text,
     );
     if (snackbar) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('API settings saved.')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('API settings saved.')));
     }
   }
 
-  String _probeKeyFor(String apiUrl) => remoteProbeKey(Provider.of<StorageService>(context, listen: false), typedKey: _apiKeyController.text, apiUrl: apiUrl);
+  String _probeKeyFor(String apiUrl) => remoteProbeKey(
+    Provider.of<StorageService>(context, listen: false),
+    typedKey: _apiKeyController.text,
+    apiUrl: apiUrl,
+  );
 
   Future<void> _testConnection() async {
     setState(() {
@@ -124,8 +139,14 @@ class _ModelSettingsDialogState extends State<ModelSettingsDialog> {
     _saveRemoteSettings();
     final openRouter = Provider.of<OpenRouterService>(context, listen: false);
     final llmProvider = Provider.of<LLMProvider>(context, listen: false);
-    final apiUrl = remoteProbeUrl(llmProvider.activeBackend, _apiUrlController.text);
-    final result = await openRouter.testConnection(apiUrl: apiUrl, apiKey: _probeKeyFor(apiUrl));
+    final apiUrl = remoteProbeUrl(
+      llmProvider.activeBackend,
+      _apiUrlController.text,
+    );
+    final result = await openRouter.testConnection(
+      apiUrl: apiUrl,
+      apiKey: _probeKeyFor(apiUrl),
+    );
     if (mounted) {
       setState(() {
         _isTesting = false;
@@ -136,8 +157,16 @@ class _ModelSettingsDialogState extends State<ModelSettingsDialog> {
 
   Future<void> _showModelPicker() async {
     final llmProvider = Provider.of<LLMProvider>(context, listen: false);
-    final apiUrl = remoteProbeUrl(llmProvider.activeBackend, _apiUrlController.text);
-    final selected = await pickRemoteModel(context, apiUrl: apiUrl, apiKey: _probeKeyFor(apiUrl), currentModel: _modelNameController.text);
+    final apiUrl = remoteProbeUrl(
+      llmProvider.activeBackend,
+      _apiUrlController.text,
+    );
+    final selected = await pickRemoteModel(
+      context,
+      apiUrl: apiUrl,
+      apiKey: _probeKeyFor(apiUrl),
+      currentModel: _modelNameController.text,
+    );
     if (selected != null && mounted) {
       setState(() {
         _modelNameController.text = selected;
@@ -158,6 +187,8 @@ class _ModelSettingsDialogState extends State<ModelSettingsDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final member = widget.member;
+    if (member != null) return WaifuMemberModelDialog(scope: member);
     final llmProvider = Provider.of<LLMProvider>(context);
     final storage = Provider.of<StorageService>(context);
     final backend = llmProvider.activeBackend;
@@ -186,10 +217,17 @@ class _ModelSettingsDialogState extends State<ModelSettingsDialog> {
               children: [
                 Text(
                   'Model Settings',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textPrimary(context),
+                  ),
                 ),
                 IconButton(
-                  icon: Icon(Icons.close, color: AppColors.textSecondary(context)),
+                  icon: Icon(
+                    Icons.close,
+                    color: AppColors.textSecondary(context),
+                  ),
                   onPressed: () => Navigator.pop(context),
                 ),
               ],
@@ -223,9 +261,16 @@ class _ModelSettingsDialogState extends State<ModelSettingsDialog> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    backend == BackendType.kobold ? _localSettings() : _remoteSettings(isOmLx: backend == BackendType.omlx),
-                    const ModelGenPresetPicker(padding: EdgeInsets.only(top: 12, bottom: 12)),
-                    WorkerBackendSection(kcppsPresets: _localPresets, compact: true),
+                    backend == BackendType.kobold
+                        ? _localSettings()
+                        : _remoteSettings(isOmLx: backend == BackendType.omlx),
+                    const ModelGenPresetPicker(
+                      padding: EdgeInsets.only(top: 12, bottom: 12),
+                    ),
+                    WorkerBackendSection(
+                      kcppsPresets: _localPresets,
+                      compact: true,
+                    ),
                   ],
                 ),
               ),
@@ -241,21 +286,30 @@ class _ModelSettingsDialogState extends State<ModelSettingsDialog> {
     final modelManager = Provider.of<ModelManager>(context);
     final hardwareService = Provider.of<HardwareService>(context);
     final koboldService = Provider.of<KoboldService>(context);
-    final kcppsModelExists = storage.backendSettings.kcppsHasModel && _kcppsModelExists.of(storage.backendSettings.kcppsModelPath);
-    if (_selectedModelPath == null && modelManager.models.isNotEmpty && !kcppsModelExists) {
-      _selectedModelPath = modelListStart(modelManager.models, storage.backendSettings.lastUsedModelPath);
+    final kcppsModelExists =
+        storage.backendSettings.kcppsHasModel &&
+        _kcppsModelExists.of(storage.backendSettings.kcppsModelPath);
+    if (_selectedModelPath == null &&
+        modelManager.models.isNotEmpty &&
+        !kcppsModelExists) {
+      _selectedModelPath = modelListStart(
+        modelManager.models,
+        storage.backendSettings.lastUsedModelPath,
+      );
     }
     final activePreset = storage.backendSettings.activeKcppsPath;
     if (activePreset != _contextPreset) {
       _contextPreset = activePreset;
-      _contextSizeController.text = storage.backendSettings.contextSize.toString();
+      _contextSizeController.text = storage.backendSettings.contextSize
+          .toString();
     }
 
     return LocalBackendSettings(
       storage: storage,
       models: modelManager.models,
       selectedModelPath: _selectedModelPath,
-      showManagedByKcpps: storage.backendSettings.kcppsHasModel && kcppsModelExists,
+      showManagedByKcpps:
+          storage.backendSettings.kcppsHasModel && kcppsModelExists,
       hardware: hardwareService,
       koboldRunning: koboldService.isRunning,
       localPresets: _localPresets,
