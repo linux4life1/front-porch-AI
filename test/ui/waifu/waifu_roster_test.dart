@@ -8,7 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/services/waifu/waifu_review.dart';
-import 'package:front_porch_ai/ui/waifu/waifu_page.dart';
+import 'package:front_porch_ai/ui/dialogs/model_settings_dialog.dart';
+import 'package:front_porch_ai/ui/waifu/waifu_member_model_body.dart';
 
 import '../../helpers/double_tap.dart';
 
@@ -65,32 +66,49 @@ void main() {
     addTearDown(t.view.reset);
     final s = team();
     final task = s.addTask('Make coffee');
+    // The per-member gear is gone; role, model and removal now live in the
+    // shared Model Settings dialog's teammate tab. Open it scoped to the active
+    // member — provider-light, so no backend rig is needed here.
     await t.pumpWidget(
       MaterialApp(
-        home: WaifuPage(
-          session: s,
-          harness: WaifuHarness(session: s),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (_) => ModelSettingsDialog(
+                  team: WaifuTeamScope(session: s, initialSlot: s.activeMember),
+                ),
+              ),
+              child: const Text('open'),
+            ),
+          ),
         ),
       ),
     );
     await t.pumpAndSettle();
+    Future<void> openTeam() async {
+      await t.tap(find.text('open'));
+      await t.pumpAndSettle();
+    }
+
     Future<void> tap(Finder f) async {
       await t.tap(f);
       await t.pumpAndSettle();
     }
 
-    await tap(find.byTooltip('Member settings'));
+    await openTeam();
     await tap(find.text('Generalist'));
     await tap(find.text('Reviewer').last);
     await doubleTapNoFrame(t, find.text('Apply'));
     await t.pumpAndSettle();
     expect(waifuTurnVoice(s), contains('role is Reviewer'));
-    await tap(find.byTooltip('Member settings'));
+
+    await openTeam();
     await tap(find.text('Remove from team…'));
-    await tap(find.text('Transfer and remove'));
+    await doubleTapNoFrame(t, find.text('Transfer and remove'));
     expect(s.activeMember, 1);
     expect(task.owner, 1);
     expect(s.roster, [1, 2]);
-    expect(find.byTooltip('Member settings'), findsOneWidget);
   });
 }

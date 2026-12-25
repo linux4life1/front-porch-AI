@@ -36,6 +36,7 @@ import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/chat_components/chat_components.dart';
 import 'package:front_porch_ai/ui/dialogs/model_settings_dialog.dart';
+import 'package:front_porch_ai/ui/waifu/waifu_member_model_body.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_ask_dialog.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_board.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_aero.dart';
@@ -99,7 +100,9 @@ class _WaifuPageState extends State<WaifuPage> {
       return;
     }
     _select(reviewer ?? task.owner);
-    final text = reviewer == null ? '${_session.taskPrefix(task)}${task.title}' : _session.reviewDraft(task);
+    final text = reviewer == null
+        ? '${_session.taskPrefix(task)}${task.title}'
+        : _session.reviewDraft(task);
     _composer.value = TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
@@ -136,7 +139,11 @@ class _WaifuPageState extends State<WaifuPage> {
     }
     final supported = _toolsSupportedOf(context);
     if (supported != null) _controller.setToolsSupported(supported);
-    unawaited(_controller.followLibraryCard(waifuLibraryCard(context, _session.coworker, listen: true)));
+    unawaited(
+      _controller.followLibraryCard(
+        waifuLibraryCard(context, _session.coworker, listen: true),
+      ),
+    );
     if (!first) return;
     _controller.attach(_bindHarness(context));
     final budget = _contextBudgetFor(_session.genSettings);
@@ -160,7 +167,8 @@ class _WaifuPageState extends State<WaifuPage> {
 
   void _showError(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.maybeOf(context)
+        ?.showSnackBar(SnackBar(content: Text(message)));
   }
 
   int? _contextBudgetFor(ChatGenerationSettings settings) {
@@ -190,7 +198,10 @@ class _WaifuPageState extends State<WaifuPage> {
   bool? _toolsSupportedOf(BuildContext context) {
     try {
       final chat = Provider.of<ChatService>(context, listen: false);
-      return waifuResolveToolsSupported(knownUnsupported: chat.toolCallSupport.name == 'unsupported', paused: chat.toolCallingPaused);
+      return waifuResolveToolsSupported(
+        knownUnsupported: chat.toolCallSupport.name == 'unsupported',
+        paused: chat.toolCallingPaused,
+      );
     } on ProviderNotFoundException {
       return null;
     }
@@ -206,7 +217,11 @@ class _WaifuPageState extends State<WaifuPage> {
     _controller.holdImage(bytes);
     final vision = await resolveWaifuPhotoVision(context);
     if (vision == null) return;
-    _controller.setVision(bytes, ok: vision.supported, blindReason: vision.blindReason);
+    _controller.setVision(
+      bytes,
+      ok: vision.supported,
+      blindReason: vision.blindReason,
+    );
   }
 
   WaifuHarness? _bindHarness(BuildContext context) {
@@ -249,7 +264,11 @@ class _WaifuPageState extends State<WaifuPage> {
     final result = await showWarmDialogOf<WaifuAskDecision>(
       context,
       barrierDismissible: false,
-      builder: (_) => WaifuAskDialog(request: request, name: WaifuStage.of(_session).name, portrait: waifuCoworkerFace(context, _session.coworker)),
+      builder: (_) => WaifuAskDialog(
+        request: request,
+        name: WaifuStage.of(_session).name,
+        portrait: waifuCoworkerFace(context, _session.coworker),
+      ),
     );
     return result ?? WaifuAskDecision.deny;
   }
@@ -259,7 +278,11 @@ class _WaifuPageState extends State<WaifuPage> {
     final result = await showWarmDialogOf<List<String>>(
       context,
       barrierDismissible: false,
-      builder: (_) => WaifuQuestionDialog(request: request, name: WaifuStage.of(_session).name, portrait: waifuCoworkerFace(context, _session.coworker)),
+      builder: (_) => WaifuQuestionDialog(
+        request: request,
+        name: WaifuStage.of(_session).name,
+        portrait: waifuCoworkerFace(context, _session.coworker),
+      ),
     );
     return result ?? const [];
   }
@@ -274,7 +297,9 @@ class _WaifuPageState extends State<WaifuPage> {
   }
 
   void _onGenSettings(ChatGenerationSettings next) {
-    unawaited(_controller.setGenSettings(next, contextBudget: _contextBudgetFor(next)));
+    unawaited(
+      _controller.setGenSettings(next, contextBudget: _contextBudgetFor(next)),
+    );
   }
 
   String _langDirOf(BuildContext context) {
@@ -294,7 +319,10 @@ class _WaifuPageState extends State<WaifuPage> {
   void _openLanguageHelp() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => WaifuLanguageHelp(langs: _controller.langs(() => _langDirOf(context)), suggested: _session.suggestedLangs),
+        builder: (_) => WaifuLanguageHelp(
+          langs: _controller.langs(() => _langDirOf(context)),
+          suggested: _session.suggestedLangs,
+        ),
       ),
     );
   }
@@ -325,13 +353,20 @@ class _WaifuPageState extends State<WaifuPage> {
     }
     _cancelBackgroundWork();
     final store = _controller.store;
-    await Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => WaifuPractice(store: store)));
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => WaifuPractice(store: store)),
+    );
   }
 
   void _openModel() {
     if (_session.running || _session.queued.isNotEmpty) return;
     _cancelBackgroundWork();
-    showDialog<void>(context: context, builder: (_) => const ModelSettingsDialog());
+    showDialog<void>(
+      context: context,
+      builder: (_) => ModelSettingsDialog(
+        team: WaifuTeamScope(session: _session, onChanged: _changed),
+      ),
+    );
   }
 
   Future<void> _memory() async {
@@ -342,17 +377,26 @@ class _WaifuPageState extends State<WaifuPage> {
 
   Future<void> _send() async {
     final text = _composer.text.trim();
-    final match = RegExp(r'^/([a-zA-Z][a-zA-Z0-9_-]*)(?:\s+([\s\S]*))?$').firstMatch(text);
+    final match = RegExp(r'^/([a-zA-Z][a-zA-Z0-9_-]*)(?:\s+([\s\S]*))?$')
+        .firstMatch(text);
     if (match == null && text != '/') {
       _cancelBackgroundWork();
       final generation = _backgroundGeneration;
       final service = context.read<LLMProvider?>()?.activeService;
       final textOnly = _controller.pendingImage == null;
-      final sent = await _controller.send(text.startsWith('//') ? text.substring(1) : text, onAccepted: _composer.clear);
-      bool current() => mounted && generation == _backgroundGeneration && identical(service, context.read<LLMProvider?>()?.activeService);
+      final sent = await _controller.send(
+        text.startsWith('//') ? text.substring(1) : text,
+        onAccepted: _composer.clear,
+      );
+      bool current() =>
+          mounted &&
+          generation == _backgroundGeneration &&
+          identical(service, context.read<LLMProvider?>()?.activeService);
       if (sent && service != null && current()) {
         void learn() {
-          if (current() && _session.autoLearn) _reflection.schedule(_session, service, _controller.save, _refresh);
+          if (current() && _session.autoLearn) {
+            _reflection.schedule(_session, service, _controller.save, _refresh);
+          }
         }
 
         if (!textOnly ||
@@ -360,7 +404,11 @@ class _WaifuPageState extends State<WaifuPage> {
             !_banter.schedule(
               _session,
               service,
-              idle: () => current() && _composer.text.isEmpty && _controller.pendingImage == null && (ModalRoute.of(context)?.isCurrent ?? true),
+              idle: () =>
+                  current() &&
+                  _composer.text.isEmpty &&
+                  _controller.pendingImage == null &&
+                  (ModalRoute.of(context)?.isCurrent ?? true),
               save: _controller.save,
               changed: _refresh,
               finished: learn,
@@ -374,12 +422,19 @@ class _WaifuPageState extends State<WaifuPage> {
     final cmd = StudioCommand.values.where((c) => c.name == name).firstOrNull;
     final args = match?.group(2) ?? '';
     if (cmd == null || (args.isNotEmpty && cmd != StudioCommand.remember)) {
-      _showError('Unknown command or arguments. Use /help or start with // for literal text.');
+      _showError(
+        'Unknown command or arguments. Use /help or start with // for literal text.',
+      );
       return;
     }
     final c = _controller;
     if ((_session.running || _session.queued.isNotEmpty) &&
-        !const {StudioCommand.help, StudioCommand.stop, StudioCommand.chat, StudioCommand.board}.contains(cmd)) {
+        !const {
+          StudioCommand.help,
+          StudioCommand.stop,
+          StudioCommand.chat,
+          StudioCommand.board,
+        }.contains(cmd)) {
       _showError('Wait for the current task to finish.');
       return;
     }
@@ -403,7 +458,8 @@ class _WaifuPageState extends State<WaifuPage> {
           _showError('Clear your draft before inserting a command.');
           return;
         }
-        final text = '/${selection.name}${selection == StudioCommand.remember ? " " : ""}';
+        final text =
+            '/${selection.name}${selection == StudioCommand.remember ? " " : ""}';
         _composer.value = TextEditingValue(
           text: text,
           selection: TextSelection.collapsed(offset: text.length),
@@ -417,11 +473,20 @@ class _WaifuPageState extends State<WaifuPage> {
       case StudioCommand.remember:
         _cancelBackgroundWork();
         if (_session.lessons.length >= WaifuLesson.capacity) {
-          _showError('Project memory is full. Remove a lesson in /memory first.');
+          _showError(
+            'Project memory is full. Remove a lesson in /memory first.',
+          );
           return;
         }
-        final last = _session.transcript.reversed.where((m) => m.kind == WaifuMsgKind.assistant && m.text.trim().isNotEmpty).firstOrNull;
-        final note = cmd == StudioCommand.learn ? last?.text.trim() ?? '' : args;
+        final last = _session.transcript.reversed
+            .where(
+              (m) =>
+                  m.kind == WaifuMsgKind.assistant && m.text.trim().isNotEmpty,
+            )
+            .firstOrNull;
+        final note = cmd == StudioCommand.learn
+            ? last?.text.trim() ?? ''
+            : args;
         final result = await editLesson(context, WaifuLesson('', note));
         if (!mounted) return;
         if (result != null) {
@@ -471,11 +536,17 @@ class _WaifuPageState extends State<WaifuPage> {
     final canSplit = !_board && size.width >= 1100;
     final split = canSplit && _teamOpen;
     final teamWidth = (size.width * .19).clamp(240.0, 320.0);
-    final rightWidth = split ? _sidebarWidth.clamp(0.0, size.width - teamWidth - 510) : _sidebarWidth;
+    final rightWidth = split
+        ? _sidebarWidth.clamp(0.0, size.width - teamWidth - 510)
+        : _sidebarWidth;
     final sideReceipt = split && rightWidth >= 280;
     final wide = size.width >= 1250;
     final showBoard = _board && (wide || !session.running);
-    final receipt = waifuTurnReceiptVisible(lastWrite: session.lastWrite, writes: session.turnWrites)
+    final receipt =
+        waifuTurnReceiptVisible(
+          lastWrite: session.lastWrite,
+          writes: session.turnWrites,
+        )
         ? WaifuWorkStrip(
             inSidebar: sideReceipt,
             record: session.lastWrite ?? session.turnWrites.last,
@@ -483,7 +554,9 @@ class _WaifuPageState extends State<WaifuPage> {
             writes: session.turnWrites,
             verifiedPaths: session.turnVerifyPaths,
             onClose: c.dismissReceipt,
-            onFullDiff: session.latestPatches.isEmpty ? null : () => openWaifuDiffs(context, session.latestPatches),
+            onFullDiff: session.latestPatches.isEmpty
+                ? null
+                : () => openWaifuDiffs(context, session.latestPatches),
           )
         : session.latestPatches.isNotEmpty
         ? TextButton.icon(
@@ -492,7 +565,10 @@ class _WaifuPageState extends State<WaifuPage> {
             label: const Text('Full turn diff'),
           )
         : null;
-    final selected = _selected ?? session.tasks.where((t) => t.lane == WaifuLane.review).firstOrNull ?? session.tasks.firstOrNull;
+    final selected =
+        _selected ??
+        session.tasks.where((t) => t.lane == WaifuLane.review).firstOrNull ??
+        session.tasks.firstOrNull;
     final board = WaifuBoard(
       session: session,
       changed: _changed,
@@ -512,7 +588,10 @@ class _WaifuPageState extends State<WaifuPage> {
                 children: [
                   Icon(Icons.forum_outlined, size: 18),
                   SizedBox(width: 8),
-                  Text('Team chat', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  Text(
+                    'Team chat',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
                 ],
               ),
             ),
@@ -552,11 +631,10 @@ class _WaifuPageState extends State<WaifuPage> {
         ],
       ),
     );
-    final modelLocked = session.running || session.queued.isNotEmpty;
-
     final compact = Column(
       children: [
-        if (_board || (!split && (canSplit || rightWidth == 0))) WaifuTeamBar(session: session, select: _select),
+        if (_board || (!split && (canSplit || rightWidth == 0)))
+          WaifuTeamBar(session: session, select: _select),
         Expanded(
           child: Row(
             children: [
@@ -569,7 +647,12 @@ class _WaifuPageState extends State<WaifuPage> {
                       key: const Key('waifu-team-panel'),
                       session: session,
                       select: _select,
-                      controls: WaifuTeamControls(session: session, changed: _changed, select: _select, onInteraction: _setInteraction),
+                      controls: WaifuTeamControls(
+                        session: session,
+                        changed: _changed,
+                        select: _select,
+                        onInteraction: _setInteraction,
+                      ),
                     ),
                   ),
                 ),
@@ -577,7 +660,10 @@ class _WaifuPageState extends State<WaifuPage> {
               if (!showBoard || wide)
                 Expanded(
                   flex: _board ? 4 : 1,
-                  child: Padding(padding: const EdgeInsets.all(10), child: chat),
+                  child: Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: chat,
+                  ),
                 ),
               if (!_board)
                 ChatResizeSidebar(
@@ -609,11 +695,15 @@ class _WaifuPageState extends State<WaifuPage> {
         StudioSky(session: session),
         BackdropGroup(
           child: Scaffold(
-            backgroundColor: AppColors.backgroundOf(context).withValues(alpha: 0),
+            backgroundColor: AppColors.backgroundOf(context)
+                .withValues(alpha: 0),
             appBar: AppBar(
-              backgroundColor: AppColors.surfaceOf(context).withValues(alpha: .68),
+              backgroundColor: AppColors.surfaceOf(context)
+                  .withValues(alpha: .68),
               toolbarHeight: 76,
-              title: studio ? StudioTitle(session: session) : WaifuSessionChrome(session: session),
+              title: studio
+                  ? StudioTitle(session: session)
+                  : WaifuSessionChrome(session: session),
               actions: [
                 StudioMeter(
                   session: session,
@@ -621,40 +711,46 @@ class _WaifuPageState extends State<WaifuPage> {
                     session.showTokenCounts = !session.showTokenCounts;
                     _changed();
                   },
-                  onCompact: harness == null ? null : () => _command(StudioCommand.compact),
-                ),
-                Tooltip(
-                  message: modelLocked ? 'Finish the current work before changing models' : 'App default for teammates without a local override',
-                  child: size.width >= 1200
-                      ? TextButton.icon(
-                          key: const Key('waifu-shared-model'),
-                          icon: const Icon(Icons.memory_rounded, size: 18),
-                          label: const Text('Shared model'),
-                          onPressed: modelLocked ? null : _openModel,
-                        )
-                      : IconButton(key: const Key('waifu-shared-model'), icon: const Icon(Icons.memory_rounded), onPressed: modelLocked ? null : _openModel),
+                  onCompact: harness == null
+                      ? null
+                      : () => _command(StudioCommand.compact),
                 ),
                 AeroAction(
                   icon: Icons.auto_awesome,
                   label: 'Atmosphere',
                   press: () async {
-                    if (await editAtmosphere(context, session) && mounted) _changed();
+                    if (await editAtmosphere(context, session) && mounted) {
+                      _changed();
+                    }
                   },
                 ),
                 TextButton.icon(
                   onPressed: () => setState(() => _board = !_board),
-                  icon: Icon(_board ? Icons.forum_outlined : Icons.view_kanban_outlined),
+                  icon: Icon(
+                    _board ? Icons.forum_outlined : Icons.view_kanban_outlined,
+                  ),
                   label: Text(_board ? 'Team chat' : 'Board'),
                 ),
                 PopupMenuButton<StudioCommand>(
                   key: const Key('waifu-guide'),
                   tooltip: 'Tour, commands and memory',
-                  icon: Icon(_reflection.busy ? Icons.auto_stories : Icons.help_outline),
+                  icon: Icon(
+                    _reflection.busy ? Icons.auto_stories : Icons.help_outline,
+                  ),
                   onSelected: (v) => _command(v),
                   itemBuilder: (_) => const [
-                    PopupMenuItem(value: StudioCommand.tour, child: Text('Take the tour')),
-                    PopupMenuItem(value: StudioCommand.help, child: Text('Slash commands')),
-                    PopupMenuItem(value: StudioCommand.memory, child: Text('Project memory')),
+                    PopupMenuItem(
+                      value: StudioCommand.tour,
+                      child: Text('Take the tour'),
+                    ),
+                    PopupMenuItem(
+                      value: StudioCommand.help,
+                      child: Text('Slash commands'),
+                    ),
+                    PopupMenuItem(
+                      value: StudioCommand.memory,
+                      child: Text('Project memory'),
+                    ),
                   ],
                 ),
                 IconButton(
@@ -673,8 +769,15 @@ class _WaifuPageState extends State<WaifuPage> {
                   IconButton(
                     key: const Key('waifu-toggle-sidebar'),
                     tooltip: 'Toggle Sidebar',
-                    onPressed: () => setState(() => _sidebarWidth = _sidebarWidth > 0 ? 0 : SidebarTokens.widthFromEnvironment()),
-                    icon: Icon(_sidebarWidth > 0 ? Icons.last_page : Icons.first_page, color: amber),
+                    onPressed: () => setState(
+                      () => _sidebarWidth = _sidebarWidth > 0
+                          ? 0
+                          : SidebarTokens.widthFromEnvironment(),
+                    ),
+                    icon: Icon(
+                      _sidebarWidth > 0 ? Icons.last_page : Icons.first_page,
+                      color: amber,
+                    ),
                   ),
               ],
             ),
@@ -689,7 +792,12 @@ class _WaifuPageState extends State<WaifuPage> {
                           child: StudioTeam(
                             session: session,
                             select: _select,
-                            controls: WaifuTeamControls(session: session, select: _select, changed: _changed, onInteraction: _setInteraction),
+                            controls: WaifuTeamControls(
+                              session: session,
+                              select: _select,
+                              changed: _changed,
+                              onInteraction: _setInteraction,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -700,9 +808,12 @@ class _WaifuPageState extends State<WaifuPage> {
                               Expanded(
                                 flex: 51,
                                 child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                  ),
                                   child: Row(
-                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
                                     children: [
                                       Expanded(flex: 11, child: chat),
                                       const SizedBox(width: 14),
@@ -731,12 +842,17 @@ class _WaifuPageState extends State<WaifuPage> {
                 ? AeroGlass(
                     session,
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 8,
+                      ),
                       child: Row(
                         children: [
                           const Icon(Icons.terminal, size: 18),
                           const SizedBox(width: 8),
-                          Text('OpenCode  ·  ${session.interaction.name[0].toUpperCase()}${session.interaction.name.substring(1)}'),
+                          Text(
+                            'OpenCode  ·  ${session.interaction.name[0].toUpperCase()}${session.interaction.name.substring(1)}',
+                          ),
                           const Spacer(),
                           WaifuScopeBadge(pathMode: session.pathMode),
                         ],

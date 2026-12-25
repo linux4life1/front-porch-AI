@@ -193,3 +193,18 @@ String waifuBackendLabelFor(String url) {
   final port = uri.hasPort ? ':${uri.port}' : '';
   return '${uri.host}$port';
 }
+
+/// A short roster-card label for a teammate's model choice: what backend and
+/// model they actually run on, without the picker chrome.
+String waifuMemberModelLabel(WaifuMemberModel choice) {
+  switch (choice.kind) {
+    case WaifuMemberModelKind.shared:
+      return 'Shared';
+    case WaifuMemberModelKind.local:
+      final path = choice.path ?? '';
+      return path.isEmpty ? 'Local' : path.split('/').last;
+    case WaifuMemberModelKind.remote:
+      final lane = waifuBackendLabelFor(choice.baseUrl);
+      return choice.modelId.trim().isEmpty ? lane : '$lane · ${choice.modelId}';
+  }
+}

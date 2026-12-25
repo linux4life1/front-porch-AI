@@ -18,6 +18,7 @@
 
 import 'waifu_aero.dart';
 import 'waifu_board.dart';
+import 'waifu_member_model_body.dart';
 import 'waifu_team_dynamics.dart';
 
 import 'package:flutter/material.dart';
@@ -78,13 +79,29 @@ class WaifuSidebar extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.all(10),
             children: [
-              if (!separateTeam) WaifuTeamControls(session: session, changed: changed, select: select, onInteraction: onInteraction),
+              if (!separateTeam)
+                WaifuTeamControls(
+                  session: session,
+                  changed: changed,
+                  select: select,
+                  onInteraction: onInteraction,
+                ),
               Row(
                 children: [
-                  Icon(Icons.terminal_rounded, color: AppColors.frostAccentOf(context), size: 19),
+                  Icon(
+                    Icons.terminal_rounded,
+                    color: AppColors.frostAccentOf(context),
+                    size: 19,
+                  ),
                   const SizedBox(width: 8),
                   const Expanded(
-                    child: Text('Workspace', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                    child: Text(
+                      'Workspace',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ),
                   Align(
                     alignment: Alignment.centerRight,
@@ -96,32 +113,60 @@ class WaifuSidebar extends StatelessWidget {
                       itemBuilder: (_) => [
                         PopupMenuItem(
                           value: 'chat',
-                          child: SettingsMenuItem(icon: Icons.chat_bubble_outline, label: 'Chat Settings'),
+                          child: SettingsMenuItem(
+                            icon: Icons.chat_bubble_outline,
+                            label: 'Chat Settings',
+                          ),
                         ),
                         PopupMenuItem(
                           enabled: !session.running && session.queued.isEmpty,
                           value: 'model',
-                          child: SettingsMenuItem(icon: Icons.memory_outlined, label: 'Shared model settings'),
+                          child: SettingsMenuItem(
+                            icon: Icons.groups_outlined,
+                            label: 'Team & models',
+                          ),
                         ),
                         PopupMenuItem(
                           value: 'ui',
-                          child: SettingsMenuItem(icon: Icons.tune_outlined, label: 'UI Settings'),
+                          child: SettingsMenuItem(
+                            icon: Icons.tune_outlined,
+                            label: 'UI Settings',
+                          ),
                         ),
                       ],
                     ),
                   ),
                 ],
               ),
-              WaifuModeBar(mode: session.mode, pathMode: session.pathMode, enabled: !session.running, onChanged: onMode, onPathMode: onPathMode),
-              WaifuLibraryToolsTile(session: session, onChanged: session.running ? null : onToolsOptIn),
+              WaifuModeBar(
+                mode: session.mode,
+                pathMode: session.pathMode,
+                enabled: !session.running,
+                onChanged: onMode,
+                onPathMode: onPathMode,
+              ),
+              WaifuLibraryToolsTile(
+                session: session,
+                onChanged: session.running ? null : onToolsOptIn,
+              ),
               const Divider(height: 26),
               Row(
                 children: [
-                  Icon(Icons.difference_outlined, size: 18, color: AppColors.frostAccentOf(context)),
+                  Icon(
+                    Icons.difference_outlined,
+                    size: 18,
+                    color: AppColors.frostAccentOf(context),
+                  ),
                   const SizedBox(width: 8),
-                  const Text('Changes', style: TextStyle(fontWeight: FontWeight.w600)),
+                  const Text(
+                    'Changes',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
                   const Spacer(),
-                  Text('${session.turnWrites.length}', style: Theme.of(context).textTheme.labelMedium),
+                  Text(
+                    '${session.turnWrites.length}',
+                    style: Theme.of(context).textTheme.labelMedium,
+                  ),
                 ],
               ),
               const SizedBox(height: 10),
@@ -130,7 +175,12 @@ class WaifuSidebar extends StatelessWidget {
               else
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Text(session.turnWrites.isEmpty ? 'No edits this turn' : 'Preview dismissed', style: Theme.of(context).textTheme.bodySmall),
+                  child: Text(
+                    session.turnWrites.isEmpty
+                        ? 'No edits this turn'
+                        : 'Preview dismissed',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 ),
               if (todos != null && todos!.items.isNotEmpty) ...[
                 const SizedBox(height: SidebarTokens.sectionGap),
@@ -153,15 +203,26 @@ class WaifuSidebar extends StatelessWidget {
       case 'chat':
         showDialog<void>(
           context: context,
-          builder: (_) => ChatSettingsDialog(settings: session.genSettings, onSave: (next) => onGenSettings?.call(next)),
+          builder: (_) => ChatSettingsDialog(
+            settings: session.genSettings,
+            onSave: (next) => onGenSettings?.call(next),
+          ),
         );
       case 'model':
-        showDialog<void>(context: context, builder: (_) => const ModelSettingsDialog());
+        showDialog<void>(
+          context: context,
+          builder: (_) => ModelSettingsDialog(
+            team: WaifuTeamScope(session: session, onChanged: changed),
+          ),
+        );
       case 'ui':
         showDialog<void>(
           context: context,
-          builder: (_) =>
-              UiSettingsDialog(character: session.coworker, themeOverrides: session.themeOverrides, onThemeOverrides: (next) => onThemeOverrides?.call(next)),
+          builder: (_) => UiSettingsDialog(
+            character: session.coworker,
+            themeOverrides: session.themeOverrides,
+            onThemeOverrides: (next) => onThemeOverrides?.call(next),
+          ),
         );
     }
   }
@@ -173,18 +234,33 @@ class _WorkReaction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final latest = session.transcript.reversed.takeWhile((m) => !m.isUser).expand((m) => m.chips.reversed).firstOrNull;
+    final latest = session.transcript.reversed
+        .takeWhile((m) => !m.isUser)
+        .expand((m) => m.chips.reversed)
+        .firstOrNull;
     if (latest == null) return const SizedBox.shrink();
     final (icon, label) = switch (latest) {
-      WaifuToolChip(pending: true) when session.running => (Icons.psychology_outlined, waifuToolDoing(latest.name, latest.detail)),
-      WaifuToolChip(pending: true) => (Icons.pause_circle_outline, 'Tool stopped'),
-      WaifuToolChip(ok: false) => (Icons.sentiment_dissatisfied, 'Tool reported an error'),
+      WaifuToolChip(pending: true) when session.running => (
+        Icons.psychology_outlined,
+        waifuToolDoing(latest.name, latest.detail),
+      ),
+      WaifuToolChip(pending: true) => (
+        Icons.pause_circle_outline,
+        'Tool stopped',
+      ),
+      WaifuToolChip(ok: false) => (
+        Icons.sentiment_dissatisfied,
+        'Tool reported an error',
+      ),
       _ => (Icons.sentiment_satisfied_alt, 'Tool completed'),
     };
     return Tooltip(
       message: label,
       child: DecoratedBox(
-        decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.cardOf(context)),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: AppColors.cardOf(context),
+        ),
         child: Padding(
           padding: const EdgeInsets.all(5),
           child: Icon(icon, color: AppColors.formAccentOf(context), size: 24),
@@ -195,7 +271,11 @@ class _WorkReaction extends StatelessWidget {
 }
 
 class _StudioSection extends StatelessWidget {
-  const _StudioSection({required this.icon, required this.title, required this.child});
+  const _StudioSection({
+    required this.icon,
+    required this.title,
+    required this.child,
+  });
   final IconData icon;
   final String title;
   final Widget child;
@@ -215,7 +295,10 @@ class _StudioSection extends StatelessWidget {
         minTileHeight: 48,
         dense: true,
         leading: Icon(icon, color: accent, size: 18),
-        title: Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        title: Text(
+          title,
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+        ),
         childrenPadding: const EdgeInsets.only(bottom: 10),
         children: [child],
       ),
@@ -224,7 +307,13 @@ class _StudioSection extends StatelessWidget {
 }
 
 class WaifuTeamControls extends StatelessWidget {
-  const WaifuTeamControls({super.key, required this.session, required this.select, required this.changed, this.onInteraction});
+  const WaifuTeamControls({
+    super.key,
+    required this.session,
+    required this.select,
+    required this.changed,
+    this.onInteraction,
+  });
   final WaifuSession session;
   final ValueChanged<int> select;
   final VoidCallback changed;
@@ -243,7 +332,13 @@ class WaifuTeamControls extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        StudioRoster(session: session, select: select, reaction: session.interaction == WaifuInteraction.focus ? null : _WorkReaction(session)),
+        StudioRoster(
+          session: session,
+          select: select,
+          reaction: session.interaction == WaifuInteraction.focus
+              ? null
+              : _WorkReaction(session),
+        ),
         if (!hasVoice)
           const Padding(
             padding: EdgeInsets.all(6),
@@ -265,14 +360,26 @@ class WaifuTeamControls extends StatelessWidget {
               isDense: true,
               filled: true,
               fillColor: AppColors.cardOf(context).withValues(alpha: .46),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
             items: const [
-              DropdownMenuItem(value: WaifuInteraction.focus, child: Text('Focus · Just the essentials')),
-              DropdownMenuItem(value: WaifuInteraction.pair, child: Text('Pair · Talk through choices')),
-              DropdownMenuItem(value: WaifuInteraction.chatty, child: Text('Chatty · Share reactions')),
+              DropdownMenuItem(
+                value: WaifuInteraction.focus,
+                child: Text('Focus · Just the essentials'),
+              ),
+              DropdownMenuItem(
+                value: WaifuInteraction.pair,
+                child: Text('Pair · Talk through choices'),
+              ),
+              DropdownMenuItem(
+                value: WaifuInteraction.chatty,
+                child: Text('Chatty · Share reactions'),
+              ),
             ],
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 13, color: AppColors.textPrimary(context)),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(fontSize: 13, color: AppColors.textPrimary(context)),
             onChanged: session.running
                 ? null
                 : (style) {
@@ -280,12 +387,17 @@ class WaifuTeamControls extends StatelessWidget {
                   },
           ),
         ),
-        if (session.roster.length > 1 && session.interaction == WaifuInteraction.chatty)
+        if (session.roster.length > 1 &&
+            session.interaction == WaifuInteraction.chatty)
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-            child: Text('Teammates may chime in between tasks. Uses the shared model.', style: Theme.of(context).textTheme.bodySmall),
+            child: Text(
+              'Teammates may chime in between tasks. Uses the shared model.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           ),
-        if (session.roster.length > 1) WaifuTeamDynamics(session: session, changed: changed),
+        if (session.roster.length > 1)
+          WaifuTeamDynamics(session: session, changed: changed),
       ],
     );
   }

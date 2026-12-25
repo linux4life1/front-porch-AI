@@ -29,16 +29,17 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/settings/widgets/widgets.dart';
 import 'package:front_porch_ai/ui/settings/tabs/backend/backend.dart';
 import 'package:front_porch_ai/ui/dialogs/model_settings/model_settings.dart';
-import 'package:front_porch_ai/ui/waifu/waifu_member_model_dialog.dart';
+import 'package:front_porch_ai/ui/waifu/waifu_member_model_body.dart';
 import 'package:front_porch_ai/services/storage/settings/remote_provider.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
 class ModelSettingsDialog extends StatefulWidget {
-  const ModelSettingsDialog({super.key, this.member});
+  const ModelSettingsDialog({super.key, this.team});
 
-  /// When set, the dialog configures this teammate (role, backend lane and
-  /// model) instead of the workspace's shared model settings.
-  final WaifuMemberScope? member;
+  /// When set, the dialog grows a team top bar — a Shared tab plus one per
+  /// teammate — each configuring that character's role, backend lane and model.
+  /// Left null (chat sidebar, error snackbar) it is the plain global dialog.
+  final WaifuTeamScope? team;
 
   @override
   State<ModelSettingsDialog> createState() => _ModelSettingsDialogState();
@@ -62,9 +63,23 @@ class _ModelSettingsDialogState extends State<ModelSettingsDialog> {
   List<File> _localPresets = [];
   final _kcppsModelExists = PathExistsMemo();
 
+  /// null = the Shared tab; otherwise a roster slot being configured.
+  int? _tab;
+  bool _globalReady = false;
+
   @override
   void initState() {
     super.initState();
+    _tab = widget.team?.initialSlot;
+    if (_tab == null) _prepareGlobal();
+  }
+
+  /// Populate the global-backend controllers. Skipped when the dialog opens on
+  /// a teammate tab, so that view needs none of the app's backend providers;
+  /// the Shared tab calls this if the user switches to it.
+  void _prepareGlobal() {
+    if (_globalReady) return;
+    _globalReady = true;
     final storage = Provider.of<StorageService>(context, listen: false);
     _selectedModelPath = storage.backendSettings.lastUsedModelPath;
     _gpuLayersController.text = storage.backendSettings.gpuLayers.toString();
@@ -185,10 +200,51 @@ class _ModelSettingsDialogState extends State<ModelSettingsDialog> {
     super.dispose();
   }
 
+  /// Shared + one chip per teammate; tapping switches the body below.
+  Widget _teamTopBar(WaifuTeamScope team) {
+    return Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        ChoiceChip(
+          selected: _tab == null,
+          label: const Text('Shared'),
+          onSelected: (_) => setState(() => _tab = null),
+        ),
+        for (final slot in team.session.roster)
+          ChoiceChip(
+            selected: _tab == slot,
+            label: Text(team.session.member(slot).name),
+            onSelected: (_) => setState(() => _tab = slot),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final member = widget.member;
-    if (member != null) return WaifuMemberModelDialog(scope: member);
+    final team = widget.team;
+    // A teammate's role/model needs none of the global backend providers, so
+    // render that tab before touching them; it also keeps the member view
+    // usable in isolation.
+    if (team != null && _tab != null) {
+      final slot = _tab!;
+      return _shell(
+        context,
+        team: team,
+        body: [
+          Flexible(
+            child: WaifuMemberModelBody(
+              session: team.session,
+              slot: slot,
+              onChanged: team.onChanged,
+            ),
+          ),
+        ],
+      );
+    }
+
+    _prepareGlobal();
     final llmProvider = Provider.of<LLMProvider>(context);
     final storage = Provider.of<StorageService>(context);
     final backend = llmProvider.activeBackend;
@@ -201,6 +257,62 @@ class _ModelSettingsDialogState extends State<ModelSettingsDialog> {
       url: storage.backendSettings.remoteApiUrl,
     );
 
+    return _shell(
+      context,
+      team: team,
+      body: [
+        RemoteProviderBar(
+          selected: providerKind,
+          showOmlx: Platform.isMacOS,
+          onSelected: (kind) async {
+            await applyRemoteProvider(
+              kind: kind,
+              storage: storage,
+              llm: llmProvider,
+              urlController: _apiUrlController,
+              keyController: _apiKeyController,
+              modelController: _modelNameController,
+            );
+            if (!mounted) return;
+            setState(() {
+              _showKeyEditor = false;
+              _connectionStatus = null;
+            });
+          },
+        ),
+        const SizedBox(height: 16),
+        Flexible(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                backend == BackendType.kobold
+                    ? _localSettings()
+                    : _remoteSettings(isOmLx: backend == BackendType.omlx),
+                const ModelGenPresetPicker(
+                  padding: EdgeInsets.only(top: 12, bottom: 12),
+                ),
+                WorkerBackendSection(
+                  kcppsPresets: _localPresets,
+                  compact: true,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Shared dialog shell: title row, the team top bar when scoped to a team,
+  /// then [body]. [body] widgets are spread into the same Column so a Flexible
+  /// stays a direct child and keeps the global layout's bounded height.
+  Widget _shell(
+    BuildContext context, {
+    required WaifuTeamScope? team,
+    required List<Widget> body,
+  }) {
     return Dialog(
       backgroundColor: AppColors.surfaceOf(context),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -233,48 +345,11 @@ class _ModelSettingsDialogState extends State<ModelSettingsDialog> {
               ],
             ),
             const SizedBox(height: 16),
-
-            RemoteProviderBar(
-              selected: providerKind,
-              showOmlx: Platform.isMacOS,
-              onSelected: (kind) async {
-                await applyRemoteProvider(
-                  kind: kind,
-                  storage: storage,
-                  llm: llmProvider,
-                  urlController: _apiUrlController,
-                  keyController: _apiKeyController,
-                  modelController: _modelNameController,
-                );
-                if (!mounted) return;
-                setState(() {
-                  _showKeyEditor = false;
-                  _connectionStatus = null;
-                });
-              },
-            ),
-            const SizedBox(height: 16),
-
-            Flexible(
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    backend == BackendType.kobold
-                        ? _localSettings()
-                        : _remoteSettings(isOmLx: backend == BackendType.omlx),
-                    const ModelGenPresetPicker(
-                      padding: EdgeInsets.only(top: 12, bottom: 12),
-                    ),
-                    WorkerBackendSection(
-                      kcppsPresets: _localPresets,
-                      compact: true,
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            if (team != null) ...[
+              _teamTopBar(team),
+              const SizedBox(height: 16),
+            ],
+            ...body,
           ],
         ),
       ),

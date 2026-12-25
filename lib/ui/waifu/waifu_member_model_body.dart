@@ -1,14 +1,11 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-/// The teammate-scoped model picker merged into [ModelSettingsDialog].
-///
-/// One entry point, two scopes: opened without a member it is the workspace's
-/// shared model settings; opened with one it configures that teammate — role,
-/// backend lane and model — plus removing them from the team. Remote lanes
-/// reuse the app's existing remote model picker; local managed-Kobold files
-/// keep their file list. The stored choice is a [WaifuMemberModel] encoding,
-/// so legacy bare-path saves still decode as local picks.
+/// The teammate role/model editor hosted inside [ModelSettingsDialog]'s team
+/// top bar. It owns no dialog chrome: the host provides the shell, and this
+/// renders one teammate's role, backend lane and model plus removal. The stored
+/// choice is a [WaifuMemberModel] encoding, so legacy bare-path saves still
+/// decode as local picks.
 library;
 
 import 'package:flutter/material.dart';
@@ -20,16 +17,18 @@ import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/dialogs/model_settings/remote_model_picker.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Everything the picker needs to know about the teammate it configures.
-class WaifuMemberScope {
-  const WaifuMemberScope({
+/// What the shared Model Settings dialog needs to render waifu team tabs: the
+/// live session, which member to open on (null opens Shared first), and a
+/// rebuild hook after a change commits.
+class WaifuTeamScope {
+  const WaifuTeamScope({
     required this.session,
-    required this.slot,
+    this.initialSlot,
     this.onChanged,
   });
 
   final WaifuSession session;
-  final int slot;
+  final int? initialSlot;
   final VoidCallback? onChanged;
 }
 
@@ -37,10 +36,8 @@ class WaifuMemberScope {
 /// collide with a saved URL, which always carries a scheme.
 const String kWaifuLocalLane = '__local_kobold__';
 
-/// The teammate card's settings button: opens the shared Model Settings
-/// dialog scoped to one teammate. Replaces the retired Member settings popup.
-class WaifuMemberModelButton extends StatelessWidget {
-  const WaifuMemberModelButton({
+class WaifuMemberModelBody extends StatefulWidget {
+  const WaifuMemberModelBody({
     super.key,
     required this.session,
     required this.slot,
@@ -52,38 +49,12 @@ class WaifuMemberModelButton extends StatelessWidget {
   final VoidCallback? onChanged;
 
   @override
-  Widget build(BuildContext context) => IconButton(
-    tooltip: 'Member settings',
-    icon: const Icon(Icons.manage_accounts_outlined),
-    onPressed: session.teamLocked
-        ? null
-        : () => showDialog<void>(
-            context: context,
-            builder: (_) => WaifuMemberModelDialog(
-              scope: WaifuMemberScope(
-                session: session,
-                slot: slot,
-                onChanged: onChanged,
-              ),
-            ),
-          ),
-  );
+  State<WaifuMemberModelBody> createState() => _WaifuMemberModelBodyState();
 }
 
-class WaifuMemberModelDialog extends StatefulWidget {
-  const WaifuMemberModelDialog({super.key, required this.scope});
-
-  final WaifuMemberScope scope;
-
-  @override
-  State<WaifuMemberModelDialog> createState() => _WaifuMemberModelDialogState();
-}
-
-class _WaifuMemberModelDialogState extends State<WaifuMemberModelDialog> {
-  late WaifuMemberModel _choice = widget.scope.session.modelChoice(
-    widget.scope.slot,
-  );
-  late StudioRole _role = widget.scope.session.role(widget.scope.slot);
+class _WaifuMemberModelBodyState extends State<WaifuMemberModelBody> {
+  late WaifuMemberModel _choice = widget.session.modelChoice(widget.slot);
+  late StudioRole _role = widget.session.role(widget.slot);
   String? _modelId;
   bool _removing = false;
   int? _successor;
@@ -93,9 +64,7 @@ class _WaifuMemberModelDialogState extends State<WaifuMemberModelDialog> {
   void initState() {
     super.initState();
     if (_choice.kind == WaifuMemberModelKind.remote) _modelId = _choice.modelId;
-    final peers = widget.scope.session.roster.where(
-      (i) => i != widget.scope.slot,
-    );
+    final peers = widget.session.roster.where((i) => i != widget.slot);
     _successor = peers.firstOrNull;
     if (context.read<LLMProvider?>()?.isLocal == true) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -103,8 +72,6 @@ class _WaifuMemberModelDialogState extends State<WaifuMemberModelDialog> {
       });
     }
   }
-
-  String get _name => widget.scope.session.member(widget.scope.slot).name;
 
   /// The active workspace host when it is an OpenAI-compatible remote (oMLX,
   /// OpenRouter, Nano-GPT, xAI...). Offered as a lane even without a stored
@@ -179,26 +146,38 @@ class _WaifuMemberModelDialogState extends State<WaifuMemberModelDialog> {
   }
 
   void _apply() {
-    final session = widget.scope.session;
+    final session = widget.session;
     if (_submitted || session.teamLocked) return;
     _submitted = true;
     if (_removing) {
       final successor = _successor;
-      if (successor == null ||
-          !session.removeMember(widget.scope.slot, successor)) {
+      if (successor == null || !session.removeMember(widget.slot, successor)) {
         _submitted = false;
         return;
       }
     } else {
-      session.configure(widget.scope.slot, _role, _choice.encode());
+      session.configure(widget.slot, _role, _choice.encode());
     }
-    widget.scope.onChanged?.call();
+    widget.onChanged?.call();
     Navigator.pop(context);
+  }
+
+  bool get _canApply {
+    if (_submitted) return false;
+    if (_removing) return _successor != null;
+    // A remote pick needs a model id before it can be applied.
+    if (_choice.kind == WaifuMemberModelKind.remote) {
+      return _choice.modelId.trim().isNotEmpty;
+    }
+    if (_choice.kind == WaifuMemberModelKind.local) {
+      return (_choice.path ?? '').isNotEmpty;
+    }
+    return true;
   }
 
   @override
   Widget build(BuildContext context) {
-    final session = widget.scope.session;
+    final session = widget.session;
     final laneItems = <DropdownMenuItem<String>>[
       const DropdownMenuItem(
         value: '',
@@ -237,96 +216,41 @@ class _WaifuMemberModelDialogState extends State<WaifuMemberModelDialog> {
         ),
     ];
 
-    return Dialog(
-      backgroundColor: AppColors.surfaceOf(context),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Container(
-        width: 480,
-        constraints: const BoxConstraints(maxHeight: 640),
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
+      mainAxisSize: MainAxisSize.max,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Flexible(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (_removing)
+                  ..._removingBody(session)
+                else
+                  ..._settingsBody(laneItems),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Row(
           children: [
-            Row(
-              children: [
-                Icon(
-                  _removing
-                      ? Icons.person_remove_outlined
-                      : Icons.memory_outlined,
-                  color: AppColors.textSecondary(context),
-                  size: 20,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    _removing
-                        ? 'Remove $_name from this team?'
-                        : '$_name · Model & role',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary(context),
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                IconButton(
-                  icon: Icon(
-                    Icons.close,
-                    color: AppColors.textSecondary(context),
-                  ),
-                  onPressed: () => Navigator.pop(context),
-                ),
-              ],
+            const Spacer(),
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
             ),
-            const SizedBox(height: 12),
-            Flexible(
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (_removing)
-                      ..._removingBody(session)
-                    else
-                      ..._settingsBody(laneItems),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                const Spacer(),
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('Cancel'),
-                ),
-                const SizedBox(width: 8),
-                FilledButton(
-                  onPressed: _canApply ? _apply : null,
-                  child: Text(_removing ? 'Transfer and remove' : 'Apply'),
-                ),
-              ],
+            const SizedBox(width: 8),
+            FilledButton(
+              onPressed: _canApply ? _apply : null,
+              child: Text(_removing ? 'Transfer and remove' : 'Apply'),
             ),
           ],
         ),
-      ),
+      ],
     );
-  }
-
-  bool get _canApply {
-    if (_submitted) return false;
-    if (_removing) return _successor != null;
-    // A remote pick needs a model id before it can be applied.
-    if (_choice.kind == WaifuMemberModelKind.remote) {
-      return _choice.modelId.trim().isNotEmpty;
-    }
-    if (_choice.kind == WaifuMemberModelKind.local) {
-      return (_choice.path ?? '').isNotEmpty;
-    }
-    return true;
   }
 
   List<Widget> _settingsBody(List<DropdownMenuItem<String>> laneItems) {
@@ -374,7 +298,7 @@ class _WaifuMemberModelDialogState extends State<WaifuMemberModelDialog> {
       case WaifuMemberModelKind.shared:
         return [
           Text(
-            'Uses whatever the workspace backend serves. Change it under Workspace → Shared model settings.',
+            'Uses whatever the workspace backend serves. Change it on the Shared tab of this dialog.',
             style: TextStyle(
               color: AppColors.textSecondary(context),
               fontSize: 12,
@@ -466,10 +390,8 @@ class _WaifuMemberModelDialogState extends State<WaifuMemberModelDialog> {
   }
 
   List<Widget> _removingBody(WaifuSession session) {
-    final peers = session.roster.where((i) => i != widget.scope.slot);
-    final count = session.tasks
-        .where((t) => t.owner == widget.scope.slot)
-        .length;
+    final peers = session.roster.where((i) => i != widget.slot);
+    final count = session.tasks.where((t) => t.owner == widget.slot).length;
     return [
       Text(
         'Transfer all $count assigned cards, including completed work. Past messages and reviews keep their original authors. The library card stays available.',

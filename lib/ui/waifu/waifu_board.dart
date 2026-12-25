@@ -28,7 +28,6 @@ import 'package:front_porch_ai/ui/widgets/warm_dialog.dart';
 import 'waifu_coworker_face.dart';
 import 'waifu_task_history.dart';
 import 'waifu_aero.dart';
-import 'waifu_member_model_dialog.dart';
 import 'waifu_wizard_coworker_step.dart';
 
 class WaifuTeamBar extends StatelessWidget {
@@ -85,11 +84,6 @@ class WaifuTeamBar extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         children: [
-          WaifuMemberModelButton(
-            session: session,
-            slot: session.activeMember,
-            onChanged: () => select(session.activeMember),
-          ),
           const Center(child: Text('Reply from  ')),
           for (final i in session.roster)
             Padding(
@@ -526,11 +520,6 @@ class StudioRoster extends StatelessWidget {
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
               ),
             ),
-            WaifuMemberModelButton(
-              session: s,
-              slot: s.activeMember,
-              onChanged: () => select(s.activeMember),
-            ),
             IconButton(
               tooltip: 'Add team member',
               onPressed: locked
@@ -617,7 +606,7 @@ class StudioRoster extends StatelessWidget {
                     Text(
                       [
                         if (s.role(i) != StudioRole.general) s.role(i).label,
-                        if (s.model(i) != null) 'Local',
+                        waifuMemberModelLabel(s.modelChoice(i)),
                         i == s.activeMember
                             ? (s.running ? 'Working' : 'Replying next')
                             : 'Available',
