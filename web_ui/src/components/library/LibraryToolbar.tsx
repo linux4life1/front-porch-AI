@@ -145,6 +145,7 @@ export function LibraryToolbar({
 
 export function SelectionBar({
   count,
+  hiddenCount = 0,
   organizing = false,
   selectionPending,
   onSelectAll,
@@ -157,6 +158,7 @@ export function SelectionBar({
   onCancel,
 }: {
   count: number;
+  hiddenCount?: number;
   organizing?: boolean;
   selectionPending: boolean;
   onSelectAll: () => void;
@@ -174,8 +176,11 @@ export function SelectionBar({
       <button className="icon-btn" title="Cancel selection" aria-label="Cancel selection" onClick={onCancel}>
         ✕
       </button>
-      <span className="sel-count" data-organizing={organizing || undefined}>
-        {count} selected
+      <span className="sel-summary">
+        <span className="sel-count" data-organizing={organizing || undefined}>
+          {count} selected
+        </span>
+        {hiddenCount > 0 && <span className="sel-hidden"> ({hiddenCount} hidden)</span>}
       </span>
       <button className="link-btn" disabled={selectionPending} onClick={onSelectAll}>
         Select all

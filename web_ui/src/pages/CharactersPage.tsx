@@ -204,6 +204,17 @@ export function CharactersPage() {
   }, [lib.groups, lib.cardTypeFilter, lib.searching, lib.search, lib.scope, lib.folderId, subtreeFolderIds]);
   const showGroups = visibleGroups.length > 0;
   const showSubfolders = !lib.searching && lib.subfolders.length > 0;
+  const shownSelectionIds = useMemo(
+    () => new Set([...visibleGroups.map((g) => g.id), ...lib.chars.map((c) => c.id)]),
+    [visibleGroups, lib.chars],
+  );
+  const hiddenSelectedCount = useMemo(() => {
+    let hidden = 0;
+    for (const id of lib.selectedIds) {
+      if (!shownSelectionIds.has(id)) hidden++;
+    }
+    return hidden;
+  }, [lib.selectedIds, shownSelectionIds]);
 
   const { visible: visibleChars, sentinelRef, hasMore } = useProgressiveList(lib.chars);
 
@@ -275,26 +286,8 @@ export function CharactersPage() {
         }}
       />
 
-      {lib.selecting && (
-        <SelectionBar
-          count={lib.selectedIds.size}
-          organizing={lib.organizing}
-          selectionPending={lib.selectionPending}
-          onSelectAll={() => lib.selectAll([...visibleGroups.map((g) => g.id), ...lib.chars.map((c) => c.id)])}
-          onSelectNone={lib.selectNone}
-          onMove={() => setDialog({ kind: 'move', ids: Array.from(lib.selectedIds) })}
-          onChangeType={() => setDialog({
-            kind: 'changeType',
-            selection: typeSelection(lib.selectedIds, lib.groups, [...visibleGroups, ...lib.chars]),
-          })}
-          onExport={() => void porch.exportPorch(Array.from(lib.selectedIds))}
-          exporting={porch.busy}
-          onDelete={() => setDialog({ kind: 'deleteSelected', ids: Array.from(lib.selectedIds) })}
-          onCancel={lib.cancelSelecting}
-        />
-      )}
-
-      {porch.notice && (
+      <div className="lib-body">
+        {porch.notice && (
         <p className="muted small" role="status" data-testid="porch-notice" style={{ whiteSpace: 'pre-line' }}>
           {porch.notice}
         </p>
@@ -400,6 +393,28 @@ export function CharactersPage() {
             </>
           )}
         </>
+      )}
+
+      </div>
+
+      {lib.selecting && (
+        <SelectionBar
+          count={lib.selectedIds.size}
+          hiddenCount={hiddenSelectedCount}
+          organizing={lib.organizing}
+          selectionPending={lib.selectionPending}
+          onSelectAll={() => lib.selectAll([...visibleGroups.map((g) => g.id), ...lib.chars.map((c) => c.id)])}
+          onSelectNone={lib.selectNone}
+          onMove={() => setDialog({ kind: 'move', ids: Array.from(lib.selectedIds) })}
+          onChangeType={() => setDialog({
+            kind: 'changeType',
+            selection: typeSelection(lib.selectedIds, lib.groups, [...visibleGroups, ...lib.chars]),
+          })}
+          onExport={() => void porch.exportPorch(Array.from(lib.selectedIds))}
+          exporting={porch.busy}
+          onDelete={() => setDialog({ kind: 'deleteSelected', ids: Array.from(lib.selectedIds) })}
+          onCancel={lib.cancelSelecting}
+        />
       )}
 
       {menu && <CardMenu menu={menu} onClose={() => setMenu(null)} />}

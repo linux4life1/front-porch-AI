@@ -45,7 +45,7 @@ class ChatFacade {
 
   late final ChatRealismRead _realism = ChatRealismRead(_chat);
 
-  late final ChatSessionFacade _sessions = ChatSessionFacade(_chat, _characters, _notify);
+  late final ChatSessionFacade _sessions = ChatSessionFacade(_chat, _characters, _notify, onSelectionChanged: _notifySelection);
 
   late final ChatStateSnapshot _snapshot = ChatStateSnapshot(_chat, _characters, _personas, _hub, _llm, _realism);
 

@@ -49,6 +49,11 @@ test('change a mixed selection including a hidden group without editing its libr
     await expect(card('Guide')).toHaveCount(0);
     await expect(card('Pier')).toBeVisible();
     await expect(card('Pilot')).toBeVisible();
+    const bar = page.locator('.selection-bar');
+    await expect(bar).toContainText('3 selected (2 hidden)');
+    const gridBox = await page.locator('.lib-grid').first().boundingBox();
+    const barBox = await bar.boundingBox();
+    expect(gridBox && barBox && barBox.y > gridBox.y).toBe(true);
     const change = page.getByRole('button', { name: 'Change type', exact: true });
     await change.click();
     const dialog = page.getByRole('dialog', { name: 'Change card type' });

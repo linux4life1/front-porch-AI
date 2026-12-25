@@ -90,16 +90,22 @@
 .cmi-icon { width: 18px; text-align: center; flex-shrink: 0; }
 
 /* ── Library toolbar extras: grid-size slider + bulk-selection bar ─────── */
+.page.library { display: flex; flex-direction: column; min-height: 100%; }
+.lib-body { flex: 1 0 auto; padding-bottom: 14px; }
 .grid-size { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; width: auto; margin: 0; }
 .grid-size input[type='range'] { width: 96px; padding: 0; }
 .selection-bar {
+  position: sticky; bottom: 0; z-index: 10;
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  flex-wrap: wrap; margin-bottom: 14px; padding: 8px 12px;
+  flex-wrap: wrap; margin-top: auto; padding: 10px 14px;
   background: var(--surface); border: 1px solid var(--accent); border-radius: var(--radius);
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.16);
 }
 .sel-count { font-weight: 600; }
+.sel-hidden { color: var(--muted); font-size: 0.9em; }
 .sel-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
+[data-layout="phone"] .selection-bar { gap: 6px 8px; padding: 8px 10px; }
 [data-layout="phone"] .sel-actions:has(> :nth-child(4)) {
   display: grid; grid-template-columns: repeat(2, 1fr); width: 100%;
 }
