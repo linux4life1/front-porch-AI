@@ -41,7 +41,12 @@ import 'package:front_porch_ai/services/waifu/waifu_tokens.dart';
 import 'package:front_porch_ai/services/waifu/waifu_tool_rows.dart';
 import 'package:front_porch_ai/services/waifu/waifu_turn_receipt.dart';
 
-class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCodeToolMessageSink, OpenCodeInteractionSink {
+class WaifuHarness
+    implements
+        OpenCodeEventSink,
+        OpenCodeToolInputSink,
+        OpenCodeToolMessageSink,
+        OpenCodeInteractionSink {
   WaifuHarness({
     required this.session,
     OpenCodeManager? manager,
@@ -83,17 +88,29 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
   String? _turnFirstId;
   String? _speechId;
   // Keep the preview for exactly as long as OpenCode can restore this turn.
-  ({int owner, List<WaifuPatch> patches, List<WaifuWriteRecord> writes, WaifuWriteRecord? last, List<String> verified})? _redoReceipt;
+  ({
+    int owner,
+    List<WaifuPatch> patches,
+    List<WaifuWriteRecord> writes,
+    WaifuWriteRecord? last,
+    List<String> verified,
+  })?
+  _redoReceipt;
   bool get _canRedo => _redoReceipt != null;
   final _asides = <String, String>{};
   bool _awaitingResult = false;
   final _completedCalls = <String>{};
   final _questions = <String>{};
+  final _permissionReplies = <String>{};
   final _think = WaifuThinkGate();
 
   WaifuTodos get todos => session.todos;
   bool get isRunning => session.running;
-  bool get canUndo => !session.running && seat.sessionId != null && _lastAssistantMessageId != null && !_canRedo;
+  bool get canUndo =>
+      !session.running &&
+      seat.sessionId != null &&
+      _lastAssistantMessageId != null &&
+      !_canRedo;
   bool get canRedo => !session.running && seat.sessionId != null && _canRedo;
 
   void applyPathMode(WaifuPathMode next) {
@@ -147,7 +164,9 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
     final client = seat.client;
     final sid = seat.sessionId;
     final saved = _redoReceipt;
-    if (client == null || sid == null || saved == null || session.running) return;
+    if (client == null || sid == null || saved == null || session.running) {
+      return;
+    }
     try {
       await client.unrevert(sid);
       if (!identical(_redoReceipt?.writes, saved.writes)) return;
@@ -176,22 +195,32 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
     _emit();
     try {
       final previous = session.openCodeSessionId ?? seat.sessionId;
-      if (previous == null) throw StateError('Send a task before folding older turns.');
+      if (previous == null) {
+        throw StateError('Send a task before folding older turns.');
+      }
       late final OpenCodeClient client;
       Future<void> fold() async {
         if (_aborted) return;
         final ready = await seat.ensure();
         if (_aborted) return;
-        if (ready == null || seat.sessionId != previous) throw StateError('The original OpenCode session is unavailable.');
+        if (ready == null || seat.sessionId != previous) {
+          throw StateError('The original OpenCode session is unavailable.');
+        }
         client = ready;
-        await client.summarize(previous, providerId: kOpenCodePorchProvider, modelId: seat.modelSlot);
+        await client.summarize(
+          previous,
+          providerId: kOpenCodePorchProvider,
+          modelId: seat.modelSlot,
+        );
       }
 
       final hold = keepLoaded;
       await (hold == null ? fold() : hold(fold));
       if (_aborted) return;
       final summary = await client.latestAssistant(previous);
-      if (summary == null || summary['summary'] != true || summary['error'] != null) {
+      if (summary == null ||
+          summary['summary'] != true ||
+          summary['error'] != null) {
         throw StateError('OpenCode did not return a completed summary.');
       }
       // The summary request still includes the old context. The next regular
@@ -202,7 +231,11 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
       _lastAssistantMessageId = null;
       _turnFirstId = null;
       _redoReceipt = null;
-      session.transcript.add(const WaifuMessage.stage('Older turns folded. The full transcript stays here.'));
+      session.transcript.add(
+        const WaifuMessage.stage(
+          'Older turns folded. The full transcript stays here.',
+        ),
+      );
     } catch (e) {
       if (!_aborted) session.transcript.add(_stage.snag(e));
     } finally {
@@ -213,11 +246,21 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
     await _drainQueue();
   }
 
-  Future<void> send(String task, {Uint8List? imagePng, String? imagePath}) async {
+  Future<void> send(
+    String task, {
+    Uint8List? imagePng,
+    String? imagePath,
+  }) async {
     var text = task.trim();
     if (text.isEmpty && imagePng == null) return;
     if (session.running) {
-      session.queued.add(WaifuQueuedFollowUp(text: text.isEmpty ? '(photo)' : text, imagePng: imagePng, imagePath: imagePath));
+      session.queued.add(
+        WaifuQueuedFollowUp(
+          text: text.isEmpty ? '(photo)' : text,
+          imagePng: imagePng,
+          imagePath: imagePath,
+        ),
+      );
       _emit();
       return;
     }
@@ -238,6 +281,7 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
     _awaitingResult = false;
     _completedCalls.clear();
     _questions.clear();
+    _permissionReplies.clear();
     _clearReceipt();
     _turnFirstId = null;
     _speechId = null;
@@ -246,7 +290,9 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
     // Until this turn reports usage, grow the last reading by new text
     // only. Recounting the transcript would resurrect compacted history.
     session.tokensFromApi = false;
-    session.tokensUsed += waifuEstimateTokens(text + lessonContext(session.lessons, text));
+    session.tokensUsed += waifuEstimateTokens(
+      text + lessonContext(session.lessons, text),
+    );
     final responseStart = session.transcript.length;
     final boardTask = session.taskFor(text);
     final review = imagePng == null ? session.reviewTaskFor(text) : null;
@@ -268,7 +314,12 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
         session.transcript.add(_stage.snag(e));
       }
       if (!_aborted && review != null && owner != null) {
-        session.recordReview(review, owner: owner, reviewer: reviewer, replies: session.transcript.skip(responseStart));
+        session.recordReview(
+          review,
+          owner: owner,
+          reviewer: reviewer,
+          replies: session.transcript.skip(responseStart),
+        );
       }
       if (!session.tokensFromApi) {
         for (final message in session.transcript.skip(responseStart)) {
@@ -281,7 +332,13 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
         }
       }
       boardTask?.turns.add(
-        WaifuTaskTurn(start: responseStart - 1, end: session.transcript.length, speaker: reviewer, review: review != null, patches: session.latestPatches),
+        WaifuTaskTurn(
+          start: responseStart - 1,
+          end: session.transcript.length,
+          speaker: reviewer,
+          review: review != null,
+          patches: session.latestPatches,
+        ),
       );
       await store?.saveLast(session);
     } finally {
@@ -327,7 +384,10 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
     }
     Future<void> pump(Uint8List? png) => client.promptAndPump(
       sessionId: sid,
-      parts: openCodePromptParts(text: text + lessonContext(session.lessons, text), imagePng: png),
+      parts: openCodePromptParts(
+        text: text + lessonContext(session.lessons, text),
+        imagePng: png,
+      ),
       system: waifuTurnVoice(session),
       agent: openCodeAgentForMode(session.mode),
       providerID: kOpenCodePorchProvider,
@@ -352,9 +412,15 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
       // A spoken intention before a tool is not a result. Keep the one-shot
       // report for a silent finish, but never talk over errors or cancellation.
       bool needsResult() =>
-          !_aborted && !session.transcript.skip(start).any((m) => m.kind == WaifuMsgKind.stage) && (_awaitingResult || !waifuTurnSpoke(session.transcript));
+          !_aborted &&
+          !session.transcript
+              .skip(start)
+              .any((m) => m.kind == WaifuMsgKind.stage) &&
+          (_awaitingResult || !waifuTurnSpoke(session.transcript));
       if (needsResult()) {
-        if (session.transcript.skip(start).any((m) => m.kind == WaifuMsgKind.tool)) {
+        if (session.transcript
+            .skip(start)
+            .any((m) => m.kind == WaifuMsgKind.tool)) {
           await client.promptAndPump(
             sessionId: sid,
             parts: openCodePromptParts(
@@ -378,19 +444,29 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
   }
 
   @override
-  void onTextDelta(String delta, {String messageId = '', bool thinking = false}) {
+  void onTextDelta(
+    String delta, {
+    String messageId = '',
+    bool thinking = false,
+  }) {
     if (messageId.isNotEmpty) onToolMessage(messageId);
     if (delta.isEmpty) return;
     if (thinking && waifuThinkingNoise(delta)) return;
     if (!thinking && delta.trim().isNotEmpty) _awaitingResult = false;
     final idx = _ensureLiveAssistant(thinking: thinking);
     if (!thinking && messageId.isNotEmpty) {
-      if (_speechId != null && _speechId != messageId && session.transcript[idx].text.isNotEmpty) {
+      if (_speechId != null &&
+          _speechId != messageId &&
+          session.transcript[idx].text.isNotEmpty) {
         delta = '\n\n$delta';
       }
       _speechId = messageId;
     }
-    session.transcript[idx] = _think.applyDelta(session.transcript[idx], delta, thinking: thinking);
+    session.transcript[idx] = _think.applyDelta(
+      session.transcript[idx],
+      delta,
+      thinking: thinking,
+    );
     _emit();
   }
 
@@ -411,12 +487,19 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
     final card = session.coworker;
     final samples = '${card.firstMessage}\n${card.mesExample}'.toLowerCase();
     final sentences = line.toLowerCase().split(RegExp(r'[.!?。！？]+'));
-    if (sentences.any((sentence) => sentence.trim().length >= 16 && samples.contains(sentence.trim()))) return;
+    if (sentences.any(
+      (sentence) =>
+          sentence.trim().length >= 16 && samples.contains(sentence.trim()),
+    )) {
+      return;
+    }
     _asides[event.callId] = line;
     final index = _ensureLiveAssistant(thinking: false);
     final message = session.transcript[index];
     if (message.text.trimRight().endsWith(line)) return;
-    session.transcript[index] = message.copyWith(text: message.text.isEmpty ? line : '${message.text}\n\n$line');
+    session.transcript[index] = message.copyWith(
+      text: message.text.isEmpty ? line : '${message.text}\n\n$line',
+    );
     _speechId = event.messageId;
     _emit();
   }
@@ -428,11 +511,33 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
   }
 
   @override
-  void onTool({required String name, required String detail, required bool ok, bool pending = false, String callId = ''}) {
+  void onTool({
+    required String name,
+    required String detail,
+    required bool ok,
+    bool pending = false,
+    String callId = '',
+  }) {
     if (_asides.isNotEmpty) _awaitingResult = true;
-    waifuUpsertToolRow(session.transcript, name: name, detail: detail, ok: ok, pending: pending, callId: callId);
+    waifuUpsertToolRow(
+      session.transcript,
+      name: name,
+      detail: detail,
+      ok: ok,
+      pending: pending,
+      callId: callId,
+    );
     final idx = _ensureLiveAssistant(thinking: false);
-    session.transcript[idx] = waifuWithToolChip(session.transcript[idx], WaifuToolChip(name: name, detail: detail, ok: ok, pending: pending, callId: callId));
+    session.transcript[idx] = waifuWithToolChip(
+      session.transcript[idx],
+      WaifuToolChip(
+        name: name,
+        detail: detail,
+        ok: ok,
+        pending: pending,
+        callId: callId,
+      ),
+    );
     _emit();
   }
 
@@ -444,7 +549,12 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
   @override
   void onTodo(List<OpenCodeTodoItem> todos) {
     session.todos.write([
-      for (var i = 0; i < todos.length; i++) {'id': '${i + 1}', 'content': todos[i].content, 'status': todos[i].status},
+      for (var i = 0; i < todos.length; i++)
+        {
+          'id': '${i + 1}',
+          'content': todos[i].content,
+          'status': todos[i].status,
+        },
     ]);
     unawaited(
       waifuSaveTodos(session.folderRoot, session.todos).catchError((Object e) {
@@ -462,7 +572,9 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
       final start = cur.thinkingStartMs;
       var next = cur;
       if (start != null && cur.thinkingMs == 0) {
-        next = next.copyWith(thinkingMs: DateTime.now().millisecondsSinceEpoch - start);
+        next = next.copyWith(
+          thinkingMs: DateTime.now().millisecondsSinceEpoch - start,
+        );
       }
       session.transcript[idx] = next;
     }
@@ -471,7 +583,10 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
   }
 
   int _ensureLiveAssistant({required bool thinking}) {
-    if (_liveIndex != null && _liveIndex! >= 0 && _liveIndex! < session.transcript.length && session.transcript[_liveIndex!].kind == WaifuMsgKind.assistant) {
+    if (_liveIndex != null &&
+        _liveIndex! >= 0 &&
+        _liveIndex! < session.transcript.length &&
+        session.transcript[_liveIndex!].kind == WaifuMsgKind.assistant) {
       return _liveIndex!;
     }
     for (var i = session.transcript.length - 1; i >= 0; i--) {
@@ -483,7 +598,13 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
       }
     }
     final now = DateTime.now().millisecondsSinceEpoch;
-    session.transcript.add(WaifuMessage.assistant('', speaker: session.activeMember, thinkingStartMs: thinking ? now : null));
+    session.transcript.add(
+      WaifuMessage.assistant(
+        '',
+        speaker: session.activeMember,
+        thinkingStartMs: thinking ? now : null,
+      ),
+    );
     _liveIndex = session.transcript.length - 1;
     return _liveIndex!;
   }
@@ -509,14 +630,20 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
       if (info?['id'] != _lastAssistantMessageId) return;
       final parent = info?['parentID'];
       if (parent is! String || parent.isEmpty) return;
-      var patches = WaifuPatch.fromSnapshots(await client.fetchMessageDiff(sid, parent));
+      var patches = WaifuPatch.fromSnapshots(
+        await client.fetchMessageDiff(sid, parent),
+      );
       // Snapshot summaries finish asynchronously inside OpenCode.
       if (patches.isEmpty && session.turnWrites.isNotEmpty) {
         await Future<void>.delayed(const Duration(milliseconds: 200));
         if (_aborted) return;
-        patches = WaifuPatch.fromSnapshots(await client.fetchMessageDiff(sid, parent));
+        patches = WaifuPatch.fromSnapshots(
+          await client.fetchMessageDiff(sid, parent),
+        );
       }
-      if (!_aborted && patches.isNotEmpty) session.latestPatches = waifuBoundPatches(patches);
+      if (!_aborted && patches.isNotEmpty) {
+        session.latestPatches = waifuBoundPatches(patches);
+      }
     } catch (e) {
       debugPrint('[Waifu] Turn diff unavailable (${e.runtimeType})');
     }
@@ -533,7 +660,12 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
   void onCompletedTool(OpenCodeToolEvent event) {
     if (event.callId.isNotEmpty && !_completedCalls.add(event.callId)) return;
     final toolPatches = waifuToolPatches(event, session.folderRoot).toList();
-    if (toolPatches.isNotEmpty) session.latestPatches = waifuBoundPatches([...session.latestPatches, ...toolPatches]);
+    if (toolPatches.isNotEmpty) {
+      session.latestPatches = waifuBoundPatches([
+        ...session.latestPatches,
+        ...toolPatches,
+      ]);
+    }
     for (final change in waifuToolChanges(event, session.folderRoot)) {
       session.receiptOwner = session.activeMember;
       session.turnWrites.add(change);
@@ -569,26 +701,69 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCode
       if (answer.isEmpty) break;
       answers.add(answer);
     }
-    await client.answerQuestion(event.id, answers.isNotEmpty && answers.length == event.questions.length ? answers : null);
+    final complete =
+        answers.isNotEmpty && answers.length == event.questions.length;
+    await _deliverStaleTolerant(
+      client.answerQuestion(event.id, complete ? answers : null),
+    );
+  }
+
+  /// A decision delivery can race the server that issued the ask: a re-sit,
+  /// a duplicate event or an already-answered request makes OpenCode reply 404.
+  /// That is not a safety failure and must not abort the turn — the stream
+  /// close surfaces a genuinely dead seat on its own.
+  Future<void> _deliverStaleTolerant(Future<void> delivery) async {
+    try {
+      await delivery;
+    } on StateError catch (e) {
+      if (!e.message.contains('404')) rethrow;
+      debugPrint('[waifu] decision already resolved server-side: $e');
+    }
   }
 
   Future<void> _replyPermission(OpenCodePermissionAsked ask) async {
     final client = seat.client;
     final id = seat.sessionId;
     if (client == null || id == null) return;
+    if (ask.sessionId != id) return;
+    if (!_permissionReplies.add(ask.permissionId)) return;
     String response;
     if (session.mode == WaifuMode.yolo) {
       response = 'once';
     } else {
-      final decision = await onAsk?.call(WaifuAskRequest(toolName: ask.permission, summary: ask.patterns.join('\n'))) ?? WaifuAskDecision.deny;
-      response = switch (decision) {
-        WaifuAskDecision.allowOnce => 'once',
-        WaifuAskDecision.allowAlways => 'always',
-        WaifuAskDecision.deny => 'reject',
-      };
+      final verdict = classifyWaifuPermission(
+        permission: ask.permission,
+        patterns: ask.patterns,
+        folderJail: session.pathMode == WaifuPathMode.folderJail,
+      );
+      if (verdict == WaifuPermissionVerdict.allow) {
+        response = 'once';
+      } else if (verdict == WaifuPermissionVerdict.deny) {
+        response = 'reject';
+      } else {
+        final decision =
+            await onAsk?.call(
+              WaifuAskRequest(
+                toolName: ask.permission,
+                summary: ask.patterns.join('\n'),
+              ),
+            ) ??
+            WaifuAskDecision.deny;
+        response = switch (decision) {
+          WaifuAskDecision.allowOnce => 'once',
+          WaifuAskDecision.allowAlways => 'always',
+          WaifuAskDecision.deny => 'reject',
+        };
+      }
     }
     if (_aborted || id != seat.sessionId) return;
-    await client.respondPermission(sessionId: id, permissionId: ask.permissionId, response: response);
+    await _deliverStaleTolerant(
+      client.respondPermission(
+        sessionId: id,
+        permissionId: ask.permissionId,
+        response: response,
+      ),
+    );
   }
 
   WaifuStage get _stage => WaifuStage.of(session);

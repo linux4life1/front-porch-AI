@@ -107,13 +107,14 @@ Future<void> writeOpenCodeConfigFile(OpenCodeCloset closet, Map<String, dynamic>
 Map<String, dynamic> openCodePermissionMap({required bool folderJail, required bool yolo}) {
   final askOrAllow = yolo ? 'allow' : 'ask';
   return {
-    'read': askOrAllow,
+    // Reading and planning never touch the project, so they never ask.
+    'read': 'allow',
+    'glob': 'allow',
+    'grep': 'allow',
+    'list': 'allow',
+    'todowrite': 'allow',
+    'skill': 'allow',
     'edit': askOrAllow,
-    'glob': askOrAllow,
-    'grep': askOrAllow,
-    'list': askOrAllow,
-    'todowrite': askOrAllow,
-    'skill': askOrAllow,
     'bash': {'*': askOrAllow, for (final pattern in kOpenCodeBashDeny) pattern: 'deny'},
     'external_directory': folderJail ? 'deny' : askOrAllow,
   };
@@ -123,12 +124,12 @@ const kOpenCodeBashDeny = ['rm -rf *', 'rm -fr *', 'rm -r -f *', 'sudo *', 'git 
 
 Map<String, dynamic> openCodePlanPermissionMap({required bool folderJail}) {
   return {
-    'read': 'ask',
-    'glob': 'ask',
-    'grep': 'ask',
-    'list': 'ask',
-    'todowrite': 'ask',
-    'skill': 'ask',
+    'read': 'allow',
+    'glob': 'allow',
+    'grep': 'allow',
+    'list': 'allow',
+    'todowrite': 'allow',
+    'skill': 'allow',
     'edit': 'deny',
     'bash': 'deny',
     'task': 'deny',
