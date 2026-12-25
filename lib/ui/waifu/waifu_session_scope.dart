@@ -42,13 +42,25 @@ WaifuStore? waifuStoreForContext(BuildContext context, {WaifuStore? injected}) {
 
 int waifuIdleRequestTokens(WaifuSession session, {int mcpToolCount = 0}) {
   final sys = session.mode == WaifuMode.plan
-      ? buildWaifuPlanAgentPrompt(session.coworker, pathMode: session.pathMode, interaction: session.interaction)
-      : buildWaifuOpenCodeAgentPrompt(session.coworker, pathMode: session.pathMode, interaction: session.interaction);
+      ? buildWaifuPlanAgentPrompt(
+          session.coworker,
+          pathMode: session.pathMode,
+          interaction: session.interaction,
+        )
+      : buildWaifuOpenCodeAgentPrompt(
+          session.coworker,
+          pathMode: session.pathMode,
+          interaction: session.interaction,
+        );
   final speech = [
     for (final m in session.transcript)
       if (m.kind != WaifuMsgKind.stage) m.text,
   ].join('\n');
-  return waifuOpenCodePromptEstimate(systemPrompt: '$sys\n${waifuTurnVoice(session)}', speech: speech, mcpToolCount: mcpToolCount);
+  return waifuOpenCodePromptEstimate(
+    systemPrompt: '$sys\n${waifuTurnVoice(session)}',
+    speech: speech,
+    mcpToolCount: mcpToolCount,
+  );
 }
 
 WaifuHarness? waifuBindSessionHarness({
@@ -78,7 +90,14 @@ WaifuHarness? waifuBindSessionHarness({
     backend = backendOf();
   }
   if (manager == null && backend == null) return null;
-  final route = provider == null ? null : WaifuModelRoute(session, provider, storage, () => models?.models.map((m) => m.path) ?? const <String>[]);
+  final route = provider == null
+      ? null
+      : WaifuModelRoute(
+          session,
+          provider,
+          storage,
+          () => models?.models.map((m) => m.path) ?? const <String>[],
+        );
   late final WaifuHarness harness;
   return harness = WaifuHarness(
     session: session,
@@ -97,5 +116,8 @@ WaifuHarness? waifuBindSessionHarness({
     onQuestion: onQuestion,
     mcpConfigOf: mcpConfigOf,
     skillsDirOf: skillsDirOf,
+    remoteKeyFor: storage == null
+        ? null
+        : (url) => storage.backendSettings.remoteApiKeyFor(url),
   );
 }

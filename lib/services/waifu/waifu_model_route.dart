@@ -21,6 +21,7 @@ import 'package:path/path.dart' as p;
 import '../services.dart';
 import '../model_file_check.dart';
 
+import 'waifu_member_model.dart';
 import 'waifu_session.dart';
 
 /// Borrow the same GPU lane as story tasks. Never change the saved chat model.
@@ -36,8 +37,15 @@ class WaifuModelRoute {
   static final _busy = Expando<bool>();
   LaneHost? get _pendingRestore => _pending[provider];
 
-  Future<void> run(Future<void> Function() turn, void Function(String?) status) async {
-    if (_busy[provider] == true) throw StateError('Another coding turn is still using the model. Resend when it finishes.');
+  Future<void> run(
+    Future<void> Function() turn,
+    void Function(String?) status,
+  ) async {
+    if (_busy[provider] == true) {
+      throw StateError(
+        'Another coding turn is still using the model. Resend when it finishes.',
+      );
+    }
     _busy[provider] = true;
     try {
       await _run(turn, status);
@@ -46,8 +54,18 @@ class WaifuModelRoute {
     }
   }
 
-  Future<void> _run(Future<void> Function() turn, void Function(String?) status) async {
-    final path = session.model(session.activeMember);
+  Future<void> _run(
+    Future<void> Function() turn,
+    void Function(String?) status,
+  ) async {
+    final choice = session.modelChoice(session.activeMember);
+    if (choice.kind == WaifuMemberModelKind.remote) {
+      // A remote teammate backend needs no GPU lane; the per-request provider
+      // override routes the turn itself.
+      await turn();
+      return;
+    }
+    final path = choice.kind == WaifuMemberModelKind.local ? choice.path : null;
     final engine = provider.activeService;
     if (path == null && _pendingRestore == null) {
       if (engine is KoboldService) {
@@ -60,13 +78,24 @@ class WaifuModelRoute {
     }
     final settings = storage;
     if (engine is! KoboldService || settings == null || !provider.isLocal) {
-      throw StateError('Select managed KoboldCpp or choose Shared model in Member settings.');
+      throw StateError(
+        'Select managed KoboldCpp or choose Shared model in this teammate\'s settings.',
+      );
     }
-    if (provider.gpuSwapBusy || provider.isWorkerLaneHeld || provider.isGenerationActive?.call() == true || engine.isStarting) {
-      throw StateError('KoboldCpp is busy. Wait for the current job to finish and resend.');
+    if (provider.gpuSwapBusy ||
+        provider.isWorkerLaneHeld ||
+        provider.isGenerationActive?.call() == true ||
+        engine.isStarting) {
+      throw StateError(
+        'KoboldCpp is busy. Wait for the current job to finish and resend.',
+      );
     }
     if (path != null) {
-      if (!models().contains(path)) throw StateError('Choose an installed model for ${session.coworker.name} in Member settings.');
+      if (!models().contains(path)) {
+        throw StateError(
+          'Choose an installed model for ${session.coworker.name} in this teammate\'s settings.',
+        );
+      }
       final problem = await ModelFileCheck.validate(path);
       if (problem != null) throw StateError(problem);
     }
@@ -80,16 +109,24 @@ class WaifuModelRoute {
           return;
         }
         final chat = resolveKoboldLaunch(settings);
-        if (!chat.canLaunch || !engine.isProcessRunning) throw StateError('Start the shared KoboldCpp model first.');
-        final preset = path == chat.modelPath ? chat.kcppsPath : settings.presetSettings.modelPresetMap[path];
+        if (!chat.canLaunch || !engine.isProcessRunning) {
+          throw StateError('Start the shared KoboldCpp model first.');
+        }
+        final preset = path == chat.modelPath
+            ? chat.kcppsPath
+            : settings.presetSettings.modelPresetMap[path];
         final lane = provider.codingLane(path, preset ?? '');
         if (lane == null) throw StateError('Cannot load ${p.basename(path)}.');
         status('Loading ${p.basename(path)} for ${session.coworker.name}…');
         _pending[provider] = lane;
         try {
           await lane.hold(() async {
-            if (!engine.modelReady || engine.loadedModelPath != path || !identical(provider.activeService, engine)) {
-              throw StateError('Could not verify ${p.basename(path)}. No task was sent.');
+            if (!engine.modelReady ||
+                engine.loadedModelPath != path ||
+                !identical(provider.activeService, engine)) {
+              throw StateError(
+                'Could not verify ${p.basename(path)}. No task was sent.',
+              );
             }
             _budget();
             status(null);
@@ -107,7 +144,9 @@ class WaifuModelRoute {
 
   void _budget() {
     final settings = storage;
-    if (settings != null) session.contextBudget = session.genSettings.resolveContextSize(settings);
+    if (settings != null) {
+      session.contextBudget = session.genSettings.resolveContextSize(settings);
+    }
   }
 
   Future<void> _restore(void Function(String?) status) async {
@@ -118,7 +157,9 @@ class WaifuModelRoute {
       await lane.restore();
       _pending[provider] = null;
     } catch (e) {
-      throw StateError('Shared model recovery failed. Check model settings before resending. $e');
+      throw StateError(
+        'Shared model recovery failed. Check model settings before resending. $e',
+      );
     }
   }
 }

@@ -23,6 +23,7 @@ import 'package:front_porch_ai/services/chat/group_dynamics.dart';
 import 'waifu_dynamics.dart';
 import 'waifu_card_match.dart';
 import 'waifu_lessons.dart';
+import 'waifu_member_model.dart';
 import 'waifu_review.dart';
 
 import 'package:front_porch_ai/models/models.dart';
@@ -40,7 +41,13 @@ String waifuTitleFrom(String task) {
 }
 
 class WaifuToolChip {
-  const WaifuToolChip({required this.name, required this.detail, required this.ok, this.pending = false, this.callId = ''});
+  const WaifuToolChip({
+    required this.name,
+    required this.detail,
+    required this.ok,
+    this.pending = false,
+    this.callId = '',
+  });
 
   final String name;
   final String detail;
@@ -50,7 +57,11 @@ class WaifuToolChip {
 }
 
 class WaifuWriteRecord {
-  const WaifuWriteRecord({required this.relativePath, required this.before, required this.after});
+  const WaifuWriteRecord({
+    required this.relativePath,
+    required this.before,
+    required this.after,
+  });
 
   final String relativePath;
   final String before;
@@ -59,10 +70,19 @@ class WaifuWriteRecord {
 
 enum StudioRole {
   general('Generalist', ''),
-  builder('Builder', 'Prioritize small, maintainable changes and verify the result.'),
-  reviewer('Reviewer', 'Lead with concrete defects, regressions and supporting evidence.'),
+  builder(
+    'Builder',
+    'Prioritize small, maintainable changes and verify the result.',
+  ),
+  reviewer(
+    'Reviewer',
+    'Lead with concrete defects, regressions and supporting evidence.',
+  ),
   tester('Tester', 'Look for edge cases and reproducible tests.'),
-  architect('Architect', 'Explain boundaries, dependencies and design tradeoffs.');
+  architect(
+    'Architect',
+    'Explain boundaries, dependencies and design tradeoffs.',
+  );
 
   const StudioRole(this.label, this.guidance);
   final String label;
@@ -73,7 +93,11 @@ enum WaifuInteraction { focus, pair, chatty }
 
 enum WaifuMsgKind { user, assistant, tool, recap, stage, banter }
 
-WaifuMsgKind waifuMsgKindFromStored({String? kindName, required bool isUser, required bool hidden}) {
+WaifuMsgKind waifuMsgKindFromStored({
+  String? kindName,
+  required bool isUser,
+  required bool hidden,
+}) {
   final name = kindName?.trim() ?? '';
   if (name.isNotEmpty) {
     for (final k in WaifuMsgKind.values) {
@@ -102,9 +126,14 @@ class WaifuMessage {
     this.toolCallId,
     this.toolArgs,
     this.detail,
-  }) : kind = kind ?? (hidden ? WaifuMsgKind.recap : (isUser ? WaifuMsgKind.user : WaifuMsgKind.assistant));
+  }) : kind =
+           kind ??
+           (hidden
+               ? WaifuMsgKind.recap
+               : (isUser ? WaifuMsgKind.user : WaifuMsgKind.assistant));
 
-  const WaifuMessage.user(String text, {String? imagePath}) : this(kind: WaifuMsgKind.user, text: text, imagePath: imagePath);
+  const WaifuMessage.user(String text, {String? imagePath})
+    : this(kind: WaifuMsgKind.user, text: text, imagePath: imagePath);
 
   const WaifuMessage.assistant(
     String text, {
@@ -125,12 +154,28 @@ class WaifuMessage {
          imagePath: imagePath,
        );
 
-  const WaifuMessage.recap(String text) : this(kind: WaifuMsgKind.recap, text: text);
+  const WaifuMessage.recap(String text)
+    : this(kind: WaifuMsgKind.recap, text: text);
 
-  const WaifuMessage.stage(String line, {String? detail}) : this(kind: WaifuMsgKind.stage, text: line, detail: detail);
+  const WaifuMessage.stage(String line, {String? detail})
+    : this(kind: WaifuMsgKind.stage, text: line, detail: detail);
 
-  const WaifuMessage.tool({required String name, required String output, required bool ok, String? path, String? callId, Map<String, dynamic>? args})
-    : this(kind: WaifuMsgKind.tool, text: output, toolName: name, toolOk: ok, toolPath: path, toolCallId: callId, toolArgs: args);
+  const WaifuMessage.tool({
+    required String name,
+    required String output,
+    required bool ok,
+    String? path,
+    String? callId,
+    Map<String, dynamic>? args,
+  }) : this(
+         kind: WaifuMsgKind.tool,
+         text: output,
+         toolName: name,
+         toolOk: ok,
+         toolPath: path,
+         toolCallId: callId,
+         toolArgs: args,
+       );
 
   final int speaker;
   final WaifuMsgKind kind;
@@ -152,7 +197,14 @@ class WaifuMessage {
 
   bool get hidden => kind == WaifuMsgKind.recap;
 
-  WaifuMessage copyWith({String? text, List<WaifuToolChip>? chips, String? reasoning, int? thinkingStartMs, int? thinkingMs, String? imagePath}) {
+  WaifuMessage copyWith({
+    String? text,
+    List<WaifuToolChip>? chips,
+    String? reasoning,
+    int? thinkingStartMs,
+    int? thinkingMs,
+    String? imagePath,
+  }) {
     return WaifuMessage(
       speaker: speaker,
       kind: kind,
@@ -179,7 +231,9 @@ class WaifuMessage {
       characterId: isUser || speaker == 0 ? null : speaker.toString(),
       sender: isUser ? 'You' : coworkerName,
       isUser: isUser,
-      metadata: imagePath == null ? null : {'is_user_image': true, 'image_path': imagePath},
+      metadata: imagePath == null
+          ? null
+          : {'is_user_image': true, 'image_path': imagePath},
     );
     msg.thinkingStartTime = thinkingStartMs;
     if (thinkingMs > 0) msg.thinkingDurationMs = thinkingMs;
@@ -188,7 +242,11 @@ class WaifuMessage {
 }
 
 class WaifuQueuedFollowUp {
-  const WaifuQueuedFollowUp({required this.text, this.imagePng, this.imagePath});
+  const WaifuQueuedFollowUp({
+    required this.text,
+    this.imagePng,
+    this.imagePath,
+  });
 
   final String text;
   final Uint8List? imagePng;
@@ -223,7 +281,8 @@ class WaifuSession {
   int _activeMember = 0;
   int get activeMember => _activeMember;
   int get memberCount => _members.length;
-  CharacterCard member(int slot) => slot >= 0 && slot < memberCount ? _members[slot] : _members.first;
+  CharacterCard member(int slot) =>
+      slot >= 0 && slot < memberCount ? _members[slot] : _members.first;
   CharacterCard get coworker => member(activeMember);
   set coworker(CharacterCard card) => _members[activeMember] = card;
   void addMember(CharacterCard card) => _members.add(card);
@@ -236,6 +295,15 @@ class WaifuSession {
   ];
   StudioRole role(int slot) => _roles[slot] ?? StudioRole.general;
   String? model(int slot) => _models[slot];
+
+  /// The teammate's decoded model choice. Legacy saves stored a bare local
+  /// path; remote picks carry the [kRemotePrefix] marker.
+  WaifuMemberModel modelChoice(int slot) =>
+      WaifuMemberModel.decode(_models[slot]);
+
+  /// Every member's stored model reference, for the seat's provider plan and
+  /// its re-sit signature.
+  Map<int, String> get teamModelRefs => Map.unmodifiable(_models);
   bool get teamLocked => running || queued.isNotEmpty;
 
   void configure(int slot, StudioRole role, String? path) {
@@ -262,7 +330,12 @@ class WaifuSession {
   }
 
   bool removeMember(int slot, int successor) {
-    if (teamLocked || slot == successor || !roster.contains(slot) || !roster.contains(successor)) return false;
+    if (teamLocked ||
+        slot == successor ||
+        !roster.contains(slot) ||
+        !roster.contains(successor)) {
+      return false;
+    }
     for (final task in tasks) {
       if (task.owner == slot) moveTask(task, task.lane, owner: successor);
       if (task.reviewer == slot) task.reviewer = null;
@@ -274,7 +347,12 @@ class WaifuSession {
   }
 
   List<Map<String, Object>> get teamSettings => [
-    for (var i = 0; i < memberCount; i++) {'role': role(i).name, if (_removed.contains(i)) 'removed': true, if (model(i) case final String path) 'model': path},
+    for (var i = 0; i < memberCount; i++)
+      {
+        'role': role(i).name,
+        if (_removed.contains(i)) 'removed': true,
+        if (model(i) case final String path) 'model': path,
+      },
   ];
 
   void restoreTeam(Object? rows) {
@@ -282,7 +360,9 @@ class WaifuSession {
     for (var i = 0; i < rows.length && i < memberCount; i++) {
       final row = rows[i];
       if (row is! Map) continue;
-      _roles[i] = StudioRole.values.where((r) => r.name == row['role']).firstOrNull ?? StudioRole.general;
+      _roles[i] =
+          StudioRole.values.where((r) => r.name == row['role']).firstOrNull ??
+          StudioRole.general;
       if (row['removed'] == true && _removed.length < memberCount - 1) {
         _removed.add(i);
       } else if (row['model'] case final String path when path.isNotEmpty) {
@@ -298,7 +378,8 @@ class WaifuSession {
   }
 
   final dynamics = WaifuDynamics();
-  GroupDynamics feelingsOf(int slot) => dynamics.read(_members, slot, slots: roster);
+  GroupDynamics feelingsOf(int slot) =>
+      dynamics.read(_members, slot, slots: roster);
   GroupDynamics get feelings => feelingsOf(activeMember);
 
   String taskPrefix(WaifuTask task) => 'Task #${tasks.indexOf(task) + 1} — ';
@@ -311,13 +392,18 @@ class WaifuSession {
   }
 
   List<WaifuMessage> taskMessages(WaifuTaskTurn turn) {
-    final end = turn.end < transcript.length && transcript[turn.end].kind == WaifuMsgKind.banter ? turn.end + 1 : turn.end;
+    final end =
+        turn.end < transcript.length &&
+            transcript[turn.end].kind == WaifuMsgKind.banter
+        ? turn.end + 1
+        : turn.end;
     return transcript.sublist(turn.start, end);
   }
 
   List<WaifuPatch> latestPatches = const [];
 
-  String reviewPrefix(WaifuTask task) => 'Review task #${tasks.indexOf(task) + 1} by ${member(task.owner).name} — ';
+  String reviewPrefix(WaifuTask task) =>
+      'Review task #${tasks.indexOf(task) + 1} by ${member(task.owner).name} — ';
 
   String reviewDraft(WaifuTask task) {
     final owner = member(task.owner).name;
@@ -339,12 +425,29 @@ class WaifuSession {
     return text.startsWith(reviewPrefix(task)) ? task : null;
   }
 
-  void recordReview(WaifuTask task, {required int owner, required int reviewer, required Iterable<WaifuMessage> replies}) {
-    if (task.owner != owner || task.lane != WaifuLane.review || task.reviewCredited || !_eligiblePair(reviewer, owner)) return;
-    if (replies.any((m) => m.kind == WaifuMsgKind.stage || (m.kind == WaifuMsgKind.tool && m.toolOk == false)) ||
+  void recordReview(
+    WaifuTask task, {
+    required int owner,
+    required int reviewer,
+    required Iterable<WaifuMessage> replies,
+  }) {
+    if (task.owner != owner ||
+        task.lane != WaifuLane.review ||
+        task.reviewCredited ||
+        !_eligiblePair(reviewer, owner)) {
+      return;
+    }
+    if (replies.any(
+          (m) =>
+              m.kind == WaifuMsgKind.stage ||
+              (m.kind == WaifuMsgKind.tool && m.toolOk == false),
+        ) ||
         !replies.any(
           (m) =>
-              m.kind == WaifuMsgKind.assistant && m.speaker == reviewer && m.text.trim().isNotEmpty && !m.text.trimLeft().startsWith('(Made a function call'),
+              m.kind == WaifuMsgKind.assistant &&
+              m.speaker == reviewer &&
+              m.text.trim().isNotEmpty &&
+              !m.text.trimLeft().startsWith('(Made a function call'),
         )) {
       return;
     }
@@ -368,7 +471,9 @@ class WaifuSession {
     task.lane = lane;
   }
 
-  bool _eligiblePair(int from, int to) => roster.contains(from) && feelingsOf(from).feelings.any((f) => f.memberId == to.toString());
+  bool _eligiblePair(int from, int to) =>
+      roster.contains(from) &&
+      feelingsOf(from).feelings.any((f) => f.memberId == to.toString());
 
   bool rememberAside(WaifuMessage message) {
     final peer = int.tryParse(message.detail ?? '');
@@ -381,10 +486,14 @@ class WaifuSession {
   // Clearing the draft also clears the visible review target.
   int? get handoffFrom {
     final latest = transcript.lastOrNull;
-    final task = latest != null && latest.isUser ? reviewTaskFor(latest.text) : null;
+    final task = latest != null && latest.isUser
+        ? reviewTaskFor(latest.text)
+        : null;
     if (task != null) return task.owner;
     for (final m in transcript.reversed) {
-      if (m.kind == WaifuMsgKind.assistant && m.text.trim().isNotEmpty) return m.speaker;
+      if (m.kind == WaifuMsgKind.assistant && m.text.trim().isNotEmpty) {
+        return m.speaker;
+      }
     }
     return null;
   }

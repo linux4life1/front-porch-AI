@@ -29,6 +29,7 @@ export 'waifu_image.dart';
 export 'waifu_jail.dart';
 export 'waifu_lang_catalog.dart';
 export 'waifu_lang_runtime.dart';
+export 'waifu_member_model.dart';
 export 'waifu_opencode.dart';
 export 'waifu_opencode_seat.dart';
 export 'waifu_permissions.dart';

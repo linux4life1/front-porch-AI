@@ -124,4 +124,189 @@ void main() {
     expect(waifuWorkLedger(s), isEmpty);
     expect(waifuTurnVoice(s), isNot(contains('Work ledger')));
   });
+
+  group('teammate model references', () {
+    test('a remote pick survives encode, store and restore as itself', () {
+      final choice = WaifuMemberModel.remote(
+        'https://nano-gpt.com/api/v1',
+        'deepseek-v3',
+      );
+      expect(choice.encode(), startsWith(kRemotePrefix));
+      expect(WaifuMemberModel.decode(choice.encode()), choice);
+      // Legacy saves stored a bare local path; it must still decode as local.
+      expect(
+        WaifuMemberModel.decode('models/one.gguf'),
+        const WaifuMemberModel.local('models/one.gguf'),
+      );
+      expect(WaifuMemberModel.decode(null).kind, WaifuMemberModelKind.shared);
+      expect(const WaifuMemberModel.shared().encode(), isNull);
+    });
+
+    test(
+      'a remote teammate choice round-trips through the session store',
+      () async {
+        final root = await Directory.systemTemp.createTemp('waifu-model');
+        addTearDown(() => root.delete(recursive: true));
+        final store = WaifuStore(root.path);
+        final s = WaifuSession(
+          folderRoot: root.path,
+          coworker: CharacterCard(name: 'Vera'),
+        );
+        s.addMember(CharacterCard(name: 'Pip'));
+        const remote = WaifuMemberModel.remote(
+          'https://nano-gpt.com/api/v1',
+          'deepseek-v3',
+        );
+        s.configure(1, StudioRole.reviewer, remote.encode());
+        await store.saveLast(s);
+        final loaded = (await store.loadLast())!;
+        expect(loaded.modelChoice(1), remote);
+        expect(
+          loaded.teamSettings.map((row) => row['model']),
+          contains(remote.encode()),
+        );
+      },
+    );
+
+    test('the provider plan dedupes backends and skips keyless ones', () {
+      final plan = buildWaifuTeamProviderPlan(
+        sharedProviderId: 'porch',
+        choices: const {
+          0: '${kRemotePrefix}https://nano-gpt.com/api/v1|deepseek-v3',
+          1: '${kRemotePrefix}https://nano-gpt.com/api/v1|qwen3-coder',
+          2: '${kRemotePrefix}https://no-key.example/v1|m1',
+        },
+        keyFor: (url) => url.contains('nano-gpt') ? 'nk' : '',
+        nameFor: waifuBackendLabelFor,
+      );
+      expect(plan.providers, hasLength(1));
+      expect(plan.providers.single.baseUrl, 'https://nano-gpt.com/api/v1');
+      expect(plan.providers.single.models, ['deepseek-v3', 'qwen3-coder']);
+      expect(plan.providers.single.id, 'porch_team0');
+    });
+
+    test(
+      'resolving an unconfigured backend gives guidance, not a silent fallback',
+      () {
+        final plan = buildWaifuTeamProviderPlan(
+          sharedProviderId: 'porch',
+          choices: const {},
+          keyFor: (_) => '',
+          nameFor: waifuBackendLabelFor,
+        );
+        expect(
+          () => plan.resolve(
+            const WaifuMemberModel.remote('https://gone.example/v1', 'm'),
+            'shared-slot',
+          ),
+          throwsA(
+            isA<StateError>().having(
+              (e) => e.message,
+              'message',
+              contains('gone.example'),
+            ),
+          ),
+        );
+        // Shared and local picks always ride the shared provider.
+        expect(
+          plan
+              .resolve(const WaifuMemberModel.shared(), 'shared-slot')
+              .providerId,
+          'porch',
+        );
+        expect(
+          plan
+              .resolve(
+                const WaifuMemberModel.local('models/one.gguf'),
+                'shared-slot',
+              )
+              .modelId,
+          'shared-slot',
+        );
+      },
+    );
+
+    test('the seat routes shared and local picks to the porch provider', () {
+      final s = WaifuSession(
+        folderRoot: 'project',
+        coworker: CharacterCard(name: 'Vera'),
+      );
+      final h = WaifuHarness(
+        session: s,
+        backend: const OpenCodePorchBackend(
+          baseUrl: 'local',
+          apiKey: '',
+          modelId: 'model',
+        ),
+      );
+      expect(h.seat.turnModel.providerId, 'porch');
+      s.configure(0, StudioRole.general, 'models/one.gguf');
+      expect(h.seat.turnModel.providerId, 'porch');
+      expect(h.seat.turnModel.modelId, 'model');
+    });
+
+    test(
+      'a remote pick without a configured backend fails the turn loudly',
+      () {
+        final s = WaifuSession(
+          folderRoot: 'project',
+          coworker: CharacterCard(name: 'Vera'),
+        );
+        final h = WaifuHarness(
+          session: s,
+          backend: const OpenCodePorchBackend(
+            baseUrl: 'local',
+            apiKey: '',
+            modelId: 'model',
+          ),
+        );
+        s.configure(
+          0,
+          StudioRole.general,
+          const WaifuMemberModel.remote(
+            'https://nano-gpt.com/api/v1',
+            'deepseek-v3',
+          ).encode(),
+        );
+        expect(
+          () => h.seat.turnModel,
+          throwsA(
+            isA<StateError>().having(
+              (e) => e.message,
+              'message',
+              contains('nano-gpt'),
+            ),
+          ),
+        );
+      },
+    );
+
+    test(
+      'changing a teammate model re-sits the seat so the config is rewritten',
+      () {
+        final s = WaifuSession(
+          folderRoot: 'project',
+          coworker: CharacterCard(name: 'Vera'),
+        );
+        final h = WaifuHarness(
+          session: s,
+          backend: const OpenCodePorchBackend(
+            baseUrl: 'local',
+            apiKey: '',
+            modelId: 'model',
+          ),
+        );
+        expect(h.seat.needsReseat, isFalse);
+        s.configure(
+          0,
+          StudioRole.general,
+          const WaifuMemberModel.remote(
+            'https://nano-gpt.com/api/v1',
+            'deepseek-v3',
+          ).encode(),
+        );
+        expect(h.seat.needsReseat, isTrue);
+      },
+    );
+  });
 }

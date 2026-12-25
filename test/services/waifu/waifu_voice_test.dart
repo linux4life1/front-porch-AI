@@ -62,4 +62,63 @@ void main() {
       expect(prompt, isNot(contains('{{char}}')));
     }
   });
+
+  test('teammate remote backends are declared as extra OpenCode providers', () {
+    final config = buildWaifuOpenCodeConfigMap(
+      closet: OpenCodeCloset('support'),
+      coworker: CharacterCard(name: 'Clover'),
+      backend: const OpenCodePorchBackend(
+        baseUrl: 'http://localhost:8000/v1',
+        apiKey: 'x',
+        modelId: 'shared-model',
+      ),
+      pathMode: WaifuPathMode.folderJail,
+      mode: WaifuMode.build,
+      teamProviders: const [
+        WaifuTeamProvider(
+          id: 'porch_team0',
+          name: 'Nano-GPT',
+          baseUrl: 'https://nano-gpt.com/api/v1',
+          apiKey: 'secret',
+          models: ['deepseek-v3'],
+        ),
+      ],
+    );
+    final providers = config['provider'] as Map<String, dynamic>;
+    expect(providers.keys, containsAll(<String>['porch', 'porch_team0']));
+    expect(
+      config['enabled_providers'],
+      containsAll(<String>['porch', 'porch_team0']),
+    );
+    final team = providers['porch_team0'] as Map<String, dynamic>;
+    expect(
+      (team['options'] as Map<String, dynamic>)['baseURL'],
+      'https://nano-gpt.com/api/v1',
+    );
+    expect(
+      (team['models'] as Map<String, dynamic>).keys,
+      contains('deepseek-v3'),
+    );
+    // The agent default stays on the shared provider; per-turn overrides route
+    // a teammate's own backend.
+    expect(
+      (config['agent'] as Map<String, dynamic>)['waifu']['model'],
+      'porch/shared-model',
+    );
+  });
+
+  test('no teammate backends means the config is exactly as before', () {
+    final config = buildWaifuOpenCodeConfigMap(
+      closet: OpenCodeCloset('support'),
+      coworker: CharacterCard(name: 'Clover'),
+      backend: const OpenCodePorchBackend(
+        baseUrl: 'http://localhost:8000/v1',
+        apiKey: 'x',
+        modelId: 'shared-model',
+      ),
+      pathMode: WaifuPathMode.folderJail,
+      mode: WaifuMode.build,
+    );
+    expect(config['enabled_providers'], ['porch']);
+  });
 }

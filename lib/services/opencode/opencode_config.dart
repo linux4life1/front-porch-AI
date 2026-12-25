@@ -29,11 +29,37 @@ const kOpenCodeCompatibleNpm = '@ai-sdk/openai-compatible';
 const kOpenCodePorchProvider = 'porch';
 const kOpenCodePorchModelSlot = 'current';
 
-String historyPluginPath(OpenCodeCloset closet) => p.join(closet.configDir, 'waifu-history.js');
+String historyPluginPath(OpenCodeCloset closet) =>
+    p.join(closet.configDir, 'waifu-history.js');
 
-Future<void> writeHistoryPlugin(OpenCodeCloset closet, {required bool preserveThinking, bool chatty = false}) async {
+/// A provider declaration beyond the shared "porch" backend: one per remote
+/// backend a teammate routed their coding turns to. Merged into the config's
+/// provider map so a per-turn model override can resolve it.
+class OpenCodeExtraProvider {
+  const OpenCodeExtraProvider({
+    required this.id,
+    required this.name,
+    required this.baseUrl,
+    required this.apiKey,
+    required this.models,
+  });
+
+  final String id;
+  final String name;
+  final String baseUrl;
+  final String apiKey;
+  final List<String> models;
+}
+
+Future<void> writeHistoryPlugin(
+  OpenCodeCloset closet, {
+  required bool preserveThinking,
+  bool chatty = false,
+}) async {
   await closet.ensureLayout();
-  await File(historyPluginPath(closet)).writeAsString(waifuHistoryPlugin(preserveThinking: preserveThinking, chatty: chatty));
+  await File(historyPluginPath(closet)).writeAsString(
+    waifuHistoryPlugin(preserveThinking: preserveThinking, chatty: chatty),
+  );
   // Earlier builds auto-loaded a second, tool-less voice turn on every idle.
   for (final dir in [closet.configDir, p.join(closet.configDir, 'plugins')]) {
     final stale = File(p.join(dir, 'waifu-voice.js'));
@@ -55,6 +81,7 @@ Map<String, dynamic> buildOpenCodeConfigMap({
   String? pluginPath,
   String? planPrompt,
   Map<String, dynamic>? planPermission,
+  List<OpenCodeExtraProvider> extraProviders = const [],
 }) {
   final slot = modelId.isEmpty ? kOpenCodePorchModelSlot : modelId;
   final context = contextBudget > 1 ? contextBudget : 8192;
@@ -67,7 +94,10 @@ Map<String, dynamic> buildOpenCodeConfigMap({
     'plugin': [if (pluginPath != null && pluginPath.isNotEmpty) pluginPath],
     'default_agent': defaultAgent,
     'model': porchModel,
-    'enabled_providers': [kOpenCodePorchProvider],
+    'enabled_providers': [
+      kOpenCodePorchProvider,
+      for (final e in extraProviders) e.id,
+    ],
     'provider': {
       kOpenCodePorchProvider: {
         'npm': kOpenCodeCompatibleNpm,
@@ -82,9 +112,34 @@ Map<String, dynamic> buildOpenCodeConfigMap({
           },
         },
       },
+      for (final e in extraProviders)
+        e.id: {
+          'npm': kOpenCodeCompatibleNpm,
+          'name': e.name,
+          'options': {
+            'baseURL': e.baseUrl,
+            'apiKey': e.apiKey,
+            'includeUsage': true,
+          },
+          'models': {
+            for (final m in e.models)
+              m: {
+                'id': m,
+                'name': m,
+                'tool_call': true,
+                'limit': {'context': context, 'output': output},
+              },
+          },
+        },
     },
     'agent': {
-      'waifu': {'description': 'Sit-down coworker', 'mode': 'primary', 'model': porchModel, 'prompt': agentPrompt, 'permission': permission},
+      'waifu': {
+        'description': 'Sit-down coworker',
+        'mode': 'primary',
+        'model': porchModel,
+        'prompt': agentPrompt,
+        'permission': permission,
+      },
       'plan': {
         'description': 'Read-only planning',
         'mode': 'primary',
@@ -99,12 +154,19 @@ Map<String, dynamic> buildOpenCodeConfigMap({
   };
 }
 
-Future<void> writeOpenCodeConfigFile(OpenCodeCloset closet, Map<String, dynamic> config) async {
+Future<void> writeOpenCodeConfigFile(
+  OpenCodeCloset closet,
+  Map<String, dynamic> config,
+) async {
   await closet.ensureLayout();
-  await File(closet.configFilePath).writeAsString(const JsonEncoder.withIndent('  ').convert(config));
+  await File(closet.configFilePath)
+      .writeAsString(const JsonEncoder.withIndent('  ').convert(config));
 }
 
-Map<String, dynamic> openCodePermissionMap({required bool folderJail, required bool yolo}) {
+Map<String, dynamic> openCodePermissionMap({
+  required bool folderJail,
+  required bool yolo,
+}) {
   final askOrAllow = yolo ? 'allow' : 'ask';
   return {
     // Reading and planning never touch the project, so they never ask.
@@ -115,12 +177,24 @@ Map<String, dynamic> openCodePermissionMap({required bool folderJail, required b
     'todowrite': 'allow',
     'skill': 'allow',
     'edit': askOrAllow,
-    'bash': {'*': askOrAllow, for (final pattern in kOpenCodeBashDeny) pattern: 'deny'},
+    'bash': {
+      '*': askOrAllow,
+      for (final pattern in kOpenCodeBashDeny) pattern: 'deny',
+    },
     'external_directory': folderJail ? 'deny' : askOrAllow,
   };
 }
 
-const kOpenCodeBashDeny = ['rm -rf *', 'rm -fr *', 'rm -r -f *', 'sudo *', 'git push --force*', 'git push -f*', 'git reset --hard*', 'git clean -f*'];
+const kOpenCodeBashDeny = [
+  'rm -rf *',
+  'rm -fr *',
+  'rm -r -f *',
+  'sudo *',
+  'git push --force*',
+  'git push -f*',
+  'git reset --hard*',
+  'git clean -f*',
+];
 
 Map<String, dynamic> openCodePlanPermissionMap({required bool folderJail}) {
   return {

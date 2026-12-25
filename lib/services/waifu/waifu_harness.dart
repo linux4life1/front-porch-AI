@@ -61,6 +61,7 @@ class WaifuHarness
     this.store,
     FutureOr<Map<String, dynamic>> Function()? mcpConfigOf,
     Directory? Function()? skillsDirOf,
+    String Function(String url)? remoteKeyFor,
   }) : seat = WaifuOpenCodeSeat(
          session: session,
          manager: manager,
@@ -70,6 +71,7 @@ class WaifuHarness
          backendOf: backendOf,
          mcpConfigOf: mcpConfigOf,
          skillsDirOf: skillsDirOf,
+         remoteKeyFor: remoteKeyFor,
        );
 
   final WaifuSession session;
@@ -382,18 +384,22 @@ class WaifuHarness
       session.transcript.add(_stage.noModel());
       return;
     }
-    Future<void> pump(Uint8List? png) => client.promptAndPump(
-      sessionId: sid,
-      parts: openCodePromptParts(
-        text: text + lessonContext(session.lessons, text),
-        imagePng: png,
-      ),
-      system: waifuTurnVoice(session),
-      agent: openCodeAgentForMode(session.mode),
-      providerID: kOpenCodePorchProvider,
-      modelID: seat.modelSlot,
-      sink: this,
-    );
+    Future<void> pump(Uint8List? png) {
+      final turn = seat.turnModel;
+      return client.promptAndPump(
+        sessionId: sid,
+        parts: openCodePromptParts(
+          text: text + lessonContext(session.lessons, text),
+          imagePng: png,
+        ),
+        system: waifuTurnVoice(session),
+        agent: openCodeAgentForMode(session.mode),
+        providerID: turn.providerId,
+        modelID: turn.modelId,
+        sink: this,
+      );
+    }
+
     final start = session.transcript.length;
     try {
       try {
@@ -421,6 +427,7 @@ class WaifuHarness
         if (session.transcript
             .skip(start)
             .any((m) => m.kind == WaifuMsgKind.tool)) {
+          final reportTurn = seat.turnModel;
           await client.promptAndPump(
             sessionId: sid,
             parts: openCodePromptParts(
@@ -428,8 +435,8 @@ class WaifuHarness
             ),
             system: waifuTurnVoice(session),
             agent: 'waifu-report',
-            providerID: kOpenCodePorchProvider,
-            modelID: seat.modelSlot,
+            providerID: reportTurn.providerId,
+            modelID: reportTurn.modelId,
             sink: this,
           );
         }
