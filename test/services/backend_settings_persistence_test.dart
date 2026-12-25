@@ -86,4 +86,25 @@ void main() {
       expect(savedNonZero.gpuLayersConfigured, isTrue);
     });
   });
+
+  group('remembered remote model', () {
+    test('the saved live model wins over a stale per-URL memory on load', () async {
+      final s = await _loadedSettings({
+        'backend_type': 'omlx',
+        'remote_model_name': 'Qwen4-35B-A3B-oQ8e-mtp',
+        'remote_api_models': '{"http://localhost:8000/v1":"gemma-4-31b-it-6bit-abliterated-mlx"}',
+      });
+      expect(s.remoteModelName, 'Qwen4-35B-A3B-oQ8e-mtp');
+      expect(s.remoteApiModelFor('http://localhost:8000/v1'), 'Qwen4-35B-A3B-oQ8e-mtp');
+    });
+
+    test('an empty saved model falls back to the remembered one', () async {
+      final s = await _loadedSettings({
+        'backend_type': 'omlx',
+        'remote_model_name': '',
+        'remote_api_models': '{"http://localhost:8000/v1":"Qwen4-35B-A3B-oQ8e-mtp"}',
+      });
+      expect(s.remoteModelName, 'Qwen4-35B-A3B-oQ8e-mtp');
+    });
+  });
 }

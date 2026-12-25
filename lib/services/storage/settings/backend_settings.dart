@@ -140,9 +140,19 @@ class BackendSettings with SettingsBase, WorkerBackendFields, KoboldLaunchFields
       prefs?.setString(k('remote_api_keys'), _remoteApiKeys.encode());
     }
     final modelSlot = _modelSlot();
-    if (_remoteApiModels.modelFor(modelSlot).isEmpty && _remoteModelName.isNotEmpty && modelSlot.isNotEmpty) {
-      _remoteApiModels.pick(modelSlot, _remoteModelName);
-      prefs?.setString(k('remote_api_models'), _remoteApiModels.encode());
+    if (modelSlot.isNotEmpty) {
+      if (_remoteModelName.isNotEmpty) {
+        // The saved live selection is authoritative. A stale per-slot memory
+        // from an older run must never silently replace it on the next switch.
+        _remoteApiModels.pick(modelSlot, _remoteModelName);
+        prefs?.setString(k('remote_api_models'), _remoteApiModels.encode());
+      } else {
+        final remembered = _remoteApiModels.modelFor(modelSlot);
+        if (remembered.isNotEmpty) {
+          _remoteModelName = remembered;
+          prefs?.setString(k('remote_model_name'), remembered);
+        }
+      }
     }
     _reasoningEnabled = prefs?.getBool(k('reasoning_enabled')) ?? false;
     _reasoningEffort = prefs?.getString(k('reasoning_effort')) ?? 'medium';
