@@ -140,6 +140,39 @@ void main() {
     expect(find.byIcon(Icons.chevron_right), findsNothing);
   });
 
+  testWidgets('TimeStrip nudges lead the line and hold position as the label widens', (tester) async {
+    // Issue 848: the period label changes width as time advances ("Morning" →
+    // "Late Morning"), so nudges that trail it slide under the cursor between
+    // taps. The chevrons must sit before the label and not move with it.
+    SharedPreferences.setMockInitialValues({});
+    final storage = StorageService();
+    addTearDown(storage.dispose);
+
+    Future<Offset> forwardNudgeFor(String timeOfDay) async {
+      final chat = FakeChatService(realismEnabled: false, needsSimEnabled: false, timeOfDay: timeOfDay);
+      addTearDown(chat.dispose);
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<StorageService>.value(value: storage),
+            ChangeNotifierProvider<ChatService>.value(value: chat),
+          ],
+          child: MaterialApp(
+            home: Scaffold(body: SizedBox(width: 260, child: TimeStrip(chat: chat))),
+          ),
+        ),
+      );
+      await tester.pump();
+      return tester.getTopLeft(find.byIcon(Icons.chevron_right));
+    }
+
+    final morning = await forwardNudgeFor('morning');
+    final lateMorning = await forwardNudgeFor('late_morning');
+
+    expect(lateMorning.dx, morning.dx, reason: 'the forward nudge must not move when the period label widens (#848)');
+    expect(morning.dx, lessThan(tester.getTopLeft(find.text('Late Morning')).dx), reason: 'the nudge leads the label it can no longer displace');
+  });
+
   test('web tools snapshot: PoT alone is a moving clock', () async {
     SharedPreferences.setMockInitialValues({});
     final storage = StorageService();
