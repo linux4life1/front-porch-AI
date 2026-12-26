@@ -24,6 +24,7 @@ import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/services/services.dart';
 
 import 'waifu_aero.dart';
+import 'waifu_practice.dart';
 
 import 'package:front_porch_ai/ui/waifu/waifu_home_atmosphere.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_new_porch_card.dart';
@@ -89,6 +90,11 @@ class _WaifuHomeViewState extends State<WaifuHomeView> {
 
   WaifuStore? _storeOf() => waifuStoreForContext(context, injected: widget.store);
 
+  void _practice() {
+    final store = _storeOf();
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => WaifuPractice(store: store)));
+  }
+
   void _startNew({String? folder, CharacterCard? coworker, bool skipProject = false}) {
     if (widget.onSitDown != null && folder == null) {
       widget.onSitDown!();
@@ -128,7 +134,9 @@ class _WaifuHomeViewState extends State<WaifuHomeView> {
     final store = _storeOf();
     WaifuSession session;
     try {
-      session = await store?.loadSession(project.folderRoot) ?? WaifuSession(folderRoot: project.folderRoot, coworker: project.coworker, title: project.title);
+      session =
+          await store?.loadSession(project.folderRoot) ??
+          WaifuSession(folderRoot: project.folderRoot, coworker: project.coworker, title: project.title);
     } catch (e) {
       debugPrint('[Waifu] Resume failed for ${project.folderRoot}: $e');
       if (!mounted) return;
@@ -186,6 +194,16 @@ class _WaifuHomeViewState extends State<WaifuHomeView> {
                                   : 'Choose a project to pick up where you left off.',
                             ),
                           ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Tooltip(
+                        message: 'Clock workshop · Practice without a project or model',
+                        child: FilledButton.tonalIcon(
+                          key: const Key('waifu-tutorial'),
+                          onPressed: _opening == null ? _practice : null,
+                          icon: const Icon(Icons.school_outlined),
+                          label: const Text('Take the tour'),
                         ),
                       ),
                     ],

@@ -129,6 +129,7 @@ String? _job(String segment) {
   if (RegExp(r'^(dart|flutter) test( (test/[\w./-]+\.dart|--reporter (compact|expanded)))?$').hasMatch(segment)) {
     return segment.split(' ').take(2).join(' ');
   }
+  if (RegExp(r'^pytest( (tests/)?test_\w+\.py)?$').hasMatch(segment)) return segment;
   if (RegExp(
     r'^(flutter build (linux|macos|windows|web|apk)|dart analyze|flutter analyze|npm test|npm run build|cargo test|cargo build|cargo check|go test \./\.\.\.)$',
   ).hasMatch(segment)) {

@@ -28,8 +28,7 @@ import 'package:front_porch_ai/ui/waifu/waifu_stage_lines.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_tool_log.dart';
 
 class WaifuTranscript extends StatelessWidget {
-  const WaifuTranscript({super.key, required this.session, required this.coworker, this.onTour, this.rememberAside, this.messages});
-  final VoidCallback? onTour;
+  const WaifuTranscript({super.key, required this.session, required this.coworker, this.rememberAside, this.messages});
   final bool Function(WaifuMessage)? rememberAside;
   final List<WaifuMessage>? messages;
 
@@ -50,7 +49,6 @@ class WaifuTranscript extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppColors.textSecondary(context)),
               ),
-              if (onTour != null) TextButton.icon(icon: const Icon(Icons.explore_outlined), onPressed: onTour, label: const Text('Take the tour')),
             ],
           ),
         ),

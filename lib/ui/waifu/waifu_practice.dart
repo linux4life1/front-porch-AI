@@ -18,27 +18,49 @@ enum _Scene {
   welcome('Meet your team', 'Morning, Captain! I’m Clover. Our airship’s clock has a tiny bug. Let’s fix it together before we take off.'),
   scope(
     'Choose your boundaries',
-    'Plan lets us inspect the engine. Build lets us change it. I’ve kept us inside the practice folder. In a real project, check that boundary first.',
+    'Plan is for inspection. Build lets us edit and run commands. Yolo skips prompts. Check the project folder first and only run code you trust.',
   ),
   meter('Read the context meter', 'That ring is our fuel gauge for conversation space. Tap it to see token counts instead of a percentage.'),
-  board('Hand off a task', 'Plenty of room. Open Board and let’s get this little repair on the schedule.'),
-  assign('Review the work', 'The clock shows 1h 0m 1s. We want 1h 1s. Assign the repair to me and we’ll leave the final inspection to Luna.'),
+  board(
+    'Hand off a task',
+    'Open Board to plan our repair. In a real project, use /model to set each teammate’s role and model. Teammates use the shared model by default.',
+  ),
+  create('Create a task', 'The clock shows 1h 0m 1s. We want 1h 1s. Choose Task to create a card.'),
+  assign(
+    'Assign the repair',
+    'I’m the owner and the status is In progress. Save the task, then use the message button on my card to prepare a draft.',
+  ),
+  draft('Draft the assignment', 'Draft a message to me. The task heading keeps our conversation and changes together in Task history.'),
   build(
     'Switch to Build',
-    'I found the loose cog. The formatter prints minutes even when they’re zero. Select Build so we can make a change.',
+    'Switch to Build before you send. The file tools can inspect our project without prompting. I’ll ask before changing duration.py.',
+  ),
+  send('Send the assignment', 'That task is in your composer now. A draft waits for your say-so. Press Send to put me to work.'),
+  permission(
+    'Check the request',
+    'I found the loose cog. The formatter always prints minutes. Allow once covers this edit. Allow file this session covers repeat edits to this file until you leave. Choose how to proceed.',
     tool: 'read',
     detail: 'duration.py',
   ),
-  send('Send the assignment', 'That task is in your composer now. A draft waits for your say-so. Press Send to put me to work.'),
-  permission('Check the request', 'I only need to edit duration.py. Check the file and the action, then allow this one edit.'),
-  undo('Inspect the diff', 'There! The green line skips empty minutes. Try Undo so you know how to take a change back.', tool: 'edit', detail: 'duration.py'),
+  undo(
+    'Inspect the diff',
+    'There! The green line skips empty minutes. Try Undo so you know how to take a change back.',
+    tool: 'edit',
+    detail: 'duration.py',
+  ),
   redo('Restore the change', 'Back to the original line. Hit Redo to put our fix back in place.'),
+  tests(
+    'Approve a test run',
+    'Tests run project code and can change files. Only remember a command for a project you trust. Let’s practice with this simulated test. No real permission will be saved.',
+  ),
   review(
-    'Ask for a second opinion',
-    'Both examples passed on the practice clock. Send this to Luna for review. She spots a stray zero from orbit.',
+    'Move the task to review',
+    'Both examples passed. In a real project, open /approvals to revoke saved permissions. Now move the card to Review.',
     tool: 'bash',
     detail: 'pytest test_duration.py',
   ),
+  reviewer('Draft a review', 'Open Draft review on the card. Pick Luna to review my change. I’ll stay the owner.'),
+  sendReview('Send the review draft', 'Check the draft and press Send. Selecting a reviewer alone never sends the message.'),
   done(
     'Close the task',
     'Director, I checked both readings. At 3,601 seconds the empty minute drops out. At 3,661 seconds the minute stays. Mark it done.',
@@ -48,11 +70,11 @@ enum _Scene {
   ),
   memory(
     'Keep a project lesson',
-    'One last trick, Captain. Save the rule in our practice notebook. In a real project, open Project memory to choose whether the team learns automatically.',
+    'Use /remember to draft a lesson. Check it for secrets before saving. Open Project memory to manage lessons and optional automatic learning.',
   ),
   finish(
     'Ready for takeoff',
-    'The clock’s ticking true. Type /help in your workspace for commands, or use the question mark to visit me here again. Your real project is just as you left it.',
+    'The clock’s ticking true. Choose New project or resume a team from the Waifu Coder home screen. Type /help in the workspace for commands. Choose Take the tour on the home screen to practice again.',
   );
 
   const _Scene(this.title, this.line, {this.tool, this.detail, this.speaker = 'Clover'});
@@ -78,7 +100,32 @@ class _WaifuPracticeState extends State<WaifuPractice> {
         ..contextBudget = 8192
         ..tokensFromApi = true
         ..rain = false;
-  static const task = 'Fix duration.py so 3,601 seconds displays as 1h 1s.';
+  static const title = 'Hide empty minutes';
+  late final card = demo.addTask(title);
+  String get task => '${demo.taskPrefix(card)}$title';
+
+  // Stable v1 checkpoint IDs. Append new steps here even if they play earlier.
+  static const checkpoints = [
+    _Scene.welcome,
+    _Scene.scope,
+    _Scene.meter,
+    _Scene.board,
+    _Scene.assign,
+    _Scene.build,
+    _Scene.send,
+    _Scene.permission,
+    _Scene.undo,
+    _Scene.redo,
+    _Scene.review,
+    _Scene.done,
+    _Scene.memory,
+    _Scene.finish,
+    _Scene.create,
+    _Scene.draft,
+    _Scene.tests,
+    _Scene.reviewer,
+    _Scene.sendReview,
+  ];
   static const edit = WaifuWriteRecord(
     relativePath: 'duration.py',
     before: 'parts.append(f"{minutes}m")',
@@ -98,7 +145,7 @@ class _WaifuPracticeState extends State<WaifuPractice> {
     if (!mounted) return;
     setState(() {
       loading = false;
-      _select(n >= 0 && n < _Scene.values.length ? n : 0);
+      _select(n >= 0 && n < checkpoints.length ? checkpoints[n].index : 0);
     });
   }
 
@@ -111,7 +158,7 @@ class _WaifuPracticeState extends State<WaifuPractice> {
 
   Future<void> _persist(int n) async {
     try {
-      await widget.store?.savePracticeStep(n);
+      await widget.store?.savePracticeStep(checkpoints.indexOf(_Scene.values[n]));
     } catch (_) {
       if (mounted) setState(() => saveFailed = true);
     }
@@ -155,8 +202,7 @@ class _WaifuPracticeState extends State<WaifuPractice> {
                 child: Text('#1   Hide empty minutes', style: TextStyle(fontWeight: FontWeight.bold)),
               ),
               Text(switch (scene) {
-                _Scene.assign => 'Backlog',
-                _Scene.done => 'Review',
+                _Scene.reviewer || _Scene.sendReview || _Scene.done => 'Review',
                 _ => 'In progress',
               }, style: text.labelMedium),
             ],
@@ -165,7 +211,7 @@ class _WaifuPracticeState extends State<WaifuPractice> {
         ],
         switch (scene) {
           _Scene.welcome => const Text(
-            'This guided simulation uses scripted dialogue, sample files and simulated tools. It never calls a model or changes your files.',
+            'Practice offline with scripted dialogue and simulated tools. No project, model or OpenCode setup needed. Only your place in the tour is saved.',
           ),
           _Scene.scope => const ListTile(
             leading: Icon(Icons.shield_outlined),
@@ -184,7 +230,31 @@ class _WaifuPracticeState extends State<WaifuPractice> {
               _action('Board', Icons.view_kanban_outlined),
             ],
           ),
-          _Scene.assign => Center(child: _action('Assign to Clover', Icons.person_add_alt_1_outlined)),
+          _Scene.create => Center(child: _action('Task', Icons.add)),
+          _Scene.assign => const ListTile(title: Text('Owner · Clover'), subtitle: Text('Status · In progress')),
+          _Scene.draft => Center(child: _action('Draft message to Clover', Icons.chat_bubble_outline)),
+          _Scene.tests => const ListTile(
+            leading: Icon(Icons.terminal),
+            title: Text('pytest test_duration.py'),
+            subtitle: Text('Clock workshop · Simulated project approval'),
+          ),
+          _Scene.reviewer => Center(
+            child: _spot(
+              PopupMenuButton<String>(
+                tooltip: 'Choose reviewer',
+                itemBuilder: (_) => const [PopupMenuItem(value: 'Luna', child: Text('Ask Luna to review'))],
+                onSelected: (_) => _next(),
+                child: const Padding(
+                  padding: EdgeInsets.all(10),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [Icon(Icons.rate_review_outlined), SizedBox(width: 8), Text('Draft review'), Icon(Icons.expand_more)],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          _Scene.sendReview => Text(demo.reviewDraft(card), style: const TextStyle(fontFamily: 'monospace')),
           _Scene.build => _spot(
             WaifuModeBar(
               mode: demo.mode,
@@ -198,8 +268,12 @@ class _WaifuPracticeState extends State<WaifuPractice> {
               },
             ),
           ),
-          _Scene.send => const Text(task, style: TextStyle(fontFamily: 'monospace')),
-          _Scene.permission => const ListTile(leading: Icon(Icons.edit_outlined), title: Text('Edit duration.py'), subtitle: Text('clock-workshop • One file')),
+          _Scene.send => Text(task, style: const TextStyle(fontFamily: 'monospace')),
+          _Scene.permission => const ListTile(
+            leading: Icon(Icons.edit_outlined),
+            title: Text('Edit duration.py'),
+            subtitle: Text('clock-workshop • One file'),
+          ),
           _Scene.undo || _Scene.review => const WaifuWorkStrip(record: edit, name: 'Clover', inSidebar: true),
           _Scene.redo => const Text('duration.py  •  Original\n\nparts.append(f"{minutes}m")', style: TextStyle(fontFamily: 'monospace')),
           _Scene.done => const Text('Luna   ·   Review complete\n\n3,601 s   →   1h 1s\n3,661 s   →   1h 1m 1s'),
@@ -209,6 +283,21 @@ class _WaifuPracticeState extends State<WaifuPractice> {
             subtitle: const Text('Omit zero-valued minutes from durations.'),
           ),
         },
+        if (scene == _Scene.permission || scene == _Scene.tests)
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              TextButton(
+                onPressed: () => setState(() => hint = 'Denied. Nothing ran. Check the request again, go back or exit the tour.'),
+                child: const Text('Deny'),
+              ),
+              TextButton(onPressed: _next, child: Text(scene == _Scene.tests ? 'Remember for project' : 'Allow file this session')),
+              FilledButton(onPressed: _next, child: const Text('Allow once')),
+            ],
+          ),
         if (scene == _Scene.review) const Padding(padding: EdgeInsets.only(top: 10), child: Text('Simulated tests   •   2 passed')),
         if (hint != null) Text(hint!),
       ],
@@ -223,19 +312,19 @@ class _WaifuPracticeState extends State<WaifuPractice> {
     final tool = scene.tool;
     final sent = switch (scene) {
       _Scene.permission => task,
-      _Scene.undo => 'Allow once · Edit duration.py',
-      _Scene.done => 'Luna, please review Clover’s change.',
+      _Scene.undo => 'Approved · Edit duration.py',
+      _Scene.done => demo.reviewDraft(card),
       _ => null,
     };
     final action = switch (scene) {
       _Scene.welcome || _Scene.scope => ('Next', Icons.arrow_forward),
-      _Scene.send => ('Send', Icons.send),
-      _Scene.permission => ('Allow once', Icons.check),
+      _Scene.assign => ('Save task', Icons.check),
+      _Scene.send || _Scene.sendReview => ('Send', Icons.send),
       _Scene.undo => ('Undo', Icons.undo),
       _Scene.redo => ('Redo', Icons.redo),
-      _Scene.review => ('Request review from Luna', Icons.rate_review_outlined),
+      _Scene.review => ('Move to review', Icons.arrow_forward_rounded),
       _Scene.done => ('Mark done', Icons.task_alt),
-      _Scene.memory => ('Save practice lesson', Icons.bookmark_add_outlined),
+      _Scene.memory => ('Save lesson', Icons.bookmark_add_outlined),
       _Scene.finish => ('Finish', Icons.check_circle_outline),
       _ => null,
     };
@@ -267,7 +356,8 @@ class _WaifuPracticeState extends State<WaifuPractice> {
                                   Icon(Icons.school_outlined, color: ice),
                                   const SizedBox(width: 10),
                                   Expanded(child: Text('Practice   /   Clock workshop', style: theme.textTheme.titleMedium)),
-                                  if (scene.index > 0) IconButton(tooltip: 'Restart tour', onPressed: () => _move(0), icon: const Icon(Icons.restart_alt)),
+                                  if (scene.index > 0)
+                                    IconButton(tooltip: 'Restart tour', onPressed: () => _move(0), icon: const Icon(Icons.restart_alt)),
                                   IconButton(tooltip: 'Exit tour', onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
                                 ],
                               ),
@@ -310,7 +400,10 @@ class _WaifuPracticeState extends State<WaifuPractice> {
                                         children: [
                                           CircleAvatar(
                                             backgroundColor: ice.withValues(alpha: .24),
-                                            child: Icon(scene.speaker == 'Clover' ? Icons.local_florist_outlined : Icons.dark_mode_outlined, color: ice),
+                                            child: Icon(
+                                              scene.speaker == 'Clover' ? Icons.local_florist_outlined : Icons.dark_mode_outlined,
+                                              color: ice,
+                                            ),
                                           ),
                                           const SizedBox(width: 12),
                                           Expanded(

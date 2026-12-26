@@ -41,14 +41,12 @@ void main() {
         await tap(find.byKey(const Key('waifu-send')));
       }
 
-      await tap(find.text('Take the tour'));
-      await tap(find.text('Next'));
-      await tap(find.text('Next'));
-      await tap(find.byKey(const Key('waifu-meter')));
-      expect(find.textContaining('Hand off a task'), findsOneWidget);
-      await tap(find.text('Board'));
-      expect(find.textContaining('Review the work'), findsOneWidget);
-      await tap(find.byTooltip('Exit tour'));
+      expect(find.text('Take the tour'), findsNothing);
+      await tap(find.byKey(const Key('waifu-guide')));
+      expect(find.text('Take the tour'), findsNothing);
+      await tap(find.text('Approvals'));
+      expect(find.text('No saved approvals.'), findsOneWidget);
+      await tap(find.text('Close'));
       s.approvals.remember(waifuGrantFor('bash', ['dart test'])!);
       await command('/approvals');
       expect(find.text('dart test'), findsOneWidget);

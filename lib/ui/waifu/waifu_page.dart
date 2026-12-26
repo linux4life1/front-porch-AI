@@ -20,7 +20,6 @@ import 'dart:async';
 
 import 'waifu_guide.dart';
 import 'waifu_workspace.dart';
-import 'waifu_practice.dart';
 
 import 'package:front_porch_ai/services/waifu/waifu_reflection.dart';
 import 'package:front_porch_ai/services/waifu/waifu_banter.dart';
@@ -307,16 +306,6 @@ class _WaifuPageState extends State<WaifuPage> {
     return _controller.setInteraction(style);
   }
 
-  Future<void> _tour() async {
-    if (_session.running || _session.queued.isNotEmpty) {
-      _showError('Finish the current task before starting practice.');
-      return;
-    }
-    _cancelBackgroundWork();
-    final store = _controller.store;
-    await Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => WaifuPractice(store: store)));
-  }
-
   void _openModel() {
     if (_session.running || _session.queued.isNotEmpty) return;
     _cancelBackgroundWork();
@@ -405,8 +394,6 @@ class _WaifuPageState extends State<WaifuPage> {
           selection: TextSelection.collapsed(offset: text.length),
         );
         setState(() => _board = false);
-      case StudioCommand.tour:
-        await _tour();
       case StudioCommand.memory:
         await _memory();
       case StudioCommand.learn:
@@ -469,7 +456,6 @@ class _WaifuPageState extends State<WaifuPage> {
     select: _select,
     discuss: _discuss,
     openTaskHistory: _openTaskHistory,
-    tour: _tour,
     send: _send,
     command: _command,
     attachImage: _attachImage,

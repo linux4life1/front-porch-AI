@@ -39,7 +39,6 @@ class WaifuWorkspace extends StatefulWidget {
     required this.select,
     required this.discuss,
     required this.openTaskHistory,
-    required this.tour,
     required this.send,
     required this.command,
     required this.attachImage,
@@ -58,7 +57,6 @@ class WaifuWorkspace extends StatefulWidget {
   final ValueChanged<int> select;
   final void Function(WaifuTask, [int?]) discuss;
   final Future<void> Function(WaifuTask) openTaskHistory;
-  final Future<void> Function() tour;
   final Future<void> Function() send;
   final Future<void> Function(StudioCommand) command;
   final Future<void> Function() attachImage;
@@ -138,7 +136,6 @@ class _WaifuWorkspaceState extends State<WaifuWorkspace> {
             child: WaifuTranscript(
               session: session,
               coworker: session.coworker.name,
-              onTour: widget.tour,
               rememberAside: (message) {
                 final saved = session.rememberAside(message);
                 if (saved) widget.changed();
@@ -259,11 +256,10 @@ class _WaifuWorkspaceState extends State<WaifuWorkspace> {
                 ),
                 PopupMenuButton<StudioCommand>(
                   key: const Key('waifu-guide'),
-                  tooltip: 'Tour, commands and memory',
+                  tooltip: 'Commands, approvals and memory',
                   icon: Icon(widget.learning ? Icons.auto_stories : Icons.help_outline),
                   onSelected: (v) => widget.command(v),
                   itemBuilder: (_) => const [
-                    PopupMenuItem(value: StudioCommand.tour, child: Text('Take the tour')),
                     PopupMenuItem(value: StudioCommand.help, child: Text('Slash commands')),
                     PopupMenuItem(value: StudioCommand.approvals, child: Text('Approvals')),
                     PopupMenuItem(value: StudioCommand.memory, child: Text('Project memory')),

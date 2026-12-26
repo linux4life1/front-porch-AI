@@ -58,10 +58,22 @@ void main() {
       await t.pumpAndSettle();
     }
 
+    Future<void> tour() async {
+      await t.tap(find.byKey(const Key('waifu-tutorial')));
+      await t.pumpAndSettle();
+      expect(find.textContaining('Clock workshop'), findsOneWidget);
+      await t.tap(find.byTooltip('Exit tour'));
+      await t.pumpAndSettle();
+      expect(resumed, isFalse);
+    }
+
     await show(null);
+    await tour();
+    expect(started, isFalse);
     await t.tap(find.byKey(const Key('waifu-sit-down')));
     expect(started, true);
     await show(s);
+    await tour();
     expect(find.text('2 members · 1 open task'), findsOneWidget);
     await t.tap(find.byKey(const Key('waifu-resume')));
     expect(resumed, true);

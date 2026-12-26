@@ -6,7 +6,6 @@ import 'package:front_porch_ai/ui/widgets/warm_dialog.dart';
 
 enum StudioCommand {
   help('Browse commands'),
-  tour('Take the interactive tour'),
   memory('Review, edit or remove project lessons'),
   learn('Draft a lesson from the last reply'),
   remember('Review a note before saving'),
