@@ -20,19 +20,38 @@ import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat_service.dart';
 
 extension ChatServicePrompts on ChatService {
-  ContextViewerSnapshot? replyContextSnapshot(int index) => promptAssembler.budget.replyContextSnapshot(index);
+  ContextViewerSnapshot? replyContextSnapshot(int index) =>
+      promptAssembler.budget.replyContextSnapshot(index);
 
-  String? get promptPickerPendingFor => promptAssembler.source.promptPickerPendingFor;
+  String? get promptPickerPendingFor =>
+      promptAssembler.source.promptPickerPendingFor;
 
-  Future<void> applyPromptSourceChoice({String? preset, bool remember = false, bool askEveryChat = false}) =>
-      promptAssembler.source.applyPromptSourceChoice(preset: preset, remember: remember, askEveryChat: askEveryChat);
+  Future<void> applyPromptSourceChoice({
+    String? preset,
+    bool remember = false,
+    bool askEveryChat = false,
+  }) => promptAssembler.source.applyPromptSourceChoice(
+    preset: preset,
+    remember: remember,
+    askEveryChat: askEveryChat,
+  );
 
-  Future<bool> setPromptSource({String? source, bool? amendments}) => promptAssembler.source.setPromptSource(source: source, amendments: amendments);
+  Future<bool> setPromptSource({String? source, bool? amendments}) =>
+      promptAssembler.source.setPromptSource(
+        source: source,
+        amendments: amendments,
+      );
 
-  Map<String, Object?>? get promptSourceJson => promptAssembler.source.promptSourceJson;
+  Map<String, Object?>? get promptSourceJson =>
+      promptAssembler.source.promptSourceJson;
 
-  void setAuthorNote(String note, {int? strength}) => promptAssembler.blocks.setAuthorNote(note, strength: strength);
-  void setAuthorNoteEnabled(bool on) => promptAssembler.blocks.setAuthorNoteEnabled(on);
+  void setAuthorNote(String note, {int? strength}) =>
+      promptAssembler.blocks.setAuthorNote(note, strength: strength);
+  void setAuthorNoteText(String note) =>
+      promptAssembler.blocks.setAuthorNoteText(note);
+  void flushAuthorNote() => promptAssembler.blocks.flushAuthorNote();
+  void setAuthorNoteEnabled(bool on) =>
+      promptAssembler.blocks.setAuthorNoteEnabled(on);
 
   List<String> get lastLoreOverflow => promptAssembler.lastLoreOverflow;
   int get lastLoreTokens => promptAssembler.lastLoreTokens;
