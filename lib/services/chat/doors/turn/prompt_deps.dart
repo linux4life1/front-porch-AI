@@ -55,6 +55,7 @@ class PromptServices {
     required this.characters,
     required this.llmProvider,
     required this.memory,
+    required this.zonosDeliveryReady,
     required this.lanes,
   });
 
@@ -69,6 +70,8 @@ class PromptServices {
 
   final MemoryService? Function() memory;
 
+  final bool Function() zonosDeliveryReady;
+  String get speechDirectionPrompt => storage.ttsSettings.speechDirectionPrompt(zonosReady: zonosDeliveryReady);
   final LlmLanes lanes;
 }
 

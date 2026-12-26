@@ -22,6 +22,7 @@ int fpai_zonos3_abi();
 int fpai_zonos3_cpu_supported();
 void *fpai_zonos3_open(const char *);
 void fpai_zonos3_close(void *);
+void *fpai_zonos3_directed(void *, const char *, const char *, const float *, const char *, float, int, int, const char *, float);
 void *fpai_zonos3_start(void *, const char *, const char *, const char *, float, int, int);
 void *fpai_zonos3_play_embedding(void *, const char *, const float *, const char *, float, int, int);
 void *fpai_zonos3_prepare(void *, const float *, int, int);
@@ -141,6 +142,24 @@ int main(int argc, char **argv) try {
             std::any_of(committed_pcm.begin(), committed_pcm.end(), [](int16_t sample) { return std::abs(sample) > 512; }),
             "the explicitly prepared embedding did not produce audible speech");
     std::filesystem::remove(marker);
+    const auto directed = [&](const char *id, const float *speaker, float strength, const char *control = "delivery.tempo") {
+        const Job job(fpai_zonos3_directed(runtime.get(), script, id, speaker, "accents_en.irish", 0.5f,
+                                           sample_rate, 0, control, strength), fpai_zonos3_job_free);
+        std::vector<int16_t> audio;
+        collect(job, audio);
+        require(audio.size() >= sample_rate, "empty directed speech");
+        return audio;
+    };
+    const auto original = directed(reference_id, nullptr, 0);
+    require(directed(reference_id, embedding.data(), 1.0f, "delivery.unknown") == original,
+            "unavailable control must preserve the neutral speaker");
+    const auto slow = directed(reference_id, embedding.data(), -1.5f);
+    const auto fast = directed(reference_id, nullptr, 1.5f);
+    require(original != slow && original != fast && slow != fast, "delivery has no effect on saved voices");
+    require(directed(reference_id, embedding.data(), 0) == original, "delivery leaked into neutral speech");
+    require(directed("savannah", nullptr, 0) != directed("savannah", nullptr, 1.5f), "preset delivery has no effect");
+    std::cout << "Saved voice frames: neutral=" << original.size() << " slow=" << slow.size()
+              << " fast=" << fast.size() << " reset and preset checks passed" << std::endl;
     if (playback) render(runtime, reference_id, "accents_en.irish", 2.f, false, true);
     std::cout << "ZONOS3 ABI 2: neutral=" << neutral.size() << " Irish=" << irish.size()
               << " Australian=" << australian.size() << " PCM samples, cancel/recovery and reference playback passed"

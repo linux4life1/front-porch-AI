@@ -60,7 +60,7 @@ if(APPLE OR WIN32 OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
   set(GGML_OPENMP OFF CACHE BOOL "" FORCE)
 endif()
 # A changed or removed adapter patch must get a pristine extraction.
-set(adapter_patches audio-cpp.patch no-debugger.patch utf8-paths.patch)
+set(adapter_patches audio-cpp.patch no-debugger.patch utf8-paths.patch delivery.patch)
 set(patch_set "${audio_rev}")
 foreach(patch IN LISTS adapter_patches)
   set(patch_file "${CMAKE_CURRENT_SOURCE_DIR}/${patch}")

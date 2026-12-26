@@ -16,9 +16,12 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'dart:convert';
 import 'dart:io';
+
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
+import 'package:front_porch_ai/services/storage/settings/tts_settings.dart' show acceptsDeliveryInstructions;
 import 'package:front_porch_ai/services/tts_engine.dart';
 import 'package:front_porch_ai/services/tts_voice_info.dart';
 
@@ -43,7 +46,7 @@ class OpenAiTtsEngine implements TtsEngine {
   Future<bool> ensureModelReady({void Function(double)? onProgress}) async => true;
 
   @override
-  Future<File?> generateAudio(String text, String voice, double speed, {void Function(double progress)? onProgress}) async {
+  Future<File?> generateAudio(String text, String voice, double speed, {void Function(double progress)? onProgress, String? instructions}) async {
     if (apiKey.isEmpty) {
       print('OpenAI TTS: no API key configured');
       return null;
@@ -54,7 +57,7 @@ class OpenAiTtsEngine implements TtsEngine {
       final response = await http.post(
         Uri.parse(url),
         headers: {'Authorization': 'Bearer $apiKey', 'Content-Type': 'application/json'},
-        body: '{"model":"$model","input":${_jsonEscape(text)},"voice":"$voice","response_format":"wav","speed":$speed}',
+        body: jsonEncode(speechBody(text, voice, speed, instructions)),
       );
 
       if (response.statusCode != 200) {
@@ -74,9 +77,14 @@ class OpenAiTtsEngine implements TtsEngine {
     }
   }
 
-  String _jsonEscape(String text) {
-    return '"${text.replaceAll('\\', '\\\\').replaceAll('"', '\\"').replaceAll('\n', '\\n').replaceAll('\r', '\\r')}"';
-  }
+  Map<String, Object> speechBody(String text, String voice, double speed, String? instructions) => {
+    'model': model,
+    'input': text,
+    'voice': voice,
+    'response_format': 'wav',
+    'speed': speed,
+    if (acceptsDeliveryInstructions(model) && instructions != null) 'instructions': instructions,
+  };
 
   @override
   List<TtsVoiceInfo> get availableVoices => _voices;

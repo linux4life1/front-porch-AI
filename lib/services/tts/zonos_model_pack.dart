@@ -111,6 +111,7 @@ class ZonosModelPack {
   bool _installCancelled = false;
   bool hasFiles = false;
   bool? steeringReady;
+  bool get deliveryReady => _status.phase == ZonosModelPhase.ready && hasFiles && steeringReady == true;
 
   Future<void> refreshAvailability() async {
     final root = directory;
