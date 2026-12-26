@@ -36,6 +36,14 @@ void main() {
       ]) {
         expect(isSafeWaifuCommand(cmd), isTrue, reason: cmd);
       }
+      // Chaining read-only segments stays safe; the chain hides nothing.
+      for (final cmd in [
+        'git status && git diff --stat',
+        'ls test | wc -l',
+        'grep -rn splitPoints lib 2>/dev/null | head -5',
+      ]) {
+        expect(isSafeWaifuCommand(cmd), isTrue, reason: cmd);
+      }
     });
 
     test('asks about commands that write, run or hide work', () {
@@ -65,6 +73,13 @@ void main() {
       ]) {
         expect(isSafeWaifuCommand(cmd), isFalse, reason: cmd);
       }
+      // A chain inherits its worst segment, and nothing is a write candidate.
+      expect(isSafeWaifuCommand(''), isFalse, reason: 'empty is not a read');
+      expect(
+        isSafeWaifuCommand('dart test && git push'),
+        isFalse,
+        reason: 'the read does not vouch for the push behind it',
+      );
     });
   });
 
@@ -113,6 +128,15 @@ void main() {
         ),
         WaifuPermissionVerdict.ask,
       );
+      // With the jail off, the same read is unremarkable.
+      expect(
+        classifyWaifuPermission(
+          permission: 'read',
+          patterns: ['../secrets.env'],
+          folderJail: false,
+        ),
+        WaifuPermissionVerdict.allow,
+      );
     });
 
     test('edits always ask', () {
@@ -123,6 +147,15 @@ void main() {
           folderJail: true,
         ),
         WaifuPermissionVerdict.ask,
+      );
+      expect(
+        classifyWaifuPermission(
+          permission: 'write',
+          patterns: const [],
+          folderJail: false,
+        ),
+        WaifuPermissionVerdict.ask,
+        reason: 'no jail and no patterns still cannot skip the ask',
       );
     });
 
@@ -180,6 +213,16 @@ void main() {
           folderJail: true,
         ),
         WaifuPermissionVerdict.ask,
+      );
+      expect(
+        classifyWaifuPermission(
+          permission: 'todowrite',
+          patterns: const [],
+          folderJail: true,
+        ),
+        WaifuPermissionVerdict.allow,
+        reason:
+            'todowrite is on the quiet list, so the ask is the default only',
       );
     });
   });
@@ -297,7 +340,8 @@ void main() {
           folderRoot: '/tmp/project',
           coworker: CharacterCard(name: 'Vera'),
         );
-        final harness = harnessFor(recording([], 404), session);
+        final replies = <Map<String, dynamic>>[];
+        final harness = harnessFor(recording(replies, 404), session);
         harness.onPermissionAsk(
           OpenCodePermissionAsked(
             permissionId: 'per_stale',
@@ -309,6 +353,11 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 300));
         // Without stale tolerance the guard aborts, and the abort post is a
         // second request that also 404s.
+        expect(
+          replies,
+          hasLength(1),
+          reason: 'the reply is posted once and a 404 does not stack a retry',
+        );
         expect(
           session.transcript.where(
             (m) => m.kind == WaifuMsgKind.stage && m.text.contains('snag'),
@@ -335,6 +384,11 @@ void main() {
       harness.onPermissionAsk(ask);
       await Future<void>.delayed(const Duration(milliseconds: 300));
       expect(replies, hasLength(1));
+      expect(
+        replies.single['reply'],
+        'once',
+        reason: 'a quiet read is auto-allowed, not left hanging',
+      );
     });
 
     test('an ask from another sitting is ignored', () async {
@@ -354,6 +408,11 @@ void main() {
       );
       await Future<void>.delayed(const Duration(milliseconds: 300));
       expect(replies, isEmpty);
+      expect(
+        session.transcript,
+        isEmpty,
+        reason: 'a stale sitting leaves nothing in the board either',
+      );
     });
   });
 }

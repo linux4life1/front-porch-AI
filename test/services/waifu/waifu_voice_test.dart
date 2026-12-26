@@ -120,5 +120,12 @@ void main() {
       mode: WaifuMode.build,
     );
     expect(config['enabled_providers'], ['porch']);
+    expect((config['provider'] as Map<String, dynamic>).keys, [
+      'porch',
+    ], reason: 'no teammate backends means no extra provider blocks');
+    expect(
+      (config['agent'] as Map<String, dynamic>)['waifu']['model'],
+      'porch/shared-model',
+    );
   });
 }

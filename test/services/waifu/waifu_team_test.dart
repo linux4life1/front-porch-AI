@@ -278,6 +278,10 @@ void main() {
             ),
           ),
         );
+        // Clearing the pick routes the teammate back to the shared backend;
+        // the loud failure leaves no half-wired seat behind.
+        s.configure(0, StudioRole.general, null);
+        expect(h.seat.turnModel.providerId, 'porch');
       },
     );
 
