@@ -18,6 +18,9 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
+import 'waifu_practice_target.dart';
+
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -148,6 +151,7 @@ class WaifuComposer extends StatelessWidget {
                     ),
                     child: TextField(
                       key: const Key('waifu-composer'),
+                      readOnly: PracticeScope.of(context) != null,
                       controller: controller,
                       enabled: true,
                       minLines: 1,
@@ -168,23 +172,35 @@ class WaifuComposer extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                IconButton(
-                  key: const Key('waifu-undo'),
-                  tooltip: canUndo ? 'Undo last OpenCode turn' : kWaifuUndoNeedsTurn,
-                  onPressed: session.running || !canUndo ? null : onUndo,
-                  icon: Icon(Icons.undo, color: amber),
+                practiceTarget(
+                  context,
+                  IconButton(
+                    key: const Key('waifu-undo'),
+                    tooltip: canUndo ? 'Undo last OpenCode turn' : kWaifuUndoNeedsTurn,
+                    onPressed: session.running || !canUndo ? null : onUndo,
+                    icon: Icon(Icons.undo, color: amber),
+                  ),
+                  aim: PracticeAim.undo,
                 ),
-                IconButton(
-                  key: const Key('waifu-redo'),
-                  tooltip: canRedo ? 'Redo last OpenCode revert' : kWaifuRedoNeedsRevert,
-                  onPressed: session.running || !canRedo ? null : onRedo,
-                  icon: Icon(Icons.redo, color: amber),
+                practiceTarget(
+                  context,
+                  IconButton(
+                    key: const Key('waifu-redo'),
+                    tooltip: canRedo ? 'Redo last OpenCode revert' : kWaifuRedoNeedsRevert,
+                    onPressed: session.running || !canRedo ? null : onRedo,
+                    icon: Icon(Icons.redo, color: amber),
+                  ),
+                  aim: PracticeAim.redo,
                 ),
-                IconButton(
-                  key: const Key('waifu-send'),
-                  tooltip: session.running ? 'Queue follow-up' : 'Send',
-                  onPressed: onSend,
-                  icon: Icon(Icons.send, color: amber),
+                practiceTarget(
+                  context,
+                  IconButton(
+                    key: const Key('waifu-send'),
+                    tooltip: session.running ? 'Queue follow-up' : 'Send',
+                    onPressed: onSend,
+                    icon: Icon(Icons.send, color: amber),
+                  ),
+                  aim: PracticeAim.send,
                 ),
               ],
             ),

@@ -19,6 +19,9 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+
+import 'waifu_practice_target.dart';
+
 import 'package:flutter/services.dart';
 
 import 'package:front_porch_ai/services/waifu/waifu.dart';
@@ -86,12 +89,15 @@ class WaifuAskDialog extends StatelessWidget {
               onPressed: () => answer(WaifuAskDecision.remember),
               child: Text(grant.project ? 'Remember for project' : 'Allow file this session', style: TextStyle(color: amber)),
             ),
-          FilledButton(
-            key: const Key('waifu-ask-once'),
-            autofocus: true,
-            onPressed: () => answer(WaifuAskDecision.allowOnce),
-            style: FilledButton.styleFrom(backgroundColor: amber, foregroundColor: AppColors.onAccentOf(context)),
-            child: const Text('Allow once'),
+          practiceTarget(
+            context,
+            FilledButton(
+              key: const Key('waifu-ask-once'),
+              autofocus: true,
+              onPressed: () => answer(WaifuAskDecision.allowOnce),
+              style: FilledButton.styleFrom(backgroundColor: amber, foregroundColor: AppColors.onAccentOf(context)),
+              child: const Text('Allow once'),
+            ),
           ),
         ],
       ),

@@ -16,7 +16,7 @@ This page describes [draft PR #842](https://github.com/linux4life1/front-porch-A
 | Friendship, respect and rivalry | Set friendship and playful rivalry in each direction. Closing a completed review earns friendship and respect, advances enabled rivalries and saves a shared milestone. Pin an aside to save it as a running joke. | Two to four full characters per tracked team. Lite characters sit out. Credit is once per card, and the project keeps the most recent 24 shared memories. |
 | Task review history | Open **Task history** from a Board card. Switch between Conversation and Changes, select a work or review turn, and open a file for its full patch. | Captures new turns sent with a Board task heading. The team still shares one OpenCode session. |
 | Project memory | Add or edit lessons and recall relevant ones on later turns. **Learn automatically** is optional and uses a separate tool-free extraction after the coding turn. | Off by default. This is local project memory inspired by Hindsight. Extraction uses the shared model, which may be remote, and can return incorrect notes. |
-| Practice and commands | Select **Take the tour** on the Waifu Coder home screen before opening a project. Use `/help` in a sit-down for the 17 workspace commands. | Practice is fully scripted. It simulates streaming dialogue, tool calls, permissions, edits, undo and redo, review and memory. Only the practice checkpoint persists. |
+| Practice and commands | Select **Take the tour** on the Waifu Coder home screen before opening a project. Use `/help` in a sit-down for the 17 workspace commands. | Practice uses the project wizard and workspace with a simulated OpenCode session. Only the practice checkpoint persists. |
 
 ## Team banter and relationships are implemented
 
@@ -24,7 +24,9 @@ Chatty supports live teammate asides, and Team Dynamics supports manual and earn
 
 ## Clock workshop
 
-Choose **Take the tour** beside the Waifu Coder heading, with or without saved projects. Practice assigning a card, reviewing an edit, approving a test run, sending a review draft and saving a lesson. Closing the workshop saves your place. Finishing resets the tour. No real model, project, files, approvals or lessons are used.
+Choose **Take the tour** beside the Waifu Coder heading, with or without saved projects. Choose **New project**, open **clock-workshop**, select **Use this folder** and pick a coworker. Review access and mode on the Start screen. Use **Build** with folder access to practice approvals. Follow the outlined controls and the guide below the workspace to send a message, assign a task, check the diff, undo and redo, invite a reviewer and save a lesson. Practice fills in the text for you. In a live project, type your own questions, task titles and lessons.
+
+**Resume practice** rebuilds the last milestone with sample data. It does not restore typed messages, custom task names, approvals or lessons. **Finish** resets the tour. Attachments, language tools and live settings require a real project.
 
 ## Build approvals
 
@@ -78,4 +80,4 @@ Start with `//` to send a literal slash. These commands belong to the workspace.
 
 ## Screenshots
 
-[Approvals](screenshots/waifu-coder/approvals-dark.png) · [Model Settings](screenshots/waifu-coder/teammate-settings-dark.png) · [Card transfer](screenshots/waifu-coder/teammate-transfer-light.png) · [Workspace](screenshots/waifu-coder/workspace-approvals-dark.png) · [Board review](screenshots/waifu-coder/relationship-review-light.png) · [Task conversation](screenshots/waifu-coder/review-conversation-dark.png) · [Full patch](screenshots/waifu-coder/review-full-diff-light.png) · [Shared history and banter](screenshots/waifu-coder/relationship-progress-dark.png) · [Project memory](screenshots/waifu-coder/current-memory-light.png) · [Practice](screenshots/waifu-coder/practice-intro-dark.png)
+[Approvals](screenshots/waifu-coder/approvals-dark.png) · [Model Settings](screenshots/waifu-coder/teammate-settings-dark.png) · [Card transfer](screenshots/waifu-coder/teammate-transfer-light.png) · [Workspace](screenshots/waifu-coder/workspace-approvals-dark.png) · [Board review](screenshots/waifu-coder/relationship-review-light.png) · [Task conversation](screenshots/waifu-coder/review-conversation-dark.png) · [Full patch](screenshots/waifu-coder/review-full-diff-light.png) · [Shared history and banter](screenshots/waifu-coder/relationship-progress-dark.png) · [Project memory](screenshots/waifu-coder/current-memory-light.png) · [Practice setup](screenshots/waifu-coder-tour/folder-light.png) · [Practice board](screenshots/waifu-coder-tour/board-dark.png)

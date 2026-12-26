@@ -9,6 +9,8 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import 'waifu_practice_target.dart';
+
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/chat_components/chat_components.dart';
@@ -181,12 +183,7 @@ class _WaifuWorkspaceState extends State<WaifuWorkspace> {
                       key: const Key('waifu-team-panel'),
                       session: session,
                       select: widget.select,
-                      controls: WaifuTeamControls(
-                        session: session,
-                        changed: widget.changed,
-                        select: widget.select,
-                        onInteraction: widget.setInteraction,
-                      ),
+                      controls: WaifuTeamControls(session: session, changed: widget.changed, select: widget.select, onInteraction: widget.setInteraction),
                     ),
                   ),
                 ),
@@ -249,10 +246,14 @@ class _WaifuWorkspaceState extends State<WaifuWorkspace> {
                     }
                   },
                 ),
-                TextButton.icon(
-                  onPressed: widget.toggleBoard,
-                  icon: Icon(widget.board ? Icons.forum_outlined : Icons.view_kanban_outlined),
-                  label: Text(widget.board ? 'Team chat' : 'Board'),
+                practiceTarget(
+                  context,
+                  TextButton.icon(
+                    onPressed: widget.toggleBoard,
+                    icon: Icon(widget.board ? Icons.forum_outlined : Icons.view_kanban_outlined),
+                    label: Text(widget.board ? 'Team chat' : 'Board'),
+                  ),
+                  aim: widget.board ? PracticeAim.chat : PracticeAim.board,
                 ),
                 PopupMenuButton<StudioCommand>(
                   key: const Key('waifu-guide'),
@@ -297,12 +298,7 @@ class _WaifuWorkspaceState extends State<WaifuWorkspace> {
                           child: StudioTeam(
                             session: session,
                             select: widget.select,
-                            controls: WaifuTeamControls(
-                              session: session,
-                              select: widget.select,
-                              changed: widget.changed,
-                              onInteraction: widget.setInteraction,
-                            ),
+                            controls: WaifuTeamControls(session: session, select: widget.select, changed: widget.changed, onInteraction: widget.setInteraction),
                           ),
                         ),
                         const SizedBox(width: 8),

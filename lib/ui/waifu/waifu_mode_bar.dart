@@ -18,6 +18,8 @@
 
 import 'package:flutter/material.dart';
 
+import 'waifu_practice_target.dart';
+
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
@@ -60,50 +62,55 @@ class WaifuModeBar extends StatelessWidget {
               children: [
                 for (final m in WaifuMode.values)
                   Expanded(
-                    child: Tooltip(
-                      message: waifuModeTooltip(m),
-                      child: Material(
-                        type: MaterialType.transparency,
-                        child: InkWell(
-                          key: Key('waifu-mode-${m.name}'),
-                          borderRadius: BorderRadius.circular(11),
-                          onTap: enabled ? () => onChanged(m) : null,
-                          child: Semantics(
-                            selected: m == mode,
-                            button: true,
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 160),
-                              padding: const EdgeInsets.symmetric(vertical: 9),
-                              decoration: m == mode
-                                  ? BoxDecoration(
-                                      borderRadius: BorderRadius.circular(11),
-                                      border: Border.all(color: (m == WaifuMode.yolo ? warning : ice).withValues(alpha: .65)),
-                                      gradient: LinearGradient(
-                                        begin: Alignment.topCenter,
-                                        end: Alignment.bottomCenter,
-                                        colors: [(m == WaifuMode.yolo ? warning : ice).withValues(alpha: .42), ice.withValues(alpha: .11)],
-                                      ),
-                                    )
-                                  : null,
-                              child: Column(
-                                children: [
-                                  Icon(
-                                    switch (m) {
-                                      WaifuMode.plan => Icons.route_outlined,
-                                      WaifuMode.build => Icons.construction_rounded,
-                                      WaifuMode.yolo => Icons.bolt_rounded,
-                                    },
-                                    size: 18,
-                                    color: m == WaifuMode.yolo ? warning : AppColors.textPrimary(context),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(waifuModeLabel(m), style: TextStyle(fontSize: 12, fontWeight: m == mode ? FontWeight.bold : FontWeight.normal)),
-                                ],
+                    child: practiceTarget(
+                      context,
+                      Tooltip(
+                        message: waifuModeTooltip(m),
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: InkWell(
+                            key: Key('waifu-mode-${m.name}'),
+                            borderRadius: BorderRadius.circular(11),
+                            onTap: enabled ? () => onChanged(m) : null,
+                            child: Semantics(
+                              selected: m == mode,
+                              button: true,
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 160),
+                                padding: const EdgeInsets.symmetric(vertical: 9),
+                                decoration: m == mode
+                                    ? BoxDecoration(
+                                        borderRadius: BorderRadius.circular(11),
+                                        border: Border.all(color: (m == WaifuMode.yolo ? warning : ice).withValues(alpha: .65)),
+                                        gradient: LinearGradient(
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                          colors: [(m == WaifuMode.yolo ? warning : ice).withValues(alpha: .42), ice.withValues(alpha: .11)],
+                                        ),
+                                      )
+                                    : null,
+                                child: Column(
+                                  children: [
+                                    Icon(
+                                      switch (m) {
+                                        WaifuMode.plan => Icons.route_outlined,
+                                        WaifuMode.build => Icons.construction_rounded,
+                                        WaifuMode.yolo => Icons.bolt_rounded,
+                                      },
+                                      size: 18,
+                                      color: m == WaifuMode.yolo ? warning : AppColors.textPrimary(context),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(waifuModeLabel(m), style: TextStyle(fontSize: 12, fontWeight: m == mode ? FontWeight.bold : FontWeight.normal)),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
+                      aim: PracticeAim.build,
+                      active: m == WaifuMode.build,
                     ),
                   ),
               ],

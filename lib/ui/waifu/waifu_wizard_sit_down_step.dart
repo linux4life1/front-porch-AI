@@ -18,6 +18,8 @@
 
 import 'package:flutter/material.dart';
 
+import 'waifu_practice_target.dart';
+
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
@@ -150,13 +152,17 @@ class WaifuWizardSitDownStep extends StatelessWidget {
               const SizedBox(height: 20),
               WaifuHonestyText(text: waifuHonestyBody(pathMode)),
               const SizedBox(height: 12),
-              CheckboxListTile(
-                key: const Key('waifu-honesty-checkbox'),
-                value: honestyAccepted,
-                onChanged: (v) => onHonestyChanged(v ?? false),
-                title: Text(waifuHonestyCheckbox(pathMode)),
-                controlAffinity: ListTileControlAffinity.leading,
-                contentPadding: EdgeInsets.zero,
+              practiceTarget(
+                context,
+                CheckboxListTile(
+                  key: const Key('waifu-honesty-checkbox'),
+                  value: honestyAccepted,
+                  onChanged: (v) => onHonestyChanged(v ?? false),
+                  title: Text(waifuHonestyCheckbox(pathMode)),
+                  controlAffinity: ListTileControlAffinity.leading,
+                  contentPadding: EdgeInsets.zero,
+                ),
+                active: !honestyAccepted,
               ),
             ] else ...[
               const SizedBox(height: 16),
@@ -169,23 +175,27 @@ class WaifuWizardSitDownStep extends StatelessWidget {
             const SizedBox(height: 16),
             SizedBox(
               height: 52,
-              child: ElevatedButton.icon(
-                key: const Key('waifu-sit-down-confirm'),
-                onPressed: can && !starting ? onConfirm : null,
-                icon: starting
-                    ? SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(key: const Key('waifu-starting'), strokeWidth: 2, color: AppColors.textSecondary(context)),
-                      )
-                    : const Icon(Icons.bolt_rounded),
-                label: Text(starting ? 'Starting…' : 'Start'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: amber,
-                  foregroundColor: AppColors.onAccentOf(context),
-                  disabledBackgroundColor: AppColors.surfaceContainerOf(context),
-                  textStyle: const TextStyle(fontWeight: FontWeight.w900),
+              child: practiceTarget(
+                context,
+                ElevatedButton.icon(
+                  key: const Key('waifu-sit-down-confirm'),
+                  onPressed: can && !starting ? onConfirm : null,
+                  icon: starting
+                      ? SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(key: const Key('waifu-starting'), strokeWidth: 2, color: AppColors.textSecondary(context)),
+                        )
+                      : const Icon(Icons.bolt_rounded),
+                  label: Text(starting ? 'Starting…' : 'Start'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: amber,
+                    foregroundColor: AppColors.onAccentOf(context),
+                    disabledBackgroundColor: AppColors.surfaceContainerOf(context),
+                    textStyle: const TextStyle(fontWeight: FontWeight.w900),
+                  ),
                 ),
+                active: can,
               ),
             ),
             if (startError != null) ...[

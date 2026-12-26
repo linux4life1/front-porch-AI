@@ -18,6 +18,8 @@
 
 import 'package:flutter/material.dart';
 
+import 'waifu_practice_target.dart';
+
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
@@ -83,7 +85,10 @@ class _WaifuWizardProjectStepState extends State<WaifuWizardProjectStep> {
                       leadingColor: AppColors.iconSecondary(context),
                     ),
                   for (final dir in visible)
-                    _folderTile(context, icon: Icons.folder, label: dir.name, onTap: () => widget.onOpen(dir.path), leadingColor: amber),
+                    practiceTarget(
+                      context,
+                      _folderTile(context, icon: Icons.folder, label: dir.name, onTap: () => widget.onOpen(dir.path), leadingColor: amber),
+                    ),
                 ],
               ),
             ),

@@ -17,39 +17,36 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'dart:async';
-
-import 'waifu_guide.dart';
-import 'waifu_workspace.dart';
-
-import 'package:front_porch_ai/services/waifu/waifu_reflection.dart';
-import 'package:front_porch_ai/services/waifu/waifu_banter.dart';
-
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:path/path.dart' as p;
-import 'package:provider/provider.dart';
-
 import 'package:front_porch_ai/models/models.dart';
-import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/services/services.dart';
+import 'package:front_porch_ai/services/waifu/waifu.dart';
+import 'package:front_porch_ai/services/waifu/waifu_banter.dart';
+import 'package:front_porch_ai/services/waifu/waifu_practice_client.dart';
+import 'package:front_porch_ai/services/waifu/waifu_reflection.dart';
 import 'package:front_porch_ai/ui/chat_components/chat_components.dart';
 import 'package:front_porch_ai/ui/dialogs/model_settings_dialog.dart';
-import 'package:front_porch_ai/ui/waifu/waifu_member_model_body.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_ask_dialog.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_coworker_face.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_language_help.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_mcp_bind.dart';
+import 'package:front_porch_ai/ui/waifu/waifu_member_model_body.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_photo_vision.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_question_dialog.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_session_controller.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_session_scope.dart';
-
-import 'waifu_task_history.dart';
-
 import 'package:front_porch_ai/ui/waifu/waifu_whole_disk_dialog.dart';
 import 'package:front_porch_ai/ui/widgets/warm_dialog.dart';
+import 'package:path/path.dart' as p;
+import 'package:provider/provider.dart';
+
+import 'waifu_guide.dart';
+import 'waifu_practice_guide.dart';
+import 'waifu_task_history.dart';
+import 'waifu_workspace.dart';
 
 class WaifuPage extends StatefulWidget {
   const WaifuPage({super.key, required this.session, this.harness, this.store});
@@ -67,8 +64,13 @@ class _WaifuPageState extends State<WaifuPage> {
   final _composer = TextEditingController();
   WaifuSessionController? _bound;
   bool _board = false;
+  late final _practice = switch (widget.harness?.seat.client) {
+    WaifuPracticeClient client => client,
+    _ => null,
+  };
+
   void _changed() {
-    setState(() {});
+    _refresh();
     unawaited(_controller.save());
   }
 
@@ -76,7 +78,7 @@ class _WaifuPageState extends State<WaifuPage> {
     if (_session.running || _session.queued.isNotEmpty) return;
     _cancelBackgroundWork();
     _session.selectMember(slot);
-    final live = waifuLibraryCard(context, _session.coworker);
+    final live = _practice == null ? waifuLibraryCard(context, _session.coworker) : null;
     if (live != null) waifuAdoptCoworker(_session, live);
     _changed();
   }
@@ -116,10 +118,18 @@ class _WaifuPageState extends State<WaifuPage> {
     if (first) {
       _bound = WaifuSessionController(
         session: widget.session,
-        store: waifuStoreForContext(context, injected: widget.store),
+        store: _practice == null ? waifuStoreForContext(context, injected: widget.store) : null,
+        releaseTools: _practice == null ? null : () async {},
       )..onError = _showError;
       _controller.addListener(_refresh);
       _composer.addListener(_cancelBanterWhileTyping);
+    }
+    if (_practice != null) {
+      if (first) {
+        _controller.attach(widget.harness!..onAsk = _ask);
+        unawaited(_controller.armMeter());
+      }
+      return;
     }
     final supported = _toolsSupportedOf(context);
     if (supported != null) _controller.setToolsSupported(supported);
@@ -142,7 +152,14 @@ class _WaifuPageState extends State<WaifuPage> {
   }
 
   void _refresh() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    if (_practice case final client? when !_session.running) {
+      if (context.getInheritedWidgetOfExactType<PracticeScope>() case final scope?) {
+        scope.save(client.checkpoint);
+        PracticeGuide.prepare(client, _composer, _board, _controller.canRedo);
+      }
+    }
+    setState(() {});
   }
 
   void _showError(String message) {
@@ -184,12 +201,14 @@ class _WaifuPageState extends State<WaifuPage> {
   }
 
   Future<void> _attachImage() async {
+    if (_practice != null) return _offline();
     final bytes = await pickChatImageAttachment(context);
     if (bytes == null || !mounted) return;
     await _acceptImageBytes(bytes);
   }
 
   Future<void> _acceptImageBytes(Uint8List bytes) async {
+    if (_practice != null) return _offline();
     _controller.holdImage(bytes);
     final vision = await resolveWaifuPhotoVision(context);
     if (vision == null) return;
@@ -246,8 +265,7 @@ class _WaifuPageState extends State<WaifuPage> {
     final result = await showWarmDialogOf<List<String>>(
       context,
       barrierDismissible: false,
-      builder: (_) =>
-          WaifuQuestionDialog(request: request, name: WaifuStage.of(_session).name, portrait: waifuCoworkerFace(context, _session.coworker)),
+      builder: (_) => WaifuQuestionDialog(request: request, name: WaifuStage.of(_session).name, portrait: waifuCoworkerFace(context, _session.coworker)),
     );
     return result ?? const [];
   }
@@ -279,7 +297,10 @@ class _WaifuPageState extends State<WaifuPage> {
     return dir;
   }
 
+  void _offline() => _showError('This action requires a live project and is unavailable in offline practice.');
+
   void _openLanguageHelp() {
+    if (_practice != null) return _offline();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => WaifuLanguageHelp(langs: _controller.langs(() => _langDirOf(context)), suggested: _session.suggestedLangs),
@@ -307,6 +328,7 @@ class _WaifuPageState extends State<WaifuPage> {
   }
 
   void _openModel() {
+    if (_practice != null) return _offline();
     if (_session.running || _session.queued.isNotEmpty) return;
     _cancelBackgroundWork();
     showDialog<void>(
@@ -329,7 +351,7 @@ class _WaifuPageState extends State<WaifuPage> {
     if (match == null && text != '/') {
       _cancelBackgroundWork();
       final generation = _backgroundGeneration;
-      final service = context.read<LLMProvider?>()?.activeService;
+      final service = _practice == null ? context.read<LLMProvider?>()?.activeService : null;
       final textOnly = _controller.pendingImage == null;
       final sent = await _controller.send(text.startsWith('//') ? text.substring(1) : text, onAccepted: _composer.clear);
       bool current() => mounted && generation == _backgroundGeneration && identical(service, context.read<LLMProvider?>()?.activeService);
@@ -445,13 +467,15 @@ class _WaifuPageState extends State<WaifuPage> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) => WaifuWorkspace(
+  Widget _workspace() => WaifuWorkspace(
     controller: _controller,
     composer: _composer,
     board: _board,
     learning: _reflection.busy,
-    toggleBoard: () => setState(() => _board = !_board),
+    toggleBoard: () {
+      _board = !_board;
+      _refresh();
+    },
     changed: _changed,
     select: _select,
     discuss: _discuss,
@@ -465,4 +489,11 @@ class _WaifuPageState extends State<WaifuPage> {
     onGenSettings: _onGenSettings,
     openLanguageHelp: _openLanguageHelp,
   );
+
+  @override
+  Widget build(BuildContext context) {
+    final practice = _practice;
+    if (practice == null || PracticeScope.of(context) == null) return _workspace();
+    return PracticeGuide(client: practice, board: _board, composer: _composer, canRedo: _controller.canRedo, workspace: _workspace());
+  }
 }

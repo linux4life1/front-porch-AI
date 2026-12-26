@@ -19,6 +19,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:front_porch_ai/services/waifu/waifu_practice_client.dart';
 import 'package:provider/provider.dart';
 
 import 'package:front_porch_ai/models/models.dart';
@@ -35,6 +36,7 @@ CharacterCard? waifuLibraryCard(BuildContext context, CharacterCard coworker, {b
 }
 
 File? waifuCoworkerFace(BuildContext context, CharacterCard coworker) {
+  if (coworker is PracticeCoworker) return null;
   final card = waifuLibraryCard(context, coworker) ?? coworker;
   try {
     final repo = Provider.of<CharacterRepository>(context, listen: false);

@@ -22,6 +22,7 @@ import 'waifu_member_model_body.dart';
 import 'waifu_team_dynamics.dart';
 
 import 'package:flutter/material.dart';
+import 'package:front_porch_ai/services/waifu/waifu_practice_client.dart';
 
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
@@ -199,6 +200,14 @@ class WaifuSidebar extends StatelessWidget {
   }
 
   void _openSettings(BuildContext context, String value) {
+    if (session.coworker is PracticeCoworker) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Live settings are unavailable in offline practice.'),
+        ),
+      );
+      return;
+    }
     switch (value) {
       case 'chat':
         showDialog<void>(

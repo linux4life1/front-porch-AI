@@ -2,6 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:flutter/material.dart';
+
+import 'waifu_practice_target.dart';
+
+import 'package:front_porch_ai/services/waifu/waifu_practice_client.dart';
 import 'package:provider/provider.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
@@ -21,7 +25,9 @@ class WaifuTeamBar extends StatelessWidget {
   final ValueChanged<int> select;
 
   static Future<void> invite(BuildContext context, WaifuSession session, ValueChanged<int> select) async {
-    final library = context.read<CharacterRepository?>()?.characters ?? <CharacterCard>[];
+    final library = session.coworker is PracticeCoworker
+        ? WaifuPracticeClient.library()
+        : context.read<CharacterRepository?>()?.characters ?? <CharacterCard>[];
     final members = session.roster.map(session.member);
     final available = library.where((card) => !members.any((m) => waifuSameCard(m, card))).toList();
     final card = await showWarmDialogOf<CharacterCard>(
@@ -64,10 +70,14 @@ class WaifuTeamBar extends StatelessWidget {
                 ),
               ),
             ),
-          IconButton(
-            tooltip: 'Add team member',
-            onPressed: locked ? null : () => invite(context, session, select),
-            icon: const Icon(Icons.person_add_alt_1_outlined),
+          practiceTarget(
+            context,
+            IconButton(
+              tooltip: 'Add team member',
+              onPressed: locked ? null : () => invite(context, session, select),
+              icon: const Icon(Icons.person_add_alt_1_outlined),
+            ),
+            aim: PracticeAim.invite,
           ),
         ],
       ),
@@ -122,10 +132,14 @@ class StudioRoster extends StatelessWidget {
             const Expanded(
               child: Text('Studio team', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             ),
-            IconButton(
-              tooltip: 'Add team member',
-              onPressed: locked ? null : () => WaifuTeamBar.invite(context, s, select),
-              icon: const Icon(Icons.person_add_alt_1_outlined),
+            practiceTarget(
+              context,
+              IconButton(
+                tooltip: 'Add team member',
+                onPressed: locked ? null : () => WaifuTeamBar.invite(context, s, select),
+                icon: const Icon(Icons.person_add_alt_1_outlined),
+              ),
+              aim: PracticeAim.invite,
             ),
           ],
         ),
@@ -147,12 +161,7 @@ class StudioRoster extends StatelessWidget {
                         ),
                         child: Text(card.name.characters.take(1).toString(), style: Theme.of(context).textTheme.displayMedium),
                       )
-                    : CharacterPortrait(
-                        size: box.maxWidth,
-                        file: waifuCoworkerFace(context, card),
-                        imageKey: '${s.activeMember}',
-                        shrinkIfEmpty: false,
-                      ),
+                    : CharacterPortrait(size: box.maxWidth, file: waifuCoworkerFace(context, card), imageKey: '${s.activeMember}', shrinkIfEmpty: false),
               ),
             ),
             ?reaction,

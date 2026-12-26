@@ -17,6 +17,10 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'package:flutter/material.dart';
+
+import 'waifu_practice_target.dart';
+
+import 'package:front_porch_ai/services/waifu/waifu_practice_client.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/chat_components/chat_components.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
@@ -45,7 +49,13 @@ class WaifuBoard extends StatelessWidget {
   final ValueChanged<WaifuTask> openHistory;
 
   Future<void> _edit(BuildContext context, [WaifuTask? task]) async {
-    var title = task?.title ?? '';
+    final practice = PracticeScope.of(context) != null;
+    var title = task?.title ?? (practice ? WaifuPracticeClient.title : '');
+    final next = switch (task?.lane) {
+      WaifuLane.active => WaifuLane.review,
+      WaifuLane.review => WaifuLane.done,
+      _ => WaifuLane.active,
+    };
     var owner = task?.owner ?? session.activeMember;
     var lane = task?.lane ?? WaifuLane.backlog;
     final saved = await showWarmDialogOf<bool>(
@@ -60,6 +70,7 @@ class WaifuBoard extends StatelessWidget {
               children: [
                 TextFormField(
                   initialValue: title,
+                  readOnly: practice,
                   autofocus: true,
                   maxLength: 240,
                   maxLines: 2,
@@ -79,18 +90,36 @@ class WaifuBoard extends StatelessWidget {
                   ],
                   onChanged: (v) => update(() => owner = v!),
                 ),
-                DropdownButtonFormField<WaifuLane>(
-                  initialValue: lane,
-                  decoration: const InputDecoration(labelText: 'Status'),
-                  items: [for (final l in WaifuLane.values) DropdownMenuItem(value: l, child: Text(l.label))],
-                  onChanged: (v) => update(() => lane = v!),
+                practiceTarget(
+                  ctx,
+                  DropdownButtonFormField<WaifuLane>(
+                    initialValue: lane,
+                    decoration: InputDecoration(
+                      labelText: 'Status',
+                      contentPadding: practice ? const EdgeInsets.symmetric(horizontal: 12, vertical: 14) : null,
+                    ),
+                    selectedItemBuilder: practice ? (_) => [for (final l in WaifuLane.values) Text(l.label)] : null,
+                    items: [
+                      for (final l in WaifuLane.values)
+                        DropdownMenuItem(
+                          value: l,
+                          child: practiceTarget(ctx, Text(l.label), active: l == next && lane != next, reveal: false),
+                        ),
+                    ],
+                    onChanged: (v) => update(() => lane = v!),
+                  ),
+                  active: lane != next,
                 ),
               ],
             ),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-            FilledButton(onPressed: title.trim().isEmpty ? null : () => Navigator.pop(ctx, true), child: const Text('Save task')),
+            practiceTarget(
+              ctx,
+              FilledButton(onPressed: title.trim().isEmpty ? null : () => Navigator.pop(ctx, true), child: const Text('Save task')),
+              active: lane == next,
+            ),
           ],
         ),
       ),
@@ -133,38 +162,48 @@ class WaifuBoard extends StatelessWidget {
                       Text('#${session.tasks.indexOf(task) + 1}', style: Theme.of(context).textTheme.labelMedium),
                       const Spacer(),
                       if (task.lane == WaifuLane.done) Icon(Icons.check_circle, size: 17, color: AppColors.verifiedAccentOf(context)),
-                      IconButton(
-                        tooltip: 'Edit task',
-                        visualDensity: VisualDensity.compact,
-                        constraints: const BoxConstraints(),
-                        padding: const EdgeInsets.all(4),
-                        onPressed: () => _edit(context, task),
-                        icon: const Icon(Icons.edit_outlined, size: 15),
+                      practiceTarget(
+                        context,
+                        IconButton(
+                          tooltip: 'Edit task',
+                          visualDensity: VisualDensity.compact,
+                          constraints: const BoxConstraints(),
+                          padding: const EdgeInsets.all(4),
+                          onPressed: () => _edit(context, task),
+                          icon: const Icon(Icons.edit_outlined, size: 15),
+                        ),
+                        aim: PracticeAim.edit,
+                        active: session.tasks.firstOrNull == task,
                       ),
                     ],
                   ),
                   const SizedBox(height: 4),
                   Text(task.title, style: const TextStyle(fontWeight: FontWeight.w600)),
                   if (task.lane == WaifuLane.review && session.roster.length > 1)
-                    PopupMenuButton<int>(
-                      tooltip: 'Choose reviewer',
-                      enabled: !session.running && session.queued.isEmpty,
-                      itemBuilder: (_) => [
-                        for (final i in session.roster)
-                          if (i != task.owner) PopupMenuItem(value: i, child: Text('Ask ${session.member(i).name} to review')),
-                      ],
-                      onSelected: (i) => discuss(task, i),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 7),
-                        child: Row(
-                          children: [
-                            Icon(Icons.rate_review_outlined, size: 16, color: AppColors.frostAccentOf(context)),
-                            const SizedBox(width: 6),
-                            const Expanded(child: Text('Draft review', style: TextStyle(fontSize: 12))),
-                            const Icon(Icons.expand_more, size: 16),
-                          ],
+                    practiceTarget(
+                      context,
+                      PopupMenuButton<int>(
+                        tooltip: 'Choose reviewer',
+                        enabled: !session.running && session.queued.isEmpty,
+                        itemBuilder: (_) => [
+                          for (final i in session.roster)
+                            if (i != task.owner) PopupMenuItem(value: i, child: practiceTarget(context, Text('Ask ${session.member(i).name} to review'))),
+                        ],
+                        onSelected: (i) => discuss(task, i),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 7),
+                          child: Row(
+                            children: [
+                              Icon(Icons.rate_review_outlined, size: 16, color: AppColors.frostAccentOf(context)),
+                              const SizedBox(width: 6),
+                              const Expanded(child: Text('Draft review', style: TextStyle(fontSize: 12))),
+                              const Icon(Icons.expand_more, size: 16),
+                            ],
+                          ),
                         ),
                       ),
+                      aim: PracticeAim.review,
+                      active: session.tasks.firstOrNull == task,
                     ),
                   Row(
                     children: [
@@ -179,10 +218,15 @@ class WaifuBoard extends StatelessWidget {
                         onPressed: () => openHistory(task),
                         icon: const Icon(Icons.history, size: 16),
                       ),
-                      IconButton(
-                        tooltip: 'Draft message to ${member.name}',
-                        onPressed: session.running ? null : () => discuss(task),
-                        icon: const Icon(Icons.chat_bubble_outline, size: 18),
+                      practiceTarget(
+                        context,
+                        IconButton(
+                          tooltip: 'Draft message to ${member.name}',
+                          onPressed: session.running ? null : () => discuss(task),
+                          icon: const Icon(Icons.chat_bubble_outline, size: 18),
+                        ),
+                        aim: PracticeAim.draft,
+                        active: session.tasks.firstOrNull == task,
                       ),
                     ],
                   ),
@@ -270,7 +314,11 @@ class WaifuBoard extends StatelessWidget {
               Text('Project board', style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(width: 16),
               Expanded(child: Text('${session.tasks.where((t) => t.lane == WaifuLane.done).length} of ${session.tasks.length} done')),
-              AeroAction(label: 'Task', icon: Icons.add, press: () => _edit(context)),
+              practiceTarget(
+                context,
+                AeroAction(label: 'Task', icon: Icons.add, press: () => _edit(context)),
+                aim: PracticeAim.create,
+              ),
             ],
           ),
         ),
@@ -280,8 +328,7 @@ class WaifuBoard extends StatelessWidget {
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  for (final lane in WaifuLane.values)
-                    SizedBox(width: (size.maxWidth / 4).clamp(180.0, double.infinity), child: _lane(context, lane)),
+                  for (final lane in WaifuLane.values) SizedBox(width: (size.maxWidth / 4).clamp(180.0, double.infinity), child: _lane(context, lane)),
                 ],
               ),
             ),

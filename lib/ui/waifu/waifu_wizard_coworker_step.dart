@@ -18,6 +18,8 @@
 
 import 'package:flutter/material.dart';
 
+import 'waifu_practice_target.dart';
+
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/chat_components/chat_components.dart';
@@ -81,6 +83,7 @@ class _WaifuWizardCoworkerStepState extends State<WaifuWizardCoworkerStep> {
           const SizedBox(height: 14),
           TextField(
             key: const Key('waifu-coworker-search'),
+            readOnly: PracticeScope.of(context) != null,
             controller: _search,
             onChanged: (_) => setState(() {}),
             style: TextStyle(color: AppColors.textPrimary(context)),
@@ -122,7 +125,12 @@ class _WaifuWizardCoworkerStepState extends State<WaifuWizardCoworkerStep> {
                       final card = visible[i];
                       final picked = widget.selected;
                       final isSelected = picked != null && waifuSameCard(picked, card);
-                      return _CoworkerPick(card: card, selected: isSelected, amber: amber, honey: honey, onTap: () => widget.onSelected(card));
+                      return practiceTarget(
+                        context,
+                        _CoworkerPick(card: card, selected: isSelected, amber: amber, honey: honey, onTap: () => widget.onSelected(card)),
+                        active: picked == null,
+                        reveal: false,
+                      );
                     },
                   ),
           ),

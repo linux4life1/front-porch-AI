@@ -35,6 +35,8 @@ import 'package:front_porch_ai/ui/waifu/waifu_session_scope.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_wizard_page.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
+import 'waifu_practice_guide.dart';
+
 class WaifuHomeView extends StatefulWidget {
   const WaifuHomeView({super.key, this.onSitDown, this.lastSession, this.onResume, this.store, this.projects});
 
@@ -197,22 +199,23 @@ class _WaifuHomeViewState extends State<WaifuHomeView> {
                         ),
                       ),
                       const SizedBox(width: 12),
-                      Tooltip(
-                        message: 'Clock workshop · Practice without a project or model',
-                        child: FilledButton.tonalIcon(
-                          key: const Key('waifu-tutorial'),
-                          onPressed: _opening == null ? _practice : null,
-                          icon: const Icon(Icons.school_outlined),
-                          label: const Text('Take the tour'),
+                      if (PracticeScope.of(context) == null)
+                        Tooltip(
+                          message: 'Clock workshop · Practice without a project or model',
+                          child: FilledButton.tonalIcon(
+                            key: const Key('waifu-tutorial'),
+                            onPressed: _opening == null ? _practice : null,
+                            icon: const Icon(Icons.school_outlined),
+                            label: const Text('Take the tour'),
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),
               ),
               const SizedBox(height: 22),
               if (projects.isEmpty)
-                WaifuNewPorchCard(onTap: () => _startNew())
+                practiceTarget(context, WaifuNewPorchCard(onTap: () => _startNew()))
               else ...[
                 LayoutBuilder(
                   builder: (ctx, box) {

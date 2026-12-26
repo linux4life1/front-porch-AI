@@ -1,6 +1,9 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import 'package:flutter/material.dart';
+
+import 'waifu_practice_target.dart';
+
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/widgets/warm_dialog.dart';
 
@@ -73,6 +76,7 @@ Future<WaifuLesson?> editLesson(BuildContext context, WaifuLesson draft) {
               const SizedBox(height: 16),
               TextFormField(
                 initialValue: note,
+                readOnly: PracticeScope.of(ctx) != null,
                 autofocus: true,
                 key: const Key('waifu-lesson-note'),
                 maxLength: WaifuLesson.noteLimit,
@@ -83,12 +87,10 @@ Future<WaifuLesson?> editLesson(BuildContext context, WaifuLesson draft) {
               ),
               TextFormField(
                 initialValue: trigger,
+                readOnly: PracticeScope.of(ctx) != null,
                 key: const Key('waifu-lesson-trigger'),
                 maxLength: WaifuLesson.triggerLimit,
-                decoration: const InputDecoration(
-                  labelText: 'Match any phrase, separated by commas',
-                  helperText: 'Leave blank for general project knowledge.',
-                ),
+                decoration: const InputDecoration(labelText: 'Match any phrase, separated by commas', helperText: 'Leave blank for general project knowledge.'),
                 onChanged: (v) => update(() => trigger = v),
               ),
             ],
@@ -96,14 +98,16 @@ Future<WaifuLesson?> editLesson(BuildContext context, WaifuLesson draft) {
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(
-            onPressed:
-                note.trim().isEmpty ||
-                    note.length > WaifuLesson.noteLimit ||
-                    (trigger.trim().isNotEmpty && trigger.split(',').every((s) => s.trim().isEmpty))
-                ? null
-                : () => Navigator.pop(ctx, WaifuLesson(trigger.trim(), note.trim())),
-            child: const Text('Save lesson'),
+          practiceTarget(
+            ctx,
+            FilledButton(
+              onPressed:
+                  note.trim().isEmpty || note.length > WaifuLesson.noteLimit || (trigger.trim().isNotEmpty && trigger.split(',').every((s) => s.trim().isEmpty))
+                  ? null
+                  : () => Navigator.pop(ctx, WaifuLesson(trigger.trim(), note.trim())),
+              child: const Text('Save lesson'),
+            ),
+            active: note.trim().isNotEmpty,
           ),
         ],
       ),
@@ -139,8 +143,7 @@ Future<void> showLessons(BuildContext context, WaifuSession session, VoidCallbac
               'Each task uses up to three lessons. Matching phrases come first, then recent general notes. Removing a lesson stops future recall. Prior messages remain.',
             ),
             if (session.lessons.length >= WaifuLesson.capacity) const Text('Memory is full. Remove a lesson to resume automatic learning.'),
-            if (session.lessons.isEmpty)
-              const Padding(padding: EdgeInsets.only(top: 16), child: Text('Use /learn after a useful reply or add a lesson here.')),
+            if (session.lessons.isEmpty) const Padding(padding: EdgeInsets.only(top: 16), child: Text('Use /learn after a useful reply or add a lesson here.')),
             for (final l in session.lessons.reversed)
               ListTile(
                 contentPadding: EdgeInsets.zero,
