@@ -46,7 +46,13 @@ List<String>? _segments(String command) {
   for (final piece in pieces) {
     final text = piece.trim();
     if (text.isEmpty) return null;
-    final segment = text.replaceAll(RegExp(r'[ \t]+(?:2>&1|2>/dev/null)$'), '').replaceAll(RegExp(r'[ \t]+'), ' ');
+    // Accept one plain quoted search term as an argument, without
+    // interpreting escapes, expansion or fragments joined to options.
+    final search = RegExp(r'''^(rg|grep)( [a-zA-Z-]+)* (["'])([\w.][\w. +,-]*)\3( |$)''');
+    final literal = text
+        .replaceFirstMapped(search, (match) => match[0]!.replaceFirst('${match[3]}${match[4]}${match[3]}', 'term'))
+        .replaceFirstMapped(RegExp(r'''^(find [\w.][\w./-]*(?: -type [fd])? -name )(["'])[\w.*-]+\2$'''), (match) => '${match[1]}name');
+    final segment = literal.replaceAll(RegExp(r'[ \t]+(?:2>&1|2>/dev/null)$'), '').replaceAll(RegExp(r'[ \t]+'), ' ');
     if (!RegExp(r'^[a-zA-Z0-9_., =/*+-]+$').hasMatch(segment)) return null;
     if (segment.split(' ').any((s) => !_relative(s) || s.contains('=/'))) return null;
     result.add(segment);
