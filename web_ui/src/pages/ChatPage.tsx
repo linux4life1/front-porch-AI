@@ -49,7 +49,7 @@ export function ChatPage() {
   const evaluationView = useEvaluationView();
   useUserMessageSide();
   const session = useChatSession();
-  const send = useChatSend(session.refresh);
+  const send = useChatSend(session.refresh, session.state?.sessionId ?? null);
   const {
     opening, switching, state, loadError, streaming, streamingScenarioProse, chance, imageProg, genStatus,
     processing, showSessions, setShowSessions, sessions, loadingSessions,
@@ -140,6 +140,14 @@ export function ChatPage() {
   const [showStory, setShowStory] = useState(false);
   const [pinnedId, setPinnedId] = useState<string | null>(null);
   const [focusRealism, setFocusRealism] = useState<Realism | null>(null);
+
+  useEffect(() => {
+    setShowTheme(false);
+    setShowPersona(false);
+    setShowPicker(false);
+    setShowBudget(false);
+    setShowStory(false);
+  }, [state?.sessionId]);
 
   // The sidebar follows the speaker until a chip is tapped, then the tapped
   // member until the next turn starts (desktop `focusedChatParticipant`).
@@ -364,6 +372,7 @@ export function ChatPage() {
       authorNote={state.authorNote ?? ''}
       authorNoteDepth={state.authorNoteDepth ?? 4}
       authorNoteEnabled={state.authorNoteEnabled ?? true}
+      savingAuthorNote={send.savingAuthorNote}
       onSaveAuthorNote={saveAuthorNote}
       characterId={focused?.dbId ?? state.character?.id ?? ''}
       expressionLabel={state.expressionLabel}

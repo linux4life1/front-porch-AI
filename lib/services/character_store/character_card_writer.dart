@@ -32,15 +32,7 @@ import 'package:front_porch_ai/services/world_repository.dart';
 import 'package:front_porch_ai/utils/utils.dart' show stableGroupIdFrom;
 
 class CharacterCardWriter {
-  CharacterCardWriter({
-    required AppDatabase Function() db,
-    required CharacterMediaStore media,
-    required StorageService storage,
-    required String Function(String stored) resolveImagePath,
-  }) : _db = db,
-       _media = media,
-       _storage = storage,
-       _resolveImagePath = resolveImagePath;
+  CharacterCardWriter({required this._db, required this._media, required this._storage, required this._resolveImagePath});
 
   final AppDatabase Function() _db;
   final CharacterMediaStore _media;
@@ -161,6 +153,7 @@ class CharacterCardWriter {
     Uint8List? portraitBytes,
     ({String? path})? importPortrait,
     bool retainPortraitMetadata = false,
+    bool cardTypeOnly = false,
     CharacterCard? expectedCard,
     ReviewVoiceEdit? voiceEdit,
   }) async {
@@ -209,7 +202,7 @@ class CharacterCardWriter {
     }
     card.imagePath = fsPath;
 
-    card.frontPorchExtensions?.ensureStableId();
+    if (!cardTypeOnly) card.frontPorchExtensions?.ensureStableId();
 
     final staged = save != null || (id != null && previousPath?.startsWith('$characterVoiceRevisionDirectory/') == true);
     // Published revisions are immutable. Legacy portraits can be overwritten
@@ -255,8 +248,14 @@ class CharacterCardWriter {
         }
       }
       save?.verifyPreviousVoice(current.ttsVoice);
-      if (writePng != null) await File(path).writeAsBytes(writePng);
       final dbImagePath = storedCharacterImagePath(path);
+      if (cardTypeOnly) {
+        // Type lives in the PNG. Leave all other row fields as they were.
+        await db.updateCharacter(CharactersCompanion(id: Value(id), imagePath: Value(dbImagePath), updatedAt: Value(DateTime.now())));
+        if (writePng != null) await replaceCardFile(File(path), writePng);
+        return;
+      }
+      if (writePng != null) await File(path).writeAsBytes(writePng);
       final updated = await db.updateCharacter(characterCompanion(card, dbImagePath: dbImagePath).copyWith(id: Value(id), updatedAt: Value(DateTime.now())));
       if (save != null && !updated) throw StateError('The character being edited does not exist.');
       final toId = stableGroupIdFrom(dbImagePath, card.name);
@@ -267,12 +266,14 @@ class CharacterCardWriter {
     }
 
     final sourcePath = importPortrait == null ? fsPath : importPortrait.path;
-    final bytes = await V2CardService().encodeCharacterCardToPngBytes(
-      card,
-      legacySource == null ? sourcePath : null,
-      portraitBytes: snapshot ?? portraitBytes,
-      retainMetadata: retainPortraitMetadata,
-    );
+    final bytes = cardTypeOnly
+        ? V2CardService().patchCardType(card, snapshot ?? await File(fsPath).readAsBytes())
+        : await V2CardService().encodeCharacterCardToPngBytes(
+            card,
+            legacySource == null ? sourcePath : null,
+            portraitBytes: snapshot ?? portraitBytes,
+            retainMetadata: retainPortraitMetadata,
+          );
     if (staged) {
       await _publishRevision(db, card, bytes, publish);
       if (id != null && legacySource != null && snapshot != null) {
@@ -285,6 +286,7 @@ class CharacterCardWriter {
       await db.transaction(() => publish(fsPath, writePng: bytes));
     }
 
+    if (cardTypeOnly) return;
     final oldNameForMove = existing?.name;
     if (oldNameForMove != null) {
       try {

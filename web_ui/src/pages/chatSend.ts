@@ -34,10 +34,12 @@ export async function postChatSend(
   post: (path: string, body: unknown) => Promise<unknown> = (p, b) =>
     api.post(p, b),
   imageBase64?: string,
+  sessionId?: string | null,
 ): Promise<SendOutcome> {
   try {
-    const body: { text: string; imageBase64?: string } = { text };
+    const body: { text: string; imageBase64?: string; sessionId?: string } = { text };
     if (imageBase64) body.imageBase64 = imageBase64;
+    if (sessionId) body.sessionId = sessionId;
     await post('/api/chat/send', body);
     return { ok: true };
   } catch (e) {

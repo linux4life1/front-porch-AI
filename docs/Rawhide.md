@@ -10,6 +10,8 @@ Last shipped nightly: `nightly-rawhide.20261223.06b3a68f6`
 
 ## Unreleased
 
+- **Sort, filter and change card types in bulk.** Filter by type or sort by type and name. Use Multi-select in the library to switch cards or private group members to Character, Scenario or Bot. Existing chats keep their original type.
+
 
 
 

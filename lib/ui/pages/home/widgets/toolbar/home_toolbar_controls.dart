@@ -25,6 +25,7 @@ const kHomeToolbarSortItems = <(String, String)>[
   ('recent', 'Recent Activity'),
   ('importDate', 'Import Date'),
   ('messages', 'Messages Sent'),
+  ('cardType', 'Card type'),
 ];
 
 class HomeToolbarSortControl extends StatelessWidget {

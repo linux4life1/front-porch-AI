@@ -20,11 +20,13 @@ import {
   saveLibrarySort,
   type LibraryScope,
 } from '../libraryView';
+import type { CardType } from '../components/ScenarioCardTypeField';
 import { useLibraryActions } from './useLibrary.actions';
 
 export interface LibChar {
   id: string;
   name: string;
+  cardType?: CardType;
   /** Library label under the name ('' = none). Absent on older apps. */
   title?: string;
   tags: string[];
@@ -161,14 +163,37 @@ export function useLibrary() {
   }, []);
   const selectNone = useCallback(() => setSelectedIds(new Set()), []);
 
-  const searching = search.trim().length > 0;
+  const [cardTypeFilter, setCardTypeFilter] = useState<CardType | ''>('');
+  const filtered = useMemo(() => cardTypeFilter
+    ? chars.filter(c => (c.cardType ?? 'character') === cardTypeFilter)
+    : chars, [chars, cardTypeFilter]);
+  const searching = search.trim().length > 0 || cardTypeFilter !== '';
+  const activeScope = searching ? scope : 'currentFolder';
 
+  // Group members and folder scope are part of the selection snapshot too.
+  const [loadedRoster, setLoadedRoster] = useState<number>();
   useEffect(() => {
-    api.get<{ folders: LibFolder[] }>('/api/folders').then((r) => setFolders(r.folders)).catch(() => {});
-    api.get<{ groups: LibGroup[] }>('/api/groups').then((r) => setGroups(r.groups)).catch(() => {});
+    let cancelled = false;
+    Promise.all([
+      api.get<{ folders: LibFolder[] }>('/api/folders'),
+      api.get<{ groups: LibGroup[] }>('/api/groups'),
+    ]).then(([folderList, groupList]) => {
+      if (cancelled) return;
+      setFolders(folderList.folders);
+      setGroups(groupList.groups);
+      setLoadedRoster(reloadKey);
+    }).catch(() => {
+      if (!cancelled) setError('Could not load groups or folders. Refresh the library and try again.');
+    });
+    return () => { cancelled = true; };
   }, [reloadKey]);
 
   const [searchTerm, setSearchTerm] = useState('');
+  // Select all must never act on the previous query during the debounce
+  // or when the new folder's results have not arrived yet.
+  const [loadedFilter, setLoadedFilter] = useState<{ term: string; folderId: string | null; scope: SearchScope; reloadKey: number }>();
+  const filterPending = loadedFilter?.term !== search.trim() || loadedFilter.folderId !== folderId
+    || loadedFilter.scope !== activeScope || loadedFilter.reloadKey !== reloadKey;
   useEffect(() => {
     const timer = setTimeout(() => setSearchTerm(search), 250);
     return () => clearTimeout(timer);
@@ -182,11 +207,13 @@ export function useLibrary() {
     if (term) params.set('search', term);
     if (folderId) params.set('folder', folderId);
     if (sort !== 'name') params.set('sort', sort);
-    if (term) params.set('scope', scope);
+    if (activeScope !== 'currentFolder') params.set('scope', activeScope);
     api
       .get<LibChar[]>(`/api/characters?${params.toString()}`)
       .then((r) => {
-        if (!cancelled) setChars(r);
+        if (cancelled) return;
+        setChars(r);
+        setLoadedFilter({ term, folderId, scope: activeScope, reloadKey });
       })
       .catch((e) => {
         if (!cancelled) setError(e instanceof Error ? e.message : 'Failed to load characters');
@@ -197,7 +224,7 @@ export function useLibrary() {
     return () => {
       cancelled = true;
     };
-  }, [folderId, searchTerm, sort, scope, reloadKey]);
+  }, [folderId, searchTerm, sort, activeScope, reloadKey]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -322,7 +349,9 @@ export function useLibrary() {
   });
 
   return {
-    chars,
+    chars: filtered,
+    cardTypeFilter,
+    setCardTypeFilter,
     folders,
     groups,
     subfolders,
@@ -338,7 +367,8 @@ export function useLibrary() {
     searching,
     gridMin,
     setGridMin,
-    loading,
+    loading: loading || searchTerm.trim() !== search.trim(),
+    selectionPending: loading || filterPending || loadedRoster !== reloadKey,
     reload,
     error,
     setError,
