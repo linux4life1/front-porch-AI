@@ -43,6 +43,7 @@ class WaifuAskDialog extends StatelessWidget {
         const SingleActivator(LogicalKeyboardKey.escape): () => answer(WaifuAskDecision.deny),
       },
       child: AlertDialog(
+        constraints: const BoxConstraints(maxWidth: 560),
         backgroundColor: AppColors.cardOf(context),
         title: WaifuDialogFace(name: name, portrait: portrait, line: waifuAskHeadline(name, request)),
         content: SingleChildScrollView(
@@ -79,11 +80,12 @@ class WaifuAskDialog extends StatelessWidget {
             onPressed: () => answer(WaifuAskDecision.deny),
             child: Text('Deny', style: TextStyle(color: AppColors.textSecondary(context))),
           ),
-          TextButton(
-            key: const Key('waifu-ask-always'),
-            onPressed: () => answer(WaifuAskDecision.allowAlways),
-            child: Text('Always this session', style: TextStyle(color: amber)),
-          ),
+          if (request.grant case final grant?)
+            TextButton(
+              key: const Key('waifu-ask-remember'),
+              onPressed: () => answer(WaifuAskDecision.remember),
+              child: Text(grant.project ? 'Remember for project' : 'Allow file this session', style: TextStyle(color: amber)),
+            ),
           FilledButton(
             key: const Key('waifu-ask-once'),
             autofocus: true,

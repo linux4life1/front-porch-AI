@@ -20,7 +20,6 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
-import 'package:front_porch_ai/ui/waifu/waifu_mode_chips.dart';
 
 class WaifuModeBar extends StatelessWidget {
   const WaifuModeBar({
@@ -31,8 +30,6 @@ class WaifuModeBar extends StatelessWidget {
     this.onPathMode,
     this.enabled = true,
     bool? pathEnabled,
-    this.preserveThinking = false,
-    this.onPreserveThinking,
   }) : pathEnabled = pathEnabled ?? enabled;
 
   final WaifuMode mode;
@@ -42,41 +39,105 @@ class WaifuModeBar extends StatelessWidget {
   final bool enabled;
 
   final bool pathEnabled;
-  final bool preserveThinking;
-  final ValueChanged<bool>? onPreserveThinking;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          WaifuModeChips(mode: mode, onChanged: onChanged, enabled: enabled),
-          const SizedBox(height: 6),
-          WaifuScopeChips(pathMode: pathMode, onChanged: onPathMode, enabled: pathEnabled),
-          const SizedBox(height: 6),
-          Text(waifuPathModeSessionLine(pathMode), style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
-          if (mode == WaifuMode.yolo) ...[
-            const SizedBox(height: 6),
-            Text(waifuYoloWarning(pathMode), style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
-          ],
-          CheckboxListTile(
-            key: const Key('waifu-preserve-thinking'),
-            value: preserveThinking,
-            onChanged: !enabled || onPreserveThinking == null ? null : (v) => onPreserveThinking!(v ?? false),
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            title: Text('Preserve thinking', style: TextStyle(color: AppColors.textPrimary(context))),
-            subtitle: Text(
-              'Send prior thought tokens back on the next turn. Off drops '
-              'them. Long drafts are clipped so they cannot eat the next turn.',
-              style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
-            ),
-            controlAffinity: ListTileControlAffinity.leading,
+    final ice = AppColors.frostAccentOf(context);
+    final warning = AppColors.negativeAccentOf(context);
+    final disk = pathMode == WaifuPathMode.wholeDisk;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: AppColors.surfaceOf(context).withValues(alpha: .38),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: ice.withValues(alpha: .22)),
           ),
-        ],
-      ),
+          child: Padding(
+            padding: const EdgeInsets.all(3),
+            child: Row(
+              children: [
+                for (final m in WaifuMode.values)
+                  Expanded(
+                    child: Tooltip(
+                      message: waifuModeTooltip(m),
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: InkWell(
+                          key: Key('waifu-mode-${m.name}'),
+                          borderRadius: BorderRadius.circular(11),
+                          onTap: enabled ? () => onChanged(m) : null,
+                          child: Semantics(
+                            selected: m == mode,
+                            button: true,
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 160),
+                              padding: const EdgeInsets.symmetric(vertical: 9),
+                              decoration: m == mode
+                                  ? BoxDecoration(
+                                      borderRadius: BorderRadius.circular(11),
+                                      border: Border.all(color: (m == WaifuMode.yolo ? warning : ice).withValues(alpha: .65)),
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                        colors: [(m == WaifuMode.yolo ? warning : ice).withValues(alpha: .42), ice.withValues(alpha: .11)],
+                                      ),
+                                    )
+                                  : null,
+                              child: Column(
+                                children: [
+                                  Icon(
+                                    switch (m) {
+                                      WaifuMode.plan => Icons.route_outlined,
+                                      WaifuMode.build => Icons.construction_rounded,
+                                      WaifuMode.yolo => Icons.bolt_rounded,
+                                    },
+                                    size: 18,
+                                    color: m == WaifuMode.yolo ? warning : AppColors.textPrimary(context),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(waifuModeLabel(m), style: TextStyle(fontSize: 12, fontWeight: m == mode ? FontWeight.bold : FontWeight.normal)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        PopupMenuButton<WaifuPathMode>(
+          tooltip: waifuPathModeSessionLine(pathMode),
+          enabled: pathEnabled && onPathMode != null,
+          initialValue: pathMode,
+          onSelected: onPathMode,
+          itemBuilder: (_) => [
+            for (final scope in WaifuPathMode.values)
+              PopupMenuItem(
+                value: scope,
+                key: Key('waifu-path-mode-${scope.name}'),
+                child: ListTile(contentPadding: EdgeInsets.zero, title: Text(waifuPathModeTitle(scope)), subtitle: Text(waifuPathModeBlurb(scope))),
+              ),
+          ],
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+            child: Row(
+              children: [
+                Icon(disk ? Icons.warning_amber_rounded : Icons.shield_outlined, size: 18, color: disk ? warning : ice),
+                const SizedBox(width: 9),
+                Expanded(child: Text(disk ? 'Whole disk' : 'Project folder only', style: const TextStyle(fontSize: 13))),
+                const Icon(Icons.expand_more, size: 18),
+              ],
+            ),
+          ),
+        ),
+        if (mode == WaifuMode.yolo) Text(waifuYoloWarning(pathMode), style: TextStyle(color: warning, fontSize: 12)),
+      ],
     );
   }
 }

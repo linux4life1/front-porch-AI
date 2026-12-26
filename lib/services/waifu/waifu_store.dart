@@ -20,6 +20,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'waifu_lessons.dart';
+import 'waifu_snapshot.dart';
+import 'waifu_review.dart';
+
 import 'package:flutter/foundation.dart';
 
 import 'package:front_porch_ai/models/models.dart';
@@ -47,7 +51,16 @@ String waifuSessionSlug(String folderRoot) {
 }
 
 class WaifuProject {
-  const WaifuProject({required this.folderRoot, required this.title, required this.coworker, required this.touchedMs});
+  const WaifuProject({required this.folderRoot, required this.title, required this.coworker, required this.touchedMs, this.members, this.openTasks});
+  final int? members, openTasks;
+  factory WaifuProject.snapshot(WaifuSession s, int touchedMs) => WaifuProject(
+    folderRoot: s.folderRoot,
+    title: s.title,
+    coworker: s.member(s.roster.first),
+    touchedMs: touchedMs,
+    members: s.roster.length,
+    openTasks: s.tasks.where((t) => t.lane != WaifuLane.done).length,
+  );
 
   final String folderRoot;
   final String title;
@@ -57,30 +70,18 @@ class WaifuProject {
   String get folderName => p.basename(folderRoot);
 }
 
-Map<String, dynamic> _coworkerMap(CharacterCard c) => {
-  'name': c.name,
-  'personality': c.personality,
-  'description': c.description,
-  'systemPrompt': c.systemPrompt,
-  'mesExample': c.mesExample,
-  if (c.isBotCard) ...{
-    'botScope': c.scenario,
-    'botBehaviorInstructions': c.behaviorInstructions,
-  },
-  if (c.imagePath != null) 'imagePath': c.imagePath,
-  if (c.dbId != null) 'dbId': c.dbId,
-};
-
 CharacterCard _coworkerFrom(Map map) {
   final card = CharacterCard(
-  name: map['name']?.toString() ?? 'Coworker',
-  personality: map['personality']?.toString() ?? '',
-  description: map['description']?.toString() ?? '',
-  systemPrompt: map['systemPrompt']?.toString() ?? '',
-  mesExample: map['mesExample']?.toString() ?? '',
-  imagePath: map['imagePath']?.toString(),
-  dbId: _nonEmpty(map['dbId']),
-);
+    frontPorchExtensions: map['lite'] == true ? FrontPorchExtensions(tier: 'lite') : null,
+    name: map['name']?.toString() ?? 'Coworker',
+    personality: map['personality']?.toString() ?? '',
+    description: map['description']?.toString() ?? '',
+    systemPrompt: map['systemPrompt']?.toString() ?? '',
+    firstMessage: map['firstMessage']?.toString() ?? '',
+    mesExample: map['mesExample']?.toString() ?? '',
+    imagePath: map['imagePath']?.toString(),
+    dbId: _nonEmpty(map['dbId']),
+  );
   if (map['botScope'] case final String scope) {
     card.scenario = scope;
     final instructions = map['botBehaviorInstructions'];
@@ -126,13 +127,30 @@ class WaifuStore {
     return next;
   }
 
+  // Only a checkpoint is persistent. Never index the training project.
+  File get _practiceFile => File(p.join(directory, 'practice-v1.txt'));
+
+  Future<int> practiceStep() async {
+    await _queues[p.normalize(directory)];
+    try {
+      return int.tryParse(await _practiceFile.readAsString()) ?? 0;
+    } on FileSystemException {
+      return 0;
+    }
+  }
+
+  Future<void> savePracticeStep(int step) => _serial(() async {
+    await Directory(directory).create(recursive: true);
+    await writeFileAtomically(_practiceFile, step.toString());
+  });
+
   File get _lastFile => File(p.join(directory, kWaifuLastFile));
   File get _indexFile => File(p.join(directory, kWaifuProjectsFile));
   File _sessionFile(String folder) => File(p.join(directory, 'sessions', '${waifuSessionSlug(folder)}.json'));
 
   Future<void> saveLast(WaifuSession session) => _serial(() async {
     await Directory(p.join(directory, 'sessions')).create(recursive: true);
-    final text = _json(_sessionMap(session));
+    final text = _json(waifuSessionSnapshot(session));
     await writeFileAtomically(_lastFile, text);
     await writeFileAtomically(_sessionFile(session.folderRoot), text);
     await waifuSaveTodos(session.folderRoot, session.todos);
@@ -154,7 +172,7 @@ class WaifuStore {
 
   Future<WaifuSession?> loadSession(String folderRoot) async {
     final own = await _readSessionFile(_sessionFile(folderRoot));
-    if (own != null) return own;
+    if (own != null && own.folderRoot == folderRoot) return own;
     try {
       final last = await _readSessionFile(_lastFile);
       if (last != null && last.folderRoot == folderRoot) return last;
@@ -214,47 +232,11 @@ class WaifuStore {
     }
   }
 
-  Map<String, dynamic> _sessionMap(WaifuSession session) => {
-    'title': session.title,
-    'folderRoot': session.folderRoot,
-    'mode': session.mode.name,
-    'pathMode': session.pathMode.name,
-    'honestyAccepted': true,
-    'mcpOptIn': session.mcpOptIn,
-    'preserveThinking': session.preserveThinking,
-    'openCodeSessionId': ?session.openCodeSessionId,
-    'toolsSupported': session.toolsSupported,
-    'tokensUsed': session.tokensUsed,
-    'contextBudget': session.contextBudget,
-    'tokensFromApi': session.tokensFromApi,
-    'compactPasses': session.compactPasses,
-    'themeOverrides': session.themeOverrides.toJson(),
-    if (session.genSettings.hasOverrides) 'genSettings': session.genSettings.toJson(),
-    'coworker': _coworkerMap(session.coworker),
-    'transcript': [
-      for (final m in session.transcript)
-        {
-          'kind': m.kind.name,
-          'isUser': m.isUser,
-          'text': m.text,
-          if (m.reasoning.isNotEmpty) 'reasoning': m.reasoning,
-          if (m.imagePath != null) 'imagePath': m.imagePath,
-          if (m.hidden) 'hidden': true,
-          if (m.toolName != null) 'toolName': m.toolName,
-          if (m.toolOk != null) 'toolOk': m.toolOk,
-          if (m.toolPath != null) 'toolPath': m.toolPath,
-          if (m.toolCallId != null) 'toolCallId': m.toolCallId,
-          if (m.toolArgs != null) 'toolArgs': m.toolArgs,
-          if (m.detail != null) 'detail': m.detail,
-        },
-    ],
-  };
-
   Future<void> _upsertIndex(WaifuSession session) async {
     final now = DateTime.now().millisecondsSinceEpoch;
     final projects = await _readIndex();
     final next = <WaifuProject>[
-      WaifuProject(folderRoot: session.folderRoot, title: session.title, coworker: session.coworker, touchedMs: now),
+      WaifuProject.snapshot(session, now),
       for (final p in projects)
         if (p.folderRoot != session.folderRoot) p,
     ];
@@ -264,7 +246,15 @@ class WaifuStore {
   Future<void> _writeIndex(List<WaifuProject> projects) async {
     await Directory(directory).create(recursive: true);
     final list = [
-      for (final p in projects) {'folderRoot': p.folderRoot, 'title': p.title, 'touchedMs': p.touchedMs, 'coworker': _coworkerMap(p.coworker)},
+      for (final p in projects)
+        {
+          'folderRoot': p.folderRoot,
+          'title': p.title,
+          'touchedMs': p.touchedMs,
+          'members': p.members,
+          'openTasks': p.openTasks,
+          'coworker': waifuCoworkerSnapshot(p.coworker),
+        },
     ];
     await writeFileAtomically(_indexFile, _json(list));
   }
@@ -285,6 +275,8 @@ class WaifuStore {
             folderRoot: folder,
             title: e['title']?.toString() ?? '',
             coworker: coworker is Map ? _coworkerFrom(coworker) : CharacterCard(name: 'Coworker'),
+            members: int.tryParse(e['members'].toString()),
+            openTasks: int.tryParse(e['openTasks'].toString()),
             touchedMs: (e['touchedMs'] as num?)?.toInt() ?? 0,
           ),
         );
@@ -313,13 +305,11 @@ class WaifuStore {
       return;
     }
     if (last == null) return;
-    await _writeIndex([
-      WaifuProject(folderRoot: last.folderRoot, title: last.title, coworker: last.coworker, touchedMs: DateTime.now().millisecondsSinceEpoch),
-    ]);
+    await _writeIndex([WaifuProject.snapshot(last, DateTime.now().millisecondsSinceEpoch)]);
     await Directory(p.join(directory, 'sessions')).create(recursive: true);
     final sessionFile = _sessionFile(last.folderRoot);
     if (!await sessionFile.exists()) {
-      await writeFileAtomically(sessionFile, _json(_sessionMap(last)));
+      await writeFileAtomically(sessionFile, _json(waifuSessionSnapshot(last)));
     }
   }
 
@@ -344,6 +334,7 @@ class WaifuStore {
           final text = e['text']?.toString() ?? '';
           transcript.add(
             WaifuMessage(
+              speaker: int.tryParse("${e['speaker']}") ?? 0,
               kind: waifuMsgKindFromStored(kindName: e['kind']?.toString(), isUser: e['isUser'] == true, hidden: e['hidden'] == true),
               text: text,
               reasoning: e['reasoning']?.toString() ?? '',
@@ -358,6 +349,26 @@ class WaifuStore {
           );
         }
       }
+      // Chips are presentation data. Rebuild them from the persisted tool
+      // rows, which may precede or follow the streaming assistant placeholder.
+      int? speakerRow;
+      final calls = <WaifuToolChip>[];
+      void finishTurn() {
+        final index = speakerRow;
+        if (index != null && calls.isNotEmpty) transcript[index] = transcript[index].copyWith(chips: List.of(calls));
+        calls.clear();
+        speakerRow = null;
+      }
+
+      for (var i = 0; i < transcript.length; i++) {
+        final row = transcript[i];
+        if (row.isUser) finishTurn();
+        if (row.kind == WaifuMsgKind.assistant) speakerRow = i;
+        if (row.kind == WaifuMsgKind.tool) {
+          calls.add(WaifuToolChip(name: row.toolName ?? 'tool', detail: row.text, ok: row.toolOk == true, callId: row.toolCallId ?? ''));
+        }
+      }
+      finishTurn();
       final used = (map['tokensUsed'] as num?)?.toInt() ?? 0;
       final budgetRaw = (map['contextBudget'] as num?)?.toInt();
       final rawTheme = map['themeOverrides'];
@@ -385,11 +396,49 @@ class WaifuStore {
               toolsSupported: map['toolsSupported'] != false,
               themeOverrides: rawTheme is Map ? ChatThemeOverrides.fromJson(Map<String, dynamic>.from(rawTheme)) : null,
             )
+            ..twilight = map['twilight'] == true
+            ..rain = map['rain'] != false
+            ..glassBlur = (double.tryParse(map['glassBlur'].toString()) ?? 20).clamp(0.0, 24.0)
+            ..glassOpacity = (double.tryParse(map['glassOpacity'].toString()) ?? .54).clamp(.28, .90)
+            ..interaction = WaifuInteraction.values.firstWhere((v) => v.name == map['interaction'], orElse: () => WaifuInteraction.pair)
+            ..showTokenCounts = map['showTokenCounts'] == true
             ..tokensUsed = used < 0 ? 0 : used
             ..tokensFromApi = map['tokensFromApi'] == true
             ..openCodeSessionId = _nonEmpty(map['openCodeSessionId'])
             ..compactPasses = (map['compactPasses'] as num?)?.toInt() ?? 0
             ..contextBudget = (budgetRaw != null && budgetRaw > 0) ? budgetRaw : 8192;
+      session.approvals.restore(map['approvedJobs']);
+      session.autoLearn = map['autoLearn'] == true;
+      session.lessons.addAll(WaifuLesson.restore(map['lessons']));
+      if (map['members'] case final List members) {
+        for (final raw in members.whereType<Map>()) {
+          session.addMember(_coworkerFrom(raw));
+        }
+      }
+      session.restoreTeam(map['teamSettings']);
+      session.dynamics.restore(map['teamDynamics'], session.memberCount);
+      session.dynamics.restoreProgress(map['teamProgress'], map['teamMemories'], session.memberCount);
+      if (map['activeMember'] case final int slot) session.selectMember(slot);
+      if (map['tasks'] case final List tasks) {
+        for (final raw in tasks.whereType<Map>()) {
+          final title = _nonEmpty(raw['title']);
+          if (title == null) continue;
+          final owner = raw['owner'];
+          session.tasks.add(
+            WaifuTask(
+                title,
+                owner is int && session.roster.contains(owner) ? owner : session.roster.first,
+                lane: WaifuLane.values.firstWhere((l) => l.name == raw['lane'], orElse: () => WaifuLane.backlog),
+              )
+              ..reviewCredited = raw['reviewCredited'] == true
+              ..reviewer = session.roster.contains(raw['reviewer']) && raw['lane'] == WaifuLane.review.name ? raw['reviewer'] as int : null
+              ..turns.addAll([
+                if (raw['turns'] case final List turns)
+                  for (final item in turns) ?WaifuTaskTurn.restore(item, transcript.length, session.memberCount),
+              ]),
+          );
+        }
+      }
       final gen = map['genSettings'];
       if (gen is Map) {
         session.genSettings = ChatGenerationSettings.fromJson(Map<String, dynamic>.from(gen));

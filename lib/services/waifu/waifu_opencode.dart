@@ -25,22 +25,33 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/waifu/waifu_coworker_prompt.dart';
 import 'package:front_porch_ai/services/waifu/waifu_jail.dart';
+import 'package:front_porch_ai/services/waifu/waifu_member_model.dart';
 import 'package:front_porch_ai/services/waifu/waifu_sit_down.dart';
+import 'package:front_porch_ai/services/waifu/waifu_session.dart';
 import 'package:front_porch_ai/services/waifu/waifu_skills.dart';
 
 class OpenCodePorchBackend {
-  const OpenCodePorchBackend({required this.baseUrl, required this.apiKey, required this.modelId});
+  const OpenCodePorchBackend({
+    required this.baseUrl,
+    required this.apiKey,
+    required this.modelId,
+  });
 
   final String baseUrl;
   final String apiKey;
   final String modelId;
 }
 
-bool openCodeBackendSame(OpenCodePorchBackend a, OpenCodePorchBackend b) => a.baseUrl == b.baseUrl && a.apiKey == b.apiKey && a.modelId == b.modelId;
+bool openCodeBackendSame(OpenCodePorchBackend a, OpenCodePorchBackend b) =>
+    a.baseUrl == b.baseUrl && a.apiKey == b.apiKey && a.modelId == b.modelId;
 
 OpenCodePorchBackend openCodeBackendFromProvider(LLMService svc) {
   if (svc is OpenRouterService) {
-    return OpenCodePorchBackend(baseUrl: svc.apiUrl, apiKey: svc.apiKey.isEmpty ? 'x' : svc.apiKey, modelId: svc.modelName.isEmpty ? 'current' : svc.modelName);
+    return OpenCodePorchBackend(
+      baseUrl: svc.apiUrl,
+      apiKey: svc.apiKey.isEmpty ? 'x' : svc.apiKey,
+      modelId: svc.modelName.isEmpty ? 'current' : svc.modelName,
+    );
   }
   if (svc is KoboldService) {
     var url = svc.baseUrl;
@@ -50,12 +61,22 @@ OpenCodePorchBackend openCodeBackendFromProvider(LLMService svc) {
   throw StateError('No OpenAI-compatible backend for OpenCode');
 }
 
-String openCodeAgentForMode(WaifuMode mode) => mode == WaifuMode.plan ? 'plan' : 'waifu';
+String openCodeAgentForMode(WaifuMode mode) =>
+    mode == WaifuMode.plan ? 'plan' : 'waifu';
 
-List<Map<String, dynamic>> openCodePromptParts({required String text, Uint8List? imagePng}) {
+List<Map<String, dynamic>> openCodePromptParts({
+  required String text,
+  Uint8List? imagePng,
+}) {
   return [
     {'type': 'text', 'text': text},
-    if (imagePng != null) {'type': 'file', 'mime': 'image/png', 'filename': 'photo.png', 'url': 'data:image/png;base64,${base64Encode(imagePng)}'},
+    if (imagePng != null)
+      {
+        'type': 'file',
+        'mime': 'image/png',
+        'filename': 'photo.png',
+        'url': 'data:image/png;base64,${base64Encode(imagePng)}',
+      },
   ];
 }
 
@@ -66,12 +87,33 @@ Future<void> writeWaifuOpenCodeConfig({
   required WaifuPathMode pathMode,
   required WaifuMode mode,
   Map<String, dynamic>? mcp,
+  WaifuInteraction interaction = WaifuInteraction.pair,
+  int contextBudget = 8192,
+  int? outputLimit,
+  bool preserveThinking = false,
   Directory? skillsDir,
+  List<WaifuTeamProvider> teamProviders = const [],
 }) async {
-  await writeOpenCodeVoicePluginFile(closet);
+  await writeHistoryPlugin(
+    closet,
+    preserveThinking: preserveThinking,
+    chatty: interaction == WaifuInteraction.chatty,
+  );
   return writeOpenCodeConfigFile(
     closet,
-    buildWaifuOpenCodeConfigMap(closet: closet, coworker: coworker, backend: backend, pathMode: pathMode, mode: mode, mcp: mcp, skillsDir: skillsDir),
+    buildWaifuOpenCodeConfigMap(
+      closet: closet,
+      coworker: coworker,
+      backend: backend,
+      pathMode: pathMode,
+      mode: mode,
+      mcp: mcp,
+      interaction: interaction,
+      contextBudget: contextBudget,
+      outputLimit: outputLimit,
+      skillsDir: skillsDir,
+      teamProviders: teamProviders,
+    ),
   );
 }
 
@@ -82,14 +124,27 @@ Map<String, dynamic> buildWaifuOpenCodeConfigMap({
   required WaifuPathMode pathMode,
   required WaifuMode mode,
   Map<String, dynamic>? mcp,
+  WaifuInteraction interaction = WaifuInteraction.pair,
+  int contextBudget = 8192,
+  int? outputLimit,
   Directory? skillsDir,
+  List<WaifuTeamProvider> teamProviders = const [],
 }) {
   final jailed = pathMode == WaifuPathMode.folderJail;
-  return buildOpenCodeConfigMap(
-    agentPrompt: buildWaifuOpenCodeAgentPrompt(coworker, pathMode: pathMode),
-    planPrompt: buildWaifuPlanAgentPrompt(coworker, pathMode: pathMode),
-    voicePrompt: buildWaifuVoiceAgentPrompt(coworker),
-    pluginPath: openCodeVoicePluginSpec(closet),
+  final config = buildOpenCodeConfigMap(
+    agentPrompt: buildWaifuOpenCodeAgentPrompt(
+      coworker,
+      pathMode: pathMode,
+      interaction: interaction,
+    ),
+    planPrompt: buildWaifuPlanAgentPrompt(
+      coworker,
+      pathMode: pathMode,
+      interaction: interaction,
+    ),
+    contextBudget: contextBudget,
+    outputLimit: outputLimit,
+    pluginPath: Uri.file(historyPluginPath(closet)).toString(),
     baseUrl: backend.baseUrl,
     apiKey: backend.apiKey,
     modelId: backend.modelId,
@@ -98,7 +153,35 @@ Map<String, dynamic> buildWaifuOpenCodeConfigMap({
     defaultAgent: openCodeAgentForMode(mode),
     mcp: mcp,
     skills: skillsDir == null ? null : openCodeSkillsConfig(skillsDir),
+    extraProviders: [
+      for (final t in teamProviders)
+        OpenCodeExtraProvider(
+          id: t.id,
+          name: t.name,
+          baseUrl: t.baseUrl,
+          apiKey: t.apiKey,
+          models: t.models,
+        ),
+    ],
   );
+  // Custom OpenCode agents default to denying questions. Enable the dialog
+  // only for interactive speakers, leaving the global and report rules alone.
+  for (final agent in ['waifu', 'plan']) {
+    final settings = config['agent'][agent] as Map<String, dynamic>;
+    settings['permission'] = <String, dynamic>{
+      ...settings['permission'] as Map<String, dynamic>,
+      'question': 'allow',
+    };
+  }
+  // A silent tool turn may need one closing line. Never replay the task.
+  config['agent']['waifu-report'] = <String, Object>{
+    'description': 'Describe completed work without taking actions',
+    'mode': 'primary',
+    'model': config['agent']['waifu']['model'],
+    'prompt': buildWaifuCardPersona(coworker),
+    'permission': {'*': 'deny'},
+  };
+  return config;
 }
 
 Future<OpenCodeSessionInfo> waifuOpenCodeSitDown({
@@ -110,10 +193,28 @@ Future<OpenCodeSessionInfo> waifuOpenCodeSitDown({
   required WaifuMode mode,
   required OpenCodePorchBackend backend,
   Map<String, dynamic>? mcp,
+  WaifuInteraction interaction = WaifuInteraction.pair,
+  int contextBudget = 8192,
+  int? outputLimit,
+  bool preserveThinking = false,
   Directory? skillsDir,
   String? resumeSessionId,
+  List<WaifuTeamProvider> teamProviders = const [],
 }) async {
-  await writeWaifuOpenCodeConfig(closet: manager.closet, coworker: coworker, backend: backend, pathMode: pathMode, mode: mode, mcp: mcp, skillsDir: skillsDir);
+  await writeWaifuOpenCodeConfig(
+    closet: manager.closet,
+    coworker: coworker,
+    backend: backend,
+    pathMode: pathMode,
+    mode: mode,
+    mcp: mcp,
+    interaction: interaction,
+    contextBudget: contextBudget,
+    outputLimit: outputLimit,
+    preserveThinking: preserveThinking,
+    skillsDir: skillsDir,
+    teamProviders: teamProviders,
+  );
   await manager.stop();
   await manager.start(workingDirectory: folderRoot);
   final client = clientOf(manager.baseUri, folderRoot);
@@ -126,7 +227,10 @@ Future<OpenCodeSessionInfo> waifuOpenCodeSitDown({
       debugPrint('[waifu] could not resume OpenCode session $resume: $e');
     }
   }
-  return client.createSession(title: coworker.name, agent: openCodeAgentForMode(mode));
+  return client.createSession(
+    title: coworker.name,
+    agent: openCodeAgentForMode(mode),
+  );
 }
 
 String? waifuTurnStartAssistantId(List<OpenCodeMessageInfo> messages) {

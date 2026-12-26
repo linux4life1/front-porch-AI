@@ -27,6 +27,7 @@ final _testCommand = RegExp(
 
 String? waifuStatusLine(WaifuSession session) {
   if (!session.running) return null;
+  if (session.modelStatus != null) return session.modelStatus;
   final name = WaifuStage.of(session).name;
   for (final m in session.transcript.reversed) {
     if (m.kind == WaifuMsgKind.user) break;
@@ -53,6 +54,7 @@ String waifuToolDoing(String tool, String detail) {
       return known ? 'is reading ${_clip(what, 48)}' : 'is reading a file';
     case 'edit':
     case 'write':
+    case 'apply_patch':
     case 'patch':
     case 'multiedit':
       return known ? 'is editing ${_clip(what, 48)}' : 'is editing a file';

@@ -181,7 +181,7 @@ class _WaifuWizardPageState extends State<WaifuWizardPage> {
         backgroundColor: AppColors.surfaceOf(context),
         title: Row(
           children: [
-            Icon(Icons.auto_awesome, color: amber, size: 22),
+            Icon(Icons.code_rounded, color: amber, size: 22),
             const SizedBox(width: 8),
             const Text(kWaifuCoderName),
             const Spacer(),
@@ -190,6 +190,7 @@ class _WaifuWizardPageState extends State<WaifuWizardPage> {
         ),
       ),
       body: WaifuHomeAtmosphere(
+        panel: true,
         child: Column(
           children: [
             Expanded(

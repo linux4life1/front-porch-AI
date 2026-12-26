@@ -24,8 +24,6 @@ bool waifuThinkingNoise(String raw) {
   return t == 'thought' || t == 'thinking' || t == '...' || t == '…';
 }
 
-bool waifuDeltaGoesToThought({required bool voicePass, required bool thinking}) => thinking || !voicePass;
-
 class WaifuThinkGate {
   WaifuMessage applyDelta(WaifuMessage cur, String delta, {required bool thinking}) {
     if (delta.isEmpty) return cur;

@@ -17,10 +17,33 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 class WaifuQuestionRequest {
-  const WaifuQuestionRequest({required this.prompt, this.choices = const []});
+  const WaifuQuestionRequest({required this.prompt, this.choices = const [], this.multiple = false, this.custom = true});
 
+  factory WaifuQuestionRequest.fromOpenCode(Map<String, dynamic> question) {
+    final options = question['options'];
+    final choices = <String>[];
+    final descriptions = <String>[];
+    if (options is List) {
+      for (final option in options.whereType<Map>()) {
+        final label = option['label']?.toString() ?? '';
+        if (label.isEmpty) continue;
+        choices.add(label);
+        final detail = option['description']?.toString() ?? '';
+        if (detail.isNotEmpty) descriptions.add('$label — $detail');
+      }
+    }
+    return WaifuQuestionRequest(
+      prompt: [question['question'], ...descriptions].join('\n'),
+      choices: choices,
+      multiple: question['multiple'] == true,
+      custom: question['custom'] != false,
+    );
+  }
+
+  final bool multiple;
+  final bool custom;
   final String prompt;
   final List<String> choices;
 }
 
-typedef WaifuQuestionFn = Future<String> Function(WaifuQuestionRequest request);
+typedef WaifuQuestionFn = Future<List<String>> Function(WaifuQuestionRequest request);

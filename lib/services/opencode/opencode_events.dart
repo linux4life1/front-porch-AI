@@ -40,6 +40,8 @@ class OpenCodeToolEvent extends OpenCodeBusEvent {
     required this.ok,
     this.pending = false,
     this.callId = '',
+    this.input = const {},
+    this.metadata = const {},
     this.messageId = '',
   });
   final String sessionId;
@@ -48,6 +50,8 @@ class OpenCodeToolEvent extends OpenCodeBusEvent {
   final bool ok;
   final bool pending;
   final String callId;
+  final Map<String, dynamic> input;
+  final Map<String, dynamic> metadata;
   final String messageId;
 }
 
@@ -57,11 +61,30 @@ class OpenCodeSessionIdle extends OpenCodeBusEvent {
 }
 
 class OpenCodePermissionAsked extends OpenCodeBusEvent {
-  const OpenCodePermissionAsked({required this.permissionId, required this.sessionId, required this.permission, required this.patterns});
+  final String callId;
+  const OpenCodePermissionAsked({
+    this.callId = '',
+    required this.permissionId,
+    required this.sessionId,
+    required this.permission,
+    required this.patterns,
+  });
   final String permissionId;
   final String sessionId;
   final String permission;
   final List<String> patterns;
+}
+
+class OpenCodeQuestionAsked extends OpenCodeBusEvent {
+  const OpenCodeQuestionAsked(this.sessionId, this.id, this.questions);
+  final String sessionId;
+  final String id;
+  final List<Map<String, dynamic>> questions;
+}
+
+abstract interface class OpenCodeInteractionSink {
+  void onQuestionAsked(OpenCodeQuestionAsked event);
+  void onCompletedTool(OpenCodeToolEvent event);
 }
 
 class OpenCodeTodoItem {
@@ -111,6 +134,10 @@ abstract class OpenCodeEventSink {
   void onTokens({required int promptTokens, required int outputTokens});
 }
 
+abstract interface class OpenCodeToolInputSink {
+  void onToolInput(OpenCodeToolEvent event);
+}
+
 abstract interface class OpenCodeToolMessageSink {
   void onToolMessage(String messageId);
 }
@@ -121,7 +148,11 @@ void dispatchOpenCodeEvent(OpenCodeBusEvent event, OpenCodeEventSink sink) {
       if (delta.isNotEmpty) {
         sink.onTextDelta(delta, messageId: messageId, thinking: thinking);
       }
+    case OpenCodeQuestionAsked():
+      if (sink case final OpenCodeInteractionSink s) s.onQuestionAsked(event);
     case OpenCodeToolEvent():
+      if (sink case final OpenCodeToolInputSink input) input.onToolInput(event);
+      if (sink case final OpenCodeInteractionSink s when event.ok) s.onCompletedTool(event);
       if (sink case final OpenCodeToolMessageSink m when event.messageId.isNotEmpty) {
         m.onToolMessage(event.messageId);
       }
@@ -199,11 +230,19 @@ OpenCodeBusEvent? openCodeEventFromJson(Map<String, dynamic> json, {Map<String, 
       return _partUpdated(map, thinkByPart);
     case 'session.idle':
       return OpenCodeSessionIdle(map['sessionID']?.toString() ?? '');
-    case 'session.updated':
-      return _sessionTokens(map);
+    case 'message.updated':
+      final info = map['info'];
+      if (info is! Map || info['role'] != 'assistant') return null;
+      return _stepTokens(info, info['sessionID'] ?? map['sessionID']);
     case 'permission.asked':
     case 'permission.v2.asked':
       return _permissionAsked(map);
+    case 'question.asked':
+      final id = map['id'];
+      final sid = map['sessionID'];
+      final questions = map['questions'];
+      if (sid is! String || id is! String || !id.startsWith('que') || questions is! List) return null;
+      return OpenCodeQuestionAsked(sid, id, questions.whereType<Map<String, dynamic>>().toList());
     case 'todo.updated':
       return OpenCodeTodoUpdated(
         sessionId: map['sessionID']?.toString() ?? '',
@@ -225,23 +264,24 @@ OpenCodeBusEvent? openCodeEventFromJson(Map<String, dynamic> json, {Map<String, 
 }
 
 int _asTokenCount(dynamic v) {
-  if (v is num) return v.round();
-  return int.tryParse(v?.toString() ?? '') ?? 0;
+  final count = v is num && v.isFinite ? v.round() : int.tryParse(v?.toString() ?? '');
+  return count != null && count > 0 ? count : 0;
 }
 
-OpenCodeSessionTokens? _sessionTokens(Map<String, dynamic> map) {
-  final sid = map['sessionID']?.toString() ?? map['id']?.toString() ?? '';
-  final tokens = map['tokens'];
+// Match OpenCode's session/overflow.ts. Session totals accumulate across
+// requests, while the context window belongs to just the latest step.
+OpenCodeSessionTokens? _stepTokens(Map step, Object? sessionId) {
+  if (sessionId is! String || sessionId.isEmpty) return null;
+  final tokens = step['tokens'];
   if (tokens is! Map) return null;
-  final input = _asTokenCount(tokens['input']);
-  final output = _asTokenCount(tokens['output']);
-  final reasoning = _asTokenCount(tokens['reasoning']);
-  var cacheRead = 0;
+  final total = _asTokenCount(tokens['total']);
   final cache = tokens['cache'];
-  if (cache is Map) cacheRead = _asTokenCount(cache['read']);
-  final prompt = input + reasoning + cacheRead;
-  if (prompt <= 0 && output <= 0) return null;
-  return OpenCodeSessionTokens(sessionId: sid, promptTokens: prompt, outputTokens: output);
+  final cached = cache is Map ? _asTokenCount(cache['read']) + _asTokenCount(cache['write']) : 0;
+  final prompt = _asTokenCount(tokens['input']) + cached;
+  final used = total > 0 ? total : prompt + _asTokenCount(tokens['output']);
+  if (used == 0) return null;
+  final input = prompt.clamp(0, used);
+  return OpenCodeSessionTokens(sessionId: sessionId, promptTokens: input, outputTokens: used - input);
 }
 
 OpenCodeErrorEvent _sessionError(Map<String, dynamic> map) {
@@ -284,6 +324,7 @@ OpenCodePermissionAsked? _permissionAsked(Map<String, dynamic> map) {
   final patterns = inner['patterns'] ?? inner['resources'] ?? map['patterns'];
   return OpenCodePermissionAsked(
     permissionId: id,
+    callId: inner['tool'] is Map ? inner['tool']['callID']?.toString() ?? '' : '',
     sessionId: inner['sessionID']?.toString() ?? '',
     permission: inner['permission']?.toString() ?? inner['action']?.toString() ?? '',
     patterns: [for (final p in patterns as List? ?? const []) p.toString()],
@@ -296,7 +337,8 @@ OpenCodeBusEvent? _partUpdated(Map<String, dynamic> map, Map<String, bool>? thin
   final partType = part['type']?.toString() ?? '';
   final partId = part['id']?.toString() ?? '';
   final messageId = part['messageID']?.toString() ?? map['messageID']?.toString() ?? '';
-  final sessionId = map['sessionID']?.toString() ?? '';
+  final sessionId = (part['sessionID'] ?? map['sessionID'])?.toString() ?? '';
+  if (partType == 'step-finish') return _stepTokens(part, sessionId);
   if (partType == 'reasoning' || partType == 'thinking') {
     if (partId.isNotEmpty) thinkByPart?[partId] = true;
     final delta = map['delta']?.toString() ?? '';
@@ -310,10 +352,10 @@ OpenCodeBusEvent? _partUpdated(Map<String, dynamic> map, Map<String, bool>? thin
     if (delta.isEmpty) return null;
     return OpenCodeTextDelta(sessionId: sessionId, messageId: messageId, delta: delta, thinking: false);
   }
-  return _toolFromPart(map);
+  return _toolFromPart(map, sessionId);
 }
 
-OpenCodeToolEvent? _toolFromPart(Map<String, dynamic> map) {
+OpenCodeToolEvent? _toolFromPart(Map<String, dynamic> map, String sessionId) {
   final part = map['part'];
   if (part is! Map) return null;
   final partType = part['type']?.toString() ?? '';
@@ -322,13 +364,17 @@ OpenCodeToolEvent? _toolFromPart(Map<String, dynamic> map) {
   final status = state is Map ? state['status']?.toString() ?? '' : state?.toString() ?? '';
   final pending = status == 'pending' || status == 'running';
   final ok = status == 'completed' || status == 'success';
-  final detail = state is Map ? (state['title'] ?? state['output'] ?? status).toString() : status;
+  final input = state is Map && state['input'] is Map ? Map<String, dynamic>.from(state['input']) : <String, dynamic>{};
+  final action = input['command'] ?? input['filePath'];
+  final detail = state is Map ? (state['error'] ?? state['title'] ?? action ?? state['output'] ?? status).toString() : status;
   return OpenCodeToolEvent(
-    sessionId: map['sessionID']?.toString() ?? '',
+    sessionId: sessionId,
     name: part['tool']?.toString() ?? 'tool',
     detail: detail,
     ok: ok,
     pending: pending,
+    input: input,
+    metadata: state is Map && state['metadata'] is Map ? Map<String, dynamic>.from(state['metadata']) : const {},
     callId: part['callID']?.toString() ?? '',
     messageId: part['messageID']?.toString() ?? map['messageID']?.toString() ?? '',
   );

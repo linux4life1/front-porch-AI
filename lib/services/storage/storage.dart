@@ -5,6 +5,7 @@
 // collaborators. StorageService cannot import the top-level services barrel
 // because it is itself exported there.
 
+export 'app_data_root.dart';
 export 'directories.dart';
 export 'root_relocation.dart';
 export 'settings/appearance_settings.dart';

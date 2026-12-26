@@ -89,7 +89,7 @@ class StoryLaneHosts {
   String? label({required String type, required String url, required String model}) =>
       storyLaneHostLabel(type: type, url: url, model: model, koboldLaunchPath: _koboldLaunchPath);
 
-  LaneHost? host({required String type, required String url, required String model, String kcpps = ''}) {
+  LaneHost? host({required String type, required String url, required String model, String kcpps = '', bool coding = false}) {
     final t = type.trim();
     final isKobold = t == 'kobold';
     final laneModel = storyLaneHostModel(t, model, _koboldLaunchPath);
@@ -97,7 +97,7 @@ class StoryLaneHosts {
 
     final resolvedUrl = storyLaneResolvedUrl(t, url);
     final key = isKobold ? '' : _storage.remoteApiKeyFor(resolvedUrl);
-    final id = '$t|$resolvedUrl|$laneModel|$kcpps';
+    final id = '${coding ? 'coding|' : ''}$t|$resolvedUrl|$laneModel|$kcpps';
 
     final LLMService service;
     if (isKobold) {
@@ -124,7 +124,7 @@ class StoryLaneHosts {
           _hosts.hostForLane(role: kKoboldChatRole, type: chat.type, url: chat.url, model: chat.model, kcpps: chat.kcpps, key: chat.key) ??
           const _RemoteMouthHost();
       final lane = _hosts.hostForLane(
-        role: 'lane-${id.hashCode.toUnsigned(32).toRadixString(16)}',
+        role: '${coding ? 'coding' : 'lane'}-${id.hashCode.toUnsigned(32).toRadixString(16)}',
         type: t,
         url: url,
         model: laneModel,
