@@ -20,6 +20,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'waifu_lessons.dart';
+import 'waifu_interactions.dart';
+import 'waifu_history.dart';
 import 'waifu_review.dart';
 
 import 'package:flutter/foundation.dart';
@@ -39,14 +41,8 @@ import 'package:front_porch_ai/services/waifu/waifu_store.dart';
 import 'package:front_porch_ai/services/waifu/waifu_todos.dart';
 import 'package:front_porch_ai/services/waifu/waifu_tokens.dart';
 import 'package:front_porch_ai/services/waifu/waifu_tool_rows.dart';
-import 'package:front_porch_ai/services/waifu/waifu_turn_receipt.dart';
 
-class WaifuHarness
-    implements
-        OpenCodeEventSink,
-        OpenCodeToolInputSink,
-        OpenCodeToolMessageSink,
-        OpenCodeInteractionSink {
+class WaifuHarness implements OpenCodeEventSink, OpenCodeToolInputSink, OpenCodeToolMessageSink, OpenCodeInteractionSink {
   WaifuHarness({
     required this.session,
     OpenCodeManager? manager,
@@ -85,36 +81,22 @@ class WaifuHarness
 
   bool _aborted = false;
   int? _liveIndex;
-  String? _lastAssistantMessageId;
-
-  String? _turnFirstId;
   String? _speechId;
-  // Keep the preview for exactly as long as OpenCode can restore this turn.
-  ({
-    int owner,
-    List<WaifuPatch> patches,
-    List<WaifuWriteRecord> writes,
-    WaifuWriteRecord? last,
-    List<String> verified,
-  })?
-  _redoReceipt;
-  bool get _canRedo => _redoReceipt != null;
   final _asides = <String, String>{};
   bool _awaitingResult = false;
-  final _completedCalls = <String>{};
-  final _questions = <String>{};
-  final _permissionReplies = <String>{};
+
+  late final _history = WaifuHistory(seat, store, _emit, () => _aborted);
+  bool get canUndo => _history.canUndo;
+  bool get canRedo => _history.canRedo;
+  Future<void> undo() => _history.undo();
+  Future<void> redo() => _history.redo();
+  @override
+  void onCompletedTool(OpenCodeToolEvent event) => _history.onCompletedTool(event);
+
   final _think = WaifuThinkGate();
 
   WaifuTodos get todos => session.todos;
   bool get isRunning => session.running;
-  bool get canUndo =>
-      !session.running &&
-      seat.sessionId != null &&
-      _lastAssistantMessageId != null &&
-      !_canRedo;
-  bool get canRedo => !session.running && seat.sessionId != null && _canRedo;
-
   void applyPathMode(WaifuPathMode next) {
     session.pathMode = next;
     _emit();
@@ -131,64 +113,6 @@ class WaifuHarness
   }
 
   void refreshMeter() => _emit();
-
-  Future<void> undo() async {
-    final client = seat.client;
-    final sid = seat.sessionId;
-    var mid = _turnFirstId ?? _lastAssistantMessageId;
-    if (client == null || sid == null || session.running || _canRedo) return;
-    mid ??= waifuTurnStartAssistantId(await client.listMessages(sid));
-    if (mid == null || mid.isEmpty) {
-      session.transcript.add(_stage.nothingToUndo());
-      _emit();
-      return;
-    }
-    try {
-      await client.revert(sessionId: sid, messageId: mid);
-      _lastAssistantMessageId = mid;
-      _redoReceipt = (
-        owner: session.receiptOwner,
-        patches: session.latestPatches,
-        writes: session.turnWrites.toList(),
-        last: session.lastWrite,
-        verified: session.turnVerifyPaths.toList(),
-      );
-      _clearReceipt();
-      session.transcript.add(_stage.reverted());
-    } catch (e) {
-      session.transcript.add(_stage.snag(e));
-    }
-    _emit();
-    await store?.saveLast(session);
-  }
-
-  Future<void> redo() async {
-    final client = seat.client;
-    final sid = seat.sessionId;
-    final saved = _redoReceipt;
-    if (client == null || sid == null || saved == null || session.running) {
-      return;
-    }
-    try {
-      await client.unrevert(sid);
-      if (!identical(_redoReceipt?.writes, saved.writes)) return;
-      session.receiptOwner = saved.owner;
-      session.latestPatches = saved.patches;
-      session.lastWrite = saved.last;
-      session.turnWrites
-        ..clear()
-        ..addAll(saved.writes);
-      session.turnVerifyPaths
-        ..clear()
-        ..addAll(saved.verified);
-      _redoReceipt = null;
-      session.transcript.add(_stage.restored());
-    } catch (e) {
-      session.transcript.add(_stage.snag(e));
-    }
-    _emit();
-    await store?.saveLast(session);
-  }
 
   Future<void> compact() async {
     if (session.running) return;
@@ -209,20 +133,15 @@ class WaifuHarness
           throw StateError('The original OpenCode session is unavailable.');
         }
         client = ready;
-        await client.summarize(
-          previous,
-          providerId: kOpenCodePorchProvider,
-          modelId: seat.modelSlot,
-        );
+        final turn = seat.turnModel;
+        await client.summarize(previous, providerId: turn.providerId, modelId: turn.modelId);
       }
 
       final hold = keepLoaded;
       await (hold == null ? fold() : hold(fold));
       if (_aborted) return;
       final summary = await client.latestAssistant(previous);
-      if (summary == null ||
-          summary['summary'] != true ||
-          summary['error'] != null) {
+      if (summary == null || summary['summary'] != true || summary['error'] != null) {
         throw StateError('OpenCode did not return a completed summary.');
       }
       // The summary request still includes the old context. The next regular
@@ -230,14 +149,8 @@ class WaifuHarness
       session.compactPasses++;
       session.tokensFromApi = false;
       session.tokensUsed = 0;
-      _lastAssistantMessageId = null;
-      _turnFirstId = null;
-      _redoReceipt = null;
-      session.transcript.add(
-        const WaifuMessage.stage(
-          'Older turns folded. The full transcript stays here.',
-        ),
-      );
+      _history.reset();
+      session.transcript.add(const WaifuMessage.stage('Older turns folded. The full transcript stays here.'));
     } catch (e) {
       if (!_aborted) session.transcript.add(_stage.snag(e));
     } finally {
@@ -248,21 +161,11 @@ class WaifuHarness
     await _drainQueue();
   }
 
-  Future<void> send(
-    String task, {
-    Uint8List? imagePng,
-    String? imagePath,
-  }) async {
+  Future<void> send(String task, {Uint8List? imagePng, String? imagePath}) async {
     var text = task.trim();
     if (text.isEmpty && imagePng == null) return;
     if (session.running) {
-      session.queued.add(
-        WaifuQueuedFollowUp(
-          text: text.isEmpty ? '(photo)' : text,
-          imagePng: imagePng,
-          imagePath: imagePath,
-        ),
-      );
+      session.queued.add(WaifuQueuedFollowUp(text: text.isEmpty ? '(photo)' : text, imagePng: imagePng, imagePath: imagePath));
       _emit();
       return;
     }
@@ -277,24 +180,18 @@ class WaifuHarness
     }
     _aborted = false;
     _liveIndex = null;
-    _redoReceipt = null;
-    _lastAssistantMessageId = null;
+    _history.reset();
+    _interactions.reset();
     _asides.clear();
     _awaitingResult = false;
-    _completedCalls.clear();
-    _questions.clear();
-    _permissionReplies.clear();
-    _clearReceipt();
-    _turnFirstId = null;
+    _history.clearReceipt();
     _speechId = null;
     session.running = true;
     session.transcript.add(WaifuMessage.user(text, imagePath: imagePath));
     // Until this turn reports usage, grow the last reading by new text
     // only. Recounting the transcript would resurrect compacted history.
     session.tokensFromApi = false;
-    session.tokensUsed += waifuEstimateTokens(
-      text + lessonContext(session.lessons, text),
-    );
+    session.tokensUsed += waifuEstimateTokens(text + lessonContext(session.lessons, text));
     final responseStart = session.transcript.length;
     final boardTask = session.taskFor(text);
     final review = imagePng == null ? session.reviewTaskFor(text) : null;
@@ -316,12 +213,7 @@ class WaifuHarness
         session.transcript.add(_stage.snag(e));
       }
       if (!_aborted && review != null && owner != null) {
-        session.recordReview(
-          review,
-          owner: owner,
-          reviewer: reviewer,
-          replies: session.transcript.skip(responseStart),
-        );
+        session.recordReview(review, owner: owner, reviewer: reviewer, replies: session.transcript.skip(responseStart));
       }
       if (!session.tokensFromApi) {
         for (final message in session.transcript.skip(responseStart)) {
@@ -388,10 +280,7 @@ class WaifuHarness
       final turn = seat.turnModel;
       return client.promptAndPump(
         sessionId: sid,
-        parts: openCodePromptParts(
-          text: text + lessonContext(session.lessons, text),
-          imagePng: png,
-        ),
+        parts: openCodePromptParts(text: text + lessonContext(session.lessons, text), imagePng: png),
         system: waifuTurnVoice(session),
         agent: openCodeAgentForMode(session.mode),
         providerID: turn.providerId,
@@ -412,21 +301,17 @@ class WaifuHarness
         session.transcript.add(_stage.noPhotos());
         await pump(null);
       }
-      if (!_aborted && _turnFirstId != null && session.mode != WaifuMode.plan) {
-        await _captureDiff(client, sid);
+      if (!_aborted && _history.turnFirstId != null && session.mode != WaifuMode.plan) {
+        await _history.captureDiff(client, sid);
       }
       // A spoken intention before a tool is not a result. Keep the one-shot
       // report for a silent finish, but never talk over errors or cancellation.
       bool needsResult() =>
           !_aborted &&
-          !session.transcript
-              .skip(start)
-              .any((m) => m.kind == WaifuMsgKind.stage) &&
+          !session.transcript.skip(start).any((m) => m.kind == WaifuMsgKind.stage) &&
           (_awaitingResult || !waifuTurnSpoke(session.transcript));
       if (needsResult()) {
-        if (session.transcript
-            .skip(start)
-            .any((m) => m.kind == WaifuMsgKind.tool)) {
+        if (session.transcript.skip(start).any((m) => m.kind == WaifuMsgKind.tool)) {
           final reportTurn = seat.turnModel;
           await client.promptAndPump(
             sessionId: sid,
@@ -451,34 +336,25 @@ class WaifuHarness
   }
 
   @override
-  void onTextDelta(
-    String delta, {
-    String messageId = '',
-    bool thinking = false,
-  }) {
+  void onTextDelta(String delta, {String messageId = '', bool thinking = false}) {
     if (messageId.isNotEmpty) onToolMessage(messageId);
     if (delta.isEmpty) return;
     if (thinking && waifuThinkingNoise(delta)) return;
     if (!thinking && delta.trim().isNotEmpty) _awaitingResult = false;
     final idx = _ensureLiveAssistant(thinking: thinking);
     if (!thinking && messageId.isNotEmpty) {
-      if (_speechId != null &&
-          _speechId != messageId &&
-          session.transcript[idx].text.isNotEmpty) {
+      if (_speechId != null && _speechId != messageId && session.transcript[idx].text.isNotEmpty) {
         delta = '\n\n$delta';
       }
       _speechId = messageId;
     }
-    session.transcript[idx] = _think.applyDelta(
-      session.transcript[idx],
-      delta,
-      thinking: thinking,
-    );
+    session.transcript[idx] = _think.applyDelta(session.transcript[idx], delta, thinking: thinking);
     _emit();
   }
 
   @override
   void onToolInput(OpenCodeToolEvent event) {
+    _interactions.track(event);
     if (_aborted ||
         session.interaction != WaifuInteraction.chatty ||
         event.callId.isEmpty ||
@@ -494,74 +370,45 @@ class WaifuHarness
     final card = session.coworker;
     final samples = '${card.firstMessage}\n${card.mesExample}'.toLowerCase();
     final sentences = line.toLowerCase().split(RegExp(r'[.!?。！？]+'));
-    if (sentences.any(
-      (sentence) =>
-          sentence.trim().length >= 16 && samples.contains(sentence.trim()),
-    )) {
+    if (sentences.any((sentence) => sentence.trim().length >= 16 && samples.contains(sentence.trim()))) {
       return;
     }
     _asides[event.callId] = line;
     final index = _ensureLiveAssistant(thinking: false);
     final message = session.transcript[index];
     if (message.text.trimRight().endsWith(line)) return;
-    session.transcript[index] = message.copyWith(
-      text: message.text.isEmpty ? line : '${message.text}\n\n$line',
-    );
+    session.transcript[index] = message.copyWith(text: message.text.isEmpty ? line : '${message.text}\n\n$line');
     _speechId = event.messageId;
     _emit();
   }
 
   @override
   void onToolMessage(String messageId) {
-    _lastAssistantMessageId = messageId;
-    _turnFirstId ??= messageId;
+    _history.lastAssistantMessageId = messageId;
+    _history.turnFirstId ??= messageId;
   }
 
   @override
-  void onTool({
-    required String name,
-    required String detail,
-    required bool ok,
-    bool pending = false,
-    String callId = '',
-  }) {
+  void onTool({required String name, required String detail, required bool ok, bool pending = false, String callId = ''}) {
     if (_asides.isNotEmpty) _awaitingResult = true;
-    waifuUpsertToolRow(
-      session.transcript,
-      name: name,
-      detail: detail,
-      ok: ok,
-      pending: pending,
-      callId: callId,
-    );
+    waifuUpsertToolRow(session.transcript, name: name, detail: detail, ok: ok, pending: pending, callId: callId);
     final idx = _ensureLiveAssistant(thinking: false);
     session.transcript[idx] = waifuWithToolChip(
       session.transcript[idx],
-      WaifuToolChip(
-        name: name,
-        detail: detail,
-        ok: ok,
-        pending: pending,
-        callId: callId,
-      ),
+      WaifuToolChip(name: name, detail: detail, ok: ok, pending: pending, callId: callId),
     );
     _emit();
   }
 
   @override
   void onPermissionAsk(OpenCodePermissionAsked ask) {
-    unawaited(_guardInteraction(_replyPermission(ask)));
+    _interactions.ask(ask, onAsk);
   }
 
   @override
   void onTodo(List<OpenCodeTodoItem> todos) {
     session.todos.write([
-      for (var i = 0; i < todos.length; i++)
-        {
-          'id': '${i + 1}',
-          'content': todos[i].content,
-          'status': todos[i].status,
-        },
+      for (var i = 0; i < todos.length; i++) {'id': '${i + 1}', 'content': todos[i].content, 'status': todos[i].status},
     ]);
     unawaited(
       waifuSaveTodos(session.folderRoot, session.todos).catchError((Object e) {
@@ -579,9 +426,7 @@ class WaifuHarness
       final start = cur.thinkingStartMs;
       var next = cur;
       if (start != null && cur.thinkingMs == 0) {
-        next = next.copyWith(
-          thinkingMs: DateTime.now().millisecondsSinceEpoch - start,
-        );
+        next = next.copyWith(thinkingMs: DateTime.now().millisecondsSinceEpoch - start);
       }
       session.transcript[idx] = next;
     }
@@ -605,13 +450,7 @@ class WaifuHarness
       }
     }
     final now = DateTime.now().millisecondsSinceEpoch;
-    session.transcript.add(
-      WaifuMessage.assistant(
-        '',
-        speaker: session.activeMember,
-        thinkingStartMs: thinking ? now : null,
-      ),
-    );
+    session.transcript.add(WaifuMessage.assistant('', speaker: session.activeMember, thinkingStartMs: thinking ? now : null));
     _liveIndex = session.transcript.length - 1;
     return _liveIndex!;
   }
@@ -631,148 +470,13 @@ class WaifuHarness
     _emit();
   }
 
-  Future<void> _captureDiff(OpenCodeClient client, String sid) async {
-    try {
-      final info = await client.latestAssistant(sid);
-      if (info?['id'] != _lastAssistantMessageId) return;
-      final parent = info?['parentID'];
-      if (parent is! String || parent.isEmpty) return;
-      var patches = WaifuPatch.fromSnapshots(
-        await client.fetchMessageDiff(sid, parent),
-      );
-      // Snapshot summaries finish asynchronously inside OpenCode.
-      if (patches.isEmpty && session.turnWrites.isNotEmpty) {
-        await Future<void>.delayed(const Duration(milliseconds: 200));
-        if (_aborted) return;
-        patches = WaifuPatch.fromSnapshots(
-          await client.fetchMessageDiff(sid, parent),
-        );
-      }
-      if (!_aborted && patches.isNotEmpty) {
-        session.latestPatches = waifuBoundPatches(patches);
-      }
-    } catch (e) {
-      debugPrint('[Waifu] Turn diff unavailable (${e.runtimeType})');
-    }
-  }
-
-  void _clearReceipt() {
-    session.latestPatches = const [];
-    session.turnWrites.clear();
-    session.lastWrite = null;
-    session.turnVerifyPaths.clear();
-  }
-
   @override
-  void onCompletedTool(OpenCodeToolEvent event) {
-    if (event.callId.isNotEmpty && !_completedCalls.add(event.callId)) return;
-    final toolPatches = waifuToolPatches(event, session.folderRoot).toList();
-    if (toolPatches.isNotEmpty) {
-      session.latestPatches = waifuBoundPatches([
-        ...session.latestPatches,
-        ...toolPatches,
-      ]);
-    }
-    for (final change in waifuToolChanges(event, session.folderRoot)) {
-      session.receiptOwner = session.activeMember;
-      session.turnWrites.add(change);
-      session.lastWrite = change;
-    }
-  }
+  void onQuestionAsked(OpenCodeQuestionAsked event) => _interactions.question(event, onQuestion);
 
-  @override
-  void onQuestionAsked(OpenCodeQuestionAsked event) {
-    if (!_questions.add(event.id)) return;
-    unawaited(_guardInteraction(_answer(event)));
-  }
-
-  Future<void> _guardInteraction(Future<void> action) async {
-    try {
-      await action;
-    } catch (e) {
-      if (!_aborted) {
-        onError('Could not deliver your decision to OpenCode: $e');
-        abort();
-      }
-    }
-  }
-
-  Future<void> _answer(OpenCodeQuestionAsked event) async {
-    final client = seat.client;
-    if (client == null || event.sessionId != seat.sessionId) return;
-    final answers = <List<String>>[];
-    for (final question in event.questions) {
-      final request = WaifuQuestionRequest.fromOpenCode(question);
-      final answer = await onQuestion?.call(request) ?? const <String>[];
-      if (_aborted || event.sessionId != seat.sessionId) return;
-      if (answer.isEmpty) break;
-      answers.add(answer);
-    }
-    final complete =
-        answers.isNotEmpty && answers.length == event.questions.length;
-    await _deliverStaleTolerant(
-      client.answerQuestion(event.id, complete ? answers : null),
-    );
-  }
-
-  /// A decision delivery can race the server that issued the ask: a re-sit,
-  /// a duplicate event or an already-answered request makes OpenCode reply 404.
-  /// That is not a safety failure and must not abort the turn — the stream
-  /// close surfaces a genuinely dead seat on its own.
-  Future<void> _deliverStaleTolerant(Future<void> delivery) async {
-    try {
-      await delivery;
-    } on StateError catch (e) {
-      if (!e.message.contains('404')) rethrow;
-      debugPrint('[waifu] decision already resolved server-side: $e');
-    }
-  }
-
-  Future<void> _replyPermission(OpenCodePermissionAsked ask) async {
-    final client = seat.client;
-    final id = seat.sessionId;
-    if (client == null || id == null) return;
-    if (ask.sessionId != id) return;
-    if (!_permissionReplies.add(ask.permissionId)) return;
-    String response;
-    if (session.mode == WaifuMode.yolo) {
-      response = 'once';
-    } else {
-      final verdict = classifyWaifuPermission(
-        permission: ask.permission,
-        patterns: ask.patterns,
-        folderJail: session.pathMode == WaifuPathMode.folderJail,
-      );
-      if (verdict == WaifuPermissionVerdict.allow) {
-        response = 'once';
-      } else if (verdict == WaifuPermissionVerdict.deny) {
-        response = 'reject';
-      } else {
-        final decision =
-            await onAsk?.call(
-              WaifuAskRequest(
-                toolName: ask.permission,
-                summary: ask.patterns.join('\n'),
-              ),
-            ) ??
-            WaifuAskDecision.deny;
-        response = switch (decision) {
-          WaifuAskDecision.allowOnce => 'once',
-          WaifuAskDecision.allowAlways => 'always',
-          WaifuAskDecision.deny => 'reject',
-        };
-      }
-    }
-    if (_aborted || id != seat.sessionId) return;
-    await _deliverStaleTolerant(
-      client.respondPermission(
-        sessionId: id,
-        permissionId: ask.permissionId,
-        response: response,
-      ),
-    );
-  }
-
+  late final _interactions = WaifuInteractions(seat, store, () => _aborted, (error) {
+    onError(error);
+    abort();
+  });
   WaifuStage get _stage => WaifuStage.of(session);
 
   void _emit() => onChanged?.call();

@@ -51,42 +51,46 @@ class OpenCodeProcessHandle {
 
 typedef OpenCodeOrphanSweep = Future<int> Function(String binaryPath);
 
-/// PIDs of `opencode serve` processes launched from [binaryPath], parsed from
-/// `ps -ax -o pid=,command=` output. Excludes [currentPid].
+/// Only a reparented process with our exact launch arguments qualifies.
+/// An active workspace's server still has a live parent. Fail closed on
+/// truncated output, wrapper processes and unfamiliar launch arguments.
 List<int> openCodeOrphanPidsFromPs(String psOutput, String binaryPath, {int? currentPid}) {
-  if (binaryPath.isEmpty) return const <int>[];
+  if (binaryPath.isEmpty) return const [];
+  final server = RegExp(
+    r'^\s*(\d+)\s+1\s+' + RegExp.escape(binaryPath) + r' serve --hostname 127\.0\.0\.1 --port (\d+) --print-logs --log-level DEBUG$',
+  );
   final out = <int>[];
-  final line = RegExp(r'^(\d+)\s+(.*)$');
   for (final raw in psOutput.split('\n')) {
-    final match = line.firstMatch(raw.trimLeft());
+    final match = server.firstMatch(raw);
     if (match == null) continue;
-    final pid = int.tryParse(match.group(1)!);
-    if (pid == null || pid == currentPid) continue;
-    final command = match.group(2)!;
-    if (!command.contains(binaryPath)) continue;
-    if (!RegExp(r'\bserve\b').hasMatch(command)) continue;
-    out.add(pid);
+    final id = int.tryParse(match[1]!);
+    final port = int.tryParse(match[2]!);
+    if (id != null && id > 1 && id != currentPid && port != null && port > 0 && port <= 65535) out.add(id);
   }
   return out;
 }
 
-/// Stops any `opencode serve` left behind by an earlier app run or a crash so
-/// only one server ever owns the closet (a second one causes 404s on replies).
 Future<int> openCodeSweepOrphans(String binaryPath) async {
   if (Platform.isWindows || binaryPath.isEmpty) return 0;
   try {
-    final result = await Process.run('ps', ['-ax', '-o', 'pid=,command=']);
-    if (result.exitCode != 0) return 0;
-    final pids = openCodeOrphanPidsFromPs(result.stdout.toString(), binaryPath, currentPid: pid);
-    if (pids.isEmpty) return 0;
-    for (final p in pids) {
-      Process.killPid(p, ProcessSignal.sigterm);
+    final result = await Process.run('ps', ['-axww', '-o', 'pid=,ppid=,command=']);
+    if (result.exitCode != 0) {
+      stderr.writeln('[OpenCode] orphan check failed: ${result.stderr}');
+      return 0;
     }
-    await Future<void>.delayed(const Duration(milliseconds: 200));
-    for (final p in pids) {
-      Process.killPid(p, ProcessSignal.sigkill);
+    final candidates = openCodeOrphanPidsFromPs(result.stdout.toString(), binaryPath, currentPid: pid);
+    var stopped = 0;
+    for (final id in candidates) {
+      // Check ownership again immediately before signalling. Never send a
+      // delayed SIGKILL to a PID that may have been recycled.
+      final check = await Process.run('ps', ['-ww', '-p', '$id', '-o', 'pid=,ppid=,command=']);
+      if (check.exitCode == 0 &&
+          openCodeOrphanPidsFromPs(check.stdout.toString(), binaryPath).contains(id) &&
+          Process.killPid(id, ProcessSignal.sigterm)) {
+        stopped++;
+      }
     }
-    return pids.length;
+    return stopped;
   } catch (e) {
     stderr.writeln('[OpenCode] orphan sweep failed: $e');
     return 0;

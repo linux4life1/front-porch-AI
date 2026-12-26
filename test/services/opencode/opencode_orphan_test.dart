@@ -8,15 +8,20 @@ import 'package:front_porch_ai/services/opencode/opencode.dart';
 
 void main() {
   test('ps output parser finds only servers launched from the closet binary', () {
-    const ps = '''
-    101 /Applications/Other.app/Contents/MacOS/Other serve --port 1
-    202 /tmp/root/opencode-bin/opencode serve --hostname 127.0.0.1 --port 52465 --print-logs
-    303 /tmp/root/opencode-bin/opencode
-    404 /usr/bin/grep opencode serve
-    505 /tmp/root/opencode-bin/opencode serve --hostname 127.0.0.1 --port 52586
+    const binary = '/tmp/example root/opencode-bin/opencode';
+    const cmd = '$binary serve --hostname 127.0.0.1 --port 52465 --print-logs --log-level DEBUG';
+    const ps =
+        '''
+    101 1 /usr/bin/editor $cmd
+    202 1 $cmd
+    303 99 $cmd
+    404 1 $cmd --extra
+    505 1 $cmd
+    606 1 $binary serve
+    707 1 /other$cmd
     ''';
-    expect(openCodeOrphanPidsFromPs(ps, '/tmp/root/opencode-bin/opencode', currentPid: 505), [202]);
-    expect(openCodeOrphanPidsFromPs(ps, '/tmp/root/opencode-bin/opencode'), [202, 505]);
+    expect(openCodeOrphanPidsFromPs(ps, binary, currentPid: 505), [202]);
+    expect(openCodeOrphanPidsFromPs(ps, binary), [202, 505]);
     expect(openCodeOrphanPidsFromPs(ps, ''), isEmpty);
   });
 
@@ -49,22 +54,22 @@ void main() {
     await manager.stop();
   });
 
-  test('the real sweep stops a server left behind by an earlier run', () async {
+  test('the real sweep leaves a live child server alone', () async {
     if (Platform.isWindows) return;
     final root = await Directory.systemTemp.createTemp('opencode-sweep-');
     addTearDown(() => root.delete(recursive: true));
     await Directory('${root.path}/opencode-bin').create(recursive: true);
     final binary = '${root.path}/opencode-bin/opencode';
-    await File(binary).writeAsString('#!/bin/sh\nsleep 30\n');
+    await File(binary).writeAsString('#!/bin/sh\nsleep 3\n');
     await Process.run('chmod', ['+x', binary]);
 
-    final orphan = await Process.start(binary, ['serve', '--hostname', '127.0.0.1', '--port', '0']);
+    final orphan = await Process.start(binary, openCodeServeArgs(52465));
     addTearDown(() => orphan.kill(ProcessSignal.sigkill));
     await Future<void>.delayed(const Duration(milliseconds: 300));
 
     final swept = await openCodeSweepOrphans(binary);
-    expect(swept, greaterThanOrEqualTo(1));
-    final exit = await orphan.exitCode.timeout(const Duration(seconds: 3), onTimeout: () => -1);
-    expect(exit, isNot(-1), reason: 'the orphaned serve process should be gone');
+    expect(swept, 0);
+    final exit = await orphan.exitCode.timeout(const Duration(milliseconds: 300), onTimeout: () => -1);
+    expect(exit, -1, reason: 'the active server should still be running');
   });
 }

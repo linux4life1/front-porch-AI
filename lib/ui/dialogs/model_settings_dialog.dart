@@ -235,6 +235,7 @@ class _ModelSettingsDialogState extends State<ModelSettingsDialog> {
         body: [
           Flexible(
             child: WaifuMemberModelBody(
+              key: ValueKey(slot),
               session: team.session,
               slot: slot,
               onChanged: team.onChanged,

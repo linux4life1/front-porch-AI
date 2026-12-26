@@ -169,7 +169,7 @@ Map<String, dynamic> openCodePermissionMap({
 }) {
   final askOrAllow = yolo ? 'allow' : 'ask';
   return {
-    // Reading and planning never touch the project, so they never ask.
+    '*': askOrAllow,
     'read': 'allow',
     'glob': 'allow',
     'grep': 'allow',
@@ -198,6 +198,7 @@ const kOpenCodeBashDeny = [
 
 Map<String, dynamic> openCodePlanPermissionMap({required bool folderJail}) {
   return {
+    '*': 'deny',
     'read': 'allow',
     'glob': 'allow',
     'grep': 'allow',

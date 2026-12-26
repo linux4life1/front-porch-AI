@@ -49,6 +49,13 @@ void main() {
       await tap(find.text('Board'));
       expect(find.textContaining('Review the work'), findsOneWidget);
       await tap(find.byTooltip('Exit tour'));
+      s.approvals.remember(waifuGrantFor('bash', ['dart test'])!);
+      await command('/approvals');
+      expect(find.text('dart test'), findsOneWidget);
+      await tap(find.text('Revoke'));
+      expect(s.approvals.allowed, isEmpty);
+      expect(find.text('No saved approvals.'), findsOneWidget);
+      await tap(find.text('Close'));
       await command('/plan');
       expect(s.mode, WaifuMode.plan);
       await command('/remember Keep durations compact');

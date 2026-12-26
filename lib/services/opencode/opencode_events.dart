@@ -61,7 +61,14 @@ class OpenCodeSessionIdle extends OpenCodeBusEvent {
 }
 
 class OpenCodePermissionAsked extends OpenCodeBusEvent {
-  const OpenCodePermissionAsked({required this.permissionId, required this.sessionId, required this.permission, required this.patterns});
+  final String callId;
+  const OpenCodePermissionAsked({
+    this.callId = '',
+    required this.permissionId,
+    required this.sessionId,
+    required this.permission,
+    required this.patterns,
+  });
   final String permissionId;
   final String sessionId;
   final String permission;
@@ -317,6 +324,7 @@ OpenCodePermissionAsked? _permissionAsked(Map<String, dynamic> map) {
   final patterns = inner['patterns'] ?? inner['resources'] ?? map['patterns'];
   return OpenCodePermissionAsked(
     permissionId: id,
+    callId: inner['tool'] is Map ? inner['tool']['callID']?.toString() ?? '' : '',
     sessionId: inner['sessionID']?.toString() ?? '',
     permission: inner['permission']?.toString() ?? inner['action']?.toString() ?? '',
     patterns: [for (final p in patterns as List? ?? const []) p.toString()],

@@ -97,6 +97,22 @@ void main() {
       await t.pumpAndSettle();
     }
 
+    s.configure(
+      1,
+      StudioRole.architect,
+      const WaifuMemberModel.remote(
+        'https://example.org/v1',
+        'project-model',
+      ).encode(),
+    );
+    await openTeam();
+    await tap(find.widgetWithText(ChoiceChip, 'Luna'));
+    expect(find.text('project-model'), findsOneWidget);
+    expect(find.textContaining('route to example.org.'), findsOneWidget);
+    await doubleTapNoFrame(t, find.text('Apply'));
+    await t.pumpAndSettle();
+    expect(s.role(1), StudioRole.architect);
+    expect(s.modelChoice(1).modelId, 'project-model');
     await openTeam();
     await tap(find.text('Generalist'));
     await tap(find.text('Reviewer').last);

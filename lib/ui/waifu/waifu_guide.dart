@@ -12,7 +12,8 @@ enum StudioCommand {
   remember('Review a note before saving'),
   board('Open the team board'),
   chat('Return to team chat'),
-  model('Configure the shared model'),
+  model('Configure shared and teammate models'),
+  approvals('Review and revoke project and session approvals'),
   plan('Switch to read-only planning'),
   build('Switch to Build'),
   focus('Keep replies concise'),
@@ -85,7 +86,10 @@ Future<WaifuLesson?> editLesson(BuildContext context, WaifuLesson draft) {
                 initialValue: trigger,
                 key: const Key('waifu-lesson-trigger'),
                 maxLength: WaifuLesson.triggerLimit,
-                decoration: const InputDecoration(labelText: 'Match any phrase, separated by commas', helperText: 'Leave blank for general project knowledge.'),
+                decoration: const InputDecoration(
+                  labelText: 'Match any phrase, separated by commas',
+                  helperText: 'Leave blank for general project knowledge.',
+                ),
                 onChanged: (v) => update(() => trigger = v),
               ),
             ],
@@ -95,7 +99,9 @@ Future<WaifuLesson?> editLesson(BuildContext context, WaifuLesson draft) {
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           FilledButton(
             onPressed:
-                note.trim().isEmpty || note.length > WaifuLesson.noteLimit || (trigger.trim().isNotEmpty && trigger.split(',').every((s) => s.trim().isEmpty))
+                note.trim().isEmpty ||
+                    note.length > WaifuLesson.noteLimit ||
+                    (trigger.trim().isNotEmpty && trigger.split(',').every((s) => s.trim().isEmpty))
                 ? null
                 : () => Navigator.pop(ctx, WaifuLesson(trigger.trim(), note.trim())),
             child: const Text('Save lesson'),
@@ -134,7 +140,8 @@ Future<void> showLessons(BuildContext context, WaifuSession session, VoidCallbac
               'Each task uses up to three lessons. Matching phrases come first, then recent general notes. Removing a lesson stops future recall. Prior messages remain.',
             ),
             if (session.lessons.length >= WaifuLesson.capacity) const Text('Memory is full. Remove a lesson to resume automatic learning.'),
-            if (session.lessons.isEmpty) const Padding(padding: EdgeInsets.only(top: 16), child: Text('Use /learn after a useful reply or add a lesson here.')),
+            if (session.lessons.isEmpty)
+              const Padding(padding: EdgeInsets.only(top: 16), child: Text('Use /learn after a useful reply or add a lesson here.')),
             for (final l in session.lessons.reversed)
               ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -193,3 +200,50 @@ Future<void> showLessons(BuildContext context, WaifuSession session, VoidCallbac
     ),
   ),
 );
+
+Future<void> showWaifuApprovals(BuildContext context, WaifuSession session, VoidCallback changed) async {
+  final approvals = session.approvals;
+  await showWarmDialogOf<void>(
+    context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, refresh) => WarmDialog(
+        title: 'Approvals',
+        icon: Icons.verified_user_outlined,
+        width: 520,
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(session.folderRoot, style: Theme.of(ctx).textTheme.titleSmall),
+              const SizedBox(height: 8),
+              const Text(
+                'All teammates share these Build permissions in folder mode. Project approvals survive reopening. File approvals expire when you leave.',
+              ),
+              const SizedBox(height: 12),
+              if (approvals.allowed.isEmpty) const Text('No saved approvals.'),
+              for (final grant in approvals.allowed)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(grant.label),
+                  subtitle: Text(grant.project ? 'This project' : 'This session'),
+                  trailing: TextButton(
+                    onPressed: () {
+                      refresh(() => approvals.revoke(grant));
+                      changed();
+                    },
+                    child: const Text('Revoke'),
+                  ),
+                ),
+              if (approvals.recent.isNotEmpty) ...[
+                const Divider(),
+                Text('Recent decisions this session', style: Theme.of(ctx).textTheme.titleSmall),
+                for (final entry in approvals.recent) Padding(padding: const EdgeInsets.only(top: 8), child: Text(entry)),
+              ],
+            ],
+          ),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close'))],
+      ),
+    ),
+  );
+}

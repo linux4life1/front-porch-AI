@@ -25,7 +25,8 @@ import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_session_scope.dart';
 
 class WaifuSessionController extends ChangeNotifier {
-  WaifuSessionController({required this.session, this.store, Future<void> Function()? releaseTools}) : _releaseTools = releaseTools ?? releasePorchToolsMcp;
+  WaifuSessionController({required this.session, this.store, Future<void> Function()? releaseTools})
+    : _releaseTools = releaseTools ?? releasePorchToolsMcp;
 
   final WaifuSession session;
   final WaifuStore? store;
@@ -209,6 +210,7 @@ class WaifuSessionController extends ChangeNotifier {
 
   @override
   void dispose() {
+    session.approvals.endSession();
     session.langs?.killAll();
     final h = _harness;
     if (h != null) {

@@ -68,7 +68,9 @@ class _WaifuMemberModelBodyState extends State<WaifuMemberModelBody> {
     _successor = peers.firstOrNull;
     if (context.read<LLMProvider?>()?.isLocal == true) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted) return;
         await context.read<ModelManager?>()?.refreshModels();
+        if (mounted) setState(() {});
       });
     }
   }
@@ -140,6 +142,7 @@ class _WaifuMemberModelBodyState extends State<WaifuMemberModelBody> {
         _choice = WaifuMemberModel.local(paths.isNotEmpty ? paths.first : '');
         _modelId = null;
       } else {
+        if (lane != _choice.baseUrl) _modelId = null;
         _choice = WaifuMemberModel.remote(lane, _modelId ?? '');
       }
     });
@@ -170,7 +173,7 @@ class _WaifuMemberModelBodyState extends State<WaifuMemberModelBody> {
       return _choice.modelId.trim().isNotEmpty;
     }
     if (_choice.kind == WaifuMemberModelKind.local) {
-      return (_choice.path ?? '').isNotEmpty;
+      return _localPaths.contains(_choice.path);
     }
     return true;
   }
@@ -203,9 +206,7 @@ class _WaifuMemberModelBodyState extends State<WaifuMemberModelBody> {
             overflow: TextOverflow.ellipsis,
           ),
         ),
-      if (_choice.kind == WaifuMemberModelKind.local &&
-          _localPaths.isNotEmpty &&
-          !_localPaths.contains(_choice.path))
+      if (_choice.kind == WaifuMemberModelKind.local && _localPaths.isEmpty)
         DropdownMenuItem(
           value: kWaifuLocalLane,
           enabled: false,
@@ -334,7 +335,7 @@ class _WaifuMemberModelBodyState extends State<WaifuMemberModelBody> {
             ],
           ),
           Text(
-            'This teammate\'s coding turns route to $_laneLabel(url). Banter, lessons and questions stay on the shared model.',
+            'This teammate\'s coding turns route to ${_laneLabel(url)}. Banter, lessons and questions stay on the shared model.',
             style: TextStyle(
               color: AppColors.textSecondary(context),
               fontSize: 12,
@@ -378,6 +379,8 @@ class _WaifuMemberModelBodyState extends State<WaifuMemberModelBody> {
             },
           ),
           const SizedBox(height: 8),
+          if (!paths.contains(_choice.path))
+            Text('The saved model is unavailable. Choose an installed model.'),
           Text(
             'KoboldCpp loads this model when you send work and restores the shared model afterward. Large models can take a while.',
             style: TextStyle(
