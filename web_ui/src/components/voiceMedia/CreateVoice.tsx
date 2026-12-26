@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { useEffect, useId, useRef, useState } from 'react';
+import { isVoicePlaying, waitForVoiceIdle } from '../voiceActivity';
 import { api } from '../../api/client';
 import type { ZonosAccent } from '../ZonosAccentFields';
 import { ManageVoices } from './ManageVoices';
@@ -83,6 +84,7 @@ function CreateVoiceDialog({ previous, recovered, refresh, target, accent, close
   const objectUrl = useRef<string | null>(null);
   const prepared = useRef<{ take: string; dialogue: boolean } | null>(null);
   const [id] = useState(voiceDraftId);
+  const waiting = useRef<AbortController | null>(null);
   const lifetime = useRef({ epoch: 0, requestedTake: false });
   const accepted = useRef(false);
   const [provider, setProvider] = useState<VoiceDesigner | null>(null);
@@ -138,6 +140,7 @@ function CreateVoiceDialog({ previous, recovered, refresh, target, accent, close
     const request = lifetime.current;
     return () => {
       request.epoch++;
+      waiting.current?.abort();
       player?.pause();
       if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
       if (request.requestedTake && !accepted.current) void discardVoiceDraft({ target, draft: id });
@@ -150,6 +153,7 @@ function CreateVoiceDialog({ previous, recovered, refresh, target, accent, close
     let timer: number | undefined;
     const poll = async () => {
       try {
+        if (waiting.current) return;
         const state = await api.post<{ phase: string | null }>(`${voiceCreationUrl}/operation`, { target, draft: id, take: operation });
         if (active) setQueuedTake(state.phase === 'queued' ? operation : null);
       } catch {
@@ -198,6 +202,17 @@ function CreateVoiceDialog({ previous, recovered, refresh, target, accent, close
     setStatus(label);
     setError('');
     try {
+      if (target === 'cast' && isVoicePlaying()) {
+        const ticket = waiting.current = new AbortController();
+        setStatus('Waiting for playback to finish…');
+        try {
+          await waitForVoiceIdle(ticket.signal);
+        } finally {
+          if (waiting.current === ticket) waiting.current = null;
+        }
+        if (!current()) return;
+        setStatus(label);
+      }
       await action(current);
     } catch (e) {
       if (current()) {
@@ -289,6 +304,13 @@ function CreateVoiceDialog({ previous, recovered, refresh, target, accent, close
     restoreAfterCancel.current = true;
     operationStatus.current?.focus();
     const revision = ++lifetime.current.epoch;
+    if (waiting.current) {
+      waiting.current.abort();
+      waiting.current = null;
+      setStatus('Voice creation stopped.');
+      setOperation(null);
+      return;
+    }
     setStatus('Stopping…');
     setError('');
     stop();

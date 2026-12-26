@@ -43,13 +43,22 @@ class TtsReplayCache {
     return null;
   }
 
-  void store(File wav, {required String? messageId, required int textHash, required String voice, required String engine, required double speed}) {
+  Future<void> store(File wav, {required String? messageId, required int textHash, required String voice, required String engine, required double speed}) async {
+    final replaced = _wav;
     _wav = wav;
     _messageId = messageId;
     _textHash = textHash;
     _voice = voice;
     _engine = engine;
     _speed = speed;
+    // All cast segments share a message ID but own different generated files.
+    if (replaced != null && replaced.path != wav.path) {
+      try {
+        await replaced.delete();
+      } on FileSystemException {
+        // The engine may have removed its own temporary output.
+      }
+    }
   }
 
   void clear() {

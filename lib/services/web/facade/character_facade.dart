@@ -301,6 +301,7 @@ class CharacterFacade {
       'scenario': c.scenario,
       'cardType': inMemory.cardTypeLabel,
       'behaviorInstructions': inMemory.editorRulesFor(CardMode.bot),
+      'voiceCast': inMemory.voiceCast.toJson(),
       'facilitationRules': inMemory.editorRulesFor(CardMode.scenario),
       'firstMessage': c.firstMessage,
       'mesExample': c.mesExample,

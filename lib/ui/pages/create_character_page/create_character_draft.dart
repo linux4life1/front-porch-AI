@@ -38,6 +38,7 @@ class CreateCharacterDraft {
   bool get isBot => cardMode == CardMode.bot;
   bool get isScenario => cardMode == CardMode.scenario;
   final behaviorController = TextEditingController();
+  ScenarioCast voiceCast = const ScenarioCast();
   String ttsVoice = '';
   bool changingVoice = false;
   DesktopVoiceSelection? pendingVoice;
@@ -63,6 +64,7 @@ class CreateCharacterDraft {
   String fingerprint() => jsonEncode([
     cardMode.name,
     ttsVoice,
+    voiceCast.toJson(),
     if (voiceForSave?.choice case final choice?) [choice.draft, choice.take, choice.name] else null,
     encodeZonosAccent(zonosAccent),
     for (final c in allControllers) c.text,
@@ -266,6 +268,7 @@ class CreateCharacterDraft {
     behaviorController.clear();
     facilitationController.text = defaultScenarioFacilitationRules;
     cardMode = CardMode.character;
+    voiceCast = const ScenarioCast();
     ttsVoice = '';
     if (!pendingVoiceRestored) replacePendingVoice(null);
     useRecoveredVoice = false;

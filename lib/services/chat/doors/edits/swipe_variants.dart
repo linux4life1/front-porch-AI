@@ -18,6 +18,7 @@
 
 import 'dart:async';
 
+import 'package:front_porch_ai/services/chat/scenario_opening.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat/doors/edits/edit_deps.dart';
@@ -183,6 +184,7 @@ class SwipeVariants {
 
     await _d.cast.invalidateGreetingEval();
 
+    final previous = _d.cast.greetingIndex();
     _d.cast.setGreetingIndex(index);
     final resolved = resolvedOpeningGreetings();
     if (index >= resolved.length) return;
@@ -194,7 +196,10 @@ class SwipeVariants {
       isUser: false,
       characterId: groupCustom ? null : old.characterId,
       metadata: !groupCustom && (old.isBotProse || old.isScenarioProse)
-          ? {'presentation': old.activeMetadata!['presentation']}
+          ? {
+              'presentation': old.activeMetadata!['presentation'],
+              if (old.isScenarioProse) ...selectGreetingVoices(old, previous, index),
+            }
           : null,
     );
     _d.cast.stampGreetingIndex(index);

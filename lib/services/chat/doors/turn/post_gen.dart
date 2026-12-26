@@ -19,6 +19,9 @@
 import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'dart:async';
 
+import '../../scenario_speech.dart';
+import '../../scenario_turn.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
@@ -178,7 +181,11 @@ class PostGen {
         t.streamTarget.text = finalResponse;
       }
       t.stampScenarioContinuation();
+      if (t.continuesScenario) rememberCastPrefix(t.streamTarget, t.scenarioContinueTarget?.visible);
       if (deferredScenario) {
+        if (_ttsService case final tts?) {
+          ScenarioTurn(_sessions, t.streamTarget, _sceneGuest.cards).rememberVoices(tts);
+        }
         _p.finishScenarioReply(
           t.streamTarget.displayText,
           t.scenarioContinueTarget?.visible ?? '',
@@ -247,7 +254,10 @@ class PostGen {
         final group = _activeGroup != null ? _groupCharacters : null;
         final host = _session.activeCharacter;
         final guests = _sceneGuest.cards;
-        if (_storageService.ttsSettings.ttsEngine == zonosEngineId) {
+        final turn = ScenarioTurn(_sessions, lastMsg, guests);
+        if (lastMsg.isScenarioProse && !turn.cast.empty) {
+          unawaited(turn.play(_ttsService!, msgId));
+        } else if (_storageService.ttsSettings.ttsEngine == zonosEngineId) {
           final speaker = zonosSpeakerForMessage(lastMsg, groupCast: group, host: host, sceneGuests: guests);
           _ttsService!.speakCharacter(lastMsg.displayText, voiceKey: speaker?.ttsVoice, accent: speaker?.zonosAccent, messageId: msgId);
         } else {

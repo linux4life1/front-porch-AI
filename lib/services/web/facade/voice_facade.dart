@@ -24,6 +24,7 @@ import 'package:front_porch_ai/models/character_card.dart';
 import 'package:front_porch_ai/models/zonos_accent.dart';
 
 import 'chat/message_speech_ref.dart';
+import 'voice/cast_wire.dart';
 
 import 'package:path/path.dart' as p;
 
@@ -47,6 +48,10 @@ class VoiceFacade {
 
   final VoiceMediaWire media;
   VoiceCreation get voiceCreation => _tts.voiceCreation;
+
+  Future<Map<String, dynamic>> castVoices(Map<String, dynamic> data) => castWire(_chat, _tts, data);
+  bool currentCast(String ref) => castTurn(_chat, ref).current;
+  bool audible(String text) => _tts.audible(text);
 
   Future<Map<String, dynamic>> checkedStatus() async {
     // Recheck previously verified files before claiming chat is ready. Let
@@ -132,12 +137,12 @@ class VoiceFacade {
     return key != null && key.startsWith('zonos-ref-') ? voiceCreation.missingVoice(key) : null;
   }
 
-  Stream<Uint8List> zonosSpeech(String text, {String? speechRef, String? voiceKey, required int rate}) {
-    final turn = speechRef == null ? null : _speechTurn(text, speechRef);
+  Stream<Uint8List> zonosSpeech(String text, {String? speechRef, String? voiceKey, required int rate, String? castRef, ZonosAccent? previewAccent}) {
+    final turn = _speechSource(text, speechRef, castRef, voiceKey);
     return _tts.streamZonos(
       text,
-      voiceKey: turn == null ? voiceKey : turn.speaker?.ttsVoice,
-      accent: turn?.speaker?.zonosAccent,
+      voiceKey: turn == null || castRef != null ? voiceKey : turn.speaker?.ttsVoice,
+      accent: turn?.speaker?.zonosAccent ?? previewAccent,
       rate: rate,
       isCurrent: turn?.isCurrent,
     );
@@ -148,6 +153,14 @@ class VoiceFacade {
 
   Future<AudioPayload?> zonosWavPreview(String? voice, ZonosAccent? accent) async =>
       _readAudio(await _tts.generateZonosAudioFile(zonosPreviewLine, voiceKey: voice, accent: accent));
+
+  ({CharacterCard? speaker, bool Function() isCurrent})? _speechSource(String text, String? ref, String? castRef, String? voice) {
+    if (castRef == null) return ref == null ? null : _speechTurn(text, ref);
+    final source = castTurn(_chat, castRef);
+    // Only narration inherits the Scenario's accent. Cast voices use their
+    // own references, but every segment still belongs to this exact swipe.
+    return (speaker: source.host?.ttsVoice == voice ? source.host : null, isCurrent: () => source.current);
+  }
 
   ({CharacterCard? speaker, bool Function() isCurrent}) _speechTurn(String text, String ref) {
     final chat = _chat;
@@ -171,15 +184,15 @@ class VoiceFacade {
     throw StateError('The conversation changed. Refresh the chat before playing this message.');
   }
 
-  Future<AudioPayload?> speak(String text, {String? voiceKey, int? messageIndex, String? speechRef}) async {
+  Future<AudioPayload?> speak(String text, {String? voiceKey, int? messageIndex, String? speechRef, String? castRef, ZonosAccent? previewAccent}) async {
     if (!_storage.ttsSettings.ttsEnabled || text.trim().isEmpty) return null;
     if (usesZonos) {
-      final turn = speechRef == null ? null : _speechTurn(text, speechRef);
+      final turn = _speechSource(text, speechRef, castRef, voiceKey);
       return _readAudio(
         await _tts.generateZonosAudioFile(
           text,
-          voiceKey: turn == null ? voiceKey : turn.speaker?.ttsVoice,
-          accent: turn?.speaker?.zonosAccent,
+          voiceKey: turn == null || castRef != null ? voiceKey : turn.speaker?.ttsVoice,
+          accent: turn?.speaker?.zonosAccent ?? previewAccent,
           isCurrent: turn?.isCurrent,
         ),
       );

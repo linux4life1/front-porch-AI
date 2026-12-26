@@ -50,6 +50,22 @@ Widget buildRootWidget(AppDatabase db, bool needsMigration, {required Widget app
     return await members.getSingleOrNull() != null;
   }
 
+  TtsService buildSpeech(BuildContext context, StorageService storage, VoiceManager voices) {
+    final repository = context.read<CharacterRepository>();
+    return TtsService(
+      storage,
+      voices,
+      isVoiceReferenced: isVoiceReferenced,
+      voiceSaveDatabase: voiceSaveDatabase,
+      castCards: () {
+        if (repository.isLoading || !repository.libraryLoaded) {
+          throw StateError('The card library is still loading. Refresh voices when it finishes.');
+        }
+        return repository.characters;
+      },
+    );
+  }
+
   ChatService? wiredChat;
   LLMProvider? wiredChatLlm;
   void wireChatToLlmProvider(ChatService chat, LLMProvider llm) {
@@ -221,14 +237,8 @@ Widget buildRootWidget(AppDatabase db, bool needsMigration, {required Widget app
           update: (context, storage, previous) => previous ?? VoiceManager(storage),
         ),
         ChangeNotifierProxyProvider2<StorageService, VoiceManager, TtsService>(
-          create: (context) => TtsService(
-            Provider.of<StorageService>(context, listen: false),
-            Provider.of<VoiceManager>(context, listen: false),
-            isVoiceReferenced: isVoiceReferenced,
-            voiceSaveDatabase: voiceSaveDatabase,
-          ),
-          update: (context, storage, voiceManager, previous) =>
-              previous ?? TtsService(storage, voiceManager, isVoiceReferenced: isVoiceReferenced, voiceSaveDatabase: voiceSaveDatabase),
+          create: (context) => buildSpeech(context, context.read<StorageService>(), context.read<VoiceManager>()),
+          update: (context, storage, voiceManager, previous) => previous ?? buildSpeech(context, storage, voiceManager),
         ),
         ChangeNotifierProxyProvider2<TtsService, StorageService, AudiobookGeneratorService>(
           create: (context) => AudiobookGeneratorService(Provider.of<TtsService>(context, listen: false), Provider.of<StorageService>(context, listen: false)),
