@@ -55,12 +55,15 @@ class TimeStrip extends StatelessWidget {
                   runSpacing: 2,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
+                    // Nudges lead the line: the period label and clock change width as time advances, so controls that
+                    // trail them slide under the cursor between taps (#848). The web sidebar strip keeps this order —
+                    // nudges, time text, calendar link.
+                    if (canNudge) _nudgeChevron(context: context, tooltip: 'Back 30 minutes', icon: Icons.chevron_left, delta: -1),
+                    if (canNudge) _nudgeChevron(context: context, tooltip: 'Forward 30 minutes', icon: Icons.chevron_right, delta: 1),
                     Text(timeEmoji(time), style: const TextStyle(fontSize: 13)),
                     Text(timeLabel(time), style: timeStyle),
                     Text('·', style: timeStyle),
                     Text(chat.timeService.displayClock, style: timeStyle),
-                    if (canNudge) _nudgeChevron(context: context, tooltip: 'Back 30 minutes', icon: Icons.chevron_left, delta: -1),
-                    if (canNudge) _nudgeChevron(context: context, tooltip: 'Forward 30 minutes', icon: Icons.chevron_right, delta: 1),
                   ],
                 ),
                 GestureDetector(
