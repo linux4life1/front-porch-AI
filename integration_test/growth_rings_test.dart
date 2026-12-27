@@ -115,10 +115,8 @@ void main() {
       matching: find.byType(Switch),
     );
     await d.waitForWidget(growthSwitch);
-    await tester.ensureVisible(growthSwitch.first);
-    await tester.pump(const Duration(milliseconds: 200));
-    await tester.tap(growthSwitch.first, warnIfMissed: false);
-    await d.waitFor(
+    await d.tapUntilTrue(
+      [growthSwitch],
       () => storage.memorySettings.characterEvolutionEnabled,
       () =>
           'the evolution toggle to stick '

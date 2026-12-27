@@ -106,6 +106,7 @@ void main() {
 
       final type = find.byType(DropdownButton<bool>);
       await tester.ensureVisible(type);
+      await pumpUntilFound(tester, type.hitTestable());
       final focus = tester.widget<DropdownButton<bool>>(type).focusNode!;
       focus.requestFocus();
       await tester.pump();
@@ -114,6 +115,12 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
       await press(find.text('Scenario').last);
 
+      // macOS routes Tab and editing shortcuts through native selectors.
+      // Integration tests leave Flutter's synthetic selector handler off.
+      if (defaultTargetPlatform == TargetPlatform.macOS) {
+        tester.testTextInput.register();
+        addTearDown(tester.testTextInput.unregister);
+      }
       final next = find.text('Next: Personality');
       await press(next);
       expect(find.text('Character name is required'), findsOneWidget);
