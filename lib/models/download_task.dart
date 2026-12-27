@@ -17,6 +17,7 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'dart:io';
+
 import 'package:uuid/uuid.dart';
 
 import 'package:front_porch_ai/utils/utils.dart';
@@ -38,7 +39,8 @@ enum DownloadTaskState {
 
   bool get isActive => this == downloading || this == verifying;
 
-  bool get isTerminal => this == completed || this == failed || this == cancelled;
+  bool get isTerminal =>
+      this == completed || this == failed || this == cancelled;
 
   bool get canResume => this == paused || this == failed;
 }
@@ -88,17 +90,24 @@ class DownloadTask {
 
   DateTime? _previousTime;
 
-  DownloadTask({String? id, required this.url, required this.filename, required this.targetDir, this.repoId, this.expectedSha256, this.maxRetries = 3})
-    : id = id ?? const Uuid().v4(),
-      state = DownloadTaskState.pending,
-      progress = 0.0,
-      bytesDownloaded = 0,
-      totalBytes = 0,
-      speedBytesPerSec = 0,
-      etaSeconds = 0,
-      retryCount = 0,
-      _resumeOffset = 0,
-      _previousBytes = 0;
+  DownloadTask({
+    String? id,
+    required this.url,
+    required this.filename,
+    required this.targetDir,
+    this.repoId,
+    this.expectedSha256,
+    this.maxRetries = 3,
+  }) : id = id ?? const Uuid().v4(),
+       state = DownloadTaskState.pending,
+       progress = 0.0,
+       bytesDownloaded = 0,
+       totalBytes = 0,
+       speedBytesPerSec = 0,
+       etaSeconds = 0,
+       retryCount = 0,
+       _resumeOffset = 0,
+       _previousBytes = 0;
 
   factory DownloadTask.fromPartial({
     required String id,
@@ -234,19 +243,22 @@ class DownloadTask {
     errorMessage = null;
   }
 
-  void complete() {
-    state = DownloadTaskState.completed;
-    progress = 1.0;
-    speedBytesPerSec = 0;
-    etaSeconds = 0;
+  bool _finalizing = false;
+  bool get finalizing => _finalizing;
 
+  // Once renamed, the file can no longer be paused or cancelled. Keep the
+  // task active until observers can safely read its updated metadata.
+  Future<void> complete(Future<void> Function() updateMetadata) async {
+    _finalizing = true;
     try {
-      final tempFile = File(tempPath);
-      if (tempFile.existsSync()) {
-        tempFile.renameSync(targetPath);
-      }
-    } catch (_) {
-      /* no-op */
+      await File(tempPath).rename(targetPath);
+      await updateMetadata();
+      state = DownloadTaskState.completed;
+      progress = 1.0;
+      speedBytesPerSec = 0;
+      etaSeconds = 0;
+    } finally {
+      _finalizing = false;
     }
   }
 

@@ -128,7 +128,7 @@ class DownloadManager extends ChangeNotifier {
 
     if (existing != null) {
       if (existing.state == DownloadTaskState.pending ||
-          existing.state == DownloadTaskState.downloading) {
+          existing.state.isActive) {
         return existing; // Already in queue
       } else if (existing.state == DownloadTaskState.paused ||
           existing.state == DownloadTaskState.failed) {
@@ -157,7 +157,7 @@ class DownloadManager extends ChangeNotifier {
 
   bool pauseDownload(String taskId) {
     final task = _queue.where((t) => t.id == taskId).firstOrNull;
-    if (task == null) return false;
+    if (task == null || task.finalizing) return false;
     if (task.state != DownloadTaskState.downloading &&
         task.state != DownloadTaskState.verifying) {
       return false;
@@ -182,7 +182,7 @@ class DownloadManager extends ChangeNotifier {
 
   bool cancelDownload(String taskId) {
     final task = _queue.where((t) => t.id == taskId).firstOrNull;
-    if (task == null) return false;
+    if (task == null || task.finalizing) return false;
 
     task.cancel();
     _actionController.add(const DownloadAction.start()); // Process next
@@ -204,8 +204,7 @@ class DownloadManager extends ChangeNotifier {
 
   void pauseAll() {
     for (final task in _queue) {
-      if (task.state == DownloadTaskState.downloading ||
-          task.state == DownloadTaskState.verifying) {
+      if (task.state.isActive && !task.finalizing) {
         task.pause();
       }
     }
@@ -271,13 +270,12 @@ class DownloadManager extends ChangeNotifier {
         }
       }
 
-      task.complete();
       final sha = task.expectedSha256;
-      if (sha != null && sha.isNotEmpty) {
-        await saveHuggingFaceSha256(task.targetPath, sha);
-      } else {
-        await deleteModelShaSidecar(task.targetPath);
-      }
+      await task.complete(
+        () => sha != null && sha.isNotEmpty
+            ? saveHuggingFaceSha256(task.targetPath, sha)
+            : deleteModelShaSidecar(task.targetPath),
+      );
     } on DownloadSpaceException catch (e) {
       task.fail(e.message);
     } catch (e) {
