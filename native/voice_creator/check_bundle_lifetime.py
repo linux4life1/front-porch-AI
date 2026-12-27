@@ -44,7 +44,9 @@ def check(executable, root, action, startup_only):
                     if args and Path(args[0]).stem == "fpai_voice_creator" and "qwen" in args:
                         helper = child
                         break
-                except psutil.NoSuchProcess:
+                except (psutil.NoSuchProcess, psutil.AccessDenied):
+                    # macOS can deny KERN_PROCARGS2 while a child is starting.
+                    # Rescan until we identify Qwen or the deadline fails.
                     continue
             if helper:
                 break

@@ -10,6 +10,7 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/main.dart' as app;
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
@@ -17,6 +18,7 @@ import 'package:front_porch_ai/ui/chat_components/bubbles/styled_chat_message.da
 import 'package:front_porch_ai/ui/layout/main_layout.dart';
 import 'package:front_porch_ai/ui/pages/chat_page.dart';
 import 'package:front_porch_ai/ui/pages/create_character_page.dart';
+import 'package:front_porch_ai/ui/pages/create_character_page/creator_form_fields.dart';
 import 'package:front_porch_ai/ui/pages/edit_character_page.dart';
 import 'package:front_porch_ai/ui/widgets/scenario_card_type_field.dart';
 
@@ -46,9 +48,14 @@ void main() {
       'journal_enabled': false,
     });
     addTearDown(() async {
-      await backend.close();
-      PathProviderPlatform.instance = paths;
-      await temporary.delete(recursive: true);
+      try {
+        await backend.close();
+        // Windows cannot unlink the open Drift database or its WAL.
+        await AppDatabase.closeAndReset();
+        await temporary.delete(recursive: true);
+      } finally {
+        PathProviderPlatform.instance = paths;
+      }
     });
 
     isolateHostKeychain();
@@ -60,31 +67,45 @@ void main() {
     final chat = context.read<ChatService>();
 
     Future<void> press(Finder finder) async {
+      await pumpUntilFound(tester, finder);
       await tester.ensureVisible(finder);
+      await tester.pump();
       await tester.tap(finder);
       await tester.pump(const Duration(milliseconds: 350));
+    }
+
+    // AnimatedSwitcher keeps the outgoing step's editors mounted. Never
+    // send the opening to a personality field by its position in the tree.
+    Future<void> enterField(String label, String text) async {
+      final field = find.descendant(
+        of: find.byWidgetPredicate(
+          (w) => w is CreatorExpandableField && w.label == label,
+          description: 'creator field "$label"',
+        ),
+        matching: find.byType(TextField),
+      );
+      await pumpUntilFound(tester, field);
+      await tester.enterText(field, text);
+      expect(tester.widget<TextField>(field).controller!.text, text);
     }
 
     navigator.push(
       MaterialPageRoute(builder: (_) => const CreateCharacterPage()),
     );
     await pumpUntilFound(tester, find.byType(ScenarioCardTypeField));
-    await tester.enterText(find.byType(TextField).first, 'Juniper QA');
+    await tester.enterText(find.byType(TextFormField).first, 'Juniper QA');
     await press(find.byType(DropdownButton<bool>));
     await press(find.text('Bot').last);
     await press(find.text('Next: Personality'));
     expect(find.text('Role'), findsOneWidget);
     expect(find.text('Scope'), findsOneWidget);
     expect(find.text('Behavior instructions'), findsOneWidget);
-    await tester.enterText(find.byType(TextField).at(0), 'Interview coach');
-    await tester.enterText(
-      find.byType(TextField).at(2),
-      'Practice aloud or in silence.',
-    );
-    await tester.enterText(find.byType(TextField).at(3), 'Offer one step.');
+    await enterField('Role', 'Interview coach');
+    await enterField('Scope', 'Practice aloud or in silence.');
+    await enterField('Behavior instructions', 'Offer one step.');
     await press(find.text('Next: Dialogue'));
     const opener = 'Start with "My name is…" and one detail.';
-    await tester.enterText(find.byType(TextField).first, opener);
+    await enterField('Opening message', opener);
     for (final next in ['Lorebook', 'Porch Life', 'Review & Create']) {
       await press(find.text('Next: $next'));
     }
@@ -124,7 +145,9 @@ void main() {
     );
     await pumpUntilFound(tester, find.byType(ScenarioCardTypeField));
     expect(
-      tester.widget<ScenarioCardTypeField>(find.byType(ScenarioCardTypeField)).value,
+      tester
+          .widget<ScenarioCardTypeField>(find.byType(ScenarioCardTypeField))
+          .value,
       CardMode.bot,
     );
     await tester.enterText(
@@ -132,6 +155,7 @@ void main() {
       'Offer one written prompt.',
     );
     await press(find.text('Save'));
+    await pumpUntilGone(tester, find.byType(EditCharacterPage));
     expect(
       library.characters
           .singleWhere((card) => card.dbId == bot.dbId)
@@ -139,5 +163,6 @@ void main() {
       'Offer one written prompt.',
     );
     expect(chat.sessionGenSettings.soloBot?.instructions, 'Offer one step.');
+    await tester.runAsync(chat.flushPendingSaves);
   }, timeout: const Timeout(Duration(minutes: 4)));
 }
