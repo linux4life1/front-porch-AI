@@ -139,24 +139,34 @@ void work(Job &job, Function operation) noexcept {
 
 void run(Runtime &runtime, Job &job, const std::string &text, const std::string &voice,
          const std::string &accent, float dose, int output_rate, bool play,
-         const std::optional<Embedding> &candidate) noexcept {
+         const std::optional<Embedding> &candidate, const std::string &direction, float strength) noexcept {
     work(job, [&] {
-        if (dose != 0 && !runtime.bundle) {
+        if ((dose != 0 || strength != 0) && !runtime.bundle) {
             runtime.bundle = std::make_unique<AccentBundle>(utf8_path(runtime.pack / "steer.gguf").c_str());
         }
+        const auto delta = strength == 0 ? std::optional<Delivery>{} : runtime.bundle->delivery(direction, strength);
         const auto base = candidate ? *candidate : voice_for(runtime, voice);
         const auto steered = dose == 0 ? base : runtime.bundle->apply(base, accent, dose);
         if (job.cancel.requested()) return;
         auto &engine = runtime.load();
         if (job.cancel.requested()) return;
-        if (play) {
-            Playback output(job.cancel, output_rate);
-            if (engine.render(text.c_str(), steered, 42, true, job.cancel, [&](auto chunk) { output.write(chunk); })) {
-                output.drain();
+        std::optional<Playback> output;
+        if (play) output.emplace(job.cancel, output_rate);
+        // This checkpoint can increase the level even as voicing drops.
+        // Taper whispers equally for device playback, WAV and streaming.
+        const float gain = delta && direction == "delivery.whisper" ? std::exp2(-0.75f * std::max(0.f, strength)) : 1.f;
+        std::vector<float> quiet;
+        const auto emit = [&](std::span<const float> chunk) {
+            if (gain < 1.f) {
+                quiet.resize(chunk.size());
+                std::transform(chunk.begin(), chunk.end(), quiet.begin(), [&](float value) { return value * gain; });
+                chunk = quiet;
             }
-        } else {
-            engine.render(text.c_str(), steered, 42, true, job.cancel, [&](auto chunk) { queue_audio(job, chunk); });
-        }
+            if (output) output->write(chunk);
+            else queue_audio(job, chunk);
+        };
+        if (engine.render(text.c_str(), steered, 42, true, job.cancel, emit, delta ? &*delta : nullptr) && output)
+            output->drain();
     });
 }
 
@@ -216,41 +226,40 @@ API void fpai_zonos3_close(Runtime *runtime) noexcept { delete runtime; }
 
 // The caller serializes jobs per runtime, and closes each finished job before
 // releasing the runtime. All input strings are copied before start returns.
-API Job *fpai_zonos3_start(Runtime *runtime, const char *text, const char *voice,
-                          const char *accent, float dose, int output_rate, int play) noexcept {
-    if (!runtime || !text || !voice || !accent || !std::isfinite(dose) || output_rate < 22050 || output_rate > 88200) return nullptr;
+API Job *fpai_zonos3_directed(Runtime *runtime, const char *text, const char *voice, const float *samples,
+                              const char *accent, float dose, int output_rate, int play,
+                              const char *direction, float strength) noexcept {
+    if (!runtime || !text || !voice || !accent || !direction || !std::isfinite(dose) ||
+        !std::isfinite(strength) || output_rate < 22050 || output_rate > 88200) return nullptr;
     try {
         std::string voice_id(voice);
-        if (voice_id != "savannah" && voice_id != "wyatt" && !catalog_id(voice_id)) return nullptr;
+        std::optional<Embedding> candidate;
+        if (samples) {
+            auto &embedding = candidate.emplace();
+            std::copy_n(samples, embedding.size(), embedding.begin());
+            if (!std::all_of(embedding.begin(), embedding.end(), [](float v) { return std::isfinite(v); })) return nullptr;
+        } else if (voice_id != "savannah" && voice_id != "wyatt" && !catalog_id(voice_id)) {
+            return nullptr;
+        }
         auto job = std::make_unique<Job>();
-        job->worker = std::thread(run, std::ref(*runtime), std::ref(*job), std::string(text),
-                                  voice_id, std::string(accent), dose, output_rate, play != 0, std::nullopt);
+        job->worker = std::thread(run, std::ref(*runtime), std::ref(*job), std::string(text), voice_id,
+                                  std::string(accent), dose, output_rate, play != 0, candidate, std::string(direction), strength);
         return job.release();
     } catch (...) {
         return nullptr;
     }
 }
 
+API Job *fpai_zonos3_start(Runtime *runtime, const char *text, const char *voice,
+                          const char *accent, float dose, int output_rate, int play) noexcept {
+    return fpai_zonos3_directed(runtime, text, voice, nullptr, accent, dose, output_rate, play, "", 0);
+}
+
 // A committed catalog entry can supply its embedding while the compatibility
 // metadata filename still needs repair. Authorization stays in Dart.
 API Job *fpai_zonos3_play_embedding(Runtime *runtime, const char *text, const float *samples,
                                    const char *accent, float dose, int output_rate, int play) noexcept {
-    if (!runtime || !text || !samples || !accent || !std::isfinite(dose) ||
-        output_rate < 22050 || output_rate > 88200) return nullptr;
-    try {
-        Embedding embedding{};
-        std::copy_n(samples, embedding.size(), embedding.begin());
-        if (!std::all_of(embedding.begin(), embedding.end(), [](float value) { return std::isfinite(value); })) {
-            return nullptr;
-        }
-        auto job = std::make_unique<Job>();
-        job->worker = std::thread(run, std::ref(*runtime), std::ref(*job), std::string(text),
-                                  std::string(), std::string(accent), dose, output_rate, play != 0,
-                                  std::optional<Embedding>(embedding));
-        return job.release();
-    } catch (...) {
-        return nullptr;
-    }
+    return fpai_zonos3_directed(runtime, text, "", samples, accent, dose, output_rate, play, "", 0);
 }
 
 // Audition a private authoring take without publishing it in the voice catalog.

@@ -41,6 +41,12 @@ export interface VoiceVoice {
  *  so an older host leaves them undefined and the card that needs one hides. */
 export interface VoiceMediaStatus {
   ttsEnabled: boolean;
+  speechMode?: 'off' | 'automatic' | 'directed';
+  expressionEngine?: string;
+  expressionIntensity?: number;
+  expressionReady?: boolean;
+  /** Local only, while the host serializes changed settings. */
+  saving?: boolean;
   ttsEngine?: string;
   zonosSupported?: boolean;
   zonosPackPresent?: boolean;
@@ -67,6 +73,8 @@ export type VoiceMediaPatch = Partial<
   Pick<
     VoiceMediaStatus,
     | 'ttsEnabled'
+    | 'speechMode'
+    | 'expressionIntensity'
     | 'sttEnabled'
     | 'autoSendTranscription'
     | 'imageGenEnabled'
@@ -95,6 +103,7 @@ export function useVoiceMediaWire(): VoiceMediaWire {
   const [status, setStatus] = useState<VoiceMediaStatus | null>(null);
   const [error, setError] = useState('');
   const pending = useRef(0);
+  const writes = useRef(Promise.resolve());
   const alive = useRef(true);
   const readVersion = useRef(0);
   const statusRef = useRef(status);
@@ -136,21 +145,32 @@ export function useVoiceMediaWire(): VoiceMediaWire {
   const write = useCallback((patch: VoiceMediaPatch) => {
     setError('');
     const before = statusRef.current;
-    if (before) setStatus({ ...before, ...patch });
+    if (before) {
+      statusRef.current = { ...before, ...patch, saving: true };
+      setStatus(statusRef.current);
+    }
     pending.current += 1;
-    api
-      .post<VoiceMediaStatus>('/api/voice/settings', patch)
-      .then((next) => {
+    // Keep consecutive slider, mode and engine changes in user order. Never
+    // let a stale status response undo the most recent optimistic selection.
+    writes.current = writes.current.then(async () => {
+      let next: VoiceMediaStatus | undefined;
+      try {
+        next = await api.post<VoiceMediaStatus>('/api/voice/settings', patch);
+      } catch (e) {
+        if (alive.current) setError(`Could not save that setting: ${e instanceof Error ? e.message : String(e)}`);
+      } finally {
         pending.current -= 1;
-        if (alive.current && pending.current === 0) setStatus(next);
-      })
-      .catch((e: unknown) => {
-        pending.current -= 1;
-        if (!alive.current) return;
-        setStatus(before);
-        setError(`Could not save that setting: ${e instanceof Error ? e.message : String(e)}`);
-      });
-  }, []);
+        if (alive.current && pending.current === 0) {
+          ++readVersion.current;
+          if (next) setStatus(next);
+          else {
+            setStatus(before && { ...before, saving: false });
+            read();
+          }
+        }
+      }
+    });
+  }, [read]);
 
   const act = useCallback((path: string, failure: string) => {
     setError('');

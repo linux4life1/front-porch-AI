@@ -9,6 +9,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -17,6 +18,7 @@ namespace fpai::zonos {
 
 constexpr int sample_rate = 44100;
 using Embedding = std::array<float, 192>;
+using Delivery = std::array<float, 1024>;
 using AudioSink = std::function<void(std::span<const float>)>;
 
 class Cancel {
@@ -32,10 +34,12 @@ class AccentBundle {
 public:
     explicit AccentBundle(const char *path);
     const std::map<std::string, Embedding> &directions() const { return directions_; }
+    std::optional<Delivery> delivery(std::string_view id, float dose) const;
     Embedding apply(const Embedding &base, std::string_view accent, float dose) const;
 
 private:
     std::map<std::string, Embedding> directions_;
+    std::map<std::string, Delivery> delivery_;
 };
 
 class Engine {
@@ -49,7 +53,7 @@ public:
     // One caller owns a session until render returns. Only Cancel may be used
     // from a different thread. The sink borrows samples for that call.
     bool render(const char *text, const Embedding &embedding, uint32_t seed,
-                bool streaming, Cancel &cancel, const AudioSink &sink);
+                bool streaming, Cancel &cancel, const AudioSink &sink, const Delivery *delivery = nullptr);
 
 private:
     struct State;

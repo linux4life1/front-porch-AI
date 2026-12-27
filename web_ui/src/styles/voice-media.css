@@ -277,3 +277,10 @@ label > .voice-select {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+
+.vm-expression { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.vm-expression .vm-subrow { justify-content: space-between; flex-wrap: wrap; }
+.vm-expression .vm-select { min-height: 40px; font-size: .875rem; }
+.vm-expression .vm-card-subtitle { font-size: .8125rem; }
+.vm-expression input[type="range"] { flex: 1; width: 0; min-width: 60px; accent-color: var(--porch-amber); }
+.vm-expression .settings-btn { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; }

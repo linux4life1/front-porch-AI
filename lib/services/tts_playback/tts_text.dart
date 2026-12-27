@@ -34,8 +34,13 @@ Iterable<RegExpMatch> ttsProtectedSpans(String text, {required bool ignoreAsteri
   if (text.contains('](')) yield* _link.allMatches(text);
 }
 
-String sanitizeTtsText(String text, {required bool replaceCurlyQuotes, required bool ignoreAsterisks, required bool narrateQuotedOnly}) {
-  // Remove hidden reasoning before any filter can separate its delimiters.
+String sanitizeTtsText(
+  String text, {
+  required bool replaceCurlyQuotes,
+  required bool ignoreAsterisks,
+  required bool narrateQuotedOnly,
+  bool linksResolved = false,
+}) {
   var result = stripThinkTags(text);
 
   if (replaceCurlyQuotes) {
@@ -58,8 +63,12 @@ String sanitizeTtsText(String text, {required bool replaceCurlyQuotes, required 
   result = result.replaceAll(RegExp(r'\*'), '');
   result = result.replaceAll(RegExp(r'#{1,6}\s'), '');
   result = result.replaceAll(RegExp(r'[_~`]'), '');
-  result = result.replaceAllMapped(_link, (m) => m[1]!);
-  result = result.replaceAll(RegExp(r'!\[.*?\]\(.*?\)'), '');
+  // Expressive playback resolved links before splitting the text into
+  // utterances. A second pass here would delete ordinary parentheticals.
+  if (!linksResolved) {
+    result = result.replaceAllMapped(RegExp(r'\[([^\]]+)\]\([^\)]+\)'), (m) => m[1]!);
+    result = result.replaceAll(RegExp(r'!\[.*?\]\(.*?\)'), '');
+  }
   result = result.replaceAll(RegExp(r':[a-zA-Z0-9_]+:'), '');
   result = result.replaceAll(
     RegExp(

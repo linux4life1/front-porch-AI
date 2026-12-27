@@ -17,8 +17,10 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'package:front_porch_ai/models/zonos_accent.dart';
+
 import 'dart:async';
 import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:front_porch_ai/services/services.dart';
@@ -76,7 +78,7 @@ class _CallOverlayState extends State<CallOverlay> with TickerProviderStateMixin
           return;
         }
         sentenceController.add(sentence);
-        if (stt.call.status == CallStatus.thinking) {
+        if (sentence.trim().isNotEmpty && stt.call.status == CallStatus.thinking) {
           stt.call.notifySpeaking();
         }
       });
