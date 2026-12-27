@@ -19,6 +19,8 @@ Open **Settings → Voice & Media → Text-to-Speech**. Turn on speech and choos
 
 Use brackets for tone and pacing, such as `[happy]`, `[angry]` or `[slow]`. Lowercase actions like `*whispers*`, `*shouts*` and `*laughs*` also work at the start of a line, sentence or quote. You can wrap one complete quote in a cue, as in `<<whisper: "Stay close.">>`. The next quote gets its own delivery.
 
+To talk about a cue, escape it as `\[slow\]` or `\[[happy]]`. In Automatic and Directed, cues inside Markdown code have no effect on delivery. For example, `` `moods[happy](value)` `` keeps both the brackets and the argument. In a live call, close inline code promptly. After 8,192 UTF-16 code units without a closing delimiter, playback treats the opening backticks as ordinary text.
+
 Italic adjectives such as `*slow*` remain part of the sentence unless you hide asterisk text. A direction lasts to the end of its quote, a new direction such as `[neutral]`, or the end of the reply.
 
 Call audio uses the text available so far. A later sentence cannot change words already played. If you hide narration between asterisks, close each aside and leave a space before the next word. In live calls, a missing closing asterisk delays that passage. After 8,192 UTF-16 code units without a closing mark, playback treats the unfinished aside as ordinary text. Split very long asides into shorter ones. With **Only quotes** enabled, put spoken words inside double quotes. Use explicit cues for short, ambiguous or non-English lines. Delivery is approximate and can differ across voices.
