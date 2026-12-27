@@ -17,6 +17,9 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'dart:convert';
+import 'dart:io';
+
+import 'package:path/path.dart' as p;
 
 import 'package:drift/drift.dart' show Value, Variable;
 import 'package:flutter/foundation.dart' show debugPrint;
@@ -25,7 +28,9 @@ import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/database/character_voice_receipts.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat_service.dart';
+
 import 'character_store/character_editor_write.dart';
+import 'v2_card_service.dart';
 
 bool isOpenGroupMember(ChatService chat, CharacterCard card) =>
     chat.isGroupMode && chat.groupCharacters.any((c) => identical(c, card) || (c.dbId != null && c.dbId == card.dbId));
@@ -132,4 +137,17 @@ Future<void> saveGroupMemberCard(AppDatabase db, CharacterCard card, {bool prese
     await db.updateGroupMember(columns);
     await save.record(db, id: id, name: card.name, assignedVoice: card.ttsVoice);
   });
+}
+
+// The full-size avatar endpoint serves the file directly. Only touch the
+// group's own portrait, never a live card's potentially shared imagePath.
+Future<void> refreshGroupMemberPortrait(Directory groupsDir, GroupMemberRow row, CharacterCard card, {bool cardTypeOnly = false}) async {
+  final filename = row.avatarFilename;
+  final groupId = row.groupId;
+  if (filename == null || filename.isEmpty || p.basename(filename) != filename || p.basename(groupId) != groupId || groupId == '..') return;
+  final file = File(p.join(groupsDir.path, groupId, 'avatars', filename));
+  if (!await file.exists()) return;
+  final service = V2CardService();
+  final bytes = cardTypeOnly ? service.patchCardType(card, await file.readAsBytes(), allowPlainPortrait: true) : await service.memberPortrait(card, file);
+  await replaceCardFile(file, bytes);
 }

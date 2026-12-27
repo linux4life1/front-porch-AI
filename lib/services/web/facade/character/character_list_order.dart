@@ -25,10 +25,22 @@ List<Character> searchCharacterRows(List<Character> rows, String term, Map<Strin
     if (libraryEntryMatches(term, name: c.name, title: byDbId[c.id]?.title ?? '', tags: [for (final t in decodeJsonList(c.tags)) '$t'])) c,
 ];
 
-void sortCharacterRows(List<Character> rows, String sort, {required Map<String, int> msgCounts, required Map<String, DateTime> lastActivity}) {
+void sortCharacterRows(
+  List<Character> rows,
+  String sort, {
+  Map<String, CharacterCard> byDbId = const {},
+  required Map<String, int> msgCounts,
+  required Map<String, DateTime> lastActivity,
+}) {
   int byName(Character a, Character b) => a.name.toLowerCase().compareTo(b.name.toLowerCase());
   final epochZero = DateTime.fromMillisecondsSinceEpoch(0);
   switch (sort) {
+    case 'cardType':
+      int typeOf(Character row) => (byDbId[row.id]?.cardMode ?? CardMode.character).index;
+      rows.sort((a, b) {
+        final c = typeOf(a).compareTo(typeOf(b));
+        return c != 0 ? c : byName(a, b);
+      });
     case 'recent':
       rows.sort((a, b) {
         final at = lastActivity[a.id] ?? epochZero;

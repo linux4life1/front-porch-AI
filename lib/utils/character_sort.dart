@@ -25,12 +25,14 @@ enum CharacterSortMode {
   name('name'),
   recent('recent'),
   importDate('importDate'),
-  messages('messages');
+  messages('messages'),
+  cardType('cardType');
 
   const CharacterSortMode(this.key);
   final String key;
 
   static CharacterSortMode fromKey(String key) => switch (key) {
+    'cardType' => CharacterSortMode.cardType,
     'recent' => CharacterSortMode.recent,
     'importDate' => CharacterSortMode.importDate,
     'messages' => CharacterSortMode.messages,
@@ -53,6 +55,8 @@ List<CharacterCard> sortCharacters(
   int tie(int primary, CharacterCard a, CharacterCard b) => primary != 0 ? primary : byName(a, b);
 
   switch (mode) {
+    case CharacterSortMode.cardType:
+      list.sort((a, b) => tie(a.cardMode.index.compareTo(b.cardMode.index), a, b));
     case CharacterSortMode.name:
       list.sort(byName);
     case CharacterSortMode.recent:
@@ -83,7 +87,7 @@ List<T> sortFolders<T>(
 }) {
   int byName(T a, T b) => nameOf(a).toLowerCase().compareTo(nameOf(b).toLowerCase());
   final list = List<T>.from(folders);
-  if (mode == CharacterSortMode.name) return list..sort(byName);
+  if (mode == CharacterSortMode.name || mode == CharacterSortMode.cardType) return list..sort(byName);
 
   int keyOf(CharacterCard c) => switch (mode) {
     CharacterSortMode.recent => (lastActivity[c.stableGroupId] ?? _epochZero).millisecondsSinceEpoch,

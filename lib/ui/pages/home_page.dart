@@ -22,6 +22,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:front_porch_ai/database/database.dart';
+import 'package:front_porch_ai/models/card_mode.dart';
 import 'package:front_porch_ai/providers/app_state.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/utils/utils.dart';
@@ -45,6 +46,7 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   String _searchQuery = '';
+  CardMode? _cardTypeFilter;
   String? _activeFolderId; // null = top level view
   SearchScope _topSearchScope = SearchScope.allCharacters;
   SearchScope _folderSearchScope = SearchScope.currentFolder;
@@ -53,7 +55,7 @@ class _HomePageState extends State<HomePage> {
 
   final LibrarySelection _selection = LibrarySelection();
 
-  String _sortMode = 'name'; // 'name', 'recent', 'importDate', 'messages'
+  String _sortMode = 'name';
   final Map<String, DateTime> _lastActivityCache = {};
   final Map<String, int> _messageCountCache = {};
 
@@ -239,8 +241,15 @@ class _HomePageState extends State<HomePage> {
     setState(() => _activeFolderId = current?.parentId);
   }
 
-  SelectionTally _selectionTally() =>
-      tallyHomeSelection(context, _selection, activeFolderId: _activeFolderId, query: _searchQuery, scope: _searchScope, sortMode: _sortMode);
+  SelectionTally _selectionTally() => tallyHomeSelection(
+    context,
+    _selection,
+    activeFolderId: _activeFolderId,
+    query: _searchQuery,
+    scope: _searchScope,
+    sortMode: _sortMode,
+    cardTypeFilter: _cardTypeFilter,
+  );
 
   void _handleSortChanged(String mode) {
     setState(() => _sortMode = mode);
@@ -310,6 +319,8 @@ class _HomePageState extends State<HomePage> {
           HomeStatusFrame(
             content: CharacterCardGrid(
               searchQuery: _searchQuery,
+              cardTypeFilter: _cardTypeFilter,
+              onCardTypeFilterChanged: (value) => setState(() => _cardTypeFilter = value),
               searchScope: _searchScope,
               activeFolderId: _activeFolderId,
               sortMode: _sortMode,
@@ -350,6 +361,7 @@ class _HomePageState extends State<HomePage> {
                 onDeleted: _selection.cancel,
               ),
               onMoveToFolder: (_) => showHomeMoveSelectionDialog(this.context, picks: _selectionTally(), selection: _selection),
+              onChangeType: () => changeHomeCardType(this.context, _selection, hidden: _selectionTally().hidden),
               onExportSelected: (ids) => exportHomeSelectionPorch(this.context, ids, groupsLeftOut: _selection.groupIds.isNotEmpty, onSaved: _selection.cancel),
               onSortChanged: _handleSortChanged,
               onGridScaleChanged: (scale) => setState(() => _gridScale = scale),

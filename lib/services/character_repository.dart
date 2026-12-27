@@ -19,6 +19,7 @@
 import 'package:front_porch_ai/models/zonos_accent.dart';
 
 import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/character_store/character_store.dart';
@@ -390,6 +391,27 @@ class CharacterRepository extends ChangeNotifier {
 }
 
 extension CharacterRepositoryUpdate on CharacterRepository {
+  /// Index once per batch. The caller holds the editor lock for each card and
+  /// sends one notification at the end, even after a partial failure.
+  Future<void> Function(CharacterCard, CharacterCard) cardTypeWriter() {
+    final positions = {for (final (index, card) in _characters.indexed) card.dbId: index};
+    return (draft, original) async {
+      await _writer.persistUpdate(draft, expectedImagePath: original.imagePath, expectedCard: original, cardTypeOnly: true);
+      final id = original.dbId;
+      var index = positions[id] ?? -1;
+      // A delete, import or refresh may have moved this entry during I/O.
+      if (index < 0 || index >= _characters.length || _characters[index].dbId != id) {
+        index = _characters.indexWhere((card) => card.dbId == id);
+      }
+      if (index < 0) return;
+      final previous = _characters[index];
+      draft
+        ..avatarImages = previous.avatarImages
+        ..primeAvatarIndex = previous.primeAvatarIndex;
+      _characters[index] = draft;
+    };
+  }
+
   Future<void> updateCharacter(
     CharacterCard card, {
     bool notify = true,

@@ -5,12 +5,14 @@
 // rows (opaque `ext` preserved), edits via the shared LoreEntriesEditor, and
 // saves back through /api/chat/lorebook.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useContext, useState } from 'react';
+import { ChatSessionId } from '../pages/chat/ChatSessionId';
 import { api } from '../api/client';
 import { confirmDiscard, UnsavedPrompt } from '../hooks/useUnsavedChanges';
 import { LoreEntriesEditor, type LoreEntry } from './LoreEntriesEditor';
 
 export function ChatLorebookModal({ onClose }: { onClose: () => void }) {
+  const sessionId = useContext(ChatSessionId);
   const [entries, setEntries] = useState<LoreEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -34,7 +36,7 @@ export function ChatLorebookModal({ onClose }: { onClose: () => void }) {
     if (entries == null) return;
     setSaving(true);
     try {
-      await api.post('/api/chat/lorebook', { entries });
+      await api.post('/api/chat/lorebook', { entries, sessionId });
       onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Save failed');

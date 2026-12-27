@@ -131,7 +131,7 @@ class PngMetadataUtils {
     return img.encodePng(image);
   }
 
-  static Uint8List? replaceTextChunk(List<int> bytes, String keyword, String text) {
+  static Uint8List? replaceTextChunk(List<int> bytes, String keyword, String text, {bool insertIfMissing = false}) {
     const signature = [137, 80, 78, 71, 13, 10, 26, 10];
     if (bytes.length < 8) return null;
     for (var i = 0; i < 8; i++) {
@@ -146,18 +146,36 @@ class PngMetadataUtils {
       if (next > bytes.length) return null;
       if (type == 'tEXt' || type == 'iTXt') {
         final data = bytes.sublist(dataStart, dataStart + length);
-        if (_parseTextChunk(data, type, keyword) != null) {
-          if (type == 'iTXt') return null;
-          final body = [...latin1.encode(keyword), 0, ...latin1.encode(text)];
-          final typed = [...ascii.encode('tEXt'), ...body];
-          final crc = getCrc32(typed);
-          return Uint8List.fromList([...bytes.sublist(0, offset), ..._u32(body.length), ...typed, ..._u32(crc), ...bytes.sublist(next)]);
+        final previous = _parseTextChunk(data, type, keyword);
+        if (previous != null) {
+          if (type == 'iTXt') {
+            // Preserve the language tag and translated keyword. Never write
+            // uncompressed text into a chunk marked as compressed.
+            final flag = data.indexOf(0) + 1;
+            if (data[flag] != 0 || data[flag + 1] != 0) return null;
+            final prefix = data.sublist(0, data.length - utf8.encode(previous).length);
+            return _putText(bytes, keyword, text, offset, next, internationalPrefix: prefix);
+          }
+          return _putText(bytes, keyword, text, offset, next);
         }
       }
-      if (type == 'IEND') return null;
+      if (type == 'IEND') return insertIfMissing ? _putText(bytes, keyword, text, offset, offset) : null;
       offset = next;
     }
     return null;
+  }
+
+  static Uint8List _putText(List<int> bytes, String keyword, String text, int offset, int next, {List<int>? internationalPrefix}) {
+    final body = internationalPrefix == null ? [...latin1.encode(keyword), 0, ...latin1.encode(text)] : [...internationalPrefix, ...utf8.encode(text)];
+    final typed = [...ascii.encode(internationalPrefix == null ? 'tEXt' : 'iTXt'), ...body];
+    final crc = getCrc32(typed);
+    return (BytesBuilder(copy: false)
+          ..add(bytes.sublist(0, offset))
+          ..add(_u32(body.length))
+          ..add(typed)
+          ..add(_u32(crc))
+          ..add(bytes.sublist(next)))
+        .takeBytes();
   }
 
   static List<int> _u32(int v) => [(v >> 24) & 0xff, (v >> 16) & 0xff, (v >> 8) & 0xff, v & 0xff];

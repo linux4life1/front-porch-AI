@@ -93,6 +93,35 @@ class V2CardService {
     return PngMetadataUtils.encodeWithTextChunk(avatar, 'chara', charaData ?? _encodeCharaData(card));
   }
 
+  /// Change only the two type-related entries. Re-encoding an imported card
+  /// through CharacterCard.toJson would discard unknown fields and may resize it.
+  Uint8List patchCardType(CharacterCard card, Uint8List png, {bool allowPlainPortrait = false}) {
+    final text = PngMetadataUtils.extractTextChunk(png, 'chara');
+    if (text == null) {
+      // Older groups sometimes have a plain photo. The private row is
+      // authoritative, so we can attach its data without changing the pixels.
+      if (allowPlainPortrait && img.decodePng(png) != null) {
+        final added = PngMetadataUtils.replaceTextChunk(png, 'chara', _encodeCharaData(card), insertIfMissing: true);
+        if (added != null) return added;
+      }
+      throw const FormatException('Missing card data.');
+    }
+    final envelope = jsonDecode(utf8.decode(base64Decode(text))) as Map<String, dynamic>;
+    final data = envelope['data'] is Map ? envelope['data'] as Map : envelope;
+    final extensions = data['extensions'] ?? envelope['extensions'] ?? (data['extensions'] = <String, dynamic>{});
+    if (extensions is! Map) throw const FormatException('Unreadable card extensions.');
+    for (final key in cardTypeExtensionKeys) {
+      if (card.rawExtensions?.containsKey(key) == true) {
+        extensions[key] = card.rawExtensions![key];
+      } else {
+        extensions.remove(key);
+      }
+    }
+    final patched = PngMetadataUtils.replaceTextChunk(png, 'chara', base64Encode(utf8.encode(jsonEncode(envelope))));
+    if (patched == null) throw const FormatException('Cannot safely update the original card.');
+    return patched;
+  }
+
   /// A group avatar can predate the private member edits. Prefer replacing
   /// its card chunk without resizing or recompressing the portrait.
   Future<List<int>> memberPortrait(CharacterCard card, File source) async {
@@ -230,5 +259,17 @@ class V2CardService {
       print('Error parsing card data: $e');
       return null;
     }
+  }
+}
+
+/// Finish the entire write before replacing a working portrait.
+Future<void> replaceCardFile(File file, List<int> bytes) async {
+  final temporary = await file.parent.createTemp('card_');
+  try {
+    final next = File.fromUri(temporary.uri.resolve('portrait.png'));
+    await next.writeAsBytes(bytes, flush: true);
+    await next.rename(file.path);
+  } finally {
+    await temporary.delete(recursive: true);
   }
 }

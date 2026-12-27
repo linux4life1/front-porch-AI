@@ -296,7 +296,13 @@ class ChatDriver {
     Duration timeout = const Duration(seconds: 30),
   }) => tapUntilTrue(
     targets,
-    () => confirmation.evaluate().isNotEmpty,
+    // A closing dialog can match before and even alongside its replacement.
+    // Wait until it leaves so the next finder can't target the old form.
+    () {
+      final matches = confirmation.evaluate();
+      return matches.isNotEmpty &&
+          matches.every((element) => ModalRoute.isActiveOf(element) ?? true);
+    },
     () => '$confirmation to appear after tapping $targets',
     timeout: timeout,
   );

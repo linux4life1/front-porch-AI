@@ -16,6 +16,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import '../../../models/card_mode.dart';
+import '../../character_store/bulk_card_type.dart';
 import '../../character_store/character_editor_write.dart';
 import '../../tts/voice_creation/voice_creation.dart';
 import 'voice_creation_routes.dart';
@@ -30,17 +32,8 @@ import 'package:front_porch_ai/services/web/facade/character_library_facade.dart
 import 'package:front_porch_ai/services/web/util/util.dart';
 
 class WebCharacterRoutes {
-  WebCharacterRoutes(
-    this._facade,
-    Router router, {
-    required ThumbnailCache thumbnails,
-    CharacterAuthoringFacade? authoring,
-    CharacterLibraryFacade? library,
-    VoiceCreation? voiceCreation,
-  }) : _thumbs = thumbnails,
-       _authoring = authoring,
-       _library = library,
-       _voiceCreation = voiceCreation {
+  WebCharacterRoutes(this._facade, Router router, {required ThumbnailCache thumbnails, this._authoring, this._library, this._voiceCreation})
+    : _thumbs = thumbnails {
     router.get('/api/characters', _list);
     router.get('/api/folders', _folders);
     router.post('/api/folders', _createFolder);
@@ -52,6 +45,7 @@ class WebCharacterRoutes {
     router.post('/api/characters/opening-preview', _openingPreview);
     router.post('/api/characters/move', _bulkMove);
     router.post('/api/characters/bulk-delete', _bulkDelete);
+    router.post('/api/characters/bulk-type', _bulkType);
     router.get('/api/chat/expression-avatar', _expressionAvatar);
     router.get('/api/characters/<id>/avatar', _avatar);
     router.get('/api/characters/<id>/detail', _detail);
@@ -202,6 +196,37 @@ class WebCharacterRoutes {
     final deleted = await lib.deleteFolderWithCharacters(id);
     if (deleted < 0) return JsonResponse.error(404, 'Folder not found');
     return JsonResponse.ok({'status': 'deleted', 'deletedCharacters': deleted});
+  }
+
+  Future<shelf.Response> _bulkType(shelf.Request request) async {
+    final service = _facade.bulkCardType;
+    if (service == null) return JsonResponse.error(503, 'Unavailable');
+    Map<String, dynamic> body;
+    try {
+      body = await RequestBody.readJsonMap(request);
+    } catch (_) {
+      return JsonResponse.badRequest('Invalid JSON body');
+    }
+    final type = CardMode.values.asNameMap()[body['cardType']];
+    if (type == null || type == CardMode.unsupported) return JsonResponse.badRequest('Choose a supported card type');
+    final items = body['targets'];
+    if (items is! List || items.isEmpty || items.length > 100) return JsonResponse.badRequest('Select between 1 and 100 cards per request');
+    final targets = <CardTarget>{};
+    for (final item in items) {
+      if (item is! Map) return JsonResponse.badRequest('Invalid card');
+      final id = item['id'];
+      final group = item['groupId'];
+      if (id is! String || id.trim().isEmpty || (group != null && (group is! String || group.trim().isEmpty))) {
+        return JsonResponse.badRequest('Invalid card or group ID');
+      }
+      targets.add((id: id, groupId: group as String?));
+    }
+    final results = await service.apply(targets, type);
+    return JsonResponse.ok({
+      'results': [
+        for (final result in results) {'name': result.name, 'status': result.status.name},
+      ],
+    });
   }
 
   Future<shelf.Response> _bulkDelete(shelf.Request request) async {
