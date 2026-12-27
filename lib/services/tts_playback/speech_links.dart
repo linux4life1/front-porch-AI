@@ -3,12 +3,17 @@
 
 import 'dart:collection';
 
+import 'speech_literals.dart';
+
 /// Extract visible Markdown labels before interpreting directions or quotes.
 /// Calls can split both labels and titles. A single escape-aware scan handles
 /// nested brackets, so a sentence break inside a label cannot expose a title.
 class SpeechLinks {
   SpeechLinks(this._isDoubleCue);
   final bool Function(String) _isDoubleCue;
+  final _literals = SpeechLiterals();
+  bool _startsLine = true;
+  final _pendingCode = StringBuffer();
 
   // A double-bracket direction can touch a parenthetical. Preserve
   // its words but continue to hide actual paths and URLs.
@@ -69,6 +74,16 @@ class SpeechLinks {
   }
 
   String push(String text, {bool last = false}) {
+    final startsLine = _startsLine && _pendingCode.isEmpty;
+    if (_pendingCode.isNotEmpty) {
+      // Resume at the inline opener, never as a new fenced block.
+      _pendingCode.write(text);
+      if (!last && _pendingCode.length < _lookahead && !text.contains('`')) return '';
+      text = _pendingCode.toString();
+      _pendingCode.clear();
+    }
+    // The stream adds a space after each sentence, including newlines.
+    if (text.isNotEmpty) _startsLine = text.endsWith('\n') || text.endsWith('\n ');
     var sentence = _end;
     var continuing = _target != null;
     var at = 0;
@@ -76,6 +91,18 @@ class SpeechLinks {
       if (_target == null) {
         var from = at;
         while (at < text.length) {
+          final literal = _literals.read(text, at, startsLine: startsLine, canWait: !last && text.length - at < _lookahead);
+          if (literal != null) {
+            _write(text.substring(from, at));
+            final value = literal.value;
+            if (value == null) {
+              _pendingCode.write(text.substring(at));
+              return '';
+            }
+            _write(value);
+            from = at = literal.end;
+            continue;
+          }
           final c = text[at++];
           if (c == '\\' && at < text.length) {
             at++;

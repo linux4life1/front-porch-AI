@@ -443,4 +443,47 @@ void main() {
       }
     }
   });
+
+  test('code and escaped directions keep their words and delivery in replay and calls', () async {
+    final s = TtsSettings()..load();
+    await s.setTtsEngine('zonos3');
+    for (final mode in ['automatic', 'directed']) {
+      await s.setExpression(mode: mode, intensity: 60);
+      for (final (source, expected) in [
+        ('Set `moods[happy](value)` to true.', 'Set moods[happy](value) to true.'),
+        ('Use `one. two[slow](x_y)` then [the guide](page "Hidden. Title.").', 'Use one. two[slow](x_y) then the guide.'),
+        (r'Write \[[happy]] as text. Continue.', 'Write [[happy]] as text. Continue.'),
+        (r'Use \[slow\] as a literal.', 'Use [slow] as a literal.'),
+        (r'Show \[[pause 500]] here.', 'Show [[pause 500]] here.'),
+        ('One unmatched`. Read [the guide](private "Hidden. Title.").', 'One unmatched. Read the guide.'),
+      ]) {
+        for (final lines in [await SpeechDirector(s).plan(source), await planCall(s, source), await planCall(s, source, incremental: true)]) {
+          expect(lines.map((l) => l.text).join(' '), expected, reason: '$mode $source');
+          expect(lines.map((l) => l.style), everyElement('neutral'), reason: '$mode $source');
+        }
+      }
+    }
+  });
+
+  test('only a matching fence at a line boundary reactivates directions', () async {
+    final s = TtsSettings()..load();
+    await s.setTtsEngine('zonos3');
+    for (final mode in ['automatic', 'directed']) {
+      await s.setExpression(mode: mode, intensity: 60);
+      for (final (open, inside, close) in [
+        ('```', '', '````'),
+        ('```', 'const fence = "```";\n', '```'),
+        ('~~~~', '~~~\n~~~~ trailing text\n', '~~~~~'),
+        ('```', 'Example. ```\n', '```'),
+      ]) {
+        final source = '$open\n$inside[happy] literal.\n$close\n[fast] Outside.';
+        for (final lines in [await SpeechDirector(s).plan(source), await planCall(s, source), await planCall(s, source, incremental: true)]) {
+          expect(lines.map((l) => l.text).join(' '), endsWith('[happy] literal. Outside.'), reason: '$mode $source');
+          expect(lines.take(lines.length - 1).map((l) => l.style), everyElement('neutral'), reason: '$mode $source');
+          expect(lines.last.text, 'Outside.', reason: '$mode $source');
+          expect(lines.last.style, 'fast', reason: '$mode $source');
+        }
+      }
+    }
+  });
 }

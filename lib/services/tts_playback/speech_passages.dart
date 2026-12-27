@@ -41,8 +41,6 @@ class _Asides {
   }
 }
 
-String visibleSpeech(String text) => SpeechLinks(SpeechCues.isDoubleCue).push(_Asides().filter(stripThinkTags(text)), last: true);
-
 /// Only an outer pair of single stars can be a shorthand action. Keep
 /// nested emphasis together so a hidden direction cannot escape its aside.
 typedef SpeechAction = ({int start, int end, String raw, String? verb});
@@ -350,11 +348,17 @@ final _quotes = RegExp(r'["“”]');
 /// The two closing marks used to balance a streaming fragment and the
 /// original line ending belong to that fragment, even after buffering.
 class SpeechPassage {
-  const SpeechPassage(this.text, {this.moreDialogue = false, this.moreItalics = false, this.lineStart = false});
+  const SpeechPassage(this.text, {this.moreDialogue = false, this.moreItalics = false, this.lineStart = false}) : _filtered = false;
+  const SpeechPassage._visible(this.text, {this.moreDialogue = false, this.moreItalics = false, required this.lineStart}) : _filtered = true;
+  final bool _filtered;
   final String text;
   final bool moreDialogue;
   final bool moreItalics;
   final bool lineStart;
+
+  // A streamed passage has already gone through the stateful Markdown
+  // scan. Running it twice would reinterpret escaped cues and split fences.
+  String get visible => _filtered ? text : SpeechLinks(SpeechCues.isDoubleCue).push(_Asides().filter(stripThinkTags(text)), last: true);
 }
 
 /// Call sentences can end mid-quote or mid-direction. Rejoin the visible
@@ -379,7 +383,7 @@ Stream<SpeechPassage> speechPassages(Stream<String> sentences, {required bool ig
   String visibleMarks(SpeechFormatting markup) => ignoreActions ? markup.mask() : markup.text;
 
   void flush(EventSink<SpeechPassage> out) {
-    if (pending.isNotEmpty) out.add(SpeechPassage(pending, lineStart: lineStart));
+    if (pending.isNotEmpty) out.add(SpeechPassage._visible(pending, lineStart: lineStart));
     pending = '';
     lineStart = separator == '\n';
   }
@@ -406,7 +410,7 @@ Stream<SpeechPassage> speechPassages(Stream<String> sentences, {required bool ig
     final visible = ignoreActions ? SpeechFormatting(balanced).mask() : balanced;
     final quote = _quotes.allMatches(visible).length.isOdd ? '"' : '';
     // Balance each independently parsed fragment without modifying chat.
-    out.add(SpeechPassage('$balanced$quote', moreDialogue: quote.isNotEmpty, moreItalics: markup.unfinished, lineStart: lineStart));
+    out.add(SpeechPassage._visible('$balanced$quote', moreDialogue: quote.isNotEmpty, moreItalics: markup.unfinished, lineStart: lineStart));
     lineStart = rest.isEmpty ? separator == '\n' : pending.substring(prefix.length, pending.length - rest.length).contains('\n');
     pending = quote + markup.opening + rest;
   }
