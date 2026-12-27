@@ -21,8 +21,28 @@ function(zonos_download url path digest)
       return()
     endif()
   endif()
-  file(DOWNLOAD "${url}" "${path}" EXPECTED_HASH "SHA256=${digest}"
-    TLS_VERIFY ON INACTIVITY_TIMEOUT 30 TIMEOUT 180)
+  # EXPECTED_HASH aborts configuration even on a transient HTTP error.
+  # Retry transfers only. Never publish or retry an unverified payload.
+  foreach(attempt RANGE 1 3)
+    file(DOWNLOAD "${url}" "${path}.part" STATUS result
+      TLS_VERIFY ON INACTIVITY_TIMEOUT 30 TIMEOUT 180)
+    list(GET result 0 status)
+    if(status EQUAL 0)
+      file(SHA256 "${path}.part" actual)
+      if(NOT actual STREQUAL digest)
+        file(REMOVE "${path}.part")
+        message(FATAL_ERROR "SHA256 mismatch for ${url}: expected ${digest}, got ${actual}")
+      endif()
+      file(RENAME "${path}.part" "${path}")
+      return()
+    endif()
+    file(REMOVE "${path}.part")
+    if(attempt LESS 3)
+      message(STATUS "Retrying ${url} after download error: ${result}")
+      execute_process(COMMAND "${CMAKE_COMMAND}" -E sleep ${attempt})
+    endif()
+  endforeach()
+  message(FATAL_ERROR "Failed to download ${url} after 3 attempts: ${result}")
 endfunction()
 
 zonos_download("https://raw.githubusercontent.com/mackron/miniaudio/${miniaudio_rev}/miniaudio.h"
