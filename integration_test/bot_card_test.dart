@@ -18,10 +18,10 @@ import 'package:front_porch_ai/ui/chat_components/bubbles/styled_chat_message.da
 import 'package:front_porch_ai/ui/layout/main_layout.dart';
 import 'package:front_porch_ai/ui/pages/chat_page.dart';
 import 'package:front_porch_ai/ui/pages/create_character_page.dart';
-import 'package:front_porch_ai/ui/pages/create_character_page/creator_form_fields.dart';
 import 'package:front_porch_ai/ui/pages/edit_character_page.dart';
 import 'package:front_porch_ai/ui/widgets/scenario_card_type_field.dart';
 
+import 'support/creator_fields.dart';
 import 'support/e2e_sandbox.dart';
 import 'support/fake_backend.dart';
 
@@ -74,21 +74,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
     }
 
-    // AnimatedSwitcher keeps the outgoing step's editors mounted. Never
-    // send the opening to a personality field by its position in the tree.
-    Future<void> enterField(String label, String text) async {
-      final field = find.descendant(
-        of: find.byWidgetPredicate(
-          (w) => w is CreatorExpandableField && w.label == label,
-          description: 'creator field "$label"',
-        ),
-        matching: find.byType(TextField),
-      );
-      await pumpUntilFound(tester, field);
-      await tester.enterText(field, text);
-      expect(tester.widget<TextField>(field).controller!.text, text);
-    }
-
     navigator.push(
       MaterialPageRoute(builder: (_) => const CreateCharacterPage()),
     );
@@ -100,12 +85,12 @@ void main() {
     expect(find.text('Role'), findsOneWidget);
     expect(find.text('Scope'), findsOneWidget);
     expect(find.text('Behavior instructions'), findsOneWidget);
-    await enterField('Role', 'Interview coach');
-    await enterField('Scope', 'Practice aloud or in silence.');
-    await enterField('Behavior instructions', 'Offer one step.');
+    await enterCreatorField(tester, 'Role', 'Interview coach');
+    await enterCreatorField(tester, 'Scope', 'Practice aloud or in silence.');
+    await enterCreatorField(tester, 'Behavior instructions', 'Offer one step.');
     await press(find.text('Next: Dialogue'));
     const opener = 'Start with "My name is…" and one detail.';
-    await enterField('Opening message', opener);
+    await enterCreatorField(tester, 'Opening message', opener);
     for (final next in ['Lorebook', 'Porch Life', 'Review & Create']) {
       await press(find.text('Next: $next'));
     }
