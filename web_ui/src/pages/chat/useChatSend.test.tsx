@@ -165,3 +165,26 @@ describe('useChatSend session binding', () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 });
+
+it('does not offer a late failed send from the previous conversation for retry', async () => {
+  let send!: ReturnType<typeof useChatSend>;
+  function Page({ id }: { id: string | null }) {
+    send = useChatSend(async () => {}, id);
+    return null;
+  }
+  let reject!: (error: Error) => void;
+  const post = vi.mocked(api.post);
+  post.mockImplementationOnce(() => new Promise((_, fail) => { reject = fail; }));
+  act(() => root.render(<Page id="A" />));
+  let pending!: Promise<void>;
+  act(() => { pending = send.sendMessage('Only for A'); });
+  act(() => root.render(<Page id={null} />));
+  act(() => root.render(<Page id="B" />));
+  await act(async () => {
+    reject(new ApiError(409, 'session switched', { code: 'stale_session' }));
+    await pending;
+  });
+  await act(async () => { await send.retrySend(); });
+  expect(post).toHaveBeenCalledTimes(1);
+  expect(send.sendError).toBeNull();
+});

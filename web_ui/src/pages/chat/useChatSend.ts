@@ -59,7 +59,9 @@ export function useChatSend(refresh: () => Promise<void>, sessionId: string | nu
   const sendMessage = useCallback(async (text: string, imageBase64?: string) => {
     const t = text.trim();
     if (!t && !imageBase64) return;
-    const outcome = await postChatSend(t, (p, b) => api.post(p, b), imageBase64, sessionIdRef.current);
+    const origin = sessionIdRef.current;
+    const outcome = await postChatSend(t, (p, b) => api.post(p, b), imageBase64, origin);
+    if (origin !== sessionIdRef.current) return;
     if (!outcome.ok) {
       setSendError({ text: outcome.text, message: outcome.message, retrying: false });
       return;
@@ -70,7 +72,7 @@ export function useChatSend(refresh: () => Promise<void>, sessionId: string | nu
 
   const retrySend = async () => {
     const failed = sendError;
-    if (!failed || failed.retrying) return;
+    if (!failed || failed.retrying || sessionId !== sessionIdRef.current) return;
     setSendError({ ...failed, retrying: true });
     await sendMessage(failed.text);
   };

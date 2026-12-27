@@ -14,7 +14,8 @@
 // logic.
 
 import { CastButton } from './CastVoices';
-import { FormEvent, KeyboardEvent, useState } from 'react';
+import { FormEvent, KeyboardEvent, useContext, useState } from 'react';
+import { ChatSessionId } from '../pages/chat/ChatSessionId';
 import { api } from '../api/client';
 import { type Message } from './chatTypes';
 import { ContextBudgetModal } from './ContextBudgetModal';
@@ -100,6 +101,7 @@ export function MessageActions({
 }) {
   const count = m.swipeCount ?? 1;
   const idx = (m.swipeIndex ?? 0) + 1;
+  const sessionId = useContext(ChatSessionId);
   const [picker, setPicker] = useState(false);
   const [inspecting, setInspecting] = useState(false);
   const [otherWords, setOtherWords] = useState(false);
@@ -125,7 +127,7 @@ export function MessageActions({
   const cycleGreet = (dir: number) => {
     const next = (greetingIndex + dir + greetCount) % greetCount;
     void api
-      .post('/api/chat/select-variant', { messageIndex: 0, variantIndex: next })
+      .post('/api/chat/select-variant', { messageIndex: 0, variantIndex: next, sessionId })
       .then(() => onVariantPicked?.())
       .catch((e) => onActionFailed?.('switch greetings', e));
   };
@@ -412,6 +414,7 @@ export function ReplyActions({
     userHasReplied,
   );
   const idx = (m.swipeIndex ?? 0) + 1;
+  const sessionId = useContext(ChatSessionId);
   const [picker, setPicker] = useState(false);
   const [critiqueOpen, setCritiqueOpen] = useState(false);
   const [regenMain, setRegenMain] = useState(false);
@@ -423,7 +426,7 @@ export function ReplyActions({
   const cycleGreet = (dir: number) => {
     const next = (greetingIndex + dir + greetCount) % greetCount;
     void api
-      .post('/api/chat/select-variant', { messageIndex: 0, variantIndex: next })
+      .post('/api/chat/select-variant', { messageIndex: 0, variantIndex: next, sessionId })
       .then(() => onVariantPicked?.())
       .catch((e) => onActionFailed?.('switch greetings', e));
   };

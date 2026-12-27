@@ -5,7 +5,8 @@
 // card POSTs select-variant and closes (commit-once). Expand/copy do not
 // commit.
 
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useContext, useState } from 'react';
+import { ChatSessionId } from '../pages/chat/ChatSessionId';
 import { api } from '../api/client';
 import { describeActionFailure } from '../pages/chat/chatActionError';
 
@@ -45,6 +46,7 @@ export function VariantPickerModal({
   onClose: () => void;
   onPicked: () => void;
 }) {
+  const sessionId = useContext(ChatSessionId);
   const [payload, setPayload] = useState<Payload | null>(null);
   const [err, setErr] = useState('');
   const [expanded, setExpanded] = useState<number | null>(null);
@@ -70,7 +72,7 @@ export function VariantPickerModal({
   const pick = async (variantIndex: number) => {
     setErr('');
     try {
-      await api.post('/api/chat/select-variant', { messageIndex, variantIndex });
+      await api.post('/api/chat/select-variant', { messageIndex, variantIndex, sessionId });
     } catch (e) {
       setErr(describeActionFailure('switch to that version', e));
       return;

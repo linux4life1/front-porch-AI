@@ -5,7 +5,8 @@
 // message edit, and the delete / fork confirms.
 // Drawers (conversations / theme / stats) stay on the page — they are layout.
 
-import { useState } from 'react';
+import { useContext, useState } from 'react';
+import { ChatSessionId } from './ChatSessionId';
 import { CharacterPicker } from '../../components/CharacterPicker';
 import { ReprocessNeedsModal } from '../../components/ReprocessNeedsModal';
 import { ChatPersonaModal } from '../../components/ChatPersonaModal';
@@ -93,6 +94,7 @@ export function ChatOverlays(props: {
     onConfirmPending,
     onCancelPending,
   } = props;
+  const sessionId = useContext(ChatSessionId);
   const { enabledNeeds, speaker, speakerName, feelingsSpeaker } = useReprocessNeeds(
     reprocessIndex,
     messages,
@@ -181,9 +183,9 @@ export function ChatOverlays(props: {
         <ImagePromptReviewModal
           prompt={imagePromptReview}
           onGenerate={(edited) =>
-            void api.post('/api/chat/image-review', { prompt: edited }).catch(() => {})
+            void api.post('/api/chat/image-review', { prompt: edited, sessionId }).catch(() => {})
           }
-          onCancel={() => void api.post('/api/chat/image-review', {}).catch(() => {})}
+          onCancel={() => void api.post('/api/chat/image-review', { sessionId }).catch(() => {})}
         />
       )}
     </>

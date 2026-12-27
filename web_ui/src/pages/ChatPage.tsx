@@ -42,6 +42,8 @@ import { useFollowStreamingReplies } from '../followStreaming';
 import { useUserMessageSide } from '../userMessageSide';
 import { resolveFocusedId } from '../chatFocus';
 
+import { ChatSessionId } from './chat/ChatSessionId';
+
 export function ChatPage() {
   const navigate = useNavigate();
   const { isDesktop, isPhone } = useLayout();
@@ -407,6 +409,7 @@ export function ChatPage() {
       : null;
 
   return (
+    <ChatSessionId.Provider key={state.sessionId} value={state.sessionId ?? null}>
     <div className="chat-layout">
       <div className="chat-view">
         {/* The Setting place's picture, under everything else. */}
@@ -580,7 +583,7 @@ export function ChatPage() {
           impersonateFill={impersonateFill}
           onImpersonate={(prefix) => {
             api
-              .post('/api/chat/impersonate', { prefix })
+              .post('/api/chat/impersonate', { prefix, sessionId: state.sessionId })
               .catch((e) => reportActionFailure('write your line for you', e));
           }}
           apiReady={state.llmReady !== false}
@@ -779,5 +782,6 @@ export function ChatPage() {
         />
       )}
     </div>
+    </ChatSessionId.Provider>
   );
 }
