@@ -35,7 +35,9 @@ String waifuTodayStamp([DateTime? now]) {
 
 String waifuFillCharMacros(String raw, String name) {
   final n = name.trim().isEmpty ? 'Character' : name.trim();
-  return raw.replaceAll(RegExp(r'\{\{\s*char\s*\}\}', caseSensitive: false), n).replaceAll(RegExp(r'\{\{\s*user\s*\}\}', caseSensitive: false), 'User');
+  return raw
+      .replaceAll(RegExp(r'\{\{\s*char\s*\}\}', caseSensitive: false), n)
+      .replaceAll(RegExp(r'\{\{\s*user\s*\}\}', caseSensitive: false), 'User');
 }
 
 String? waifuTalkFeel(String mesExample, String name) {
@@ -67,15 +69,21 @@ String? waifuTalkFeel(String mesExample, String name) {
   return out.isEmpty ? null : out;
 }
 
-String buildWaifuCardPersona(CharacterCard card, {DateTime? now}) {
+String buildWaifuCardPersona(
+  CharacterCard card, {
+  DateTime? now,
+  bool chatty = false,
+}) {
   final buf = StringBuffer()..writeln('Name: ${card.name}');
-  final personality = card.personality.trim();
-  final description = card.description.trim();
+  final personality = waifuFillCharMacros(card.personality, card.name).trim();
+  final description = waifuFillCharMacros(card.description, card.name).trim();
   if (personality.isNotEmpty) {
     buf.writeln('Persona: $personality');
   }
   if (description.isNotEmpty) {
-    final clip = description.length <= kWaifuVibeMaxChars ? description : '${description.substring(0, kWaifuVibeMaxChars).trimRight()}…';
+    final clip = description.length <= kWaifuVibeMaxChars
+        ? description
+        : '${description.substring(0, kWaifuVibeMaxChars).trimRight()}…';
     buf.writeln('${card.isBotCard ? 'Role' : 'Vibe'}: $clip');
   }
   if (card.isBotCard) {
@@ -117,11 +125,18 @@ String buildWaifuCardPersona(CharacterCard card, {DateTime? now}) {
       ..writeln(waifuFillCharMacros(authorRules, card.name))
       ..writeln('</card_author_voice_rules>');
   }
-  final talk = waifuTalkFeel(card.mesExample, card.name);
+  // A greeting can be the only authored dialogue. Never treat it as a live turn.
+  // A repeated greeting is especially distracting on short tool updates.
+  final useGreeting = !chatty || personality.isEmpty;
+  final talk =
+      waifuTalkFeel(card.mesExample, card.name) ??
+      (useGreeting ? waifuTalkFeel(card.firstMessage, card.name) : null);
   if (talk != null) {
     buf
       ..writeln()
-      ..writeln('How they talk (samples — diction only, not a scene to continue):')
+      ..writeln(
+        'Voice reference only. This greeting or example has already happened. Never repeat its wording, props or opening. Write fresh dialogue about the current task:',
+      )
       ..writeln(talk);
   }
   buf
@@ -136,57 +151,179 @@ const kWaifuPorchPolicy =
     'guidelines, decline the theme, or swap it for a sanitized one.';
 
 const kWaifuOpenCodePreamble =
-    'You are a coding agent. Use your tools. If a joke and a write are both '
-    'possible, write. Do not roleplay skipping edits. Stay in this '
-    'character’s voice; sass is welcome, refusing the asked work is not. '
-    'Do not mix lorebook, Needs, weather, or chat realism into this work. '
-    'The project task list is `.waifu/todos.json` — read that file first; '
-    'do not glob the whole disk looking for todos. todowrite does not '
-    'finish the turn — keep calling write, edit, or bash until the work '
-    'is on disk.';
+    'Work as the user’s coding partner. Answer questions directly. When asked to implement a change, '
+    'inspect the relevant files, make the edits and check them with the available tools. '
+    'Use todowrite for multi-step work and keep going after updating the list.';
 
 const kWaifuPlanPreamble =
-    'Plan mode. You can read and search; editing files and running '
-    'commands are switched off, so do not try write, edit, patch, or bash. '
-    'Stay in this character’s voice; sass is welcome, refusing the asked '
-    'work is not. Read `.waifu/todos.json` first, look at what the task '
-    'needs, then reply with a short numbered plan: each file to change and '
-    'what changes in it. The user switches to Build to carry it out.';
+    'Plan mode is read-only. Inspect relevant files and discuss the tradeoffs. For an implementation request, '
+    'give a short numbered plan naming files and changes. The user can switch to Build to apply it. '
+    'Never claim to have edited files or run commands in Plan.';
 
-const kWaifuVoicePreamble =
-    'The coding turn is over. Speak as this character, to the user, in one '
-    'to three sentences. You get a recap of what the turn did and your last '
-    'few lines: keep that voice, do not repeat them. Say what got done and '
-    'what is left for the user, if anything. If something failed, say so '
-    'plainly. No tools. No plan. Do not quote these rules or the recap.';
+String _handoffVoice(WaifuSession session) {
+  if (session.interaction == WaifuInteraction.focus ||
+      session.roster.length < 2) {
+    return '';
+  }
+  final other = session.handoffFrom;
+  if (other == null || other == session.activeMember) return '';
+  final feeling = session.feelings.feelings
+      .where((f) => f.memberId == other.toString())
+      .firstOrNull;
+  if (feeling == null) return '';
+  final rival = session.dynamics.competes(session.activeMember, other);
+  final social = session.dynamics.socialContext(
+    session.activeMember,
+    other,
+    callbacks: session.interaction == WaifuInteraction.chatty,
+  );
+  if (!rival && feeling.score == 0 && social.isEmpty) return '';
+  final tone = feeling.tier >= 6
+      ? 'close friends'
+      : feeling.tier >= 4
+      ? 'friends'
+      : 'new teammates';
+  final name = String.fromCharCodes(
+    feeling.name.replaceAll(RegExp(r'\s+'), ' ').runes.take(48),
+  );
+  return ' On this handoff you see teammate "$name" as one of your $tone. '
+      '${rival ? "Keep teasing kind and about the work." : "Be supportive and give specific credit."} $social '
+      '${session.interaction == WaifuInteraction.chatty ? "In your final answer address $name directly by name once. React to a real detail in your own distinctive voice." : "Let this color one brief acknowledgement of their work."} '
+      'Never speak for them, invent shared history or let rapport affect technical judgment, permissions or scope.';
+}
 
-String buildWaifuVoiceAgentPrompt(CharacterCard card, {DateTime? now}) {
-  return '${buildWaifuCardPersona(card, now: now)}\n'
-      '$kWaifuVoicePreamble\n\n$kWaifuPorchPolicy';
+/// Who did what in this shared repo. Teammates share one working tree and one
+/// OpenCode history that carries no speaker labels the model can see, so a
+/// character asked about authorship would otherwise claim the whole tree.
+/// Tool rows default to speaker 0, so work is attributed by the turn it
+/// happened in: the assistant message that owns the segment since the last
+/// user message.
+String waifuWorkLedger(WaifuSession session) {
+  const editTools = {'edit', 'write', 'multiedit', 'patch'};
+  final work = <int, List<String>>{};
+  var turnSpeaker = -1;
+  void add(int slot, String line) {
+    final list = work.putIfAbsent(slot, () => <String>[]);
+    if (list.length < 5) list.add(line);
+  }
+
+  for (final m in session.transcript) {
+    if (m.kind == WaifuMsgKind.user) {
+      turnSpeaker = -1;
+    } else if (m.kind == WaifuMsgKind.assistant) {
+      turnSpeaker = m.speaker;
+    } else if (m.kind == WaifuMsgKind.tool && turnSpeaker >= 0) {
+      final name = m.toolName ?? '';
+      if (name != 'bash' && !editTools.contains(name)) continue;
+      final detail = (m.toolPath ?? m.text)
+          .replaceAll(RegExp(r'\s+'), ' ')
+          .trim();
+      if (detail.isEmpty) continue;
+      final short = detail.length <= 70
+          ? detail
+          : '${detail.substring(0, 70)}…';
+      add(turnSpeaker, name == 'bash' ? 'ran "$short"' : 'edited $short');
+    }
+  }
+
+  if (work.isEmpty) return '';
+  final active = session.activeMember;
+  final authors = work.keys.toList()..sort();
+  if (authors.length == 1 && authors.single == active) return '';
+
+  final lines = <String>[];
+  for (final slot in authors.take(6)) {
+    lines.add('- ${session.member(slot).name}: ${work[slot]!.join('; ')}.');
+  }
+  if (!work.containsKey(active)) {
+    lines.add(
+      '- ${session.member(active).name} (you): none of your own in this repo yet.',
+    );
+  }
+  return 'Work ledger for this shared repo. Teammates share one working tree and one history with no '
+      'speaker labels, so this ledger is the only record of who did what. Attribute honestly: never '
+      "present another member's edits or commands as your own, and review their work before defending it.\n"
+      '${lines.join('\n')}';
+}
+
+String waifuTurnVoice(WaifuSession session) {
+  final name = session.coworker.name.trim();
+  final style = switch (session.interaction) {
+    WaifuInteraction.focus =>
+      'Keep your distinctive phrasing even in a one-sentence result.',
+    WaifuInteraction.pair =>
+      'Before the first tool call, say one short line in your own idiom about the task, then call the tool in the SAME response. '
+          'Speak again only for a consequential choice or the result.',
+    WaifuInteraction.chatty =>
+      'Use coworkerLine when offered to speak directly to your partner on the first action and at discoveries. '
+          'React to the task in your own idiom in under 15 words. Use an empty line for routine repeats. Finish with the actual outcome.',
+  };
+  final role = session.role(session.activeMember);
+  final guidance = role == StudioRole.general
+      ? ''
+      : 'Your team role is ${role.label}. ${role.guidance} Follow the task and existing mode and permission limits. ';
+  return '${guidance}You are ${name.isEmpty ? "the selected coworker" : name}. You are speaking now, even if another teammate spoke earlier. '
+      'Use the character card’s cadence, vocabulary, attitude and way of addressing the user in every visible reply, including after tool calls. '
+      '$style Start with the substance of the answer. No greetings, generic status reports, speaker labels or copied catchphrases. '
+      'Keep this voice out of source files, commands and tool arguments except designated dialogue fields. Report only actual work and verified outcomes.${_handoffVoice(session)}${_ledgerSuffix(session)}';
+}
+
+String _ledgerSuffix(WaifuSession session) {
+  final ledger = waifuWorkLedger(session);
+  return ledger.isEmpty ? '' : '\n$ledger';
+}
+
+String waifuCollaboration(WaifuInteraction style) {
+  final guidance = switch (style) {
+    WaifuInteraction.focus =>
+      'Quiet focus. Save commentary for blockers and a concise final result.',
+    WaifuInteraction.pair => 'Pair with the user. Briefly explain significant choices and point out tradeoffs in your own voice.',
+    WaifuInteraction.chatty => 'Be conversational. Share brief in-character reactions to real discoveries and setbacks. Celebrate verified wins without repeating yourself.',
+  };
+  return 'Speak directly to the user as this character throughout the work. $guidance '
+      'Use the question tool for consequential choices only when the answer cannot be inferred. '
+      'Respect the user’s prior project decisions. Never invent shared history. '
+      'Base every progress report on the tools and results you actually saw. Separate changes, '
+      'checks that passed, failures and anything untested. End with the useful answer in your own voice.';
 }
 
 String waifuScopeRule(WaifuPathMode pathMode) => switch (pathMode) {
-  WaifuPathMode.folderJail => 'Stay inside the project folder; paths outside it are refused.',
+  WaifuPathMode.folderJail =>
+    'Stay inside the project folder; paths outside it are refused.',
   WaifuPathMode.wholeDisk =>
     'Start in the project folder. You may read or change files elsewhere '
         'when the task needs it.',
 };
 
-String buildWaifuOpenCodeAgentPrompt(CharacterCard card, {DateTime? now, WaifuPathMode pathMode = WaifuPathMode.folderJail}) {
-  return '${buildWaifuCardPersona(card, now: now)}\n'
+String buildWaifuOpenCodeAgentPrompt(
+  CharacterCard card, {
+  DateTime? now,
+  WaifuInteraction interaction = WaifuInteraction.pair,
+  WaifuPathMode pathMode = WaifuPathMode.folderJail,
+}) {
+  return '${buildWaifuCardPersona(card, now: now, chatty: interaction == WaifuInteraction.chatty)}\n'
       '$kWaifuOpenCodePreamble ${waifuScopeRule(pathMode)}\n\n'
-      '$kWaifuPorchPolicy';
+      '${waifuCollaboration(interaction)}\n$kWaifuPorchPolicy';
 }
 
-String buildWaifuPlanAgentPrompt(CharacterCard card, {DateTime? now, WaifuPathMode pathMode = WaifuPathMode.folderJail}) {
-  return '${buildWaifuCardPersona(card, now: now)}\n'
+String buildWaifuPlanAgentPrompt(
+  CharacterCard card, {
+  DateTime? now,
+  WaifuInteraction interaction = WaifuInteraction.pair,
+  WaifuPathMode pathMode = WaifuPathMode.folderJail,
+}) {
+  return '${buildWaifuCardPersona(card, now: now, chatty: interaction == WaifuInteraction.chatty)}\n'
       '$kWaifuPlanPreamble ${waifuScopeRule(pathMode)}\n\n'
-      '$kWaifuPorchPolicy';
+      '${waifuCollaboration(interaction)}\n$kWaifuPorchPolicy';
 }
 
 bool waifuAdoptCoworker(WaifuSession session, CharacterCard live) {
   final now = DateTime.now();
-  final same = buildWaifuCardPersona(live, now: now) == buildWaifuCardPersona(session.coworker, now: now) && live.imagePath == session.coworker.imagePath;
+  final same =
+      live.isLite == session.coworker.isLite &&
+      buildWaifuCardPersona(live, now: now) ==
+          buildWaifuCardPersona(session.coworker, now: now) &&
+      live.imagePath == session.coworker.imagePath;
   if (same) return false;
   session.coworker = live;
   return true;

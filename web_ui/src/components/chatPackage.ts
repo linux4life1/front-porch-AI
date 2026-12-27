@@ -8,9 +8,18 @@ export function chatExportStem(title: string): string {
   return safeDownloadStem(title, 'chat');
 }
 
-export function chatExportFilename(title: string, ext: 'fpchat' | 'jsonl'): string {
+export type ChatExportLane = 'fpchat' | 'jsonl' | 'txt' | 'html';
+
+export function chatExportFilename(title: string, ext: ChatExportLane): string {
   const stamp = new Date().toISOString().replace(/:/g, '-').split('.')[0];
   return `${chatExportStem(title)}_${stamp}.${ext}`;
+}
+
+export function chatExportSuccessMessage(lane: ChatExportLane): string {
+  if (lane === 'fpchat') return 'Full Front Porch chat exported';
+  if (lane === 'jsonl') return 'Transcript exported';
+  if (lane === 'txt') return 'Plain text chat exported';
+  return 'HTML chat exported';
 }
 
 export type ImportOutcome = {

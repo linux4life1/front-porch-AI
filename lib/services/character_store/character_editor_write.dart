@@ -7,7 +7,10 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import '../../models/character_card.dart';
+import '../../models/scenario_cast.dart';
+import '../../models/scenario_card.dart';
 import '../../models/zonos_accent.dart';
+import '../chat/scenario_opening.dart';
 import '../v2_card_service.dart';
 
 final _writes = <Object, Future<void>>{};
@@ -106,18 +109,31 @@ void mergeConcurrentCardEdits(CharacterCard before, CharacterCard draft, Charact
   if (before.lorebook == null && draft.lorebook?.entries.isEmpty == true) proposed['character_book'] = null;
   draft.lorebook = field('character_book', draft.lorebook, saved.lorebook);
 
+  // Roles and opening corrections form one setting. An old correction
+  // must never be combined with a different role list or greeting.
+  final localCast = !sameCardValue(before.rawExtensions?[castKey], draft.rawExtensions?[castKey]);
+  final remoteCast = !sameCardValue(before.rawExtensions?[castKey], saved.rawExtensions?[castKey]);
+  if (localCast && before.isScenarioCard != saved.isScenarioCard && draft.isScenarioCard != saved.isScenarioCard) {
+    throw StateError('The card type changed. Reopen the editor before saving cast voices.');
+  }
+  if (localCast && remoteCast && !sameCardValue(draft.rawExtensions?[castKey], saved.rawExtensions?[castKey])) {
+    throw StateError('Both editors changed cast voices. Reopen the editor and check the saved cast.');
+  }
   // Editor controls can change independent keys of the same extension.
-  // Treat arrays as units so a stale form cannot combine mismatched entries.
-  if (sameCardValue(original['extensions'], current['extensions'])) return;
-  final accent = draft.zonosAccent;
-  final merged = _mergeExtensions(original['extensions'], proposed['extensions'], current['extensions']);
-  final porch = merged.remove('front_porch');
-  draft.rawExtensions = merged;
-  if (accent != draft.zonosAccent) draft.zonosAccent = accent;
-  if (porch is Map<String, dynamic>) {
-    draft.frontPorchExtensions = FrontPorchExtensions.fromJson(porch, alternateGreetings: draft.alternateGreetings);
-  } else {
-    draft.frontPorchExtensions = null;
+  if (!sameCardValue(original['extensions'], current['extensions'])) {
+    final accent = draft.zonosAccent;
+    final merged = _mergeExtensions(original['extensions'], proposed['extensions'], current['extensions']);
+    final porch = merged.remove('front_porch');
+    draft.rawExtensions = merged;
+    if (accent != draft.zonosAccent) draft.zonosAccent = accent;
+    if (porch is Map<String, dynamic>) {
+      draft.frontPorchExtensions = FrontPorchExtensions.fromJson(porch, alternateGreetings: draft.alternateGreetings);
+    } else {
+      draft.frontPorchExtensions = null;
+    }
+  }
+  if (draft.isScenarioCard && (localCast || remoteCast)) {
+    pruneCastOpening(draft, previous: before.voiceCast.opening);
   }
 }
 

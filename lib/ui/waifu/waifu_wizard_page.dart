@@ -30,6 +30,8 @@ import 'package:front_porch_ai/ui/waifu/waifu_wizard_sit_down_step.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_motion.dart';
 
+import 'waifu_practice_guide.dart';
+
 class WaifuWizardPage extends StatefulWidget {
   const WaifuWizardPage({
     super.key,
@@ -181,7 +183,7 @@ class _WaifuWizardPageState extends State<WaifuWizardPage> {
         backgroundColor: AppColors.surfaceOf(context),
         title: Row(
           children: [
-            Icon(Icons.auto_awesome, color: amber, size: 22),
+            Icon(Icons.code_rounded, color: amber, size: 22),
             const SizedBox(width: 8),
             const Text(kWaifuCoderName),
             const Spacer(),
@@ -189,7 +191,18 @@ class _WaifuWizardPageState extends State<WaifuWizardPage> {
           ],
         ),
       ),
+      bottomNavigationBar: PracticeScope.of(context) == null
+          ? null
+          : PracticeBar(switch (_currentStep) {
+              0 =>
+                _path == 'Workshop'
+                    ? 'Open clock-workshop. In a real project, choose the folder containing your code.'
+                    : 'Check the folder path, then choose Use this folder.',
+              1 => 'Pick one coworker for the project. You can invite the other one later. Choose Next: Start.',
+              _ => 'Use the default project folder scope and Build to practice approvals. Read the access notice, check the box and choose Start.',
+            }),
       body: WaifuHomeAtmosphere(
+        panel: true,
         child: Column(
           children: [
             Expanded(
@@ -305,12 +318,16 @@ class _WaifuWizardPageState extends State<WaifuWizardPage> {
             SizedBox(
               width: 240,
               height: 48,
-              child: ElevatedButton.icon(
-                key: Key(step == 0 ? 'waifu-use-folder' : 'waifu-wizard-next'),
-                onPressed: _canNext ? () => setState(() => _currentStep += 1) : null,
-                icon: Icon(step == 0 ? Icons.folder_open : Icons.arrow_forward, size: 20),
-                label: Text(step == 0 ? 'Use this folder' : 'Next: Start'),
-                style: ElevatedButton.styleFrom(backgroundColor: AppColors.porchAmberOf(context), foregroundColor: AppColors.onAccentOf(context)),
+              child: practiceTarget(
+                context,
+                ElevatedButton.icon(
+                  key: Key(step == 0 ? 'waifu-use-folder' : 'waifu-wizard-next'),
+                  onPressed: _canNext ? () => setState(() => _currentStep += 1) : null,
+                  icon: Icon(step == 0 ? Icons.folder_open : Icons.arrow_forward, size: 20),
+                  label: Text(step == 0 ? 'Use this folder' : 'Next: Start'),
+                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.porchAmberOf(context), foregroundColor: AppColors.onAccentOf(context)),
+                ),
+                active: _canNext && (step != 0 || _path != 'Workshop'),
               ),
             ),
         ],

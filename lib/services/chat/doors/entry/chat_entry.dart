@@ -18,6 +18,7 @@
 
 import 'package:flutter/foundation.dart';
 
+import 'package:front_porch_ai/services/chat/scenario_opening.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat/doors/cast/cast_door.dart';
@@ -240,7 +241,7 @@ class ChatEntry {
                 text: _cast.greetings.buildFirstMessage(_session.activeCharacter!, greetingText: opening.first),
                 sender: _session.activeCharacter!.name,
                 metadata: botOpeningMetadata(_store.genSettings.soloBot) ??
-                    scenarioOpeningMetadata(_store.genSettings.soloScenario),
+                    castGreeting(_store.genSettings.soloScenario, _session.activeCharacter, _s.personas.persona.name),
                 isUser: false,
               ),
             );

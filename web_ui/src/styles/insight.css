@@ -80,7 +80,8 @@
   width: 100%; resize: vertical; font: inherit; font-size: 16px; padding: 8px 10px;
   border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
 }
-.modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.chat-export-actions { justify-content: flex-start; }
 
 /* Chat import/export (Conversations drawer — desktop folder-menu twin). */
 .chat-package-bar { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 4px; }

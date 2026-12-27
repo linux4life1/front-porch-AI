@@ -182,4 +182,88 @@ void main() {
     await chat.sendMessage('I look up.');
     expect(prompt(), contains("[Author's Note: $note]"), reason: 'on again');
   }, timeout: const Timeout(Duration(minutes: 2)));
+
+  test(
+    'typing updates memory at once, then rebuilds and saves once on pause',
+    () async {
+      HttpOverrides.global = null;
+      final backend = await FakeBackendServer.start(
+        replyPieces: ['The porch is quiet.'],
+      );
+      final db = AppDatabase.forTesting();
+      final storage = StorageService();
+      await storage.initialized;
+      final chat =
+          ChatService(
+              KoboldService(storage)..setBaseUrl(backend.baseUrl),
+              UserPersonaService(db),
+              storage,
+              WorldRepository(storage, db),
+            )
+            ..setDatabase(db)
+            ..testLlmServiceOverride = OpenRouterService(
+              apiUrl: '${backend.baseUrl}/v1',
+              modelName: 'smoke-model',
+            );
+      addTearDown(() async {
+        await disposeChatThenCloseDb(chat, db);
+        await backend.close();
+      });
+      final card = CharacterCard(
+        name: 'Wren',
+        firstMessage: 'Welcome.',
+        frontPorchExtensions: FrontPorchExtensions(
+          realismEnabled: false,
+          needsSimEnabled: false,
+          chaosModeEnabled: false,
+        ),
+      )..dbId = 'an-debounce-wren';
+      await chat.setActiveCharacter(card);
+      await chat.sendMessage('I sit down on the step.');
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+
+      var notifies = 0;
+      chat.addListener(() => notifies++);
+      for (final prefix in [
+        'k',
+        'ke',
+        'kee',
+        'keep',
+        'keep ',
+        'keep it',
+        'keep it wry',
+      ]) {
+        chat.setAuthorNoteText(prefix);
+      }
+      expect(
+        chat.authorNote,
+        'keep it wry',
+        reason: 'the next prompt reads memory, no pause needed',
+      );
+      expect(
+        notifies,
+        0,
+        reason:
+            'no rebuild — the whole chat window repainted per keystroke before',
+      );
+
+      await Future<void>.delayed(const Duration(milliseconds: 650));
+      expect(notifies, 1, reason: 'one rebuild once typing pauses');
+      var row = await db.getSessionById(chat.currentSessionId!);
+      expect(row!.authorNote, 'keep it wry');
+      expect(row.authorNoteDepth, 4, reason: 'typing does not touch strength');
+
+      chat.setAuthorNoteText('flushed');
+      chat.flushAuthorNote();
+      expect(
+        notifies,
+        2,
+        reason: 'flush commits without waiting for the pause',
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      row = await db.getSessionById(chat.currentSessionId!);
+      expect(row!.authorNote, 'flushed');
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 }

@@ -38,6 +38,7 @@ class OpenCodeManager extends ChangeNotifier {
     OpenCodeSpawn? spawn,
     OpenCodeHealthGet? healthGet,
     OpenCodeRemoteLookup? remoteLookup,
+    OpenCodeOrphanSweep? sweepOrphans,
     this.writeConfig,
   }) : closet = OpenCodeCloset(rootPath),
        _downloader = downloader ?? openCodeHttpDownload,
@@ -45,7 +46,8 @@ class OpenCodeManager extends ChangeNotifier {
        _pickPort = pickPort ?? openCodePickFreePort,
        _spawn = spawn ?? openCodeSpawnProcess,
        _healthGet = healthGet ?? openCodeGetHealth,
-       _remoteLookup = remoteLookup ?? openCodePinnedLookup {
+       _remoteLookup = remoteLookup ?? openCodePinnedLookup,
+       _sweepOrphans = sweepOrphans ?? openCodeSweepOrphans {
     if (rootPath.isNotEmpty) unawaited(refreshInstalled());
   }
 
@@ -56,6 +58,7 @@ class OpenCodeManager extends ChangeNotifier {
   final OpenCodeSpawn _spawn;
   final OpenCodeHealthGet _healthGet;
   final OpenCodeRemoteLookup _remoteLookup;
+  final OpenCodeOrphanSweep _sweepOrphans;
   final Future<void> Function(OpenCodeCloset closet)? writeConfig;
 
   bool _isDownloading = false;
@@ -232,6 +235,8 @@ class OpenCodeManager extends ChangeNotifier {
     } else {
       await _writeStubConfig();
     }
+    final swept = await _sweepOrphans(closet.binaryPath);
+    if (swept > 0) debugPrint('[OpenCode] stopped $swept orphaned server(s) from an earlier run');
     final port = await _pickPort();
     final logFile = File(closet.serveLogPath);
     await logFile.parent.create(recursive: true);

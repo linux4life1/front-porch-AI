@@ -28,6 +28,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 import 'package:front_porch_ai/app_version.dart';
+import 'package:front_porch_ai/services/storage/storage.dart' show devDataRootOverride, resolveAppDataRoot;
 import 'package:front_porch_ai/database/growth_tombstones.dart';
 import 'package:front_porch_ai/database/character_voice_receipts.dart'
     show CharacterVoiceReceipts, CharacterVoiceSave, createCharacterVoiceActivations, createCharacterVoiceCreateIntents, createCharacterVoiceReceipts;
@@ -114,7 +115,12 @@ class AppDatabase extends _$AppDatabase {
     final rootPathKey = isPreRelease ? 'root_path_beta' : 'root_path';
     final rootPath = prefs.getString(rootPathKey);
     final defaultRootName = isPreRelease ? 'FrontPorchAI-Beta' : 'FrontPorchAI';
-    final basePath = rootPath ?? p.join((await getApplicationDocumentsDirectory()).path, defaultRootName);
+    final basePath = resolveAppDataRoot(
+      override: devDataRootOverride(),
+      prefRoot: rootPath,
+      docsDir: (await getApplicationDocumentsDirectory()).path,
+      defaultRootName: defaultRootName,
+    );
     final dbDir = p.join(basePath, 'KoboldManager');
     _dbDir = dbDir;
 

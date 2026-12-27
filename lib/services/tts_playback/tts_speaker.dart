@@ -38,18 +38,19 @@ class TtsSpeaker {
 
   int _ticket = 0;
 
-  Future<void> speak(String text, {String? voiceKey, String? messageId}) async {
+  Future<void> speak(String text, {String? voiceKey, String? messageId, bool Function()? owned}) async {
     if (!_c.storage.ttsSettings.ttsEnabled) {
       print('TTS: disabled, skipping');
       return;
     }
 
     _c.state.lastError = null;
-    await _c.stop();
+    if (owned == null) await _c.stop();
+    if (owned?.call() == false) return;
 
     final myTicket = _ticket + 1;
     _ticket = myTicket;
-    bool stillMine() => _ticket == myTicket;
+    bool stillMine() => _ticket == myTicket && owned?.call() != false;
     bool mine() => _c.state.isSpeaking && stillMine();
 
     var voice = _c.playbackVoice(voiceKey);
@@ -76,6 +77,7 @@ class TtsSpeaker {
       if (voice.isEmpty) return;
     }
 
+    if (!stillMine()) return;
     final sanitized = _c.sanitize(text);
     if (sanitized.trim().isEmpty) {
       print('TTS: text empty after sanitization');
@@ -230,7 +232,7 @@ class TtsSpeaker {
               cleanupTtsFiles([finalAudio]);
               return;
             }
-            _c.cache.store(
+            await _c.cache.store(
               finalAudio,
               messageId: messageId,
               textHash: sanitized.hashCode,
@@ -239,7 +241,7 @@ class TtsSpeaker {
               speed: speed,
             );
 
-            await _c.player.play(finalAudio);
+            if (mine()) await _c.player.play(finalAudio);
           }
         } else {
           _c.state.generationProgress = 0.0;
@@ -335,8 +337,10 @@ class TtsSpeaker {
       }
 
       if (audioFile != null && mine()) {
-        _c.cache.store(audioFile, messageId: messageId, textHash: sanitized.hashCode, voice: voice, engine: _c.storage.ttsSettings.ttsEngine, speed: speed);
-        await _c.player.play(audioFile);
+        await _c.cache.store(audioFile, messageId: messageId, textHash: sanitized.hashCode, voice: voice, engine: _c.storage.ttsSettings.ttsEngine, speed: speed);
+        if (mine()) await _c.player.play(audioFile);
+      } else if (audioFile != null) {
+        cleanupTtsFiles([audioFile]);
       }
     } on ElevenLabsApiException catch (e) {
       print('TTS ElevenLabs error: $e');

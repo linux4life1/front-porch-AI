@@ -4,6 +4,7 @@
 import 'package:front_porch_ai/models/character_card.dart';
 
 import 'card_mode.dart';
+import 'scenario_cast.dart';
 
 const scenarioCardExtension = cardModeExtension;
 const scenarioPresentation = 'scenario_prose';
@@ -42,6 +43,19 @@ class ScenarioCardSnapshot {
   final String description;
   final String personality;
   final String examples;
+  final ScenarioCast preset;
+  final ScenarioCast? overrideCast;
+  ScenarioCast get cast => overrideCast ?? preset;
+
+  ScenarioCardSnapshot withCast(ScenarioCast? value) => ScenarioCardSnapshot(
+    setting: setting,
+    rules: rules,
+    description: description,
+    personality: personality,
+    examples: examples,
+    preset: preset,
+    overrideCast: value,
+  );
 
   const ScenarioCardSnapshot({
     required this.setting,
@@ -49,6 +63,8 @@ class ScenarioCardSnapshot {
     required this.description,
     required this.personality,
     required this.examples,
+    this.preset = const ScenarioCast(),
+    this.overrideCast,
   });
 
   static ScenarioCardSnapshot? fromCard(CharacterCard? card) =>
@@ -60,6 +76,7 @@ class ScenarioCardSnapshot {
           description: card.description,
           personality: card.personality,
           examples: card.mesExample,
+          preset: card.voiceCast,
         );
 
   static ScenarioCardSnapshot? fromJson(Object? json) {
@@ -71,6 +88,8 @@ class ScenarioCardSnapshot {
       description: string('description'),
       personality: string('personality'),
       examples: string('examples'),
+      preset: ScenarioCast.read(json['cast']),
+      overrideCast: json['voiceOverride'] == null ? null : ScenarioCast.read(json['voiceOverride']),
     );
   }
 
@@ -81,6 +100,8 @@ class ScenarioCardSnapshot {
     'description': description,
     'personality': personality,
     'examples': examples,
+    if (!preset.empty) 'cast': preset.toJson(),
+    if (overrideCast != null) 'voiceOverride': overrideCast!.toJson(),
   };
 
   String get guidance => [

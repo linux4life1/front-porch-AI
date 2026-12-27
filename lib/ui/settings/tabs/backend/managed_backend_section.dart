@@ -119,7 +119,16 @@ class ManagedBackendSection extends StatelessWidget {
                         ? () => backendManager.checkForUpdates()
                         : backendManager.isUpdateAvailable
                         ? () => backendManager.downloadBackend()
-                        : null,
+                        : () async {
+                            // Issue #826: an up-to-date button must still
+                            // re-check on tap and confirm when nothing
+                            // changed; a second tap mid-check is dropped by
+                            // the guard in KoboldReleaseCheck.run.
+                            await backendManager.checkForUpdates();
+                            if (context.mounted && backendManager.versionError == null && !backendManager.isUpdateAvailable) {
+                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('You are up to date.')));
+                            }
+                          },
                     child: Text(
                       backendManager.backendPath == null
                           ? 'Download'

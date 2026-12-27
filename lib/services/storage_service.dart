@@ -213,10 +213,7 @@ class StorageService extends ChangeNotifier {
     _prefs = await SharedPreferences.getInstance();
     final docsDir = await getApplicationDocumentsDirectory();
 
-    String? devOverride;
-    if (isPreRelease) {
-      devOverride = Platform.environment['FRONT_PORCH_AI_DATA_DIR'];
-    }
+    final devOverride = devDataRootOverride();
 
     final defaultRootName = isPreRelease ? 'FrontPorchAI-Beta' : 'FrontPorchAI';
     final defaultRoot = path.join(docsDir.path, defaultRootName);

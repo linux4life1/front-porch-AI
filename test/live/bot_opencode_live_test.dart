@@ -76,7 +76,6 @@ void main() {
       OpenCodeClient clientOf(Uri base, String directory) => OpenCodeClient(
         baseUri: base,
         directory: directory,
-        voiceSettle: const Duration(seconds: 5),
       );
 
       Future<OpenCodeSessionInfo> sit([String? previous]) =>

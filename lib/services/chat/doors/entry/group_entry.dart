@@ -21,6 +21,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as path;
 
+import 'package:front_porch_ai/services/chat/scenario_opening.dart';
 import 'package:front_porch_ai/database/database.dart' hide AvatarImage, World;
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
@@ -263,7 +264,7 @@ class GroupEntry {
             isUser: false,
             characterId: greetingCharId,
             metadata: botOpeningMetadata(_store.genSettings.groupBots[greetingCharId]) ??
-                scenarioOpeningMetadata(_store.genSettings.groupScenarios[greetingCharId]),
+                castGreeting(_store.genSettings.groupScenarios[greetingCharId], _groupCharacters.firstOrNull, _s.personas.persona.name),
           ));
           _lorebookScanner.scanLatest();
           _clockWriter.writeSlotClock(_session.messages.isEmpty ? null : _session.messages.first, kind: SlotClockWrite.seed);

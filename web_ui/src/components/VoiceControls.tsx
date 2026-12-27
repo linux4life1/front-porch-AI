@@ -4,7 +4,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../api/client';
-import { speakMessage } from './zonosSpeech';
+import { playCast, speakMessage } from './zonosSpeech';
 
 /** 🔊 Synthesize a message and play it on this device. [messageIndex] lets
  *  the host speak it in the voice of whoever said that line (in a group,
@@ -13,11 +13,13 @@ export function SpeakButton({
   text,
   messageIndex,
   speechRef,
+  scenario,
   icon,
 }: {
   text: string;
   messageIndex?: number;
   speechRef?: string;
+  scenario?: boolean;
   /** Additive (wide chat, PR 1a): a line icon instead of the 🔊 emoji. */
   icon?: ReactNode;
 }) {
@@ -45,7 +47,9 @@ export function SpeakButton({
     setNotice('');
     setBusy(true);
     try {
-      const turn = active.current = speakMessage(text, messageIndex, speechRef, setNotice);
+      const turn = active.current = scenario && speechRef
+        ? playCast({ action: 'play', speechRef, text, messageIndex }, setNotice)
+        : speakMessage(text, messageIndex, speechRef, setNotice);
       try {
         await turn.finished;
       } catch (reason) {

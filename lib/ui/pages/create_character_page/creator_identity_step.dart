@@ -19,6 +19,8 @@
 import '../../dialogs/create_voice_button.dart';
 
 import 'package:flutter/material.dart';
+
+import '../../dialogs/cast_voices.dart';
 import 'package:provider/provider.dart';
 import 'package:front_porch_ai/services/tts_service.dart';
 import 'package:front_porch_ai/ui/widgets/character_voice_picker.dart';
@@ -168,6 +170,21 @@ class CreatorIdentityStep extends StatelessWidget {
             ),
           const SizedBox(height: 20),
         ],
+        if (draft.isScenario)
+          CastEditorButton(
+            cast: draft.voiceCast,
+            opening: draft.firstMessageController,
+            name: draft.nameController,
+            setting: draft.scenarioController,
+            description: draft.descriptionController,
+            personality: draft.personalityController,
+            narrator: draft.ttsVoice,
+            accent: draft.zonosAccent,
+            onChanged: (value) {
+              draft.voiceCast = value;
+              onChanged();
+            },
+          ),
         const CreatorInputLabel('Tags', required: false),
         const SizedBox(height: 8),
         Wrap(

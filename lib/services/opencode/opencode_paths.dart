@@ -31,6 +31,8 @@ class OpenCodeCloset {
 
   String get binaryPath => p.join(binDir, binaryName);
 
+  String get homeDir => p.join(binDir, 'home');
+
   String get configDir => p.join(binDir, 'config');
 
   String get configFilePath => p.join(configDir, 'opencode.json');
@@ -48,7 +50,7 @@ class OpenCodeCloset {
   String get unpackDir => p.join(binDir, 'unpack');
 
   Future<void> ensureLayout() async {
-    for (final dir in [binDir, configDir, dataDir, cacheDir, logDir, stateDir]) {
+    for (final dir in [binDir, homeDir, configDir, dataDir, cacheDir, logDir, stateDir]) {
       await Directory(dir).create(recursive: true);
     }
   }
@@ -56,17 +58,31 @@ class OpenCodeCloset {
 
 Map<String, String> openCodeIsolatedEnvironment(OpenCodeCloset closet, {String? pwd}) {
   return {
+    // The pinned server reads XDG config before applying its disable flags.
+    'HOME': closet.homeDir,
+    'USERPROFILE': closet.homeDir,
+    'XDG_CONFIG_HOME': closet.homeDir,
+    'XDG_CACHE_HOME': closet.cacheDir,
+    'XDG_STATE_HOME': closet.stateDir,
     if (pwd != null && pwd.isNotEmpty) 'PWD': pwd,
     'OPENCODE_CONFIG': closet.configFilePath,
-    'OPENCODE_CONFIG_DIR': closet.configDir,
+    // CONFIG_DIR triggers an unnecessary npm install. CONFIG already
+    // contains absolute plugin paths and all managed settings.
+    // The history plugin is self-contained. A first-run npm install can
+    // block the session before the provider even receives a request.
+    'npm_config_offline': 'true',
+    'FPAI_PROJECT_NPM_OFFLINE': ?Platform.environment['npm_config_offline'],
+    'OPENCODE_DISABLE_DEFAULT_PLUGINS': 'true',
     'OPENCODE_DATA_DIR': closet.dataDir,
     'OPENCODE_CACHE_DIR': closet.cacheDir,
     'OPENCODE_LOG_DIR': closet.logDir,
     'OPENCODE_LOG_LEVEL': 'DEBUG',
     'XDG_DATA_HOME': closet.dataDir,
     'OPENCODE_STATE_DIR': closet.stateDir,
+    'OPENCODE_DISABLE_MODELS_FETCH': 'true',
     'OPENCODE_DISABLE_GLOBAL_CONFIG': 'true',
     'OPENCODE_DISABLE_PROJECT_CONFIG': 'true',
+    'OPENCODE_ENABLE_QUESTION_TOOL': 'true',
     'OPENCODE_APPNAME': 'frontporch-waifu',
   };
 }
