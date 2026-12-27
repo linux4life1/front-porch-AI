@@ -393,6 +393,7 @@ export function SettingsPage() {
   const showUrlField = selectedId === 'custom';
   const showKeyField =
     selectedId === 'openrouter' ||
+    selectedId === 'trustedrouter' ||
     selectedId === 'nanogpt' ||
     (selectedId === 'xai' &&
       !superGrokSignedIn &&

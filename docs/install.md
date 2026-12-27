@@ -125,7 +125,7 @@ Expect occasional rough edges — that's the deal with early builds. Bug reports
 
 There's no manual setup, and nothing gets downloaded without you asking for it.
 
-1. **First launch asks one question:** should the app run the built-in AI engine (KoboldCpp) for you, or do you have your own backend already — OpenRouter, Nano-GPT, oMLX, LM Studio, or any OpenAI-compatible API? Choose the built-in engine (or "Not sure yet") and it starts fetching quietly in the background while you carry on setting things up. Choose your own backend and nothing is downloaded at all. You can change your mind any time in **Settings → Backend**.
+1. **First launch asks one question:** should the app run the built-in AI engine (KoboldCpp) for you, or do you have your own backend already — OpenRouter, TrustedRouter, Nano-GPT, oMLX, LM Studio, or any OpenAI-compatible API? Choose the built-in engine (or "Not sure yet") and it starts fetching quietly in the background while you carry on setting things up. Choose your own backend and nothing is downloaded at all. You can change your mind any time in **Settings → Backend**.
 2. **It looks at your hardware** — graphics card, video memory, system memory — and picks sensible defaults.
 3. **It drops you on the home screen**, ready to add characters and models.
 

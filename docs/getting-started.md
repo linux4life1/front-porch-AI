@@ -84,7 +84,7 @@ The first time you open Front Porch AI, a dark overlay titled **"Starting Front 
 If no engine is found, the overlay asks **"How will you run your AI?"** and offers three answers:
 
 - **KoboldCpp — managed by Front Porch AI (recommended).** The app downloads and runs the AI engine for you (KoboldCpp is the program that actually runs AI models on your computer). The download starts immediately, in the background.
-- **I have my own backend.** OpenRouter, Nano-GPT, oMLX, LM Studio, or any OpenAI-compatible service — local or cloud. Nothing is downloaded; you fill in the details in **Settings → Backend**.
+- **I have my own backend.** OpenRouter, TrustedRouter, Nano-GPT, oMLX, LM Studio, or any OpenAI-compatible service — local or cloud. Nothing is downloaded; you fill in the details in **Settings → Backend**.
 - **Not sure yet.** Same as the first option: the engine is fetched quietly in the background so everything just works when you're ready.
 
 Pick one and the overlay disappears straight away. **Nothing is downloaded before you answer**, and you can change your mind any time in **Settings → Backend**.
@@ -147,6 +147,7 @@ Already have `.gguf` files from elsewhere? The cheapest way is to drop them into
 Prefer the biggest frontier models, or don't have the hardware? Connect a remote service in **Settings → Backend**:
 
 - **OpenRouter** — popular, with a huge catalog of models.
+- **[TrustedRouter](https://trustedrouter.com?utm_source=front-porch-ai)** — OpenAI-compatible router with a broad catalog of models ([docs](https://trustedrouter.com/docs?utm_source=front-porch-ai), [API keys](https://trustedrouter.com/console/api-keys?utm_source=front-porch-ai)).
 - **Nano-GPT**, **LM Studio**, or any other OpenAI-compatible service (there are one-tap Quick Connect buttons for the common ones).
 - **oMLX** — not remote at all, but it's configured in the same place: a model server that runs locally on an Apple Silicon Mac, with its own option in the Backend list.
 - **OpenAI** itself.

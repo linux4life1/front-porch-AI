@@ -603,7 +603,7 @@ Open **Settings** from the left sidebar. Tabs, left to right:
 | **Porch Life** | Defaults for Realism, Needs, clock, Journal, Pockets, Objectives, Chaos, Growth, Afterglow. Clock In / AFK / RAG live elsewhere. See [Porch Life](porch-life.md). |
 | **Generation** | Samplers, token limits, smooth output buffer, stop sequences, banned phrases (Kobold only), Output Sanitizer, thinking/reasoning effort. |
 | **Voice & Media** | TTS engines (Kokoro / Piper / ElevenLabs / OpenAI). Piper **Add custom voice** = raw `.onnx` + `.onnx.json` next to it (**desktop**). Voice catalog + preview is here, not on the character Voice row. STT/Whisper, Voice Call (separate call model, buffer, call prompt, auto-send), expression display (**sidebar / background / both**), **Image Generation** on/off, **Photo Understanding** uninstall (separate from Image Generation). |
-| **Backend** | Local KoboldCpp / oMLX / OpenAI-compatible (OpenRouter, Nano-GPT, LM Studio, custom). Model picker, presets, process logs. |
+| **Backend** | Local KoboldCpp / oMLX / OpenAI-compatible (OpenRouter, TrustedRouter, Nano-GPT, LM Studio, custom). Model picker, presets, process logs. |
 | **Advanced** | **Data directory** (change where everything lives), **Web Server** (QR, Tailscale, setup code, 2FA reset), GPU/launch extras, **Database Maintenance → Scan & Clean** (orphan avatars, leftover embeddings, dead sessions — **not** the same as Reclaim Disk Space), **Reclaim Disk Space** (old sidecar leftovers). |
 
 Spell-check language for red underlines is under Generation / Chat Settings on desktop (and Generation on web).
@@ -698,7 +698,7 @@ KoboldCpp is a real program that runs alongside Front Porch — but the app down
 
 ### OpenAI-compatible API — big models, or your own server
 
-Point it at a URL and (if needed) an API key. That covers remote services like **OpenRouter**, **Nano-GPT** and **OpenAI**, and equally a server you run yourself such as **LM Studio** or **vLLM**. Useful when you want frontier-class models, or on hardware that can't run local ones. Many people mix: local for daily chat, remote for character creation or story generation.
+Point it at a URL and (if needed) an API key. That covers remote services like **OpenRouter**, **TrustedRouter**, **Nano-GPT** and **OpenAI**, and equally a server you run yourself such as **LM Studio** or **vLLM**. Useful when you want frontier-class models, or on hardware that can't run local ones. Many people mix: local for daily chat, remote for character creation or story generation.
 
 ### oMLX — Apple Silicon
 

@@ -21,6 +21,7 @@ import 'dart:async';
 import 'package:front_porch_ai/services/capability/capability.dart';
 import 'package:front_porch_ai/services/reasoning_effort.dart';
 import 'package:front_porch_ai/services/storage/settings/backend_settings.dart';
+import 'package:front_porch_ai/services/storage/settings/remote_api_key_vault.dart';
 
 enum BackendType { kobold, openRouter, omlx }
 
@@ -45,13 +46,13 @@ void kickLocalThinkingResolve(BackendType type, {required BackendSettings settin
       final model = settings.remoteModelName;
       if (model.isEmpty) return;
       if (ReasoningSupportResolver.instance.isResolved(model)) return;
-      unawaited(ReasoningSupportResolver.instance.resolveOmlx(apiUrl: 'http://localhost:8000/v1', modelName: model, apiKey: settings.remoteApiKey));
+      unawaited(ReasoningSupportResolver.instance.resolveOmlx(apiUrl: kOmlxApiV1, modelName: model, apiKey: settings.remoteApiKeyFor(kOmlxApiV1)));
       return;
     case BackendType.openRouter:
       final model = settings.remoteModelName;
       if (model.isEmpty || !isLocalRemoteUrl(openAiUrl)) return;
       if (ReasoningSupportResolver.instance.isResolved(model)) return;
-      unawaited(ReasoningSupportResolver.instance.resolveLmStudio(apiUrl: openAiUrl, modelName: model, apiKey: settings.remoteApiKey));
+      unawaited(ReasoningSupportResolver.instance.resolveLmStudio(apiUrl: openAiUrl, modelName: model, apiKey: settings.remoteApiKeyFor(openAiUrl)));
       return;
     case BackendType.kobold:
       final path = settings.lastUsedModelPath;

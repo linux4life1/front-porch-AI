@@ -18,6 +18,7 @@
 
 import 'dart:convert';
 
+import 'package:front_porch_ai/services/storage/settings/remote_api_key_vault.dart';
 import 'package:front_porch_ai/utils/gguf_vision.dart';
 
 enum VisionSource { ggufEmbedded, ggufWithMmproj, apiMetadata, probe, none, unknown }
@@ -103,7 +104,8 @@ class ModelApiCapabilities {
 
 bool isNanoGptUrl(String apiUrl) => apiUrl.toLowerCase().contains('nano-gpt');
 
-bool isCapabilityMetadataProviderUrl(String apiUrl) => apiUrl.toLowerCase().contains('openrouter.ai') || isNanoGptUrl(apiUrl);
+bool isCapabilityMetadataProviderUrl(String apiUrl) =>
+    apiUrl.toLowerCase().contains('openrouter.ai') || isNanoGptUrl(apiUrl) || remoteApiUrlIsTrustedRouter(apiUrl);
 
 Uri? originEndpointUri(String apiUrl, String endpointPath) {
   final uri = Uri.tryParse(apiUrl.trim());

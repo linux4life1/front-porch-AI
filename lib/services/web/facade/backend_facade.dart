@@ -21,6 +21,7 @@ import 'dart:async';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/capability/capability.dart';
 import 'package:front_porch_ai/services/services.dart';
+import 'package:front_porch_ai/services/storage/settings/remote_api_key_vault.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 import 'package:front_porch_ai/services/xai/xai.dart';
 import 'package:front_porch_ai/services/web/facade/backend/backend.dart';
@@ -180,7 +181,8 @@ class BackendFacade {
   ({String url, String key})? _remoteCreds(String? apiUrl, String? apiKey) {
     final b = _storage.backendSettings;
     final override = apiUrl != null && apiUrl.trim().isNotEmpty;
-    final url = override ? apiUrl.trim() : b.remoteApiUrl;
+    final activeUrl = _llm.activeBackend == BackendType.omlx ? kOmlxApiV1 : b.remoteApiUrl;
+    final url = override ? apiUrl.trim() : activeUrl;
     final key = (apiKey != null && apiKey.isNotEmpty) ? apiKey : b.remoteApiKeyFor(url);
     if (override) {
       final uri = Uri.tryParse(url);
@@ -194,7 +196,7 @@ class BackendFacade {
     if (c == null) return [];
     final svc = OpenRouterService(apiUrl: c.url, apiKey: c.key);
     final models = await svc.fetchAvailableModels();
-    if (models.isNotEmpty) {
+    if (models.isNotEmpty && !remoteApiUrlIsTrustedRouter(c.url)) {
       _llm.openRouterService.noteReachable(apiUrl: c.url, apiKey: c.key);
     }
     return models.map((m) => {'id': m.id, 'name': m.name, 'pricing': m.pricingLabel, 'free': m.isFree}).toList();
@@ -203,9 +205,9 @@ class BackendFacade {
   Future<Map<String, dynamic>> reasoningMenu({required String model, String? apiUrl, String? apiKey}) async {
     if (_llm.activeBackend == BackendType.omlx) {
       await ReasoningSupportResolver.instance.resolveOmlx(
-        apiUrl: 'http://localhost:8000/v1',
+        apiUrl: kOmlxApiV1,
         modelName: model,
-        apiKey: apiKey ?? _storage.backendSettings.remoteApiKey,
+        apiKey: apiKey ?? _storage.backendSettings.remoteApiKeyFor(kOmlxApiV1),
       );
       return {
         'efforts': reasoningEffortChipsFor(model),
@@ -215,7 +217,11 @@ class BackendFacade {
     }
     final stored = _storage.backendSettings.remoteApiUrl;
     if (isLocalRemoteUrl(stored)) {
-      await ReasoningSupportResolver.instance.resolveLmStudio(apiUrl: stored, modelName: model, apiKey: apiKey ?? _storage.backendSettings.remoteApiKey);
+      await ReasoningSupportResolver.instance.resolveLmStudio(
+        apiUrl: stored,
+        modelName: model,
+        apiKey: apiKey ?? _storage.backendSettings.remoteApiKeyFor(stored),
+      );
       return {
         'efforts': reasoningEffortChipsFor(model),
         'mandatory': reasoningEffortIsMandatory(model),

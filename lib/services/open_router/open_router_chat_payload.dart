@@ -26,6 +26,7 @@ Map<String, dynamic> openRouterChatPayload(GenerationParams params, {required St
 
   final strictOpenAi = remoteApiUrlIsStrictOpenAi(apiUrl);
   final leanXai = remoteApiUrlIsXai(apiUrl);
+  final isTrustedRouter = remoteApiUrlIsTrustedRouter(apiUrl);
   final maxTokens = (params.salvageReasoning || params.mandatoryReasoningHeadroom) && reasoningCannotDisable(modelName)
       ? params.maxLength + kMandatoryReasoningThinkHeadroomTokens
       : params.maxLength;
@@ -46,7 +47,11 @@ Map<String, dynamic> openRouterChatPayload(GenerationParams params, {required St
     },
   };
 
-  if (!leanXai && (params.reasoningEnabled || params.reasoningMaxTokens != null)) {
+  if (isTrustedRouter) {
+    if (params.reasoningEnabled && params.reasoningEffort.isNotEmpty) {
+      payload['reasoning_effort'] = wireReasoningEffort(modelName, params.reasoningEffort);
+    }
+  } else if (!leanXai && (params.reasoningEnabled || params.reasoningMaxTokens != null)) {
     final reasoning = <String, dynamic>{'enabled': params.reasoningEnabled};
     if (params.reasoningEnabled && params.reasoningEffort.isNotEmpty) {
       reasoning['effort'] = wireReasoningEffort(modelName, params.reasoningEffort);

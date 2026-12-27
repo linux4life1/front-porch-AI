@@ -10,7 +10,7 @@
 //   api   — connect to an OpenAI-compatible server (model picker + maybe key).
 // Shared by Settings and the in-chat model sheet so the two never disagree.
 
-import { isLmStudioUrl } from './remoteApiKeys';
+import { isLmStudioUrl, normalizeRemoteApiUrl } from './remoteApiKeys';
 
 export interface BackendOption {
   id: string;
@@ -27,6 +27,7 @@ export const INTEL_MAC_LOCAL_UNSUPPORTED = 'Local inference is not supported on 
 export const BACKEND_OPTIONS: BackendOption[] = [
   { id: 'kobold', label: 'KoboldCpp', backend: 'kobold', kind: 'local' },
   { id: 'openrouter', label: 'OpenRouter', backend: 'openRouter', url: 'https://openrouter.ai/api/v1', kind: 'api' },
+  { id: 'trustedrouter', label: 'TrustedRouter', backend: 'openRouter', url: 'https://api.trustedrouter.com/v1', kind: 'api' },
   { id: 'nanogpt', label: 'Nano-GPT', backend: 'openRouter', url: 'https://nano-gpt.com/api/v1', kind: 'api' },
   { id: 'xai', label: 'xAI', backend: 'openRouter', url: 'https://api.x.ai/v1', kind: 'api' },
   { id: 'lmstudio', label: 'LM Studio', backend: 'openRouter', url: 'http://localhost:1234/v1', kind: 'api' },
@@ -38,8 +39,9 @@ export function backendOptionId(backend: string, remoteApiUrl: string): string {
   if (backend === 'kobold') return 'kobold';
   if (backend === 'omlx') return 'omlx';
   if (isLmStudioUrl(remoteApiUrl)) return 'lmstudio';
+  const normalized = normalizeRemoteApiUrl(remoteApiUrl);
   const match = BACKEND_OPTIONS.find(
-    (o) => o.backend === 'openRouter' && o.url && o.url === remoteApiUrl.trim(),
+    (o) => o.backend === 'openRouter' && o.url && normalizeRemoteApiUrl(o.url) === normalized,
   );
   return match ? match.id : 'custom';
 }

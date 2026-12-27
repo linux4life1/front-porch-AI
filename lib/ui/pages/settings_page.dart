@@ -24,6 +24,7 @@ import 'package:provider/provider.dart';
 import 'package:path/path.dart' as p;
 
 import 'package:front_porch_ai/services/services.dart';
+import 'package:front_porch_ai/services/storage/settings/remote_api_key_vault.dart';
 import 'package:front_porch_ai/services/storage/settings/remote_provider.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
@@ -55,6 +56,8 @@ class _SettingsPageState extends State<SettingsPage> {
   final TextEditingController _bannedPhrasesController = TextEditingController();
 
   List<RemoteModelInfo> _availableModels = [];
+  String? _availableModelsKey;
+  String? _lastAutoFetchKey;
 
   static List<RemoteModelInfo>? _modelsCache;
   static String? _modelsCacheKey;
@@ -94,23 +97,42 @@ class _SettingsPageState extends State<SettingsPage> {
 
   void _autoFetchModels() async {
     final storage = Provider.of<StorageService>(context, listen: false);
-    final apiUrl = modelListApiUrl(Provider.of<LLMProvider>(context, listen: false).activeBackend, storage.backendSettings.remoteApiUrl);
-    if (apiUrl.isEmpty) return; // No API URL configured
-    if (storage.backendSettings.remoteApiKey.isEmpty && !isLocalRemoteUrl(apiUrl)) {
+    final activeBackend = Provider.of<LLMProvider>(context, listen: false).activeBackend;
+    final apiUrl = modelListApiUrl(activeBackend, storage.backendSettings.remoteApiUrl);
+    final hostKey = '${activeBackend.name}|$apiUrl';
+    _lastAutoFetchKey = hostKey;
+    if (_availableModelsKey != hostKey && _availableModels.isNotEmpty) {
+      setState(() {
+        _availableModels = [];
+        _availableModelsKey = hostKey;
+      });
+    }
+    if (activeBackend == BackendType.kobold || apiUrl.isEmpty) return; // Local or no API URL configured
+    final apiKey = storage.backendSettings.remoteApiKeyFor(apiUrl);
+    if (apiKey.isEmpty && !isLocalRemoteUrl(apiUrl) && !remoteApiUrlIsTrustedRouter(apiUrl)) {
       return; // no API configured
     }
 
     if (_modelsCache != null && _modelsCacheKey == apiUrl) {
-      setState(() => _availableModels = _modelsCache!);
+      setState(() {
+        _availableModels = _modelsCache!;
+        _availableModelsKey = hostKey;
+      });
     }
 
     final openRouter = Provider.of<OpenRouterService>(context, listen: false);
     try {
-      final models = await openRouter.fetchAvailableModels(apiUrl: apiUrl, apiKey: storage.backendSettings.remoteApiKey);
-      if (mounted && models.isNotEmpty) {
+      final models = await openRouter.fetchAvailableModels(apiUrl: apiUrl, apiKey: apiKey);
+      if (!mounted) return;
+      final liveBackend = Provider.of<LLMProvider>(context, listen: false).activeBackend;
+      final liveKey = '${liveBackend.name}|${modelListApiUrl(liveBackend, storage.backendSettings.remoteApiUrl)}';
+      if (models.isNotEmpty && liveKey == hostKey) {
         _modelsCache = models;
         _modelsCacheKey = apiUrl;
-        setState(() => _availableModels = models);
+        setState(() {
+          _availableModels = models;
+          _availableModelsKey = hostKey;
+        });
       }
     } catch (_) {
       /* no-op */
@@ -227,6 +249,16 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget _backendTab() {
     final storageService = Provider.of<StorageService>(context);
     final modelManager = Provider.of<ModelManager>(context);
+    final llmProvider = Provider.of<LLMProvider>(context);
+    final currentApiUrl = modelListApiUrl(llmProvider.activeBackend, storageService.backendSettings.remoteApiUrl);
+    final currentHostKey = '${llmProvider.activeBackend.name}|$currentApiUrl';
+    if (_lastAutoFetchKey != null && _lastAutoFetchKey != currentHostKey) {
+      _lastAutoFetchKey = currentHostKey;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _autoFetchModels();
+      });
+    }
+    final modelsForHost = _availableModelsKey == currentHostKey ? _availableModels : const <RemoteModelInfo>[];
 
     final kcppsModelExists = _kcppsModelExists.of(storageService.backendSettings.kcppsModelPath);
     if (_selectedModelPath == null && modelManager.models.isNotEmpty && !(storageService.backendSettings.kcppsHasModel && kcppsModelExists)) {
@@ -235,8 +267,13 @@ class _SettingsPageState extends State<SettingsPage> {
     return BackendTab(
       apiUrlController: _remoteApiUrlController,
       apiKeyController: _remoteApiKeyController,
-      availableModels: _availableModels,
-      onModelsFetched: (m) => setState(() => _availableModels = m),
+      availableModels: modelsForHost,
+      onModelsFetched: (m) => setState(() {
+        _availableModels = m;
+        _availableModelsKey = currentHostKey;
+        _modelsCache = m;
+        _modelsCacheKey = currentApiUrl;
+      }),
       selectedModelPath: _selectedModelPath,
       localPresets: _localPresets,
       onModelSelected: (val) {

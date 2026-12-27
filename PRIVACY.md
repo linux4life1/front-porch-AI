@@ -19,7 +19,7 @@ Stored locally, in a folder you choose, and never collected or transmitted to us
 
 **Text-to-speech / speech-to-text** runs locally (Kokoro, Piper, Whisper). No audio is collected by us.
 
-**Remote AI / TTS APIs** (OpenRouter, Nano-GPT, OpenAI, etc.) are opt-in: if you configure one, your prompts/audio go to *that provider* — not to us. Review the chosen provider's own privacy policy.
+**Remote AI / TTS APIs** (OpenRouter, TrustedRouter, Nano-GPT, OpenAI, etc.) are opt-in: if you configure one, your prompts/audio go to *that provider* — not to us. Review the chosen provider's own privacy policy.
 
 ## The Stoop (optional community hub) — what we collect, and why
 

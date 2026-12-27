@@ -86,7 +86,7 @@ New Story steps, in order: `Idea`, `Cast`, `Shape`, `Engine`. Footer buttons:
 
 Model picker options, in order: `Same as chat`, `Worker model` (only when a
 worker is set up), `Another host`; hosts: `KoboldCpp`, `OpenRouter`,
-`Nano-GPT`, `xAI`, `LM Studio`, `oMLX`, `Custom`.
+`TrustedRouter`, `Nano-GPT`, `xAI`, `LM Studio`, `oMLX`, `Custom`.
 
 Studio header: `← Stories`, title, `Act <n> · <written> / <target> words`,
 run status chip + `Stop` while running, `Setup`, `⋯` (Export eBook, Export

@@ -93,7 +93,7 @@ If this page doesn’t cover it, try [Troubleshooting](troubleshooting.md). Stil
 
 Yes. No subscription. No account for chatting.
 
-Optional paid stuff if *you* turn it on: OpenRouter (cloud AI, pay per use), ElevenLabs (fancy voices). The app itself is free.
+Optional paid stuff if *you* turn it on: OpenRouter / TrustedRouter (cloud AI, pay per use), ElevenLabs (fancy voices). The app itself is free.
 
 ### Does it spy on me?
 
@@ -101,7 +101,7 @@ No ads. No trackers. Chats stay on your computer.
 
 The only internet bits, and only if you turn them on:
 
-1. Cloud AI (OpenRouter etc.) — your prompts go there.
+1. Cloud AI (OpenRouter, TrustedRouter, etc.) — your prompts go there.
 2. Cloud voices — the text being spoken goes there.
 3. [The Stoop](#what-is-the-stoop) — that's the only Front Porch account.
 
@@ -164,7 +164,7 @@ Sidebar → **Manage Models**. The app estimates if it fits *before* you downloa
 
 ### Can I use ChatGPT / Claude / Gemini?
 
-Yes, through **OpenRouter** (one key, lots of models) or any OpenAI-compatible URL. Settings → **Backend**. That is *your* key and *their* bill.
+Yes, through **OpenRouter** or **TrustedRouter** (one key, lots of models), or any OpenAI-compatible URL. Settings → **Backend**. That is *your* key and *their* bill.
 
 ### It's slow
 

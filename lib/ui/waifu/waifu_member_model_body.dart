@@ -76,7 +76,7 @@ class _WaifuMemberModelBodyState extends State<WaifuMemberModelBody> {
   }
 
   /// The active workspace host when it is an OpenAI-compatible remote (oMLX,
-  /// OpenRouter, Nano-GPT, xAI...). Offered as a lane even without a stored
+  /// OpenRouter, TrustedRouter, Nano-GPT, xAI...). Offered as a lane even without a stored
   /// key: the app already reaches it, and local servers need no auth.
   String? get _workspaceHostUrl {
     final service = context.read<LLMProvider?>()?.activeService;

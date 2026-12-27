@@ -24,6 +24,7 @@ import 'package:http/http.dart' as http;
 
 import 'package:front_porch_ai/services/capability/model_capabilities.dart';
 import 'package:front_porch_ai/services/services.dart';
+import 'package:front_porch_ai/services/storage/settings/remote_api_key_vault.dart';
 import 'package:front_porch_ai/utils/gguf_vision.dart';
 
 class VisionSupportResolver {
@@ -60,8 +61,14 @@ class VisionSupportResolver {
     final key = '$apiUrl::$modelName';
     if (_capsCache.containsKey(key)) return _capsCache[key];
     final isNanoGpt = isNanoGptUrl(apiUrl);
+    final isTrustedRouter = remoteApiUrlIsTrustedRouter(apiUrl);
     final base = apiUrl.endsWith('/') ? apiUrl.substring(0, apiUrl.length - 1) : apiUrl;
-    final entry = await _fetchModelEntry(uri: Uri.parse(isNanoGpt ? '$base/models?detailed=true' : '$base/models'), apiKey: apiKey, modelName: modelName);
+    final modelsUrl = isNanoGpt
+        ? '$base/models?detailed=true'
+        : isTrustedRouter
+        ? '$base/models?output_modalities=text'
+        : '$base/models';
+    final entry = await _fetchModelEntry(uri: Uri.parse(modelsUrl), apiUrl: apiUrl, apiKey: apiKey, modelName: modelName);
     final caps = entry == null ? null : (isNanoGpt ? ModelApiCapabilities.fromNanoGptEntry(entry) : ModelApiCapabilities.fromOpenRouterEntry(entry));
     _capsCache[key] = caps;
     return caps;
@@ -147,7 +154,7 @@ class VisionSupportResolver {
       case BackendType.openRouter:
       case BackendType.omlx:
         final (apiUrl, modelName) = _remoteIdentityFor(backend, storage);
-        return resolveRemote(apiUrl: apiUrl, apiKey: storage.backendSettings.remoteApiKey, modelName: modelName);
+        return resolveRemote(apiUrl: apiUrl, apiKey: storage.backendSettings.remoteApiKeyFor(apiUrl), modelName: modelName);
     }
   }
 
@@ -165,13 +172,19 @@ class VisionSupportResolver {
 
   Future<Map<dynamic, dynamic>?> _fetchModelEntry({
     required Uri uri,
+    String apiUrl = '',
     required String apiKey,
     required String modelName,
     Duration timeout = const Duration(seconds: 15),
   }) async {
     final client = httpClientFactory();
     try {
-      final response = await client.get(uri, headers: {if (apiKey.isNotEmpty) 'Authorization': 'Bearer $apiKey'}).timeout(timeout);
+      final response = await client
+          .get(
+            uri,
+            headers: remoteRequestHeaders(apiUrl: apiUrl, apiKey: apiKey),
+          )
+          .timeout(timeout);
       if (response.statusCode != 200) return null;
 
       final body = jsonDecode(response.body);
@@ -220,6 +233,7 @@ class VisionSupportResolver {
   }
 
   Future<bool?> _probeVision({required String apiUrl, required String apiKey, required String modelName}) async {
+    if (apiKey.isEmpty && !isLocalRemoteUrl(apiUrl)) return null;
     final client = httpClientFactory();
     try {
       final base = apiUrl.endsWith('/') ? apiUrl.substring(0, apiUrl.length - 1) : apiUrl;
@@ -242,7 +256,14 @@ class VisionSupportResolver {
         ],
       };
       final response = await client
-          .post(uri, headers: {'Content-Type': 'application/json', if (apiKey.isNotEmpty) 'Authorization': 'Bearer $apiKey'}, body: jsonEncode(payload))
+          .post(
+            uri,
+            headers: {
+              'Content-Type': 'application/json',
+              ...remoteRequestHeaders(apiUrl: apiUrl, apiKey: apiKey),
+            },
+            body: jsonEncode(payload),
+          )
           .timeout(const Duration(seconds: 75));
 
       if (response.statusCode == 200) return true;

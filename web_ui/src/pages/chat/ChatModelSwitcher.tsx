@@ -34,8 +34,8 @@ import { ChatWorkerLane } from './ChatWorkerLane';
 import { type WorkerBackendFields } from '../../components/WorkerBackendCard';
 
 const MARKER_KEY = 'fpModelSwitch';
-/** Hosted providers that cannot list models without a saved key. */
-const KEYED_PROVIDERS = new Set(['openrouter', 'nanogpt', 'xai']);
+/** Hosted providers that need a saved key to chat. */
+const KEYED_PROVIDERS = new Set(['openrouter', 'trustedrouter', 'nanogpt', 'xai']);
 
 export interface ChatModelSnapshot extends WorkerBackendFields {
   backend: string;

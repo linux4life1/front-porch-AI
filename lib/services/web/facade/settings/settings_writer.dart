@@ -19,6 +19,7 @@
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart' show ChaosFrequency;
 import 'package:front_porch_ai/services/services.dart';
+import 'package:front_porch_ai/services/storage/settings/remote_api_key_vault.dart';
 import 'package:front_porch_ai/services/web/facade/settings/settings_appearance_write.dart';
 import 'package:front_porch_ai/services/web/facade/settings/settings_backend_names.dart';
 import 'package:front_porch_ai/services/web/facade/settings/settings_growth_apply.dart';
@@ -341,9 +342,12 @@ class SettingsWriter {
     final effort = body['reasoningEffort']?.toString();
     if (effort != null && effort.isNotEmpty) await b.setReasoningEffort(effort);
     if (remoteChanged) {
+      final apiUrl = _llm.activeBackend == BackendType.omlx
+          ? kOmlxApiV1
+          : b.remoteApiUrl;
       _llm.openRouterService.configure(
-        apiUrl: b.remoteApiUrl,
-        apiKey: b.remoteApiKey,
+        apiUrl: apiUrl,
+        apiKey: b.remoteApiKeyFor(apiUrl),
         modelName: b.remoteModelName,
       );
       _reasoning.refreshAfterRemoteChange();

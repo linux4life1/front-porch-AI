@@ -20,6 +20,7 @@ import 'dart:async';
 
 import 'package:front_porch_ai/services/capability/capability.dart';
 import 'package:front_porch_ai/services/services.dart';
+import 'package:front_porch_ai/services/storage/settings/remote_api_key_vault.dart';
 
 class SettingsReasoning {
   SettingsReasoning(this._storage, this._llm);
@@ -58,11 +59,11 @@ class SettingsReasoning {
   }
 
   Future<void> resolveTemplate(String name) {
-    final key = _storage.backendSettings.remoteApiKey;
+    final b = _storage.backendSettings;
     if (_llm.activeBackend == BackendType.omlx) {
-      return ReasoningSupportResolver.instance.resolveOmlx(apiUrl: 'http://localhost:8000/v1', modelName: name, apiKey: key);
+      return ReasoningSupportResolver.instance.resolveOmlx(apiUrl: kOmlxApiV1, modelName: name, apiKey: b.remoteApiKeyFor(kOmlxApiV1));
     }
-    return ReasoningSupportResolver.instance.resolveLmStudio(apiUrl: _storage.backendSettings.remoteApiUrl, modelName: name, apiKey: key);
+    return ReasoningSupportResolver.instance.resolveLmStudio(apiUrl: b.remoteApiUrl, modelName: name, apiKey: b.remoteApiKeyFor(b.remoteApiUrl));
   }
 
   Future<void> ensureResolved() async {
@@ -85,8 +86,8 @@ class SettingsReasoning {
   void seedCatalog() {
     if (_llm.isLocal) return;
     final b = _storage.backendSettings;
-    if (b.remoteApiKey.isEmpty && !isLocalRemoteUrl(b.remoteApiUrl)) return;
-    final url = b.remoteApiUrl;
+    final url = _llm.activeBackend == BackendType.omlx ? kOmlxApiV1 : b.remoteApiUrl;
+    if (b.remoteApiKeyFor(url).isEmpty && !isLocalRemoteUrl(url) && !remoteApiUrlIsTrustedRouter(url)) return;
     if (_seededCatalogUrl == url) return;
     _seededCatalogUrl = url;
     unawaited(_llm.openRouterService.fetchAvailableModels());

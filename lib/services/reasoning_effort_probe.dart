@@ -15,6 +15,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import 'package:front_porch_ai/services/reasoning_effort.dart';
+import 'package:front_porch_ai/services/remote_reachability.dart';
+import 'package:front_porch_ai/services/storage/settings/remote_api_key_vault.dart';
 
 const _kProbeEffort = 'fpai_probe';
 const _kRetryAfter = Duration(seconds: 30);
@@ -49,6 +51,7 @@ void _markProbedAndPersist(String model) {
 Future<bool> probeReasoningEfforts({required String model, required String apiUrl, required String apiKey, http.Client? client, bool allowLocal = false}) {
   if (model.isEmpty || apiUrl.isEmpty) return Future.value(false);
   if (!allowLocal && isLocalRemoteUrl(apiUrl)) return Future.value(false);
+  if (apiKey.isEmpty && !isLocalRemoteUrl(apiUrl)) return Future.value(false);
   if (_probed.contains(model)) return Future.value(false);
   if (kLearnedReasoningEffortsByModel.containsKey(model)) {
     _markProbedAndPersist(model);
@@ -75,22 +78,27 @@ Future<bool> _probe(String model, String apiUrl, String apiKey, http.Client? exi
   final http.Client client = existing ?? http.Client();
   try {
     final uri = Uri.parse(_completionsUrl(apiUrl));
+    final bodyPayload = <String, dynamic>{
+      'model': model,
+      'max_tokens': 1,
+      'stream': false,
+      'messages': [
+        {'role': 'user', 'content': 'ok'},
+      ],
+      'reasoning_effort': _kProbeEffort,
+      if (!remoteApiUrlIsTrustedRouter(apiUrl)) 'reasoning': {'enabled': true, 'effort': _kProbeEffort},
+    };
     final response = await client
         .post(
           uri,
-          headers: {'Content-Type': 'application/json', if (apiKey.isNotEmpty) 'Authorization': 'Bearer $apiKey'},
-          body: jsonEncode({
-            'model': model,
-            'max_tokens': 1,
-            'stream': false,
-            'messages': [
-              {'role': 'user', 'content': 'ok'},
-            ],
-            'reasoning_effort': _kProbeEffort,
-            'reasoning': {'enabled': true, 'effort': _kProbeEffort},
-          }),
+          headers: {
+            'Content-Type': 'application/json',
+            ...remoteRequestHeaders(apiUrl: apiUrl, apiKey: apiKey),
+          },
+          body: jsonEncode(bodyPayload),
         )
         .timeout(const Duration(seconds: 8));
+    if (response.statusCode == 401 || response.statusCode == 403) return false;
     final body = response.body;
     final listing = supportedReasoningEffortsFromError(body) ?? supportedReasoningEffortsFromError(_messageOf(body));
     if (listing != null) {

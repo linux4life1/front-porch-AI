@@ -20,6 +20,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:front_porch_ai/services/services.dart';
+import 'package:front_porch_ai/services/storage/settings/remote_api_key_vault.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/ui/settings/widgets/section_header.dart';
@@ -67,8 +68,8 @@ class _OmlxSectionState extends State<OmlxSection> {
                             setState(() => _isFetchingModels = true);
                             final openRouter = Provider.of<OpenRouterService>(context, listen: false);
                             final models = await openRouter.fetchAvailableModels(
-                              apiUrl: 'http://localhost:8000/v1',
-                              apiKey: storageService.backendSettings.remoteApiKey,
+                              apiUrl: kOmlxApiV1,
+                              apiKey: storageService.backendSettings.remoteApiKeyFor(kOmlxApiV1),
                             );
                             if (mounted) {
                               setState(() => _isFetchingModels = false);
@@ -143,8 +144,8 @@ class _OmlxSectionState extends State<OmlxSection> {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: RemoteVisionPill(
-                    apiUrl: 'http://localhost:8000/v1',
-                    apiKey: storageService.backendSettings.remoteApiKey,
+                    apiUrl: kOmlxApiV1,
+                    apiKey: storageService.backendSettings.remoteApiKeyFor(kOmlxApiV1),
                     modelName: storageService.backendSettings.remoteModelName,
                   ),
                 ),

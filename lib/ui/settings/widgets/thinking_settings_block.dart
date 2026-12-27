@@ -12,6 +12,7 @@ import 'package:provider/provider.dart';
 
 import 'package:front_porch_ai/services/capability/capability.dart';
 import 'package:front_porch_ai/services/services.dart';
+import 'package:front_porch_ai/services/storage/settings/remote_api_key_vault.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/settings/widgets/thinking_strength_control.dart';
 
@@ -115,7 +116,7 @@ class _ThinkingSettingsBlockState extends State<ThinkingSettingsBlock> {
       if (ReasoningSupportResolver.instance.isResolved(model)) return;
       _watch(
         model,
-        ReasoningSupportResolver.instance.resolveOmlx(apiUrl: 'http://localhost:8000/v1', modelName: model, apiKey: storage.backendSettings.remoteApiKey),
+        ReasoningSupportResolver.instance.resolveOmlx(apiUrl: kOmlxApiV1, modelName: model, apiKey: storage.backendSettings.remoteApiKeyFor(kOmlxApiV1)),
         retry: retry,
       );
       return;
@@ -129,7 +130,7 @@ class _ThinkingSettingsBlockState extends State<ThinkingSettingsBlock> {
         ReasoningSupportResolver.instance.resolveLmStudio(
           apiUrl: storage.backendSettings.remoteApiUrl,
           modelName: model,
-          apiKey: storage.backendSettings.remoteApiKey,
+          apiKey: storage.backendSettings.remoteApiKeyFor(storage.backendSettings.remoteApiUrl),
         ),
         retry: retry,
       );

@@ -27,7 +27,7 @@ The areas most worth your attention:
   and can be exposed to a LAN or a tailnet. Authentication bypass, path traversal,
   or anything that lets an unauthenticated client reach chats, characters or
   settings is in scope.
-- **Stored credentials.** The app holds API keys for OpenRouter, OpenAI,
+- **Stored credentials.** The app holds API keys for OpenRouter, TrustedRouter, OpenAI,
   ElevenLabs and others. Leaking them into logs, exports, character cards, crash
   reports or network requests to the wrong host is in scope.
 - **The Stoop client** (`lib/services/backporch/`). Auth handling, token storage,

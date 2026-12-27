@@ -143,8 +143,8 @@ class _SetupOverlayState extends State<SetupOverlay> {
           icon: Icons.cloud_outlined,
           title: 'I have my own backend',
           subtitle:
-              'OpenRouter, Nano-GPT, oMLX, LM Studio, or any OpenAI-'
-              'compatible API — local or cloud. Configure it in '
+              'OpenRouter, TrustedRouter, Nano-GPT, oMLX, LM Studio, or any '
+              'OpenAI-compatible API — local or cloud. Configure it in '
               'Settings → Backend. Nothing is downloaded.',
           highlighted: false,
           onTap: () => setup.chooseOwnBackend(),

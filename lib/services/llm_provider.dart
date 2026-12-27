@@ -196,11 +196,8 @@ class LLMProvider extends ChangeNotifier {
       return svc.isReady ? svc : null;
     }
     if (selectedModelId.isNotEmpty && selectedModelId != _openRouterService.modelName) {
-      return OpenRouterService(
-        apiUrl: _activeBackend == BackendType.omlx ? kOmlxApiUrl : _storageService.backendSettings.remoteApiUrl,
-        apiKey: _storageService.backendSettings.remoteApiKey,
-        modelName: selectedModelId,
-      );
+      final apiUrl = _activeBackend == BackendType.omlx ? kOmlxApiUrl : _storageService.backendSettings.remoteApiUrl;
+      return OpenRouterService(apiUrl: apiUrl, apiKey: _storageService.backendSettings.remoteApiKeyFor(apiUrl), modelName: selectedModelId);
     }
     final active = activeService;
     return active.isReady ? active : null;
@@ -293,7 +290,8 @@ class LLMProvider extends ChangeNotifier {
 
   bool _configureMouth(BackendType type) {
     final b = _storageService.backendSettings;
-    return _openRouterService.configure(apiUrl: type == BackendType.omlx ? kOmlxApiUrl : b.remoteApiUrl, apiKey: b.remoteApiKey, modelName: b.remoteModelName);
+    final apiUrl = type == BackendType.omlx ? kOmlxApiUrl : b.remoteApiUrl;
+    return _openRouterService.configure(apiUrl: apiUrl, apiKey: b.remoteApiKeyFor(apiUrl), modelName: b.remoteModelName);
   }
 
   bool _syncWorkerFromStorage() {

@@ -3,11 +3,11 @@
 
 import { useEffect, useState } from 'react';
 import { api } from '../api/client';
-import { isLmStudioUrl, parkRemoteModel, rememberedRemoteModel, urlHasStoredApiKey } from '../remoteApiKeys';
+import { parkRemoteModel, rememberedRemoteModel, urlHasStoredApiKey } from '../remoteApiKeys';
 import { ModelPicker } from './ModelPicker';
 import { ProviderChipBar } from './ProviderChipBar';
 import { type LocalModelFile } from './models/types';
-import { BACKEND_OPTIONS, INTEL_MAC_LOCAL_UNSUPPORTED } from '../backendOptions';
+import { BACKEND_OPTIONS, INTEL_MAC_LOCAL_UNSUPPORTED, backendOptionId } from '../backendOptions';
 import { useLocalUnsupported } from '../hooks/useLocalUnsupported';
 import {
   kWorkerDualLocalMessage,
@@ -45,12 +45,7 @@ const HOSTS = BACKEND_OPTIONS;
 function selectedId(s: WorkerBackendFields): string {
   const type = s.workerBackend ?? '';
   if (!type) return '';
-  if (type === 'kobold') return 'kobold';
-  if (type === 'omlx') return 'omlx';
-  const url = (s.workerRemoteApiUrl ?? '').trim();
-  if (isLmStudioUrl(url)) return 'lmstudio';
-  const match = HOSTS.find((o) => o.backend === 'openRouter' && o.url && o.url === url);
-  return match ? match.id : 'custom';
+  return backendOptionId(type, s.workerRemoteApiUrl ?? '');
 }
 
 export function WorkerBackendCard({
@@ -94,7 +89,12 @@ export function WorkerBackendCard({
   );
   const workerUrl = (s.workerRemoteApiUrl ?? '').trim();
   const vaultHasKey = urlHasStoredApiKey(workerUrl, s.remoteApiUrlsWithKeys);
-  const needsKeyFamily = id === 'openrouter' || id === 'nanogpt' || id === 'xai' || id === 'custom';
+  const needsKeyFamily =
+    id === 'openrouter' ||
+    id === 'trustedrouter' ||
+    id === 'nanogpt' ||
+    id === 'xai' ||
+    id === 'custom';
   const showUrl = different && !off && !sameHost && id === 'custom';
   const showKey = different &&
     !off &&

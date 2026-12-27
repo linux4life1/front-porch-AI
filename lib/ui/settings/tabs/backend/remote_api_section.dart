@@ -170,7 +170,7 @@ class _RemoteApiSectionState extends State<RemoteApiSection> {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'Works with OpenRouter, Nano-GPT, xAI, or any '
+                'Works with OpenRouter, TrustedRouter, Nano-GPT, xAI, or any '
                 'OpenAI-compatible endpoint.',
                 style: theme.textTheme.bodySmall?.copyWith(color: accent),
               ),

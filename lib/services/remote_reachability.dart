@@ -21,6 +21,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import 'package:front_porch_ai/services/reasoning_effort.dart';
+import 'package:front_porch_ai/services/storage/settings/remote_api_key_vault.dart';
 
 enum RemoteReachability { unknown, checking, reachable, unreachable }
 
@@ -38,7 +39,22 @@ String remoteBackendStatusLabel({required bool configured, required RemoteReacha
   };
 }
 
+const kAppAttributionTitle = 'Front Porch AI';
+const kAppAttributionReferer = 'https://github.com/linux4life1/front-porch-AI';
+
 Map<String, String> remoteAuthHeaders(String apiKey) => {if (apiKey.isNotEmpty) 'Authorization': 'Bearer $apiKey'};
+
+Map<String, String> trustedRouterAttributionHeaders(String apiUrl) =>
+    remoteApiUrlIsTrustedRouter(apiUrl) ? const {'HTTP-Referer': kAppAttributionReferer, 'X-Title': kAppAttributionTitle} : const {};
+
+Map<String, String> remoteChatAttributionHeaders(String apiUrl) => remoteApiUrlIsOpenRouter(apiUrl) || remoteApiUrlIsTrustedRouter(apiUrl)
+    ? const {'HTTP-Referer': kAppAttributionReferer, 'X-Title': kAppAttributionTitle}
+    : const {};
+
+Map<String, String> remoteRequestHeaders({required String apiUrl, required String apiKey}) => {
+  ...remoteAuthHeaders(apiKey),
+  ...trustedRouterAttributionHeaders(apiUrl),
+};
 
 class RemotePingResult {
   final bool ok;
@@ -61,8 +77,14 @@ Future<RemotePingResult> pingRemoteModels({
   }
 
   try {
-    final uri = Uri.parse('$apiUrl/models');
-    final response = await client.get(uri, headers: remoteAuthHeaders(apiKey)).timeout(timeout);
+    final base = apiUrl.endsWith('/') ? apiUrl.substring(0, apiUrl.length - 1) : apiUrl;
+    final uri = Uri.parse(remoteApiUrlIsTrustedRouter(apiUrl) ? '$base/key' : '$base/models');
+    final response = await client
+        .get(
+          uri,
+          headers: remoteRequestHeaders(apiUrl: apiUrl, apiKey: apiKey),
+        )
+        .timeout(timeout);
 
     if (response.statusCode == 200) {
       return const RemotePingResult(ok: true, message: 'Connection successful!');

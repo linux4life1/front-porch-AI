@@ -96,7 +96,7 @@ A local app can't be switched off on you. Your library lives in a folder you con
 - **Lorebooks:** a real activation engine (keys, scan depth, sticky and cooldown, token budget); imports SillyTavern, NovelAI, Agnai and RisuAI books.
 - **Pictures:** Image Studio drives A1111, Forge, SD.Next, ComfyUI or Draw Things on your machine, or Nano-GPT, OpenRouter and xAI remotely. `/image` paints the scene into the chat.
 - **Voice:** Kokoro (50+ voices), Piper (import your own voices), ElevenLabs or OpenAI; Whisper push-to-talk; voice calls on desktop.
-- **Backends:** KoboldCpp, oMLX (Apple Silicon), LM Studio, OpenRouter, Nano-GPT, xAI, or any OpenAI-compatible URL. Intel Macs can't run local models, so pick a remote backend; the app won't switch you silently.
+- **Backends:** KoboldCpp, oMLX (Apple Silicon), LM Studio, OpenRouter, TrustedRouter, Nano-GPT, xAI, or any OpenAI-compatible URL. Intel Macs can't run local models, so pick a remote backend; the app won't switch you silently.
 - **Looks:** eight themes, light and dark, with your own accent colour and fonts.
 - **Backups:** local snapshots every 30 minutes plus seven daily copies, one-click restore, and an optional full backup that includes settings. No cloud sync.
 - **Waifu Coder:** a managed [OpenCode](https://github.com/anomalyco/opencode) coding session on localhost, using its own pinned build.
@@ -108,7 +108,7 @@ A local app can't be switched off on you. Your library lives in a folder you con
 | Made for | Character chat and roleplay | Character chat and roleplay | General AI assistant | ✗ Shut down |
 | App | Native desktop (Flutter) | Local web UI | Desktop (Tauri) | ✗ |
 | Local models | Manages KoboldCpp for you; oMLX, LM Studio | Connects to many backends | Built-in llama.cpp | ✗ |
-| Remote APIs | OpenRouter, Nano-GPT, xAI, any OpenAI-compatible | Very wide | OpenAI, Anthropic, Mistral, Groq and more | ✗ |
+| Remote APIs | OpenRouter, TrustedRouter, Nano-GPT, xAI, any OpenAI-compatible | Very wide | OpenAI, Anthropic, Mistral, Groq and more | ✗ |
 | Character simulation (needs, clock, mood, growth) | Built in | ✗ | ✗ | ✗ |
 | Voice in and out | Built in, local | Built-in extensions | ✗ | ✗ |
 | Image generation | Built in | Built-in extension | ✗ | ✗ |
@@ -145,7 +145,7 @@ sudo dnf install front-porch-ai
 
 ### First launch
 
-1. **Backend** — let the app fetch KoboldCpp, or point it at oMLX / LM Studio / OpenRouter / a custom URL.
+1. **Backend** — let the app fetch KoboldCpp, or point it at oMLX / LM Studio / OpenRouter / TrustedRouter / a custom URL.
 2. **Model** — Manage Models → Search / Download pulls from HuggingFace. `Q4_K_M` / `Q5_K_M` is a sensible start.
 3. Hardware settings are chosen for you. GPU layers and the rest live in the chat's Model Settings if you want to tune them.
 

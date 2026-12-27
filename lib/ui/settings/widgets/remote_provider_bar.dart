@@ -45,6 +45,7 @@ class RemoteProviderBar extends StatelessWidget {
   static const _all = <(RemoteProviderKind, String)>[
     (RemoteProviderKind.kobold, 'KoboldCpp'),
     (RemoteProviderKind.openRouter, 'OpenRouter'),
+    (RemoteProviderKind.trustedRouter, 'TrustedRouter'),
     (RemoteProviderKind.nanoGpt, 'Nano-GPT'),
     (RemoteProviderKind.xai, 'xAI'),
     (RemoteProviderKind.lmStudio, 'LM Studio'),
@@ -54,6 +55,7 @@ class RemoteProviderBar extends StatelessWidget {
 
   static const _remoteHosts = <(RemoteProviderKind, String)>[
     (RemoteProviderKind.openRouter, 'OpenRouter'),
+    (RemoteProviderKind.trustedRouter, 'TrustedRouter'),
     (RemoteProviderKind.nanoGpt, 'Nano-GPT'),
     (RemoteProviderKind.xai, 'xAI'),
     (RemoteProviderKind.lmStudio, 'LM Studio'),
@@ -89,7 +91,7 @@ class RemoteProviderBar extends StatelessWidget {
   }
 }
 
-const double _kMinPillWidth = 76;
+const double _kMinPillWidth = 104;
 
 class _Pill extends StatelessWidget {
   const _Pill({required this.label, required this.selected, required this.enabled, required this.onTap, this.wrapped = false});
@@ -122,7 +124,7 @@ class _Pill extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         child: Container(
           alignment: wrapped ? null : Alignment.center,
-          padding: EdgeInsets.symmetric(vertical: 8, horizontal: wrapped ? 12 : 2),
+          padding: EdgeInsets.symmetric(vertical: 8, horizontal: wrapped ? 12 : 4),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
             border: Border.all(color: selected && enabled ? accent : context.creatorPalette?.line ?? AppColors.borderOf(context)),

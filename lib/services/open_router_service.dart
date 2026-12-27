@@ -138,12 +138,7 @@ class OpenRouterService extends LLMService implements LlmApiEndpoint {
   Map<String, dynamic> _chatPayload(GenerationParams params, {required bool stream}) =>
       openRouterChatPayload(params, apiUrl: _apiUrl, modelName: _modelName, stream: stream);
 
-  Map<String, String> get _chatHeaders => {
-    'Content-Type': 'application/json',
-    ...remoteAuthHeaders(_apiKey),
-    'HTTP-Referer': 'https://github.com/linux4life1/front-porch-AI',
-    'X-Title': 'Front Porch AI',
-  };
+  Map<String, String> get _chatHeaders => {'Content-Type': 'application/json', ...remoteAuthHeaders(_apiKey), ...remoteChatAttributionHeaders(_apiUrl)};
 
   Map<String, String> get chatRequestHeaders => _chatHeaders;
 

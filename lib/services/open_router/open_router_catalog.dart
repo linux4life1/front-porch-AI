@@ -26,6 +26,22 @@ import 'package:front_porch_ai/services/openrouter_tool_support.dart';
 import 'package:front_porch_ai/services/reasoning_effort.dart';
 import 'package:front_porch_ai/services/remote_model_info.dart';
 import 'package:front_porch_ai/services/remote_reachability.dart';
+import 'package:front_porch_ai/services/storage/settings/remote_api_key_vault.dart';
+
+bool isTextOutputModelEntry(Map<dynamic, dynamic> entry) {
+  final arch = entry['architecture'];
+  if (arch is Map) {
+    final outputs = arch['output_modalities'];
+    if (outputs is List) {
+      return outputs.any((e) => e.toString().toLowerCase() == 'text');
+    }
+    final modality = arch['modality']?.toString().toLowerCase();
+    if (modality != null && modality.contains('->')) {
+      return modality.split('->').last.contains('text');
+    }
+  }
+  return true;
+}
 
 Future<List<RemoteModelInfo>> fetchOpenAiModelCatalog({
   required String url,
@@ -34,15 +50,22 @@ Future<List<RemoteModelInfo>> fetchOpenAiModelCatalog({
   void Function({required String apiUrl, required String apiKey})? onReachable,
 }) async {
   if (url.isEmpty) return [];
-  if (key.isEmpty && !isLocalRemoteUrl(url)) return [];
+  final isTrustedRouter = remoteApiUrlIsTrustedRouter(url);
+  if (key.isEmpty && !isLocalRemoteUrl(url) && !isTrustedRouter) return [];
 
   final client = clientFactory?.call() ?? http.Client();
   final owned = clientFactory == null;
   var batched = false;
   try {
-    final uri = Uri.parse('$url/models');
+    final base = url.endsWith('/') ? url.substring(0, url.length - 1) : url;
+    final uri = Uri.parse(isTrustedRouter ? '$base/models?output_modalities=text' : '$base/models');
     debugPrint('[OpenRouter] Fetching models from: $uri');
-    final response = await client.get(uri, headers: remoteAuthHeaders(key)).timeout(const Duration(seconds: 15));
+    final response = await client
+        .get(
+          uri,
+          headers: remoteRequestHeaders(apiUrl: url, apiKey: key),
+        )
+        .timeout(const Duration(seconds: 15));
 
     debugPrint('[OpenRouter] Response status: ${response.statusCode}');
     if (response.statusCode != 200) {
@@ -50,7 +73,7 @@ Future<List<RemoteModelInfo>> fetchOpenAiModelCatalog({
       return [];
     }
 
-    onReachable?.call(apiUrl: url, apiKey: key);
+    if (!isTrustedRouter) onReachable?.call(apiUrl: url, apiKey: key);
 
     final body = jsonDecode(response.body);
     debugPrint('[OpenRouter] Response keys: ${body.keys.toList()}');
@@ -72,6 +95,7 @@ Future<List<RemoteModelInfo>> fetchOpenAiModelCatalog({
         id = m;
         name = m;
       } else if (m is Map) {
+        if (isTrustedRouter && !isTextOutputModelEntry(m)) continue;
         id = m['id']?.toString() ?? m['key']?.toString() ?? m['name']?.toString() ?? m['model']?.toString() ?? '';
         name = m['display_name']?.toString() ?? m['name']?.toString() ?? m['id']?.toString() ?? id;
       }

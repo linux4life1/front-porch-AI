@@ -72,6 +72,7 @@ class RemoteApiKeyVault {
 }
 
 const kOpenRouterApiV1 = 'https://openrouter.ai/api/v1';
+const kTrustedRouterApiV1 = 'https://api.trustedrouter.com/v1';
 const kNanoGptApiV1 = 'https://nano-gpt.com/api/v1';
 const kLmStudioApiV1 = 'http://localhost:1234/v1';
 const kOmlxApiV1 = 'http://localhost:8000/v1';
@@ -80,6 +81,11 @@ const kXaiApiV1 = 'https://api.x.ai/v1';
 bool remoteApiUrlIsOpenRouter(String url) {
   final host = Uri.tryParse(normalizeRemoteApiUrl(url))?.host ?? '';
   return host == 'openrouter.ai' || host.endsWith('.openrouter.ai');
+}
+
+bool remoteApiUrlIsTrustedRouter(String url) {
+  final uri = Uri.tryParse(normalizeRemoteApiUrl(url));
+  return uri != null && uri.scheme == 'https' && uri.host == 'api.trustedrouter.com';
 }
 
 bool remoteApiUrlIsNanoGpt(String url) {
