@@ -79,9 +79,9 @@
  void Zonos3Backbone::prefill(int slot, const Zonos3Prompt & prompt, std::vector<float> & logits) {
 --- a/src/community_models/zonos3/session.cpp
 +++ b/src/community_models/zonos3/session.cpp
-@@ -290,6 +290,19 @@
+@@ -307,6 +307,19 @@
          throw runtime::InvalidRequestError(
-             "zonos3 has no built-in voices; pass --voice-ref, speaker_embedding_file or reference_codes_file");
+             "zonos3 clone requires a voice: --voice-ref, speaker_embedding_file or reference_codes_file");
      }
 +    // Every request resets the cached decode graph, including after cancellation.
 +    std::vector<float> delivery;
@@ -96,6 +96,6 @@
 +        }
 +    }
 +    backbone_->set_delivery(std::move(delivery));
-     const runtime::VoiceArtifact * embedding_artifact = nullptr;
-     for (const auto & artifact : request.input_artifacts) {
-         if (artifact.kind != runtime::ArtifactKind::SpeakerEmbedding || artifact.id != "zonos3_embedding_f32") continue;
+     Zonos3Voice voice;
+     std::optional<runtime::VoiceArtifact> voice_artifact;
+     const std::unordered_map<std::string, std::string> npy_meta{
