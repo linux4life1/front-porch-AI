@@ -32,6 +32,7 @@ import 'tts_replay_cache.dart';
 import 'speech_direction.dart';
 import 'speech_render.dart';
 import 'tts_wav_player.dart';
+import 'tts_text.dart';
 
 class TtsPlaybackState {
   TtsPlaybackState(this._notify);
@@ -48,6 +49,30 @@ class TtsPlaybackState {
   bool isDownloadingModel = false;
 
   String? lastError;
+
+  Future<bool> downloadModel(TtsEngine Function() engine) async {
+    if (isDownloadingModel) return false; // already downloading
+    lastError = null;
+    isDownloadingModel = true;
+    modelDownloadProgress = 0.0;
+    _notify();
+
+    try {
+      return await engine().ensureModelReady(
+        onProgress: (p) {
+          modelDownloadProgress = p;
+          _notify();
+        },
+      );
+    } catch (e) {
+      lastError = e.toString();
+      print('TTS downloadModel error: $e');
+      return false;
+    } finally {
+      isDownloadingModel = false;
+      _notify();
+    }
+  }
 
   void notify() => _notify();
 }
@@ -109,6 +134,10 @@ class TtsContext {
 
   final _emotion = LocalSpeechEmotion();
   SpeechDirector director() => SpeechDirector(storage.ttsSettings, readEmotion: (text) => _emotion.read(storage.rootPath, text));
+  String sanitize(String text) {
+    final s = storage.ttsSettings;
+    return sanitizeTtsText(text, replaceCurlyQuotes: s.ttsReplaceCurlyQuotes, ignoreAsterisks: s.ttsIgnoreAsterisks, narrateQuotedOnly: s.ttsNarrateQuotedOnly);
+  }
 
   Future<bool> ensurePiperVoice(String voice) async {
     final root = storage.rootPath;

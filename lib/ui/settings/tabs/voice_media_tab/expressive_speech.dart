@@ -18,14 +18,16 @@ class ExpressiveSpeech extends StatefulWidget {
 }
 
 class _ExpressiveSpeechState extends State<ExpressiveSpeech> {
-  late final _id = 'expression-preview-${identityHashCode(this)}';
+  int _sequence = 0;
+  String? _active;
   int? _drag;
-  bool _playing = false;
+  bool get _playing => _active != null;
   String? _error;
 
   void _stop() {
-    _playing = false;
-    if (widget.tts?.currentMessageId == _id) unawaited(widget.tts!.stop());
+    final id = _active;
+    _active = null;
+    if (id != null && widget.tts?.currentMessageId == id) unawaited(widget.tts!.stop());
   }
 
   @override
@@ -38,20 +40,22 @@ class _ExpressiveSpeechState extends State<ExpressiveSpeech> {
     final tts = widget.tts;
     if (tts == null) return;
     if (_playing) {
-      _stop();
+      setState(_stop);
       return;
     }
+    final id = 'expression-preview-${identityHashCode(this)}-${++_sequence}';
+    bool ownsPreview() => mounted && _active == id;
     setState(() {
       _error = null;
-      _playing = true;
+      _active = id;
     });
     try {
-      await tts.previewZonosVoice(null, null, messageId: _id, isOpen: () => mounted && _playing, expression: true);
-      if (mounted) _error = tts.lastError;
+      await tts.previewZonosVoice(null, null, messageId: id, isOpen: ownsPreview, expression: true);
+      if (ownsPreview()) _error = tts.lastError;
     } catch (e) {
-      if (mounted) _error = 'Could not play the voice preview.';
+      if (ownsPreview()) _error = 'Could not play the voice preview.';
     } finally {
-      if (mounted) setState(() => _playing = false);
+      if (ownsPreview()) setState(() => _active = null);
     }
   }
 

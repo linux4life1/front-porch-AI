@@ -16,10 +16,9 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-import 'dart:convert';
-import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'dart:typed_data';
 
+import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'package:shelf/shelf.dart' as shelf;
 import 'package:shelf_router/shelf_router.dart';
 
@@ -198,8 +197,8 @@ class WebVoiceRoutes {
     }
     final text = body['text']?.toString() ?? '';
     if (text.trim().isEmpty) return JsonResponse.badRequest('text is required');
-    if (_facade.usesZonos && (utf8.encode(text).length > 8192 || text.contains('\u0000'))) {
-      return JsonResponse.badRequest('ZONOS3 needs speech text within 8 KB');
+    if (_facade.usesZonos && text.contains('\u0000')) {
+      return JsonResponse.badRequest('ZONOS3 speech text cannot contain NUL');
     }
     final voiceKey = body['voiceKey']?.toString();
     final index = body['messageIndex'];
@@ -215,7 +214,14 @@ class WebVoiceRoutes {
       final messageIndex = index is int ? index : null;
       warning = await _facade.playbackWarning(text, ref as String?, voiceKey, messageIndex: messageIndex);
       if (_facade.usesZonos && _wantsPcm(r)) return _withWarning(await _streamZonos(text, ref, voiceKey, castRef as String?, previewAccent), warning);
-      audio = await _facade.speak(text, voiceKey: voiceKey, messageIndex: messageIndex, speechRef: ref, castRef: castRef as String?, previewAccent: previewAccent);
+      audio = await _facade.speak(
+        text,
+        voiceKey: voiceKey,
+        messageIndex: messageIndex,
+        speechRef: ref,
+        castRef: castRef as String?,
+        previewAccent: previewAccent,
+      );
     } on FormatException catch (error) {
       return JsonResponse.badRequest(error.message);
     } on StateError catch (error) {

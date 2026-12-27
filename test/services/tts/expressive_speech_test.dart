@@ -2,6 +2,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'dart:async';
+
+import 'package:front_porch_ai/models/zonos_accent.dart';
+
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:front_porch_ai/services/web/facade/voice_facade.dart';
+import 'package:front_porch_ai/services/web/routes/voice_routes.dart';
+import 'package:shelf/shelf.dart' as shelf;
+import 'package:shelf_router/shelf_router.dart';
+
 import 'dart:io';
 
 import 'package:front_porch_ai/models/models.dart';
@@ -19,7 +30,56 @@ import 'package:front_porch_ai/services/storage/settings/tts_settings.dart';
 import 'package:front_porch_ai/services/tts_playback/speech_direction.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+class _WebPlanner extends Fake implements VoiceFacade {
+  _WebPlanner(this.director);
+  final SpeechDirector director;
+  final chunks = <String>[];
+  @override
+  bool get usesZonos => true;
+  @override
+  Future<String?> playbackWarning(String text, String? ref, String? voiceKey, {int? messageIndex}) async => null;
+  @override
+  Future<AudioPayload?> speak(String text, {String? voiceKey, int? messageIndex, String? speechRef, String? castRef, ZonosAccent? previewAccent}) async {
+    final plan = await director.prepare(text);
+    chunks.addAll(plan.nativeRequests.map((chunk) => chunk.text));
+    return (bytes: Uint8List(0), contentType: 'audio/wav');
+  }
+}
+
 void main() {
+  test('web ZONOS3 applies the byte limit to native chunks and rejects NUL', () async {
+    final s = TtsSettings()..load();
+    await s.setExpression(mode: 'automatic');
+    await s.setTtsEngine('zonos3');
+    final planner = _WebPlanner(SpeechDirector(s));
+    final router = Router();
+    WebVoiceRoutes(planner, router);
+    Future<shelf.Response> post(String text) => router.call(
+      shelf.Request('POST', Uri.parse('http://localhost/api/tts/speak'), body: jsonEncode({'text': text}), headers: {'content-type': 'application/json'}),
+    );
+    final text = ('A quiet hallway opens before you. ' * 300).trim();
+    expect((await post(text)).statusCode, 200);
+    expect(planner.chunks.join(' '), text);
+    expect(planner.chunks.map((chunk) => utf8.encode(chunk).length), everyElement(lessThanOrEqualTo(8192)));
+    expect((await post('bad\u0000input')).statusCode, 400);
+  });
+
+  test('automatic leaves code and escaped cues literal during replay and streaming', () async {
+    final s = TtsSettings()..load();
+    await s.setExpression(mode: 'automatic', intensity: 60);
+    await s.setTtsEngine('zonos3');
+    for (final raw in ['Set `moods[happy]` to true.', r'First use \[slow] as the literal marker, then continue.']) {
+      final d = SpeechDirector(s);
+      final expected = raw.replaceAll('`', '').replaceAll('\\', '');
+      final plan = await d.prepare(raw);
+      expect(plan.plain, expected);
+      expect(plan.lines.map((l) => l.style), everyElement('neutral'));
+      final live = await d.passages(Stream.value(raw)).asyncMap(d.preparePassage).toList();
+      expect(live.single.plain, expected);
+      expect(live.single.lines.map((l) => l.style), everyElement('neutral'));
+    }
+  });
+
   test('saved mode and intensity survive reopening and ignore malformed wire values', () async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();

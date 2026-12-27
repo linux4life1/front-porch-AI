@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 
 import '../storage/settings/tts_settings.dart';
 import 'speech_passages.dart';
+import 'speech_literals.dart';
 import 'speech_plan.dart';
 import 'tts_text.dart';
 
@@ -32,6 +33,7 @@ class SpeechDirector {
   final EmotionReader? readEmotion;
   int _reads = 0;
   String? _direction;
+  final _literals = SpeechLiterals();
   // Remember only the grammatical boundary, never words from an earlier
   // passage. The synthetic openings in a continued fragment are not cues.
   var _boundary = (dialogue: false, italics: false, allowsAction: true);
@@ -190,7 +192,7 @@ class SpeechDirector {
         narrateQuotedOnly: original && quotesOnly,
         linksResolved: !original,
       );
-      return original ? plain : _visibleWords(plain);
+      return original ? plain : _literals.restore(_visibleWords(plain));
     }
 
     if (mode == SpeechMode.off) {
@@ -312,7 +314,7 @@ class SpeechDirector {
     }
 
     String maskActions(String s) => ignoreActions ? SpeechFormatting(s).mask(keepOffsets: true) : s;
-    final safe = visibleSpeech(raw).replaceAllMapped(SpeechCues.pattern, _quoteOutsideCue);
+    final safe = _literals.protect(visibleSpeech(raw)).replaceAllMapped(SpeechCues.pattern, _quoteOutsideCue);
     final openingQuotes = _quote.allMatches(maskActions(safe)).map((m) => m.start).toSet();
     final spoken = _spokenWords(safe);
     final syntheticEnd = spoken.length - (moreDialogue ? 1 : 0);

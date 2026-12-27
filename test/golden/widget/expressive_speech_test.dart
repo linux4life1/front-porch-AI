@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'dart:async';
+
+import 'package:front_porch_ai/ui/settings/tabs/voice_media_tab/expressive_speech.dart';
+
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -72,7 +75,47 @@ Future<void> _capture(WidgetTester tester, String name) async {
   });
 }
 
+class _DelayedVoice extends _InstalledVoice {
+  final pending = <Completer<void>>[];
+  final owners = <bool Function()>[];
+  @override
+  Future<void> stop() async {}
+  @override
+  Future<void> previewZonosVoice(String? voiceKey, ZonosAccent? accent, {required String messageId, required bool Function() isOpen, bool expression = false}) {
+    currentMessageId = messageId;
+    owners.add(isOpen);
+    pending.add(Completer<void>());
+    return pending.last.future;
+  }
+}
+
 void main() {
+  testWidgets('stopping an old preview cannot release a newer one', (tester) async {
+    final settings = TtsSettings()..load();
+    await settings.setTtsEnabled(true);
+    await settings.setTtsEngine('zonos3');
+    await settings.setExpression(mode: 'automatic');
+    final voice = _DelayedVoice();
+    await pumpGolden(
+      tester,
+      ExpressiveSpeech(settings: settings, tts: voice),
+      brightness: Brightness.dark,
+      surface: const Size(720, 520),
+    );
+    for (final label in ['Hear example', 'Stop preview', 'Hear example']) {
+      await tester.tap(find.text(label));
+      await tester.pump();
+    }
+    voice.pending.first.complete();
+    await tester.pump();
+    expect(voice.owners.first(), isFalse);
+    expect(voice.owners.last(), isTrue);
+    expect(find.text('Stop preview'), findsOneWidget);
+    voice.pending.last.complete();
+    await tester.pump();
+    expect(find.text('Hear example'), findsOneWidget);
+  });
+
   for (final width in [1440, 1920]) {
     for (final brightness in Brightness.values) {
       testWidgets('expressive speech on $width ${brightness.name} reopens on saved mode and strength', (tester) async {
