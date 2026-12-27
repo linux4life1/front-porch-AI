@@ -1,0 +1,101 @@
+--- a/include/engine/community_models/zonos3/backbone.h
++++ b/include/engine/community_models/zonos3/backbone.h
+@@ -30,6 +30,7 @@
+
+     // Starts a generation: (re)allocates state for `slots` (1|2) sequences of `capacity_rows` positions when it
+     // grows, then zeroes every cache and state.
++    void set_delivery(std::vector<float> delta);
+     void begin(int slots, int capacity_rows);
+     // Prefills `slot` with the prompt in 256-row chunks; `logits` receives the last row [n_codebooks * audio_vocab].
+     void prefill(int slot, const Zonos3Prompt & prompt, std::vector<float> & logits);
+--- a/src/community_models/zonos3/backbone.cpp
++++ b/src/community_models/zonos3/backbone.cpp
+@@ -53,6 +53,7 @@
+
+ // Persistent graph inputs; one set per prepared graph.
+ struct GraphInputs {
++    ggml_tensor * delivery = nullptr; // F32 [n_embd, 1] for both decode slots
+     ggml_tensor * ids = nullptr;      // I32 [N, n_codebooks + 1], codebook-major
+     ggml_tensor * pos = nullptr;      // I32 [N]
+     ggml_tensor * kv_rows = nullptr;  // I32 [n_head_kv * N]
+@@ -83,6 +84,12 @@
+         decode_.clear();
+         prefill_.clear();
+         offload_.clear();
++    }
++
++    void set_delivery(std::vector<float> delta) {
++        if (delta.empty()) delta.resize(hp_.n_embd);
++        if (delta.size() != static_cast<size_t>(hp_.n_embd)) throw std::runtime_error("invalid delivery width");
++        delivery_ = std::move(delta);
+     }
+
+     void begin(int slots, int capacity_rows) {
+@@ -146,6 +153,7 @@
+         step_positions_.resize(static_cast<size_t>(slots));
+         for (int b = 0; b < slots; ++b) step_positions_[static_cast<size_t>(b)] = n_past_[static_cast<size_t>(b)];
+         set_common_inputs(graph.inputs, shape, step_ids_, step_positions_);
++        ggml_backend_tensor_set(graph.inputs.delivery, delivery_.data(), 0, delivery_.size() * sizeof(float));
+         graph.prepared->compute();
+         read_logits(graph.logits, slots, logits);
+         for (int b = 0; b < slots; ++b) ++n_past_[static_cast<size_t>(b)];
+@@ -470,6 +478,10 @@
+         auto * g = prepared.persistent_build_context().ggml;
+         const int N = shape.rows();
+         GraphInputs in;
++        if (!shape.prefill) {
++            in.delivery = ggml_new_tensor_2d(g, GGML_TYPE_F32, hp_.n_embd, 1);
++            ggml_set_input(in.delivery);
++        }
+         in.ids = ggml_new_tensor_2d(g, GGML_TYPE_I32, N, hp_.n_codebooks + 1);
+         in.pos = ggml_new_tensor_1d(g, GGML_TYPE_I32, N);
+         in.kv_rows = ggml_new_tensor_1d(g, GGML_TYPE_I32, static_cast<int64_t>(hp_.n_head_kv) * N);
+@@ -655,6 +667,9 @@
+             const auto & w = layers_[static_cast<size_t>(layer)];
+             auto * input = rms_weighted(ctx, bank.route(x, 2 * layer), w.attn_norm, hp_.rms_eps);
+             auto * mixer = w.gdn ? gated_delta_net(ctx, graph, w, input, shape) : attention(ctx, w, input, out->inputs, shape);
++            // The pinned studio bundle targets Full AttnRes source 19, L9 attention.
++            // Inject before scoring the source, leaving prompt and speaker rows untouched.
++            if (layer == 9 && out->inputs.delivery) mixer = ggml_add(ctx.ggml, mixer, out->inputs.delivery);
+             input = rms_weighted(ctx, bank.route(mixer, 2 * layer + 1), w.ffn_norm, hp_.rms_eps);
+             x = w.top_k == 0 ? dense_ffn(ctx, w, input) : moe(*out->prepared, ctx, input, w);
+         }
+@@ -848,6 +863,7 @@
+     std::unique_ptr<ggml_context, decltype(&ggml_free)> state_context_{nullptr, ggml_free};
+     std::unique_ptr<ggml_backend_buffer, decltype(&ggml_backend_buffer_free)> state_buffer_{nullptr, ggml_backend_buffer_free};
+     std::vector<ggml_tensor *> keys_, values_, gdn_states_, gdn_history_;
++    std::vector<float> delivery_;
+     std::vector<std::unique_ptr<ForwardGraph>> prefill_, decode_;
+     std::vector<std::unique_ptr<OffloadGraph>> offload_;
+ };
+@@ -858,6 +874,8 @@
+
+ Zonos3Backbone::~Zonos3Backbone() = default;
+
++void Zonos3Backbone::set_delivery(std::vector<float> delta) { impl_->set_delivery(std::move(delta)); }
++
+ void Zonos3Backbone::begin(int slots, int capacity_rows) { impl_->begin(slots, capacity_rows); }
+
+ void Zonos3Backbone::prefill(int slot, const Zonos3Prompt & prompt, std::vector<float> & logits) {
+--- a/src/community_models/zonos3/session.cpp
++++ b/src/community_models/zonos3/session.cpp
+@@ -290,6 +290,19 @@
+         throw runtime::InvalidRequestError(
+             "zonos3 has no built-in voices; pass --voice-ref, speaker_embedding_file or reference_codes_file");
+     }
++    // Every request resets the cached decode graph, including after cancellation.
++    std::vector<float> delivery;
++    for (const auto & artifact : request.input_artifacts) {
++        if (artifact.id != "zonos3_delivery_f32") continue;
++        if (!delivery.empty() || artifact.payload.size() != 1024 * sizeof(float))
++            throw runtime::InvalidRequestError("invalid delivery vector");
++        delivery.resize(1024);
++        std::memcpy(delivery.data(), artifact.payload.data(), artifact.payload.size());
++        for (float v : delivery) {
++            if (!std::isfinite(v)) throw runtime::InvalidRequestError("invalid delivery value");
++        }
++    }
++    backbone_->set_delivery(std::move(delivery));
+     const runtime::VoiceArtifact * embedding_artifact = nullptr;
+     for (const auto & artifact : request.input_artifacts) {
+         if (artifact.kind != runtime::ArtifactKind::SpeakerEmbedding || artifact.id != "zonos3_embedding_f32") continue;

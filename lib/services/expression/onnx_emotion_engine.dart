@@ -60,6 +60,32 @@ class OnnxEmotionEngine {
     'neutral',
   ];
 
+  /// Use the current local layout first, then an existing legacy snapshot.
+  static Future<(String, String)?> installedFiles(String folder) async {
+    final nativeModel = File('$folder/native/model.onnx');
+    final nativeVocab = File('$folder/native/vocab.txt');
+    if (await nativeModel.exists() && await nativeVocab.exists()) {
+      return (nativeModel.path, nativeVocab.path);
+    }
+    final root = Directory(folder);
+    if (!await root.exists()) return null;
+    try {
+      await for (final e in root.list(recursive: true, followLinks: true)) {
+        if (e is! File || !e.path.endsWith('model.onnx') || e.path.contains('.no_exist')) {
+          continue;
+        }
+        final snapshot = e.parent.parent;
+        for (final name in ['vocab.txt', 'tokenizer.json']) {
+          final vocab = File('${snapshot.path}/$name');
+          if (await vocab.exists()) return (e.path, vocab.path);
+        }
+      }
+    } catch (_) {
+      /* no-op */
+    }
+    return null;
+  }
+
   static Future<List<(String, double)>> classify({required String modelPath, required String vocabPath, required String text}) {
     return Isolate.run(() => _classifyInIsolate(modelPath, vocabPath, text));
   }

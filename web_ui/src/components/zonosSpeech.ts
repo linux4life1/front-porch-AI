@@ -103,6 +103,10 @@ export function speakMessage(text: string, messageIndex?: number, speechRef?: st
   return playSpeech('/api/tts/speak', { text, messageIndex, speechRef }, warn);
 }
 
+export function previewExpression() {
+  return playSpeech('/api/voice/zonos/preview', { expression: true });
+}
+
 export type CastPart = { text: string; voiceKey?: string };
 export async function playParts(parts: CastPart[], signal: AbortSignal, speak: (part: CastPart) => Promise<void>) {
   for (const part of parts) {

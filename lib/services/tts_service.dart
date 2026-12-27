@@ -24,6 +24,7 @@ import 'package:front_porch_ai/database/character_voice_receipts.dart';
 
 import 'storage/settings/tts_settings.dart';
 import 'tts/voice_creation/voice_creation.dart';
+
 import 'package:front_porch_ai/services/tts/zonos_engine.dart';
 import 'package:front_porch_ai/services/tts/zonos_model_pack.dart';
 import 'package:front_porch_ai/models/zonos_accent.dart';
@@ -33,11 +34,14 @@ import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/voice_manager.dart';
 import 'package:front_porch_ai/services/tts_engine.dart';
 import 'package:front_porch_ai/services/kokoro_engine.dart';
-import 'package:front_porch_ai/services/openai_tts_engine.dart';
-import 'package:front_porch_ai/services/elevenlabs_tts_engine.dart';
+
+import 'tts_playback/remote_speech_engines.dart';
+
 import 'package:front_porch_ai/services/tts/sherpa_piper_engine.dart';
 import 'package:front_porch_ai/services/tts_voice_info.dart';
+import 'package:front_porch_ai/services/tts_playback/speech_passages.dart' show SpeechPassage;
 import 'package:front_porch_ai/services/tts_playback/tts_playback.dart';
+
 import 'tts_playback/cast_playback.dart';
 import 'chat/scenario_speech.dart';
 
@@ -100,8 +104,7 @@ class TtsService extends ChangeNotifier {
     }
   }
 
-  final OpenAiTtsEngine _openaiEngine = OpenAiTtsEngine();
-  final ElevenLabsTtsEngine _elevenlabsEngine = ElevenLabsTtsEngine();
+  final _remote = RemoteSpeechEngines();
   bool get isSpeaking => _cast.messageId != null || _state.isSpeaking;
   bool get isGenerating => _state.isGenerating;
   String? get currentMessageId => _cast.messageId ?? _state.currentMessageId;
@@ -114,6 +117,7 @@ class TtsService extends ChangeNotifier {
     _state.lastError = null;
     _notify();
   }
+
   String? _voiceNotice;
   String? takeVoiceNotice() {
     final value = _voiceNotice;
@@ -141,11 +145,13 @@ class TtsService extends ChangeNotifier {
       if (!usesZonos) throw StateError('The speech engine changed. Reopen Voice & Media.');
       return _storageService.ttsSettings.setTtsVoiceModel(id);
     }
+
     return id.startsWith('zonos-ref-') ? voiceCreation.withAssignment(id, null, select) : select();
   }
 
   bool get usesZonos => _storageService.ttsSettings.ttsEngine == zonosEngineId;
   bool get supportsZonos => _zonos.supported;
+  bool get supportsDelivery => _zonos.supportsDelivery;
   bool get hasZonosPack => _zonos.hasFiles;
   bool? get zonosSteeringReady => _zonos.steeringReady;
   ZonosModelStatus get zonosModelStatus => _zonos.modelStatus;
@@ -164,15 +170,20 @@ class TtsService extends ChangeNotifier {
   Future<void> speakCharacter(String text, {String? voiceKey, String? messageId, ZonosAccent? accent}) => usesZonos
       ? _withLiveSpeech(() => _speakZonos(Stream.value(text), voiceKey: voiceKey, messageId: messageId, accent: accent))
       : speak(text, voiceKey: voiceKey, messageId: messageId);
-  Future<void> previewZonosVoice(String? voiceKey, ZonosAccent? accent, {required String messageId, required bool Function() isOpen}) =>
-      _withLiveSpeech(() => _speakZonos(Stream.value(zonosPreviewLine), voiceKey: voiceKey, accent: accent, messageId: messageId, isOpen: isOpen));
+
+  Future<void> previewZonosVoice(String? voiceKey, ZonosAccent? accent, {required String messageId, required bool Function() isOpen, bool expression = false}) {
+    final text = expression ? _storageService.ttsSettings.expressionExample : zonosPreviewLine;
+    return _withLiveSpeech(() => _speakZonos(Stream.value(text), voiceKey: voiceKey, accent: accent, messageId: messageId, isOpen: isOpen));
+  }
+
   Future<void> speakStreaming(Stream<String> sentenceStream, {String? voiceKey}) =>
       _withLiveSpeech(() => usesZonos ? _speakZonos(sentenceStream, voiceKey: voiceKey) : _streamer.speakStreaming(sentenceStream, voiceKey: voiceKey));
   Future<void> speakCharacterStreaming(Stream<String> sentences, {String? voiceKey, ZonosAccent? accent}) =>
       usesZonos ? _withLiveSpeech(() => _speakZonos(sentences, voiceKey: voiceKey, accent: accent)) : speakStreaming(sentences, voiceKey: voiceKey);
 
   int _speechEpoch = 0;
-  StreamIterator<String>? _sentences;
+  StreamIterator<SpeechPassage>? _sentences;
+
   Future<({String voice, ZonosAccent? accent})> _zonosVoice(String? voiceKey, ZonosAccent? accent) async {
     final global = _storageService.ttsSettings.ttsVoiceModel;
     await _zonos.recoverVoice(voiceKey);
@@ -194,17 +205,25 @@ class TtsService extends ChangeNotifier {
       final epoch = await _claimZonosSpeech();
       if (epoch == null || !_ownsZonos(epoch) || isCurrent?.call() == false) throw const ZonosSpeechCancelled();
       final voice = await _zonosVoice(voiceKey, accent);
-      yield* _zonos.pcm(_context.sanitize(text), voice.voice, accent: voice.accent, rate: rate, owned: () => _ownsZonos(epoch) && isCurrent?.call() != false);
+      yield* renderZonosLines(_zonos, _context.director(), SpeechPassage(text), voice, rate, () => _ownsZonos(epoch) && isCurrent?.call() != false);
       if (!_ownsZonos(epoch) || isCurrent?.call() == false) throw const ZonosSpeechCancelled();
     } finally {
       _liveSpeechRequests--;
     }
   }
 
-  Future<void> _speakZonos(Stream<String> sentences, {String? voiceKey, String? messageId, ZonosAccent? accent, bool Function()? isOpen, int? castEpoch}) async {
+  Future<void> _speakZonos(
+    Stream<String> sentences, {
+    String? voiceKey,
+    String? messageId,
+    ZonosAccent? accent,
+    bool Function()? isOpen,
+    int? castEpoch,
+  }) async {
     final epoch = castEpoch ?? await _claimZonosSpeech();
     if (epoch == null || !_ownsZonos(epoch) || isOpen?.call() == false) return;
-    final input = _sentences = StreamIterator(sentences);
+    final director = _context.director();
+    final input = _sentences = StreamIterator(director.passages(sentences));
     _state.lastError = null;
     _state.currentMessageId = messageId;
     _state.isSpeaking = true;
@@ -217,15 +236,21 @@ class TtsService extends ChangeNotifier {
         _notify();
       }
       final rate = zonosRate;
-      while (await input.moveNext()) {
-        if (!_ownsZonos(epoch)) break;
-        final text = _context.sanitize(input.current);
-        if (text.isEmpty) continue;
-        _state.nowSpeaking = text;
-        _notify();
-        await _zonos
-            .pcm(text, voice.voice, accent: voice.accent, device: true, rate: rate, owned: () => _ownsZonos(epoch) && isOpen?.call() != false)
-            .drain<void>();
+      bool owned() => _ownsZonos(epoch) && isOpen?.call() != false;
+      while (owned() && await input.moveNext()) {
+        if (!owned()) break;
+        await renderZonosLines(
+          _zonos,
+          director,
+          input.current,
+          voice,
+          rate,
+          owned,
+          onSpeaking: (text) {
+            _state.nowSpeaking = text;
+            _notify();
+          },
+        ).drain<void>();
       }
     } catch (error) {
       if (epoch == _speechEpoch) _state.lastError = error.toString();
@@ -262,13 +287,9 @@ class TtsService extends ChangeNotifier {
     if (epoch == null || !_ownsZonos(epoch) || isCurrent?.call() == false) return null;
     try {
       final voice = await _zonosVoice(voiceKey, accent);
-      final file = await _zonos.generateWav(
-        _context.sanitize(text),
-        voice.voice,
-        zonosRate,
-        accent: voice.accent,
-        owned: () => _ownsZonos(epoch) && isCurrent?.call() != false,
-      );
+      final rate = zonosRate;
+      final chunks = renderZonosLines(_zonos, _context.director(), SpeechPassage(text), voice, rate, () => _ownsZonos(epoch) && isCurrent?.call() != false);
+      final file = await ZonosEngine.saveZonosWav(chunks, rate);
       if (_ownsZonos(epoch) && isCurrent?.call() != false) return file;
       await file?.delete();
       return null;
@@ -281,28 +302,11 @@ class TtsService extends ChangeNotifier {
     }
   }
 
-  TtsEngine get activeEngine {
-    switch (_storageService.ttsSettings.ttsEngine) {
-      case zonosEngineId:
-        return _zonos;
-      case 'openai':
-        _openaiEngine.apiKey = _storageService.ttsSettings.openaiTtsApiKey;
-        _openaiEngine.model = _storageService.ttsSettings.openaiTtsModel;
-        _openaiEngine.baseUrl = _storageService.ttsSettings.openaiTtsBaseUrl;
-        return _openaiEngine;
-      case 'elevenlabs':
-        _elevenlabsEngine.apiKey = _storageService.ttsSettings.elevenlabsApiKey;
-        _elevenlabsEngine.model = _storageService.ttsSettings.elevenlabsModel;
-        _elevenlabsEngine.stability = _storageService.ttsSettings.elevenlabsStability;
-        _elevenlabsEngine.similarityBoost = _storageService.ttsSettings.elevenlabsSimilarity;
-        _elevenlabsEngine.style = _storageService.ttsSettings.elevenlabsStyle;
-        return _elevenlabsEngine;
-      case 'kokoro':
-        return _kokoroEngine;
-      default:
-        return _kokoroEngine; // Piper handled separately for backward compat
-    }
-  }
+  TtsEngine get activeEngine => switch (_storageService.ttsSettings.ttsEngine) {
+    zonosEngineId => _zonos,
+    'openai' || 'elevenlabs' => _remote.configure(_storageService.ttsSettings),
+    _ => _kokoroEngine, // Piper playback is handled separately.
+  };
 
   bool get _isPiperEngine => _storageService.ttsSettings.ttsEngine == 'piper';
 
@@ -356,31 +360,7 @@ class TtsService extends ChangeNotifier {
     _notify();
   }
 
-  Future<bool> downloadModel() async {
-    if (usesZonos) return downloadZonosModels();
-    if (_state.isDownloadingModel) return false; // already downloading
-    _state.lastError = null;
-    _state.isDownloadingModel = true;
-    _state.modelDownloadProgress = 0.0;
-    _notify();
-
-    try {
-      final ready = await activeEngine.ensureModelReady(
-        onProgress: (p) {
-          _state.modelDownloadProgress = p;
-          _notify();
-        },
-      );
-      return ready;
-    } catch (e) {
-      _state.lastError = e.toString();
-      print('TTS downloadModel error: $e');
-      return false;
-    } finally {
-      _state.isDownloadingModel = false;
-      _notify();
-    }
-  }
+  Future<bool> downloadModel() => usesZonos ? downloadZonosModels() : _state.downloadModel(() => activeEngine);
 
   Future<bool> isModelDownloaded() => activeEngine.isAvailable;
 
@@ -458,18 +438,31 @@ class TtsService extends ChangeNotifier {
   void _notify() {
     if (!_disposed) notifyListeners();
   }
+
   TtsSettings get castSettings => _storageService.ttsSettings;
   String castNarrator(String? voice) => _context.castNarrator(voice);
   bool audible(String text) => _context.sanitize(text).isNotEmpty;
   final _cast = CastPlayback();
 
   Future<void> speakCast(List<SpeechPart> parts, {required String messageId, String? narrator, ZonosAccent? accent, required bool Function() isCurrent}) =>
-      _cast.run(parts, id: messageId, changed: _notify, current: () => !_disposed && isCurrent(), stop: _stopPlayback, prepare: _creator?.preempt,
+      _cast.run(
+        parts,
+        id: messageId,
+        changed: _notify,
+        current: () => !_disposed && isCurrent(),
+        stop: _stopPlayback,
+        prepare: _creator?.preempt,
         speak: (part, owned) async {
           if (!owned() || !audible(part.text)) return;
           if (usesZonos) {
-            await _speakZonos(Stream.value(part.text), voiceKey: part.voice, messageId: messageId,
-                accent: part.voice == narrator ? accent : null, isOpen: owned, castEpoch: _speechEpoch);
+            await _speakZonos(
+              Stream.value(part.text),
+              voiceKey: part.voice,
+              messageId: messageId,
+              accent: part.voice == narrator ? accent : null,
+              isOpen: owned,
+              castEpoch: _speechEpoch,
+            );
           } else {
             await _speaker.speak(part.text, voiceKey: part.voice, messageId: messageId, owned: owned);
           }
@@ -483,6 +476,7 @@ class TtsService extends ChangeNotifier {
 
   Future<void> _stopPlayback() async {
     _speechEpoch++;
+    _state.epoch++;
     final input = _sentences;
     _sentences = null;
     final stopping = [if (input != null) input.cancel(), _zonos.cancel(), _player.stop()];

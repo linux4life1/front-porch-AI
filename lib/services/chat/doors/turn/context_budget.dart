@@ -95,10 +95,7 @@ class ContextBudget {
 
     var personaBlock = '';
     var speakerCard = '';
-    final speaker = _activeGroup == null
-        ? _session.activeCharacter
-        : (_d.doors.turn().upcomingGroupSpeaker ??
-              _groupCharacters.firstOrNull);
+    final speaker = _activeGroup == null ? _session.activeCharacter : (_d.doors.turn().upcomingGroupSpeaker ?? _groupCharacters.firstOrNull);
     final bot = _d.doors.sessions().botFor(speaker);
     final scene = _directing || _observerMode ? null : _a.scenarioFor(speaker);
     if (_activeGroup != null) {
@@ -134,6 +131,7 @@ class ContextBudget {
 
     if (_source.amendmentsAllowed) {
       systemPrompt = _storageService.generationSettings.withSystemPromptAddition(systemPrompt);
+      if (bot == null && scene == null) systemPrompt += _d.services.speechDirectionPrompt;
       postHistory = _storageService.generationSettings.withPostHistoryAddition(postHistory);
     }
     var authorNote = _authorNote;
@@ -142,26 +140,17 @@ class ContextBudget {
         scenario = scene.setting;
       }
       final rawSetting = scenario;
-      String resolve(String text) => resolveScenarioText(
-        text,
-        scene,
-        cardName: speaker.name,
-        playerName: _userPersonaService.persona.name,
-        setting: rawSetting,
-      );
+      String resolve(String text) =>
+          resolveScenarioText(text, scene, cardName: speaker.name, playerName: _userPersonaService.persona.name, setting: rawSetting);
       if (_activeGroup != null) {
-        speakerCard = resolve(
-          _d.doors.entry().members.getSystemPromptForGroupCharacter(speaker),
-        );
+        speakerCard = resolve(_d.doors.entry().members.getSystemPromptForGroupCharacter(speaker));
       }
       systemPrompt = resolve(systemPrompt);
       scenario = resolve(scenario);
       examples = resolve(scene.examples);
       personaBlock += '\n${resolve(scene.guidance)}';
       postHistory = resolve(postHistory);
-      final memberNote = _activeGroup == null
-          ? ''
-          : _a.blocks.groupAuthorNoteBlock(speaker);
+      final memberNote = _activeGroup == null ? '' : _a.blocks.groupAuthorNoteBlock(speaker);
       authorNote = resolve(_a.blocks.authorNoteBlock() + memberNote);
     } else if (_activeGroup != null && bot == null) {
       systemPrompt = withGroupSceneRules(systemPrompt, directing: _directing);
@@ -169,36 +158,15 @@ class ContextBudget {
 
     if (bot != null && speaker != null) {
       systemPrompt += '\n\n${botReplyRules(directing: _directing)}';
-      var macroCtx = _a.blocks.macroContext(
-        speaker,
-        scenario: _activeGroup == null ? null : scenario,
-        bot: bot,
-        preview: true,
-      );
-      systemPrompt = _a.macros.resolve(
-        systemPrompt,
-        macroCtx,
-        section: 'systemPrompt',
-      );
+      var macroCtx = _a.blocks.macroContext(speaker, scenario: _activeGroup == null ? null : scenario, bot: bot, preview: true);
+      systemPrompt = _a.macros.resolve(systemPrompt, macroCtx, section: 'systemPrompt');
       if (scenario.trim().isNotEmpty) {
         scenario = _a.macros.resolve(scenario, macroCtx, section: 'scenario');
         macroCtx = macroCtx.withScenario(scenario.trim());
       }
-      speakerCard = _a.macros.resolve(
-        _a.blocks.botSpeakerCard(speaker, bot),
-        macroCtx,
-        section: 'speaker',
-      );
-      examples = _a.macros.resolve(
-        bot.examples,
-        macroCtx,
-        section: 'mesExample',
-      );
-      postHistory = _a.macros.resolve(
-        postHistory,
-        macroCtx,
-        section: 'postHistory',
-      );
+      speakerCard = _a.macros.resolve(_a.blocks.botSpeakerCard(speaker, bot), macroCtx, section: 'speaker');
+      examples = _a.macros.resolve(bot.examples, macroCtx, section: 'mesExample');
+      postHistory = _a.macros.resolve(postHistory, macroCtx, section: 'postHistory');
     }
 
     final historyLines = _session.messages.map(_a.history.formatHistoryLine).toList();

@@ -101,6 +101,7 @@ PromptAssembler buildPromptAssembler(ChatWiring w) => PromptAssembler(
       llmProvider: () => w.bound.llmProvider,
       memory: () => w.bound.memory,
       lanes: w.lanes,
+      zonosDeliveryReady: () => w.bound.tts?.supportsDelivery == true,
     ),
     doors: PromptDoors(
       graph: () => w.realism,

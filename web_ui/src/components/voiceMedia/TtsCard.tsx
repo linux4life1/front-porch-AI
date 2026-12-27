@@ -1,12 +1,13 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Voice & Media → Text-to-Speech, the desktop's `_TtsSection`
+// Voice & Media → Text-to-Speech, the desktop's `VoiceMediaTtsSection`
 // (voice_media_tab.dart): the engine's name and "Enabled — Voice: …" /
 // "Disabled". The desktop's Configure button (engine + voice setup) stays on
 // the desktop (maintainer ruling 2026-11-13); in its place the web keeps the
 // switch that turns spoken replies on.
 
+import { ExpressiveSpeech } from './ExpressiveSpeech';
 import { ManageVoices } from './ManageVoices';
 import { useRef } from 'react';
 import type { VoiceMediaPatch, VoiceMediaStatus, ZonosModel } from './useVoiceMediaWire';
@@ -14,13 +15,15 @@ import { VoiceMediaCard, VoiceMediaSubRow } from './VoiceMediaCard';
 import { IconVolume } from './voiceMediaIcons';
 import type { useVoiceCreationStatus } from './voiceCreationApi';
 
-/** `_TtsSection._engineDisplayName`. */
+/** `VoiceMediaTtsSection._engineDisplayName`. */
 export function ttsEngineName(engine: string | undefined): string {
   switch (engine) {
     case 'zonos3':
       return 'ZONOS3 Mini';
     case 'kokoro':
       return 'Kokoro TTS';
+    case 'elevenlabs':
+      return 'ElevenLabs';
     case 'openai':
       return 'OpenAI TTS';
     case 'piper':
@@ -76,6 +79,7 @@ export function TtsCard({
             onChange={(event) => write({ useZonos: event.target.checked })} />
         </VoiceMediaSubRow>
       )}
+      {status.speechMode && <ExpressiveSpeech status={status} write={write} />}
       {creator?.canDownload && <ManageVoices changed={refresh} />}
       {creator?.supported ? (
         <ZonosModelDownload model={creator.renderer}
