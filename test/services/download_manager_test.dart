@@ -503,6 +503,25 @@ void main() {
       expect(File(task.targetPath).readAsBytesSync(), bytes);
     });
 
+    test(
+      'a download without a verified SHA256 drops a leftover sidecar',
+      () async {
+        final leftover = File('${tempDir.path}/model.gguf.fpai-sha256');
+        await leftover.writeAsString(
+          'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\n',
+        );
+        final task = queue();
+        await _until(() => task.state.isTerminal);
+        expect(
+          task.state,
+          DownloadTaskState.completed,
+          reason: task.errorMessage,
+        );
+        expect(File(task.targetPath).readAsBytesSync(), bytes);
+        expect(leftover.existsSync(), isFalse);
+      },
+    );
+
     test('a wrong SHA-256 fails and leaves no file behind', () async {
       final task = queue(expectedSha256: '0' * 64);
       await _until(() => task.state.isTerminal);

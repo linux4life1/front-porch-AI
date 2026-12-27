@@ -36,6 +36,7 @@ class WaifuQuestionDialog extends StatefulWidget {
 }
 
 class _WaifuQuestionDialogState extends State<WaifuQuestionDialog> {
+  final _selected = <String>{};
   final _custom = TextEditingController();
 
   @override
@@ -46,14 +47,14 @@ class _WaifuQuestionDialogState extends State<WaifuQuestionDialog> {
 
   void _submitCustom() {
     final text = _custom.text.trim();
-    if (text.isEmpty) return;
-    Navigator.pop(context, text);
+    if (text.isEmpty && _selected.isEmpty) return;
+    Navigator.pop(context, <String>{..._selected, if (text.isNotEmpty) text}.toList());
   }
 
   @override
   Widget build(BuildContext context) {
     final amber = AppColors.porchAmberOf(context);
-    final canAnswer = _custom.text.trim().isNotEmpty;
+    final canAnswer = _selected.isNotEmpty || _custom.text.trim().isNotEmpty;
     return AlertDialog(
       backgroundColor: AppColors.cardOf(context),
       title: WaifuDialogFace(name: widget.name, portrait: widget.portrait, line: '${widget.name} has a question'),
@@ -69,44 +70,59 @@ class _WaifuQuestionDialogState extends State<WaifuQuestionDialog> {
             ),
             const SizedBox(height: 8),
             for (final choice in widget.request.choices)
-              ListTile(
-                key: Key('waifu-question-$choice'),
-                title: Text(choice, style: TextStyle(color: AppColors.textPrimary(context))),
-                onTap: () => Navigator.pop(context, choice),
-              ),
+              if (widget.request.multiple)
+                CheckboxListTile(
+                  title: Text(choice),
+                  value: _selected.contains(choice),
+                  onChanged: (checked) => setState(() {
+                    if (checked == true) {
+                      _selected.add(choice);
+                    } else {
+                      _selected.remove(choice);
+                    }
+                  }),
+                )
+              else
+                ListTile(
+                  key: Key('waifu-question-$choice'),
+                  title: Text(choice, style: TextStyle(color: AppColors.textPrimary(context))),
+                  onTap: () => Navigator.pop(context, [choice]),
+                ),
             if (widget.request.choices.isNotEmpty) const SizedBox(height: 8),
-            TextField(
-              key: const Key('waifu-question-custom'),
-              controller: _custom,
-              autofocus: widget.request.choices.isEmpty,
-              minLines: 1,
-              maxLines: 4,
-              style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context)),
-              onChanged: (_) => setState(() {}),
-              onSubmitted: (_) => _submitCustom(),
-              decoration: InputDecoration(
-                isDense: true,
-                hintText: widget.request.choices.isEmpty ? 'Type your answer' : 'Or type a custom answer',
-                hintStyle: TextStyle(color: AppColors.textTertiary(context)),
-                filled: true,
-                fillColor: AppColors.surfaceContainerOf(context),
-                border: OutlineInputBorder(borderSide: BorderSide(color: amber.withValues(alpha: 0.35))),
+            if (widget.request.custom)
+              TextField(
+                key: const Key('waifu-question-custom'),
+                controller: _custom,
+                autofocus: widget.request.choices.isEmpty,
+                minLines: 1,
+                maxLines: 4,
+                style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context)),
+                onChanged: (_) => setState(() {}),
+                onSubmitted: (_) => _submitCustom(),
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: widget.request.choices.isEmpty ? 'Type your answer' : 'Or type a custom answer',
+                  hintStyle: TextStyle(color: AppColors.textTertiary(context)),
+                  filled: true,
+                  fillColor: AppColors.surfaceContainerOf(context),
+                  border: OutlineInputBorder(borderSide: BorderSide(color: amber.withValues(alpha: 0.35))),
+                ),
               ),
-            ),
           ],
         ),
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.pop(context, ''),
+          onPressed: () => Navigator.pop(context, <String>[]),
           child: Text('Skip', style: TextStyle(color: AppColors.textSecondary(context))),
         ),
-        FilledButton(
-          key: const Key('waifu-question-answer'),
-          onPressed: canAnswer ? _submitCustom : null,
-          style: FilledButton.styleFrom(backgroundColor: amber, foregroundColor: AppColors.onAccentOf(context)),
-          child: const Text('Answer'),
-        ),
+        if (widget.request.multiple || widget.request.custom)
+          FilledButton(
+            key: const Key('waifu-question-answer'),
+            onPressed: canAnswer ? _submitCustom : null,
+            style: FilledButton.styleFrom(backgroundColor: amber, foregroundColor: AppColors.onAccentOf(context)),
+            child: const Text('Answer'),
+          ),
       ],
     );
   }

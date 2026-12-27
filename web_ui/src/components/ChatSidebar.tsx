@@ -905,16 +905,11 @@ export function ChatSidebar({
                           <span className="muted">{t.time.weather.season}</span>
                         </div>
                       )}
+                      {/* Nudges lead the line so they never slide under a tap
+                          when the period label changes width (#848); matches
+                          the desktop TimeStrip order: nudges, time text,
+                          calendar link. */}
                       <div className="state-time-line">
-                        <span className="state-time-when">
-                          {t.time.weekday} · {t.time.timeOfDay.replace(/_/g, ' ')}
-                          {t.time.clock ? ` · ${t.time.clock}` : ''}
-                        </span>
-                        {t.time.storyClock && (
-                          <button className="link-btn story-cal-open" onClick={() => setShowCalendar(true)}>
-                            📅 Story Calendar
-                          </button>
-                        )}
                         <span className="state-time-nudges">
                           <button
                             disabled={!clockRunning}
@@ -935,6 +930,15 @@ export function ChatSidebar({
                             Later ▶
                           </button>
                         </span>
+                        <span className="state-time-when">
+                          {t.time.weekday} · {t.time.timeOfDay.replace(/_/g, ' ')}
+                          {t.time.clock ? ` · ${t.time.clock}` : ''}
+                        </span>
+                        {t.time.storyClock && (
+                          <button className="link-btn story-cal-open" onClick={() => setShowCalendar(true)}>
+                            📅 Story Calendar
+                          </button>
+                        )}
                       </div>
                       <div className="time-dots">
                         {TIME_DOTS.map(([period, dot]) => (

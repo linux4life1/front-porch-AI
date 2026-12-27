@@ -51,20 +51,18 @@ class OpenCodeStreamClosed implements Exception {
 }
 
 class OpenCodeClient {
-  OpenCodeClient({required this.baseUri, this.directory, this.clientFactory, this.voiceSettle = const Duration(seconds: 90)});
+  OpenCodeClient({required this.baseUri, this.directory, this.clientFactory});
 
   final Uri baseUri;
   final String? directory;
   final http.Client Function()? clientFactory;
-
-  final Duration voiceSettle;
 
   http.Client _newClient() => clientFactory?.call() ?? http.Client();
 
   Future<OpenCodeHealth> health() async {
     final client = _newClient();
     try {
-      final resp = await client.get(_uri('/global/health'));
+      final resp = await client.get(_uri('/global/health')).timeout(const Duration(seconds: 2));
       if (resp.statusCode != 200) {
         return const OpenCodeHealth(healthy: false, version: '');
       }
@@ -81,7 +79,9 @@ class OpenCodeClient {
   Future<OpenCodeSessionInfo> createSession({String? title, String? agent}) async {
     final client = _newClient();
     try {
-      final resp = await client.post(_uri('/session'), headers: {'content-type': 'application/json'}, body: jsonEncode({'title': ?title, 'agent': ?agent}));
+      final resp = await client
+          .post(_uri('/session'), headers: {'content-type': 'application/json'}, body: jsonEncode({'title': ?title, 'agent': ?agent}))
+          .timeout(const Duration(seconds: 45));
       if (resp.statusCode < 200 || resp.statusCode >= 300) {
         throw StateError('OpenCode session create failed: ${resp.statusCode}');
       }
@@ -98,7 +98,7 @@ class OpenCodeClient {
   Future<OpenCodeSessionInfo?> getSession(String id) async {
     final client = _newClient();
     try {
-      final resp = await client.get(_uri('/session/$id'));
+      final resp = await client.get(_uri('/session/$id')).timeout(const Duration(seconds: 45));
       if (resp.statusCode < 200 || resp.statusCode >= 300) return null;
       final json = jsonDecode(resp.body);
       if (json is! Map || json['id']?.toString() != id) return null;
@@ -188,24 +188,46 @@ class OpenCodeClient {
     }
   }
 
-  Future<OpenCodeSessionTokens?> fetchSessionTokens(String sessionId) async {
+  Future<Map<String, dynamic>?> latestAssistant(String sessionId) async {
     final client = _newClient();
     try {
-      final resp = await client.get(_uri('/session/$sessionId'));
-      if (resp.statusCode < 200 || resp.statusCode >= 300) return null;
-      final json = jsonDecode(resp.body);
-      if (json is! Map) return null;
-      final map = Map<String, dynamic>.from(json);
-      final info = map['info'];
-      final body = info is Map ? Map<String, dynamic>.from(info) : map;
-      body['sessionID'] = body['sessionID'] ?? body['id'] ?? sessionId;
-      final event = openCodeEventFromJson({'type': 'session.updated', 'properties': body});
+      final uri = _uri('/session/$sessionId/message');
+      final resp = await client.get(uri.replace(queryParameters: {...uri.queryParameters, 'limit': '1'})).timeout(const Duration(seconds: 3));
+      if (resp.statusCode != 200) return null;
+      final rows = jsonDecode(resp.body);
+      if (rows is! List || rows.isEmpty || rows.last is! Map) return null;
+      final info = rows.last['info'];
+      if (info is! Map<String, dynamic> || info['role'] != 'assistant' || info['sessionID'] != sessionId) return null;
+      return info;
+    } finally {
+      client.close();
+    }
+  }
+
+  Future<List<Object?>> fetchMessageDiff(String sessionId, String messageId) async {
+    final client = _newClient();
+    try {
+      final uri = _uri('/session/$sessionId/diff');
+      final response = await client.get(uri.replace(queryParameters: {...uri.queryParameters, 'messageID': messageId})).timeout(const Duration(seconds: 2));
+      if (response.statusCode != 200) return const [];
+      final value = jsonDecode(utf8.decode(response.bodyBytes));
+      return value is List ? value : const [];
+    } finally {
+      client.close();
+    }
+  }
+
+  Future<OpenCodeSessionTokens?> fetchSessionTokens(String sessionId) async {
+    try {
+      final info = await latestAssistant(sessionId);
+      final event = openCodeEventFromJson({
+        'type': 'message.updated',
+        'properties': {'info': info},
+      });
       return event is OpenCodeSessionTokens ? event : null;
     } catch (e) {
       debugPrint('[OpenCode] token totals unavailable for $sessionId: $e');
       return null;
-    } finally {
-      client.close();
     }
   }
 
@@ -231,13 +253,30 @@ class OpenCodeClient {
   }
 
   Future<void> respondPermission({required String sessionId, required String permissionId, required String response}) async {
+    await _postAction('/permission/$permissionId/reply', {'reply': response});
+  }
+
+  Future<void> answerQuestion(String requestId, List<List<String>>? answers) async {
+    if (answers == null) {
+      await _postAction('/question/$requestId/reject', {});
+    } else {
+      await _postAction('/question/$requestId/reply', {'answers': answers});
+    }
+  }
+
+  Future<void> summarize(String sessionId, {required String providerId, required String modelId}) async {
+    final response = await _postAction('/session/$sessionId/summarize', {'providerID': providerId, 'modelID': modelId, 'auto': false});
+    if (jsonDecode(response.body) != true) throw StateError('OpenCode did not confirm compaction.');
+  }
+
+  Future<http.Response> _postAction(String path, Map<String, dynamic> payload) async {
     final client = _newClient();
     try {
-      await client.post(
-        _uri('/session/$sessionId/permissions/$permissionId'),
-        headers: {'content-type': 'application/json'},
-        body: jsonEncode({'response': response}),
-      );
+      final response = await client.post(_uri(path), headers: {'content-type': 'application/json'}, body: jsonEncode(payload));
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw StateError('OpenCode action failed: ${response.statusCode}');
+      }
+      return response;
     } finally {
       client.close();
     }
@@ -256,21 +295,14 @@ class OpenCodeClient {
     final idle = Completer<void>();
     idle.future.ignore();
     StreamSubscription<String>? sub;
-    Timer? settle;
-    var codingIdle = false;
-    var sawVoiceText = false;
+
+    var sawUsage = false;
     var aborted = false;
     try {
       final req = http.Request('GET', _uri('/event'))..headers['accept'] = 'text/event-stream';
       final streamed = await client.send(req);
       final parser = OpenCodeSseParser();
-      void armSettle() {
-        settle?.cancel();
-        settle = Timer(voiceSettle, () {
-          if (!idle.isCompleted) idle.complete();
-        });
-      }
-
+      if (streamed.statusCode != 200) throw StateError('OpenCode event stream failed: ${streamed.statusCode}');
       final text = streamed.stream.transform(utf8.decoder);
       sub = text.listen(
         (chunk) {
@@ -280,31 +312,26 @@ class OpenCodeClient {
               OpenCodeToolEvent(:final sessionId) => sessionId,
               OpenCodeSessionIdle(:final sessionId) => sessionId,
               OpenCodePermissionAsked(:final sessionId) => sessionId,
+              OpenCodeQuestionAsked(:final sessionId) => sessionId,
               OpenCodeTodoUpdated(:final sessionId) => sessionId,
               OpenCodeSessionTokens(:final sessionId) => sessionId,
               OpenCodeErrorEvent(:final sessionId) => sessionId,
             };
-            if (sid.isNotEmpty && sid != sessionId) continue;
+            if (idle.isCompleted || sid != sessionId) continue;
+            if (event is OpenCodeSessionTokens) sawUsage = true;
+            if (event is OpenCodeQuestionAsked && sink is! OpenCodeInteractionSink) {
+              unawaited(
+                answerQuestion(event.id, null).catchError((Object e) {
+                  if (!idle.isCompleted) idle.completeError(e);
+                }),
+              );
+              continue;
+            }
             dispatchOpenCodeEvent(event, sink);
             if (event is OpenCodeErrorEvent && event.aborted) {
               aborted = true;
             }
-            if (event is OpenCodeTextDelta && codingIdle && !idle.isCompleted) {
-              sawVoiceText = true;
-              armSettle();
-            }
-            if (event is OpenCodeSessionIdle && !idle.isCompleted) {
-              if (aborted) {
-                settle?.cancel();
-                idle.complete();
-              } else if (!codingIdle) {
-                codingIdle = true;
-                armSettle();
-              } else if (sawVoiceText) {
-                settle?.cancel();
-                idle.complete();
-              }
-            }
+            if (event is OpenCodeSessionIdle) idle.complete();
           }
         },
         onError: (Object e, StackTrace st) {
@@ -312,19 +339,16 @@ class OpenCodeClient {
         },
         onDone: () {
           if (idle.isCompleted) return;
-          if (codingIdle) {
-            idle.complete();
-          } else {
-            idle.completeError(const OpenCodeStreamClosed());
-          }
+          idle.completeError(const OpenCodeStreamClosed());
         },
       );
       await promptAsync(sessionId: sessionId, parts: parts, agent: agent, system: system, providerID: providerID, modelID: modelID);
       await idle.future;
-      final usage = await fetchSessionTokens(sessionId);
-      if (usage != null) dispatchOpenCodeEvent(usage, sink);
+      if (!sawUsage && !aborted) {
+        final usage = await fetchSessionTokens(sessionId);
+        if (usage != null) dispatchOpenCodeEvent(usage, sink);
+      }
     } finally {
-      settle?.cancel();
       await sub?.cancel();
       client.close();
     }

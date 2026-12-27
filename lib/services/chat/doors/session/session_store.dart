@@ -21,6 +21,7 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/avatar_gallery.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 
+import '../../../storage/settings/tts_settings.dart';
 import 'context_window.dart';
 import 'group_session_config.dart';
 import 'group_state_load.dart';
@@ -96,6 +97,10 @@ class SessionStore {
       },
     );
   }
+
+  TtsSettings get voiceSettings => _d.services.storage.ttsSettings;
+  ChatSessionState get voiceSession => _d.session;
+  void notifyCastChanged() => _d.notify();
 
   ScenarioCardSnapshot? scenarioFor(CharacterCard? speaker) {
     if (speaker == null) return null;

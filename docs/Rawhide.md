@@ -6,11 +6,12 @@ published Rawhide nightly. The follow-up action removes previously published
 bullets from this file and records the most recently published tag. Write one
 bullet per change, on one line, with a bold title.
 
-Last shipped nightly: `nightly-rawhide.20261219.f81ec2125`
+Last shipped nightly: `nightly-rawhide.20261226.6c3c2b1fe`
 
 ## Unreleased
 
 - **Expressive speech** — In Voice & Media, choose Automatic to follow the mood of a reply or Directed to use delivery cues. Adjust the intensity and hear a local ZONOS3 example. The default is Off.
+- **Cast voices for Scenarios.** Give recurring speakers their own voices in the editor, preview the opening and correct lines in chat. A Scenario can suggest speakers or assign available voices as they appear.
 
 
 

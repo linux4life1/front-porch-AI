@@ -25,6 +25,8 @@ import 'package:provider/provider.dart';
 
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
+import 'package:front_porch_ai/services/chat/scenario_turn.dart';
+import 'package:front_porch_ai/ui/dialogs/cast_voices.dart';
 import 'package:front_porch_ai/services/persona/persona.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/storage/settings/user_bubble_dialogue.dart';
@@ -32,6 +34,7 @@ import 'package:front_porch_ai/ui/chat_components/chat_find_controller.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
+import 'message_copy_button.dart';
 import 'theme_border_resolver.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
@@ -139,6 +142,7 @@ class MessageBubbleHeader extends StatelessWidget {
           ),
           const Spacer(),
         ],
+        if (chatService != null && message.isScenarioProse) CastMessageButton(chat: chatService!, message: message),
         if (chatService != null && !message.isUser && message.sender != 'System' && !isDirectorNote)
           Consumer2<TtsService, StorageService>(
             builder: (context, tts, storage, _) {
@@ -204,7 +208,10 @@ class MessageBubbleHeader extends StatelessWidget {
                             final group = chatService.activeGroup != null ? chatService.groupCharacters : null;
                             final host = chatService.activeCharacter;
                             final guests = chatService.sceneGuestCards;
-                            if (storage.ttsSettings.ttsEngine == zonosEngineId) {
+                            final turn = ScenarioTurn(chatService.sessionStore, message, guests);
+                            if (message.isScenarioProse && !turn.cast.empty) {
+                              turn.play(tts, msgId);
+                            } else if (storage.ttsSettings.ttsEngine == zonosEngineId) {
                               final speaker = zonosSpeakerForMessage(message, groupCast: group, host: host, sceneGuests: guests);
                               tts.speakCharacter(message.displayText, voiceKey: speaker?.ttsVoice, accent: speaker?.zonosAccent, messageId: msgId);
                             } else {
@@ -235,6 +242,10 @@ class MessageBubbleHeader extends StatelessWidget {
             tooltip: 'Other words',
             onPressed: onOtherWords,
           ),
+          const SizedBox(width: 8),
+        ],
+        if (chatService != null && messageHasCopyableText(message.text)) ...[
+          MessageCopyButton(text: message.text, color: theme.accent ?? AppColors.textTertiary(context)),
           const SizedBox(width: 8),
         ],
         if (chatService != null && message.sender != 'System')

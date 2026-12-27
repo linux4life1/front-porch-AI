@@ -1,0 +1,37 @@
+/* Copyright (C) 2026 Front Porch AI
+ * SPDX-License-Identifier: AGPL-3.0-or-later */
+.cast-suggestion { color: var(--accent); font-weight: 700; }
+.cast-launch { align-self: flex-start; margin: 8px 0 16px; }
+.cast-voices {
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 0;
+  margin: auto;
+  width: min(550px, calc(100vw - 24px));
+  max-height: calc(100dvh - 28px);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.cast-voices[open] { display: flex; flex-direction: column; }
+.cast-voices::backdrop { background: color-mix(in srgb, var(--bg) 74%, transparent); }
+.cast-voices > h2 { font-size: 1.15rem; padding: 18px 20px 8px; margin: 0; }
+.cast-voices > section { padding: 0 20px 16px; overflow-y: auto; overscroll-behavior: contain; }
+.cast-voices p { font-size: .94rem; line-height: 1.5; margin: 0 0 8px; }
+.cast-voices h3 { margin: 4px 0 0; padding-top: 16px; border-top: 1px solid var(--border); font-size: 1rem; }
+.cast-voices fieldset, .cast-fields { display: grid; grid-template-columns: minmax(0, 1fr); padding: 0; gap: 12px; margin: 0; border: none; min-width: 0; }
+.cast-voices label { display: grid; gap: 4px; font-size: .87rem; grid-template-columns: minmax(0, 1fr); }
+.cast-voices :is(input,select) { color: var(--text); background: var(--bg); padding: 8px 10px; width: 100%; min-width: 0; min-height: 40px; font-size: 1rem; border: 1px solid var(--border); border-radius: 9px; }
+.cast-row { border: 1px solid var(--border); background: var(--surface-2); border-radius: 12px; }
+.cast-heading { background: transparent; width: 100%; color: inherit; border: 0; display: flex; justify-content: space-between; align-items: center; cursor: pointer; padding: 12px 14px; font-weight: 600; text-align: left; }
+.cast-heading small { display: block; font-weight: 400; margin-top: 4px; }
+.cast-voices small { color: var(--muted); }
+.cast-fields { padding: 0 14px 14px; }
+.cast-actions, .cast-voices > footer { display: flex; gap: 8px; flex-wrap: wrap; }
+.cast-text { white-space: pre-wrap; }
+.cast-line { padding: 10px 14px; border-left: 3px solid var(--accent); background: var(--surface-2); }
+.cast-voices > footer { padding: 12px 18px; border-top: 1px solid var(--border); justify-content: flex-end; }
+.cast-voices > [role="alert"] { padding: 8px 18px; overflow: auto; max-height: 24dvh; }
+.cast-voices > footer .primary { border-color: var(--accent); font-weight: 600; }
+.cast-voices button:focus-visible { outline: 2px solid var(--accent); }

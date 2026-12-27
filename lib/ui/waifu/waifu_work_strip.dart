@@ -39,20 +39,31 @@ String waifuClipWorkPreview(String raw) {
 }
 
 class WaifuWorkStrip extends StatelessWidget {
-  const WaifuWorkStrip({super.key, required this.record, required this.name, this.writes = const [], this.verifiedPaths = const [], this.onClose});
+  const WaifuWorkStrip({
+    super.key,
+    required this.record,
+    required this.name,
+    this.writes = const [],
+    this.verifiedPaths = const [],
+    this.onClose,
+    this.onFullDiff,
+    this.inSidebar = false,
+  });
 
+  final bool inSidebar;
   final WaifuWriteRecord record;
 
   final String name;
   final List<WaifuWriteRecord> writes;
   final List<String> verifiedPaths;
   final VoidCallback? onClose;
+  final VoidCallback? onFullDiff;
 
   @override
   Widget build(BuildContext context) {
-    final amber = AppColors.porchAmberOf(context);
-    final before = record.before.isEmpty ? '(new file)' : waifuClipWorkPreview(record.before);
-    final after = waifuClipWorkPreview(record.after);
+    final amber = inSidebar ? AppColors.frostAccentOf(context) : AppColors.porchAmberOf(context);
+    final before = record.before.isEmpty ? '(no previous text supplied)' : waifuClipWorkPreview(record.before);
+    final after = record.after.isEmpty ? '(no replacement text supplied)' : waifuClipWorkPreview(record.after);
     final files = writes.isEmpty ? [record] : writes;
     final headline = waifuTurnReceiptHeadline(files, name: name);
     final paths = waifuTurnTouchedPaths(files);
@@ -62,12 +73,12 @@ class WaifuWorkStrip extends StatelessWidget {
       child: Container(
         key: const Key('waifu-work-strip'),
         width: double.infinity,
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        margin: inSidebar ? EdgeInsets.zero : const EdgeInsets.fromLTRB(16, 0, 16, 8),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: AppColors.cardOf(context),
+          color: AppColors.cardOf(context).withValues(alpha: .72),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: amber.withValues(alpha: 0.45)),
+          border: Border.all(color: AppColors.frostAccentOf(context).withValues(alpha: 0.45)),
         ),
         child: SingleChildScrollView(
           child: Column(
@@ -81,6 +92,7 @@ class WaifuWorkStrip extends StatelessWidget {
                       headline.isEmpty ? '$name changed ${record.relativePath}' : headline,
                       key: const Key('waifu-work-strip-headline'),
                       style: TextStyle(color: amber, fontWeight: FontWeight.w600, fontSize: 13),
+                      maxLines: inSidebar ? 2 : 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -94,6 +106,8 @@ class WaifuWorkStrip extends StatelessWidget {
                     ),
                 ],
               ),
+              if (onFullDiff != null)
+                TextButton.icon(onPressed: onFullDiff, icon: const Icon(Icons.difference_outlined, size: 16), label: const Text('Full diff')),
               if (paths.length > 1) ...[
                 const SizedBox(height: 6),
                 Wrap(
@@ -118,17 +132,18 @@ class WaifuWorkStrip extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: 8),
-              Text('Before', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12)),
-              Text(
-                before,
-                style: TextStyle(color: AppColors.textSecondary(context), fontFamily: 'monospace', fontSize: 12),
-              ),
-              const SizedBox(height: 8),
-              Text('After', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12)),
-              Text(
-                after,
-                style: TextStyle(color: AppColors.textPrimary(context), fontFamily: 'monospace', fontSize: 12),
-              ),
+              Text(record.relativePath, style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
+              const SizedBox(height: 6),
+              for (final (prefix, value, ink) in [('−', before, AppColors.negativeAccentOf(context)), ('+', after, AppColors.verifiedAccentOf(context))])
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                  color: ink.withValues(alpha: .18),
+                  child: SelectableText(
+                    value.split('\n').map((line) => '$prefix  $line').join('\n'),
+                    style: TextStyle(color: AppColors.textPrimary(context), fontFamily: 'monospace', fontSize: 13),
+                  ),
+                ),
             ],
           ),
         ),

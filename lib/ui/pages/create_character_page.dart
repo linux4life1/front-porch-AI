@@ -107,6 +107,7 @@ class _CreateCharacterPageState extends State<CreateCharacterPage> {
         _draft.voiceForSave == null ? _draft.ttsVoice : null,
         null,
         () => saver.save(_draft, name),
+        recordings: _draft.isScenario ? _draft.voiceCast.newRecordings() : const [],
       );
       if (mounted) {
         setState(() {

@@ -236,8 +236,13 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
       final memberId = widget.member?.memberId;
       final memberDb = memberId == null ? null : (AppDatabase.current ?? context.read<AppDatabase?>());
       final privateVoice = memberId != null && widget.character.ttsVoice?.startsWith('zonos-ref-') == true;
-      final voiceEdit = explicitVoice || _draft.touchedVoice || _voiceResolved || _draft.zonosAccentChanged;
-      final character = voiceEdit || privateRevision || memberDb != null || privateVoice ? detachedCharacterForEditorSave(widget.character) : widget.character;
+      final recordings = _draft.isScenario ? _draft.voiceCast.newRecordings(_opened.voiceCast) : const <String>{};
+      // Even a stock voice, alias or opening correction saves the entire card.
+      final persistedScenario = (repo != null || memberDb != null) && (_draft.isScenario || _opened.isScenarioCard);
+      final guardedSave = persistedScenario || recordings.isNotEmpty || explicitVoice || _draft.touchedVoice || _voiceResolved || _draft.zonosAccentChanged;
+      final character = guardedSave || privateRevision || memberDb != null || privateVoice
+          ? detachedCharacterForEditorSave(widget.character)
+          : widget.character;
       final writer = EditCharacterCardWriter(character: character, draft: _draft);
       final target = _voiceTarget;
       final values = _values;
@@ -269,7 +274,7 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
         Future<bool> persist(String? generated) async {
           if (!mounted) return false;
           final currentPath = fresh?.imagePath;
-          if (!voiceEdit &&
+          if (!guardedSave &&
               currentPath != null &&
               path != null &&
               storedCharacterImagePath(currentPath).startsWith('$characterVoiceRevisionDirectory/') &&
@@ -291,7 +296,7 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
           writer.writeFields();
           writer.writeLorebook();
           if (active != null) {
-            if (voiceEdit) mergeConcurrentCardEdits(_opened, character, active);
+            if (guardedSave) mergeConcurrentCardEdits(_opened, character, active);
             if (!_draft.zonosAccentChanged && character.zonosAccent != active.zonosAccent) character.zonosAccent = active.zonosAccent;
           }
           if (generated != null || !explicitVoice) character.ttsVoice = generated ?? currentVoice;
@@ -316,35 +321,41 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
               valuesSaved = publish != null;
             }
           } else {
-            await repo.updateCharacter(character, expectedCard: voiceEdit ? fresh : null);
+            await repo.updateCharacter(character, expectedCard: guardedSave ? fresh : null);
           }
           return true;
         }
 
-        return pending == null
-            ? DesktopVoiceSelection.saveExisting(voiceService, _draft.ttsVoice, _draft.initialVoice, () => persist(null))
-            : pending.save(
-                persist,
-                saved: (ok) => ok,
-                expectedVoice: _draft.initialVoice,
-                target: target,
-                replay: (receipt) {
-                  if (!mounted) return false;
-                  if (active == null) throw StateError('The saved character no longer exists.');
-                  // Keep subsequent edits in the form. A receipt confirms the
-                  // earlier assignment only, never changes made since then.
-                  _draft.replacePendingVoice(null, alreadyReleased: true);
-                  _draft.ttsVoice = receipt.voice;
-                  _draft.initialVoice = receipt.voice;
-                  _voiceResolved = true;
-                  conflict = currentVoice == receipt.voice ? null : currentVoice ?? '';
-                  if (conflict == null) {
-                    ScaffoldMessenger.of(context)
-                        .showSnackBar(const SnackBar(content: Text('The voice was saved earlier. Review your changes and save again.')));
-                  }
-                  return false;
-                },
-              );
+        return DesktopVoiceSelection.saveExisting(
+          pending?.tts ?? voiceService,
+          pending == null ? _draft.ttsVoice : null,
+          _draft.initialVoice,
+          () => pending == null
+              ? persist(null)
+              : pending.save(
+                  persist,
+                  saved: (ok) => ok,
+                  expectedVoice: _draft.initialVoice,
+                  target: target,
+                  replay: (receipt) {
+                    if (!mounted) return false;
+                    if (active == null) throw StateError('The saved character no longer exists.');
+                    // Keep subsequent edits in the form. A receipt confirms the
+                    // earlier assignment only, never changes made since then.
+                    _draft.replacePendingVoice(null, alreadyReleased: true);
+                    _draft.ttsVoice = receipt.voice;
+                    _draft.initialVoice = receipt.voice;
+                    _voiceResolved = true;
+                    conflict = currentVoice == receipt.voice ? null : currentVoice ?? '';
+                    if (conflict == null) {
+                      ScaffoldMessenger.of(context)
+                          .showSnackBar(const SnackBar(content: Text('The voice was saved earlier. Review your changes and save again.')));
+                    }
+                    return false;
+                  },
+                ),
+          recordings: recordings,
+        );
       });
       if (!accepted) {
         if (conflict case final change? when mounted) await _resolveVoice(change);

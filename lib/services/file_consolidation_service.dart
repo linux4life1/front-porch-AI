@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:front_porch_ai/app_version.dart';
+import 'package:front_porch_ai/services/storage/storage.dart' show devDataRootOverride;
 
 class FileConsolidationService {
   static String rootPathKeyFor({required bool preRelease}) => preRelease ? 'root_path_beta' : 'root_path';
@@ -17,6 +18,8 @@ class FileConsolidationService {
   }
 
   static Future<void> consolidate({bool? preRelease}) async {
+    // An env-pinned root is already isolated; never consolidate (move) real folders.
+    if (devDataRootOverride() != null) return;
     final beta = preRelease ?? isPreRelease;
     final rootPathKey = rootPathKeyFor(preRelease: beta);
     final prefs = await SharedPreferences.getInstance();

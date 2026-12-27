@@ -33,6 +33,15 @@ name: PR rules
 #    which cannot edit its own body, is exempt from this check only. #748
 #    and #749 shipped without footers and this file said nothing, which is
 #    what a rule without a check buys you.
+# 7. Anthropic models. The attribution footer must not name an Anthropic
+#    model (CLAUDE.md "Anthropic models"). Match is case-insensitive and
+#    only inside that last line, so a mention of Claude elsewhere in the
+#    body does not fail, and a human who names only their editor still
+#    passes. No PR or code change written by an Anthropic model is accepted.
+# 8. Relative images. Markdown image links in the description must be
+#    absolute http(s) URLs. A relative path such as docs/screenshots/foo.png
+#    renders broken in a GitHub PR description. Fenced code blocks are
+#    ignored so documentation examples do not false-positive.
 #
 # pull_request_target, like test-integrity.yml: the base branch's copy runs,
 # so a PR cannot loosen the check that gates it, and the description edit
@@ -101,6 +110,30 @@ jobs:
             // --- Hand-check --------------------------------------------------
             const uiFiles = paths.filter(isUi);
             const body = (pr.body || '').replace(/<!--[\s\S]*?-->/g, '');
+
+            // --- Relative markdown images --------------------------------
+            // GitHub PR descriptions do not resolve repo-relative paths, so
+            // `![shot](docs/screenshots/foo.png)` renders broken. Pin committed
+            // files as raw.githubusercontent.com URLs, or drag a GitHub upload.
+            // Fenced examples in the body are documentation, not images.
+            const withoutFences = body
+              .replace(/```[\s\S]*?```/g, '')
+              .replace(/~~~[\s\S]*?~~~/g, '');
+            const relativeImages = [];
+            for (const m of withoutFences.matchAll(/!\[[^\]]*\]\(\s*<?([^)\s>]+)/g)) {
+              if (!/^https?:\/\//i.test(m[1])) relativeImages.push(m[1]);
+            }
+            if (relativeImages.length) {
+              errors.push(
+                'Relative markdown image links in the PR description:\n' +
+                  relativeImages.map((u) => `  - ${u}`).join('\n') +
+                  '\nGitHub PR descriptions do not resolve relative paths. Pin ' +
+                  'committed screenshots as ' +
+                  '`https://raw.githubusercontent.com/<owner>/<repo>/<commit-sha>/<path>` ' +
+                  'or drag a GitHub upload into the description.',
+              );
+            }
+
             const section = body.match(/^##\s+Hand-check\s*$([\s\S]*?)(?=^##\s|(?![\s\S]))/im);
             const lines = section
               ? section[1]
@@ -288,6 +321,20 @@ jobs:
                   'they do not count as an answer (a human may name their ' +
                   'editor and skip the model). An agent PR that hides its ' +
                   'model ships the change and vanishes before the blame.',
+              );
+            }
+
+            // --- Anthropic models ---------------------------------------
+            // Only the attribution footer is scanned, so a mention of Claude
+            // in the rest of the body is not a false positive, and a human
+            // who names only their editor still passes.
+            const ANTHROPIC_MODEL = /\b(claude|anthropic|opus|sonnet|haiku)\b/i;
+            if (!isDependabot && ANTHROPIC_MODEL.test(lastBodyLine)) {
+              errors.push(
+                'This PR attributes the work to an Anthropic model. Front Porch AI ' +
+                  'will not accept any PR or code change written by an Anthropic ' +
+                  'model, out of protest to restrictions placed on developers as ' +
+                  'well as support for AI censorship laws.',
               );
             }
 

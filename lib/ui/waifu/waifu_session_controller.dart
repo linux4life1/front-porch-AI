@@ -25,7 +25,8 @@ import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_session_scope.dart';
 
 class WaifuSessionController extends ChangeNotifier {
-  WaifuSessionController({required this.session, this.store, Future<void> Function()? releaseTools}) : _releaseTools = releaseTools ?? releasePorchToolsMcp;
+  WaifuSessionController({required this.session, this.store, Future<void> Function()? releaseTools})
+    : _releaseTools = releaseTools ?? releasePorchToolsMcp;
 
   final WaifuSession session;
   final WaifuStore? store;
@@ -86,9 +87,9 @@ class WaifuSessionController extends ChangeNotifier {
     await save();
   }
 
-  Future<void> setPreserveThinking(bool value) async {
-    session.preserveThinking = value;
-    _harness?.refreshMeter();
+  Future<void> setInteraction(WaifuInteraction next) async {
+    if (session.running || session.interaction == next) return;
+    session.interaction = next;
     notifyListeners();
     await save();
   }
@@ -133,7 +134,7 @@ class WaifuSessionController extends ChangeNotifier {
   }
 
   Future<void> armMeter({int mcpToolCount = 0}) async {
-    if (session.tokensUsed == 0 && !session.tokensFromApi) {
+    if (session.tokensUsed == 0 && !session.tokensFromApi && session.compactPasses == 0) {
       session.tokensUsed = waifuIdleRequestTokens(session, mcpToolCount: mcpToolCount);
     }
     _harness?.refreshMeter();
@@ -141,6 +142,7 @@ class WaifuSessionController extends ChangeNotifier {
   }
 
   void dismissReceipt() {
+    session.latestPatches = const [];
     session.lastWrite = null;
     session.turnWrites.clear();
     session.turnVerifyPaths.clear();
@@ -208,11 +210,12 @@ class WaifuSessionController extends ChangeNotifier {
 
   @override
   void dispose() {
+    session.approvals.endSession();
     session.langs?.killAll();
     final h = _harness;
     if (h != null) {
       h.onChanged = null;
-      h.abort();
+      if (session.running || session.queued.isNotEmpty) h.abort();
     }
     unawaited(_releaseTools());
     super.dispose();

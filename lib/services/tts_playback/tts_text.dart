@@ -20,6 +20,20 @@ import 'dart:io';
 
 import 'package:front_porch_ai/utils/utils.dart';
 
+final _action = RegExp(r'\*[^*]+\*', dotAll: true);
+final _oocParen = RegExp(r'\(OOC:.*?\)', caseSensitive: false);
+final _oocBracket = RegExp(r'\[OOC:.*?\]', caseSensitive: false);
+final _link = RegExp(r'\[([^\]]+)\]\([^\)]+\)');
+
+/// An engine only sees one voice segment at a time. Keep every expression
+/// that needs both delimiters intact for the normal speech filters.
+Iterable<RegExpMatch> ttsProtectedSpans(String text, {required bool ignoreAsterisks}) sync* {
+  if (ignoreAsterisks) yield* _action.allMatches(text);
+  yield* _oocParen.allMatches(text);
+  yield* _oocBracket.allMatches(text);
+  if (text.contains('](')) yield* _link.allMatches(text);
+}
+
 String sanitizeTtsText(
   String text, {
   required bool replaceCurlyQuotes,
@@ -27,15 +41,17 @@ String sanitizeTtsText(
   required bool narrateQuotedOnly,
   bool linksResolved = false,
 }) {
-  var result = text;
+  var result = stripThinkTags(text);
 
   if (replaceCurlyQuotes) {
     result = result.replaceAll('“', '"').replaceAll('”', '"').replaceAll('‘', "'").replaceAll('’', "'");
   }
 
   if (ignoreAsterisks) {
-    result = result.replaceAll(RegExp(r'\*[^*]+\*', dotAll: true), ' ');
+    result = result.replaceAll(_action, ' ');
   }
+  // Exclude notes before extracting quotes, including quoted stage directions.
+  result = result.replaceAll(_oocParen, '').replaceAll(_oocBracket, '');
   if (narrateQuotedOnly) {
     final quotePattern = RegExp(r'["“]([^"”]+)["”]', dotAll: true);
     final matches = quotePattern.allMatches(result);
@@ -44,9 +60,6 @@ String sanitizeTtsText(
     result = extracted.isNotEmpty ? extracted.join('. ') : '';
   }
 
-  result = stripThinkTags(result);
-  result = result.replaceAll(RegExp(r'\(OOC:.*?\)', caseSensitive: false), '');
-  result = result.replaceAll(RegExp(r'\[OOC:.*?\]', caseSensitive: false), '');
   result = result.replaceAll(RegExp(r'\*'), '');
   result = result.replaceAll(RegExp(r'#{1,6}\s'), '');
   result = result.replaceAll(RegExp(r'[_~`]'), '');

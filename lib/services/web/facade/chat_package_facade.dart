@@ -34,7 +34,15 @@ class ChatPackageFacade {
 
   String? exportJsonl() => _chat.exportToSillyTavern();
 
-  Future<({bool fullRestore, String? warning})> importBytes(List<int> bytes, {String? mismatch}) {
+  Future<String?> exportPlainText() =>
+      _chat.exportChatPlainText(platformLabel: 'Web');
+
+  Future<String?> exportHtml() => _chat.exportChatHtml(platformLabel: 'Web');
+
+  Future<({bool fullRestore, String? warning})> importBytes(
+    List<int> bytes, {
+    String? mismatch,
+  }) {
     final raw = bytes is Uint8List ? bytes : Uint8List.fromList(bytes);
     return _chat.importChatPackage(
       raw,

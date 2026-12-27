@@ -83,6 +83,7 @@ class GroupMemberEdit {
       'scenario': c.scenario,
       'cardType': c.cardTypeLabel,
       'behaviorInstructions': c.editorRulesFor(CardMode.bot),
+      'voiceCast': c.voiceCast.toJson(),
       'facilitationRules': c.editorRulesFor(CardMode.scenario),
       'firstMessage': c.firstMessage,
       'mesExample': c.mesExample,

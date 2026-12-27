@@ -58,6 +58,7 @@ class EditCharacterDraft {
   List<GreetingRealismSeed?> altGreetingSeeds = [];
   List<String> tags = [];
 
+  ScenarioCast voiceCast = const ScenarioCast();
   String ttsVoice = '';
   late String initialVoice;
   bool changingVoice = false;
@@ -170,6 +171,7 @@ class EditCharacterDraft {
     altGreetingSeeds = alignGreetingSeeds(character.frontPorchExtensions?.greetingSeeds ?? const [], altGreetingControllers.length);
 
     tags = List.from(character.tags);
+    voiceCast = character.voiceCast;
     initialVoice = ttsVoice = character.ttsVoice ?? '';
     zonosAccent = character.zonosAccent;
     zonosAccentChanged = false;
@@ -236,6 +238,7 @@ class EditCharacterDraft {
     worldChoice.loreIds,
     tags,
     ttsVoice,
+    voiceCast.toJson(),
     if (pendingVoice?.choice case final choice?) [choice.draft, choice.take, choice.name] else null,
     encodeZonosAccent(zonosAccent),
     ambitions,

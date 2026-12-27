@@ -224,6 +224,7 @@ class ChatService extends ChangeNotifier {
   }
   double get tokensPerSecond => turnEngine.progress.tokensPerSecond;
 
+  String get scenarioPlayerName => _userPersonaService.persona.name;
   int get greetingIndex => castDoor.greetings.greetingIndex;
 
   ChatService(this._koboldService, this._userPersonaService, this._storageService, this._worldRepository) {
