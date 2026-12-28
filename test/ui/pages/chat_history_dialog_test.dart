@@ -131,6 +131,7 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     var imports = 0;
     var exports = 0;
+    final exportPending = Completer<void>();
     await tester.pumpWidget(MaterialApp(home: Builder(builder: (context) => Scaffold(
       body: TextButton(
         child: const Text('Open in-chat history'),
@@ -141,7 +142,7 @@ void main() {
           onNewChat: () async {},
           onDelete: (_) async {},
           onSaveMeta: (_, _, _) async {},
-          onExport: () async { exports++; },
+          onExport: () async { exports++; await exportPending.future; },
           onImport: () async { imports++; return true; },
         )),
       ),
@@ -151,8 +152,12 @@ void main() {
     expect(find.text('Import Chat'), findsOneWidget);
     expect(find.text('Export Chat'), findsOneWidget);
     await tester.tap(find.text('Export Chat'));
-    await tester.pumpAndSettle();
+    await tester.pump();
     expect(exports, 1);
+    expect(tester.widget<TextButton>(find.widgetWithText(TextButton, 'Close')).onPressed, isNull);
+    expect(tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Import Chat')).onPressed, isNull);
+    exportPending.complete();
+    await tester.pumpAndSettle();
     expect(find.text('Saved chat'), findsOneWidget);
     await tester.tap(find.text('Import Chat'));
     await tester.pumpAndSettle();

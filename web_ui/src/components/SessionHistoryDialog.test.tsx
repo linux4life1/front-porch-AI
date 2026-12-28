@@ -88,3 +88,19 @@ test('busy deletion refusal displays retry feedback and leaves the selection int
   expect(onDelete).toHaveBeenNthCalledWith(2, ['one', 'two', 'three']);
   expect(container.textContent).toContain('0 selected');
 });
+
+
+test('an open transfer locks history actions without disabling the transfer dialog', () => {
+  act(() => root.render(<SessionHistoryDialog
+    sessions={sessions} title="Manage Chats" loading={false}
+    onOpen={noop} onNew={noop} onClose={noop} onDelete={async () => {}} onRename={async () => {}}
+    transferBusy extra={<button>Transfer action</button>}
+  />));
+  const button = (name: string) => [...container.querySelectorAll('button')].find((b) => b.textContent?.trim() === name)!;
+  expect(button('Close').disabled).toBe(true);
+  expect(button('+ Start New Chat').disabled).toBe(true);
+  expect(button('Select all').disabled).toBe(true);
+  expect(container.querySelector<HTMLInputElement>('input[type=checkbox]')?.disabled).toBe(true);
+  expect(container.querySelector('fieldset')?.disabled).toBe(false);
+  expect(button('Transfer action').disabled).toBe(false);
+});
