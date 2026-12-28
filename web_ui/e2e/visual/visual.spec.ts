@@ -301,7 +301,7 @@ test.describe('web screenshot goldens', () => {
   });
 
 
-  test('saved chat archive: production dialog on wide and phone layouts', async ({ page }) => {
+  test('saved chat archive: production dialog on wide and phone layouts', async ({ page }, testInfo) => {
     await prepare(page);
     const phrase = 'silver key for archive golden';
     const chars: { id: string | number; name: string }[] = [];
@@ -321,14 +321,12 @@ test.describe('web screenshot goldens', () => {
         chars.push(card);
       }
       expect((await page.request.post('/api/chat/select', { data: { characterId: chars[0].id } })).ok()).toBe(true);
-      expect((await page.request.post('/api/chat/session', { data: { action: 'new' } })).ok()).toBe(true);
       const created = await page.request.post('/api/groups', {
         data: { name: 'Archive Golden Harbor', memberIds: chars.map((c) => c.id), firstMessage: `I found a ${phrase} at the lighthouse.` },
       });
       expect(created.ok()).toBe(true);
       groupId = ((await created.json()) as { id: string }).id;
       expect((await page.request.post('/api/chat/select-group', { data: { groupId } })).ok()).toBe(true);
-      expect((await page.request.post('/api/chat/session', { data: { action: 'new' } })).ok()).toBe(true);
 
       for (const [name, viewport] of [
         ['wide', { width: 1440, height: 900 }],
@@ -343,8 +341,18 @@ test.describe('web screenshot goldens', () => {
         await dialog.getByRole('button', { name: 'Search', exact: true }).click();
         await expect(dialog.locator('.conv-item').filter({ hasText: 'Archive Golden Ana' }).first()).toContainText(phrase);
         await expect(dialog.locator('.conv-item').filter({ hasText: 'Archive Golden Harbor' }).first()).toContainText(phrase);
+        await expect(dialog.locator('.conv-item')).toHaveCount(2);
         await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeInViewport();
+        const dialogBox = await dialog.boundingBox();
+        expect(dialogBox?.width ?? 0).toBeGreaterThan(name === 'wide' ? 680 : 340);
+        expect(dialogBox?.width ?? Infinity).toBeLessThanOrEqual(name === 'wide' ? 740 : viewport.width);
         await page.mouse.move(0, 0);
+        // Only the pinned screenshot regeneration job needs unmasked proof
+        // of the actual page. Its existing PNG collector picks these up; they
+        // are reviewed for docs/screenshots, not committed as golden baselines.
+        if (testInfo.config.updateSnapshots === 'all') {
+          await page.screenshot({ path: testInfo.snapshotPath(`archive-search-proof-${name}.png`), animations: 'disabled', caret: 'hide' });
+        }
         // The real modal is captured at both viewport widths. Only wall-clock
         // dates are masked: names, message excerpts and layout stay compared.
         await expect(dialog).toHaveScreenshot(`archive-search-${name}.png`, {

@@ -1,18 +1,19 @@
 /* Copyright (C) 2026 Front Porch AI; SPDX-License-Identifier: AGPL-3.0-or-later */
-.archive-search {
-  width: min(680px, 94vw);
-  max-height: min(640px, 88dvh);
+.modal.archive-search {
+  width: min(728px, calc(100vw - 32px));
+  height: min(648px, calc(100dvh - 32px));
+  max-height: calc(100dvh - 32px);
   overflow-y: auto;
 }
-.archive-search-form { display: flex; flex-direction: column; gap: 8px; }
+.archive-search-form { display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
 .archive-search-form label { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 4px; }
 .archive-search-form input, .archive-search-form select {
-  width: 100%; min-width: 0; box-sizing: border-box; font: inherit;
+  width: 100%; min-width: 0; box-sizing: border-box; font: inherit; margin-bottom: 0;
   padding: 8px; border-radius: 8px; border: 1px solid var(--border);
   background: var(--surface-2); color: var(--text);
 }
 .archive-search-filter { display: flex; align-items: flex-end; gap: 8px; }
-.archive-search-list { min-height: min(100px, 20dvh); overflow-y: auto; flex: 1; }
+.archive-search-list { min-height: 0; overflow-y: auto; flex: 1; }
 .archive-search-snippet { overflow-wrap: anywhere; text-align: left; font-weight: normal; }
 .archive-search p { margin: 0; }
 
