@@ -22,6 +22,7 @@ import 'package:front_porch_ai/ui/pages/edit_character_page.dart';
 import 'package:front_porch_ai/ui/widgets/scenario_card_type_field.dart';
 
 import 'support/chat_driver.dart';
+import 'support/creator_fields.dart';
 import 'support/e2e_sandbox.dart';
 import 'support/fake_backend.dart';
 
@@ -105,6 +106,7 @@ void main() {
 
       final type = find.byType(DropdownButton<bool>);
       await tester.ensureVisible(type);
+      await pumpUntilFound(tester, type.hitTestable());
       final focus = tester.widget<DropdownButton<bool>>(type).focusNode!;
       focus.requestFocus();
       await tester.pump();
@@ -113,20 +115,25 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
       await press(find.text('Scenario').last);
 
+      // macOS routes Tab and editing shortcuts through native selectors.
+      // Integration tests leave Flutter's synthetic selector handler off.
+      if (defaultTargetPlatform == TargetPlatform.macOS) {
+        tester.testTextInput.register();
+        addTearDown(tester.testTextInput.unregister);
+      }
       final next = find.text('Next: Personality');
       await press(next);
       expect(find.text('Character name is required'), findsOneWidget);
-      await tester.enterText(find.byType(TextField).first, 'Night Depot');
+      await tester.enterText(find.byType(TextFormField).first, 'Night Depot');
       await pumpUntilGone(tester, find.text('Character name is required'));
       await press(next);
       expect(find.text('Setting'), findsOneWidget);
       expect(find.text('Facilitation rules'), findsOneWidget);
       expect(find.text(defaultScenarioFacilitationRules), findsOneWidget);
-      await tester.enterText(
-        find.byType(TextField).at(2),
-        'A terminal station.',
-      );
-      final rulesField = find.byType(TextField).at(3);
+      // Tab traversal must start with only the new step in the focus tree.
+      await pumpUntilGone(tester, find.byType(ScenarioCardTypeField));
+      await enterCreatorField(tester, 'Setting', 'A terminal station.');
+      final rulesField = creatorField('Facilitation rules');
       final rulesEditor = tester.widget<EditableText>(
         find.descendant(of: rulesField, matching: find.byType(EditableText)),
       );
@@ -147,7 +154,7 @@ void main() {
       await press(find.text('Next: Dialogue'));
 
       const opening = 'Station lights blink. “Last train,” calls the keeper.';
-      await tester.enterText(find.byType(TextField).first, opening);
+      await enterCreatorField(tester, 'Opening message', opening);
       for (final name in ['Lorebook', 'Porch Life', 'Review & Create']) {
         await press(find.text('Next: $name'));
       }
