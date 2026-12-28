@@ -351,7 +351,22 @@ test('chat history: Manage Chats at wide and phone widths', async ({ page }) => 
       await expect(dialog.locator('.conv-preview')).toHaveText([
         'A new beginning', 'The lost letter', 'A quiet morning on the porch',
       ]);
-      await expect(dialog.getByText('Current chat', { exact: true })).toBeVisible();
+      const current = dialog.getByText('Current chat', { exact: true });
+      await expect(current).toBeVisible();
+      // The success token is the desktop's Current chat semantic. Check the
+      // browser's computed color (including cascade), not merely class names.
+      expect(await current.evaluate((el) => {
+        const probe = document.createElement('span');
+        probe.style.color = 'var(--ok)';
+        el.parentElement!.append(probe);
+        const expected = getComputedStyle(probe).color;
+        probe.remove();
+        return getComputedStyle(el).color === expected;
+      })).toBe(true);
+      const inChat = filename.includes('in-chat');
+      await expect(dialog.getByRole('button', { name: 'Import Chat', exact: true })).toHaveCount(inChat ? 1 : 0);
+      await expect(dialog.getByRole('button', { name: 'Export Chat', exact: true })).toHaveCount(inChat ? 1 : 0);
+      await expect(dialog.getByRole('button', { name: '+ Start New Chat', exact: true })).toBeVisible();
       await expect(dialog.getByRole('button', { name: 'Delete selected' })).toBeVisible();
       await dialog.getByRole('checkbox', { name: 'Select A new beginning', exact: true }).check();
       await dialog.getByRole('checkbox', { name: 'Select The lost letter', exact: true }).check();

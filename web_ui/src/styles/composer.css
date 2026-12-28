@@ -158,7 +158,7 @@
 .chat-history-modal { width: min(760px, 94vw); max-height: min(760px, 90dvh); overflow: hidden; }
 .session-dialog-title { justify-content: flex-start; gap: 10px; }
 .session-dialog-title svg { color: var(--muted); flex-shrink: 0; }
-.chat-history-modal .session-new { color: var(--accent); border-radius: calc(20px * var(--radius-scale)); min-height: 40px; }
+.chat-history-modal .session-new { color: var(--accent); border-color: var(--muted); border-radius: calc(20px * var(--radius-scale)); min-height: 40px; }
 .chat-history-list { overflow-y: auto; min-height: 0; flex: 1; }
 .session-select-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
 .chat-history-modal .session-text-action { display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--accent); background: transparent; border: none; min-height: 40px; }
@@ -172,9 +172,9 @@
 .session-row-actions { display: flex; align-items: center; flex-shrink: 0; }
 .session-row-actions .icon-btn { display: inline-grid; place-items: center; width: 40px; height: 44px; padding: 6px; }
 .session-row-actions .conv-delete { color: var(--danger); }
-.session-current { font-weight: 600; color: var(--ok); }
+.chat-history-modal .session-current { font-weight: 600; color: var(--ok); }
 .session-extra { border: none; margin: 0; padding: 0; min-width: 0; }
-.chat-history-modal .chat-package-actions .ghost { color: var(--accent); border-radius: calc(20px * var(--radius-scale)); min-height: 40px; }
+.chat-history-modal .chat-package-actions .ghost { color: var(--accent); border-color: var(--muted); border-radius: calc(20px * var(--radius-scale)); min-height: 40px; }
 .chat-history-modal .conv-meta { overflow-wrap: anywhere; }
 .chat-history-modal .conv-preview,
 .chat-history-modal .session-description,
