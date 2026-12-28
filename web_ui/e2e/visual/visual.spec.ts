@@ -305,6 +305,76 @@ test.describe('web screenshot goldens', () => {
 test('Aero optional chrome: library, chat and picker on wide and phone', async ({ page }, testInfo) => {
   test.setTimeout(240_000);
   await prepare(page);
+  // The full browser suite has already played chats on the two globalSetup
+  // cards, and its edit journey leaves a tag on Porch Tester. Neither is
+  // present in the visual-only baseline. Reset just those synthetic cards'
+  // visible library state through the real API; never touch Visual Golden's
+  // saved transcript. In particular, a tag adds a line and changes the height
+  // of the entire grid row at phone width, which masking cannot stabilize.
+  await openGoldenChat(page);
+  const active = await (await page.request.get('/api/chat/state')).json() as {
+    character?: { id: string; name: string }; sessionId?: string;
+  };
+  expect(active.character?.name).toBe(GOLDEN);
+  expect(active.sessionId).toBeTruthy();
+  type LibraryFixture = Character & { tags: string[]; messageCount: number; title: string };
+  const library = async (): Promise<LibraryFixture[]> => {
+    const res = await page.request.get('/api/characters');
+    expect(res.ok()).toBe(true);
+    return res.json();
+  };
+  const cards = await library();
+  const fixtures: { card: LibraryFixture; sessionIds: string[] }[] = [];
+  for (const [name, description] of [
+    ['Porch Tester', 'Exists only inside the web UI browser E2E.'],
+    ['Second Guest', 'A second card so library, picker and switch flows have a choice.'],
+  ]) {
+    const matches = cards.filter((c) => c.name === name);
+    expect(matches).toHaveLength(1);
+    const card = matches[0];
+    expect(String(card.id)).not.toBe(String(active.character?.id));
+    const detailRes = await page.request.get(`/api/characters/${encodeURIComponent(card.id)}/detail`);
+    expect(detailRes.ok()).toBe(true);
+    const detail = await detailRes.json() as { name: string; description: string };
+    expect(detail.name).toBe(name);
+    expect(detail.description).toBe(description);
+    expect(card.title).toBe('');
+    const listed = await page.request.get(`/api/chat/sessions?characterId=${encodeURIComponent(card.id)}`);
+    expect(listed.ok()).toBe(true);
+    const rows = await listed.json() as { sessions: { id: string }[] };
+    const sessionIds = rows.sessions.map((row) => row.id);
+    expect(sessionIds).not.toContain(active.sessionId);
+    fixtures.push({ card, sessionIds });
+  }
+  // Verify both fixture identities before making either change.
+  for (const { card, sessionIds } of fixtures) {
+    if (card.tags.length > 0) {
+      const updated = await page.request.post(`/api/characters/${encodeURIComponent(card.id)}`, {
+        data: { tags: [] },
+      });
+      expect(updated.ok()).toBe(true);
+    }
+    for (const sessionId of sessionIds) {
+      const removed = await page.request.post('/api/chat/session', {
+        data: { action: 'delete', sessionId, startReplacement: false },
+      });
+      expect(removed.ok()).toBe(true);
+    }
+    const remaining = await page.request.get(`/api/chat/sessions?characterId=${encodeURIComponent(card.id)}`);
+    expect(remaining.ok()).toBe(true);
+    expect(((await remaining.json()) as { sessions: unknown[] }).sessions).toEqual([]);
+  }
+  await expect.poll(async () => (await library())
+    .filter((card) => fixtures.some((f) => f.card.id === card.id))
+    .map((card) => ({ name: card.name, messageCount: card.messageCount, tags: card.tags }))
+    .sort((a, b) => a.name.localeCompare(b.name)),
+  ).toEqual([
+    { name: 'Porch Tester', messageCount: 0, tags: [] },
+    { name: 'Second Guest', messageCount: 0, tags: [] },
+  ]);
+  const afterReset = await (await page.request.get('/api/chat/state')).json() as typeof active;
+  expect(afterReset.character).toEqual(active.character);
+  expect(afterReset.sessionId).toBe(active.sessionId);
   type ThemeState = { appearance: { themeId: string; accent: string | null; chatColors: { userText: string; aiText: string } }; theme: { mode: string; chrome?: string } };
   const read = async (): Promise<ThemeState> => (await page.request.get('/api/settings')).json();
   const old = await read();
