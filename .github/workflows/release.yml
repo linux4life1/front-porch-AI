@@ -10,6 +10,12 @@ on:
       - 'V*'
   workflow_dispatch:
 
+# Serialize with Cut Release for the same tag; neither a retry nor a draft
+# retarget can race a build that's still preparing its installers.
+concurrency:
+  group: stable-release-${{ github.ref_name }}
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
@@ -703,84 +709,16 @@ jobs:
           pattern: build-*
           merge-multiple: true
 
-      # Mirror the Beta/Nightly "friendly notes" step: pull the bullet list under the
-      # first "## " heading of docs/main.md into the GitHub release body. The in-app
-      # "Update Available" dialog renders that body as the user-facing What's New.
-      # (The maintainer can still hand-edit the release afterward, e.g. to add credits.)
-      - name: Prepare Friendly Release Notes
-        id: release_notes
-        shell: bash
-        run: |
-          NOTES_FILE="docs/main.md"
-          if [ -f "$NOTES_FILE" ]; then
-            BODY=$(awk '
-              /^## / { if (in_content) { exit }; in_content=1; next }
-              in_content { print }
-            ' "$NOTES_FILE" || true)
-            if [ -n "$BODY" ]; then
-              echo "body<<RELEASE_NOTES_EOF" >> $GITHUB_OUTPUT
-              echo "$BODY" >> $GITHUB_OUTPUT
-              echo "RELEASE_NOTES_EOF" >> $GITHUB_OUTPUT
-              echo "Using friendly notes from $NOTES_FILE"
-            else
-              echo "body=" >> $GITHUB_OUTPUT
-              echo "WARNING: no content extracted from $NOTES_FILE (missing '## ' section?)"
-            fi
-          else
-            echo "body=" >> $GITHUB_OUTPUT
-            echo "WARNING: $NOTES_FILE not found — release body will be empty"
-          fi
-
-      - name: Create or Update Release
-        uses: softprops/action-gh-release@v3
-        with:
-          files: |
-            Front_Porch_AI-Linux.AppImage
-            Front_Porch_AI-Linux.deb
-            Front_Porch_AI-Linux.rpm
-            Front_Porch_AI_Linux.tar.gz
-            Front_Porch_AI_Setup.exe
-            Front_Porch_AI.pkg
-          prerelease: ${{ contains(github.ref_name, 'beta') }}
-          body: ${{ steps.release_notes.outputs.body }}
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      # The release is not published until every installer is PROVEN present
-      # and plausibly sized on the release itself. The Linux tarball silently
-      # vanished from every stable release for three months (a matrix
-      # variable removal in 5bc2b9c6 dropped it from the upload lists) and
-      # nothing noticed until the AUR package 404'd for a user — softprops
-      # tolerates missing files by design, so a shrunken `files:` list
-      # publishes a green, incomplete release. This step turns that silent
-      # gap into a red run naming the missing asset.
-      - name: Verify release assets are complete
+      # The release tools require matching, non-blank notes and all six
+      # installers from this run. Stage and verify the draft before the single
+      # public transition; a failed build or upload stays unpublished.
+      - name: Stage, verify and publish release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          EXPECTED="Front_Porch_AI-Linux.AppImage Front_Porch_AI-Linux.deb \
-            Front_Porch_AI-Linux.rpm Front_Porch_AI_Linux.tar.gz \
-            Front_Porch_AI_Setup.exe Front_Porch_AI.pkg"
-          ASSETS=$(gh release view "${GITHUB_REF_NAME}" \
-            --repo "${GITHUB_REPOSITORY}" \
-            --json assets --jq '.assets[] | "\(.name) \(.size)"')
-          echo "Published assets:"
-          echo "$ASSETS"
-          MISSING=0
-          for NAME in $EXPECTED; do
-            SIZE=$(echo "$ASSETS" | awk -v n="$NAME" '$1 == n {print $2}')
-            if [ -z "$SIZE" ]; then
-              echo "::error::release asset MISSING: $NAME"
-              MISSING=1
-            elif [ "$SIZE" -lt 1000000 ]; then
-              # Every installer is tens of MB; anything under 1 MB is a
-              # truncated upload or an error page, not a build.
-              echo "::error::release asset SUSPICIOUSLY SMALL (${SIZE} bytes): $NAME"
-              MISSING=1
-            fi
-          done
-          [ "$MISSING" -eq 0 ] || exit 1
-          echo "✓ all $(echo $EXPECTED | wc -w) installers present and sized"
+          export RELEASE_COMMIT="$(git rev-parse HEAD)"
+          bash tools/stable-release.sh publish
 
   # ── Publish .deb to APT repository at apt.frontporchai.app ──
   publish-apt:
