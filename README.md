@@ -11,7 +11,7 @@
   <img alt="Branch: Rawhide (development)" src="https://img.shields.io/badge/Branch-Rawhide-FFC44D?labelColor=2B1B0C">
 </p>
 
-**Character chat where what you say leaves a mark.**
+**Character chat where what you say leaves a mark. Build with characters who do, too.**
 
 Front Porch AI is a free, open-source desktop app (Windows, macOS, Linux) for character chat and roleplay. It runs on your own machine, with KoboldCpp, oMLX or LM Studio, or a remote API if you prefer. The difference is **Porch Life**. With it switched on, every message you send moves something. Bond, trust and mood shift with how your words land; as the story's clock moves forward, needs like hunger and energy wear down; each chat keeps its own journal; and over a long story the character changes, with every step shown and undone if you regenerate.
 
@@ -28,6 +28,18 @@ This is the **Rawhide** README, the rolling development branch. Tagged stable re
 ---
 
 ## What makes it different
+
+### Waifu Coder: build with your characters
+
+**Waifu Coder** gives your library characters a seat on a coding team. Pick a project folder, invite teammates, then plan, build and review together. Front Porch manages its own OpenCode session; you choose the coding model and how much access it gets.
+
+Assign tasks on the project board, hand work to a reviewer, inspect changes and keep a record of the team's decisions. Each teammate can have their own role and coding model. Friendship, respect, friendly rivalry and shared jokes can grow as the team works together, while optional project memory keeps useful lessons for the next session.
+
+New to the workspace? Take the built-in Clock workshop tour, which uses a practice project to walk through the controls. Waifu Coder is desktop-only.
+
+<p align="center"><img src="docs/screenshots/waifu-coder/current-workspace-dark.png" width="100%" alt="Waifu Coder workspace with character teammates, coding conversation and change preview"></p>
+
+<p align="center"><img src="docs/screenshots/waifu-coder/board-approvals-dark.png" width="100%" alt="Waifu Coder project board with assigned tasks, reviews and team chat"></p>
 
 <img src="docs/assets/readme/section-words.svg" width="100%" alt="Your words have consequences">
 
@@ -99,7 +111,6 @@ A local app can't be switched off on you. Your library lives in a folder you con
 - **Backends:** KoboldCpp, oMLX (Apple Silicon), LM Studio, OpenRouter, Nano-GPT, xAI, or any OpenAI-compatible URL. Intel Macs can't run local models, so pick a remote backend; the app won't switch you silently.
 - **Looks:** eight themes, light and dark, with your own accent colour and fonts.
 - **Backups:** local snapshots every 30 minutes plus seven daily copies, one-click restore, and an optional full backup that includes settings. No cloud sync.
-- **Waifu Coder:** a managed [OpenCode](https://github.com/anomalyco/opencode) coding session on localhost, using its own pinned build.
 
 ### How it compares
 
