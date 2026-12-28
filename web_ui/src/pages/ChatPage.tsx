@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
 import { CastBar } from '../components/CastBar';
 import { DirectorStrip, ExitUndoBar } from '../components/DirectorStrip';
@@ -46,6 +46,7 @@ import { ChatSessionId } from './chat/ChatSessionId';
 
 export function ChatPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { isDesktop, isPhone } = useLayout();
   const followStreamingReplies = useFollowStreamingReplies();
   const evaluationView = useEvaluationView();
@@ -85,6 +86,18 @@ export function ChatPage() {
     senderLabelShown,
     transcriptVersion: `${state?.messages?.length ?? 0}|${lastTranscriptMsg?.text?.length ?? 0}`,
   });
+  const consumedArchiveJump = useRef<string | null>(null);
+  const revealArchiveIndex = find.revealIndex;
+  const archiveJump = (location.state as { archiveJump?: { sessionId: string; index: number } } | null)?.archiveJump;
+  useEffect(() => {
+    if (!archiveJump || consumedArchiveJump.current === location.key ||
+        !state || state.sessionId !== archiveJump.sessionId || opening || switching ||
+        state.isLoadingSession || state.isBackfillingHistory || state.hasOlderHistory) return;
+    consumedArchiveJump.current = location.key;
+    if (state.messages.some((m) => m.index === archiveJump.index)) {
+      revealArchiveIndex(archiveJump.index);
+    }
+  }, [archiveJump, state, opening, switching, location.key, revealArchiveIndex]);
   const [draft, setDraft] = useState('');
   const composerHasUserLine = useMemo(
     () => (state?.messages ?? []).some((m) => m.isUser),

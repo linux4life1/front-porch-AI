@@ -1,0 +1,63 @@
+/* Copyright (C) 2026 Front Porch AI; SPDX-License-Identifier: AGPL-3.0-or-later */
+.modal.archive-search {
+  width: min(728px, calc(100vw - 32px));
+  height: min(var(--archive-dialog-height, 648px), calc(100dvh - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 24px;
+  overflow-y: auto;
+}
+#archive-search-title, button.ghost.archive-search-trigger {
+  display: inline-flex; align-items: center; gap: 8px;
+}
+#archive-search-title svg { color: var(--muted); }
+button.ghost.archive-search-trigger, button.ghost.archive-search-close {
+  color: var(--accent); border-color: transparent;
+}
+.archive-search-form { display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+.archive-search-form label { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.archive-search-form input, .archive-search-form select {
+  width: 100%; min-width: 0; box-sizing: border-box; font: inherit; font-size: 16px; margin-bottom: 0;
+  padding: 4px 0 8px; border: 0; border-radius: 0; border-bottom: 1px solid var(--border);
+  background: transparent; color: var(--text);
+}
+.archive-search-form input:focus, .archive-search-form select:focus { border-bottom-color: var(--accent); }
+.archive-search-filter { display: flex; align-items: flex-end; gap: 12px; }
+.archive-search-filter button.primary { border-radius: 999px; min-width: 96px; align-self: center; }
+.archive-search-list { min-height: 0; overflow-y: auto; flex: 1; }
+.archive-search-count { font-weight: 600; }
+.archive-search-list .conv-list { gap: 8px; }
+.archive-search-list button.conv-item {
+  display: flex; flex-direction: row; align-items: center; gap: 12px;
+  border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; color: var(--text); background: var(--surface-2);
+}
+.archive-search-list button.conv-item:hover { background: color-mix(in srgb, var(--surface-2) 92%, var(--porch-honey)); }
+.archive-search-list button.conv-item svg { color: var(--muted); flex-shrink: 0; }
+.archive-search-result-copy { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 4px; }
+.archive-search-result-title { display: flex; align-items: flex-start; gap: 8px; }
+.archive-search-result-copy .conv-preview { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.archive-search-owner-icon, .archive-search-kind {
+  flex-shrink: 0; background: color-mix(in srgb, var(--porch-honey) 14%, transparent); color: var(--porch-honey);
+  border-radius: 8px;
+}
+.archive-search-owner-icon { display: grid; place-content: center; width: 36px; height: 36px; }
+.archive-search-list button.conv-item .archive-search-owner-icon svg { color: var(--porch-honey); }
+.archive-search-kind { color: var(--text); border-radius: 6px; font-size: 11px; font-weight: 600; padding: 2px 7px; }
+mark.archive-search-hit { background: color-mix(in srgb, var(--porch-honey) 25%, transparent); color: inherit; font-weight: 600; border-radius: 3px; }
+.archive-search-snippet { overflow-wrap: anywhere; text-align: left; font-weight: normal; font-size: 14px; color: var(--text); }
+.archive-search-caption { font-size: 13px; }
+.archive-search p { margin: 0; }
+.archive-search-list > p { height: 100%; display: grid; align-content: center; text-align: center; }
+
+@media (max-width: 600px) {
+  .modal.archive-search { padding: 16px; }
+  /* The phone result cards wrap their title, badge and excerpt. Give that
+     real responsive adaptation more vertical room, still bounded by viewport. */
+  .modal.archive-search.has-results { height: min(calc(var(--archive-dialog-height, 648px) + 120px), 672px, calc(100dvh - 32px)); }
+  .archive-search-result-copy .conv-preview { white-space: normal; }
+  .archive-search-list button.conv-item { padding: 10px 8px; gap: 8px; }
+  .archive-search-result-title { flex-wrap: wrap; gap: 4px; }
+  .archive-search-result-copy .conv-preview { flex: 1 0 100%; }
+}
+
+.archive-search-progress > div { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.archive-search-progress progress { width: 100%; height: 4px; accent-color: var(--accent); }
