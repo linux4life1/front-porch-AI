@@ -80,3 +80,6 @@ Group Dynamics (row 1) with Midnight dark.
 ## Character voice creation
 
 - Shared model-download status and controls in Harbor light and dark, including cancel during download and retry after failed verification. Covered by `widget/voice_creator_model_download_golden_test.dart`.
+
+### Optional Aero chrome
+The ninth theme shares native palette, static skyline geometry, pane and action gradients with WebUI. The production library rail/grid (Porch before, Aero after, both modes), gallery picker and chat header/tag dialog have targeted native fixtures in `aero_theme_golden_test.dart`. Real host-wide picker, library and chat at wide and phone sizes in both modes are covered in the WebUI visual suite. Existing themes stay flat; ambient scene choices remain independent.

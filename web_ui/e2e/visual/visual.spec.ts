@@ -300,3 +300,59 @@ test.describe('web screenshot goldens', () => {
     });
   });
 });
+// Real host-wide picker, persisted theme and actual wide and phone layouts.
+// Capture the same library/chat in both modes and a Porch before-image.
+test('Aero optional chrome: library, chat and picker on wide and phone', async ({ page }, testInfo) => {
+  test.setTimeout(180_000);
+  await prepare(page);
+  type ThemeState = { appearance: { themeId: string; accent: string | null }; theme: { mode: string; chrome?: string } };
+  const read = async (): Promise<ThemeState> => (await page.request.get('/api/settings')).json();
+  const old = await read();
+  const set = async (themeId: string, darkMode: boolean) => {
+    expect((await page.request.post('/api/settings', { data: { themeId, darkMode, accent: '' } })).ok()).toBe(true);
+  };
+  const shot = async (name: string, mask: Locator[]) => {
+    await page.mouse.move(0, 0);
+    if (testInfo.config.updateSnapshots === 'all') {
+      await page.screenshot({ path: testInfo.snapshotPath(`aero-proof-${name}.png`), animations: 'disabled', caret: 'hide' });
+    }
+    await expect(page).toHaveScreenshot(`aero-${name}.png`, { ...SHOT, mask });
+  };
+  const libraryMasks = () => [page.locator('.lib-art, .lib-msgs, .spinner, .lib-load-more, .sel-count')];
+  try {
+    await set('porch', true);
+    await openRoute(page, '/');
+    await expect(page.locator('.lib-card').filter({ hasText: GOLDEN })).toBeVisible();
+    await shot('porch-library-wide', libraryMasks());
+    await openRoute(page, '/settings');
+    await openSettingsTab(page, 'appearance');
+    const card = page.getByRole('radio', { name: 'Aero theme' });
+    await expect(card).toBeVisible();
+    await card.click();
+    await expect.poll(async () => (await read()).appearance.themeId).toBe('aero');
+    await expect(page.locator('html')).toHaveAttribute('data-theme-chrome', 'aero');
+    await page.reload();
+    await openSettingsTab(page, 'appearance');
+    await expect(card).toHaveAttribute('aria-checked', 'true');
+    await card.scrollIntoViewIfNeeded();
+    await shot('picker-wide', []);
+    for (const mode of ['dark', 'light'] as const) {
+      await set('aero', mode === 'dark');
+      for (const viewport of ['wide', 'phone'] as const) {
+        await page.setViewportSize(viewport === 'wide' ? { width: 1440, height: 900 } : { width: 390, height: 844 });
+        await openRoute(page, '/');
+        await expect(page.locator('html')).toHaveAttribute('data-theme', mode);
+        await expect(page.locator('html')).toHaveAttribute('data-theme-chrome', 'aero');
+        await expect(page.locator('.lib-card').filter({ hasText: GOLDEN })).toBeVisible();
+        await shot(`library-${mode}-${viewport}`, libraryMasks());
+        await openGoldenChat(page);
+        await expect(page.locator('html')).toHaveAttribute('data-theme-chrome', 'aero');
+        await shot(`chat-${mode}-${viewport}`, chatMasks(page));
+      }
+    }
+  } finally {
+    expect((await page.request.post('/api/settings', { data: {
+      themeId: old.appearance.themeId, darkMode: old.theme.mode === 'dark', accent: old.appearance.accent ?? '',
+    } })).ok()).toBe(true);
+  }
+});
