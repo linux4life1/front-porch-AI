@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../api/client';
 import { IconArchiveGroup, IconArchiveSearch, IconChevronRight, IconUser } from '../chatLineIcons';
@@ -195,7 +195,7 @@ export function ArchiveSearchDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="drawer-backdrop center" onClick={(e) => { if (e.target === e.currentTarget && !opening) onClose(); }}>
-      <div ref={dialogRef} className="modal archive-search" style={{ height: `min(${dialogHeight}px, calc(100dvh - 32px))` }} role="dialog" aria-modal="true" aria-labelledby="archive-search-title">
+      <div ref={dialogRef} className={`modal archive-search${hits.length ? ' has-results' : ''}`} style={{ '--archive-dialog-height': `${dialogHeight}px` } as CSSProperties} role="dialog" aria-modal="true" aria-labelledby="archive-search-title">
         <div className="drawer-head">
           <span id="archive-search-title"><IconArchiveSearch size={20} /> Search chats</span>
         </div>

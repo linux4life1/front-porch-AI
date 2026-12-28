@@ -250,14 +250,14 @@ class _ArchiveSearchDialogState extends State<ArchiveSearchDialog> {
                                   decoration: BoxDecoration(color: honey.withValues(alpha: 0.14), borderRadius: corners.circular(6)),
                                   child: Text(
                                     group ? 'Group' : 'Character',
-                                    style: TextStyle(color: honey, fontSize: 11, fontWeight: FontWeight.w600),
+                                    style: TextStyle(color: AppColors.textPrimary(context), fontSize: 11, fontWeight: FontWeight.w600),
                                   ),
                                 ),
                               ],
                             ),
                             subtitle: Text.rich(
                               TextSpan(
-                                style: TextStyle(color: AppColors.textSecondary(context)),
+                                style: TextStyle(color: AppColors.textPrimary(context)),
                                 children: [
                                   TextSpan(text: '${hit.sessionDate} · ${hit.sender}: '),
                                   for (final part in archiveSnippetParts(hit.snippet, _query.text))

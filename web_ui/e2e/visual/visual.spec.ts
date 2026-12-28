@@ -366,6 +366,22 @@ test.describe('web screenshot goldens', () => {
         const dialogBox = await dialog.boundingBox();
         expect(dialogBox?.width ?? 0).toBeGreaterThan(name === 'wide' ? 680 : 340);
         expect(dialogBox?.width ?? Infinity).toBeLessThanOrEqual(name === 'wide' ? 740 : viewport.width);
+        if (name === 'phone') {
+          // Two ordinary wrapped results fit the full phone viewport. A
+          // reduced viewport (as when typing) keeps Close visible and the
+          // results pane independently scrollable rather than overflowing.
+          await expect(dialog.locator('.conv-item').nth(1)).toBeInViewport({ ratio: 0.98 });
+          await page.setViewportSize({ width: 400, height: 540 });
+          await expect(dialog).toBeInViewport({ ratio: 0.98 });
+          await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeInViewport();
+          const list = dialog.locator('.archive-search-list');
+          expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+          await list.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+          await expect(dialog.locator('.conv-item').nth(1)).toBeInViewport({ ratio: 0.9 });
+          await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeInViewport();
+          await page.setViewportSize(viewport);
+          await list.evaluate((el) => { el.scrollTop = 0; });
+        }
         await page.mouse.move(0, 0);
         // Only the pinned screenshot regeneration job needs unmasked proof
         // of the actual page. Its existing PNG collector picks these up; they

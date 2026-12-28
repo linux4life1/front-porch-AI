@@ -1,7 +1,7 @@
 /* Copyright (C) 2026 Front Porch AI; SPDX-License-Identifier: AGPL-3.0-or-later */
 .modal.archive-search {
   width: min(728px, calc(100vw - 32px));
-  height: min(648px, calc(100dvh - 32px));
+  height: min(var(--archive-dialog-height, 648px), calc(100dvh - 32px));
   max-height: calc(100dvh - 32px);
   padding: 24px;
   overflow-y: auto;
@@ -41,15 +41,18 @@ button.ghost.archive-search-trigger, button.ghost.archive-search-close {
 }
 .archive-search-owner-icon { display: grid; place-content: center; width: 36px; height: 36px; }
 .archive-search-list button.conv-item .archive-search-owner-icon svg { color: var(--porch-honey); }
-.archive-search-kind { border-radius: 6px; font-size: 11px; font-weight: 600; padding: 2px 7px; }
+.archive-search-kind { color: var(--text); border-radius: 6px; font-size: 11px; font-weight: 600; padding: 2px 7px; }
 mark.archive-search-hit { background: color-mix(in srgb, var(--porch-honey) 25%, transparent); color: inherit; font-weight: 600; border-radius: 3px; }
-.archive-search-snippet { overflow-wrap: anywhere; text-align: left; font-weight: normal; font-size: 14px; color: var(--muted); }
+.archive-search-snippet { overflow-wrap: anywhere; text-align: left; font-weight: normal; font-size: 14px; color: var(--text); }
 .archive-search-caption { font-size: 13px; }
 .archive-search p { margin: 0; }
 .archive-search-list > p { height: 100%; display: grid; align-content: center; text-align: center; }
 
 @media (max-width: 600px) {
   .modal.archive-search { padding: 16px; }
+  /* The phone result cards wrap their title, badge and excerpt. Give that
+     real responsive adaptation more vertical room, still bounded by viewport. */
+  .modal.archive-search.has-results { height: min(calc(var(--archive-dialog-height, 648px) + 120px), 672px, calc(100dvh - 32px)); }
   .archive-search-result-copy .conv-preview { white-space: normal; }
   .archive-search-list button.conv-item { padding: 10px 8px; gap: 8px; }
   .archive-search-result-title { flex-wrap: wrap; gap: 4px; }
