@@ -133,10 +133,22 @@ void main() {
     }
     final groups = GroupChatRepository(h.base.storage, h.db);
     await h.chat.setActiveGroup(GroupChat(id: 'group-history', name: 'Demo Cast'), groupRepo: groups);
+    // A group without a greeting has no saved conversation until somebody
+    // speaks. Persist a real turn in each chat before exercising history.
+    h.chat.setNextCharacter(h.chat.groupCharacters.firstWhere((c) => c.name == 'Ada'));
+    await h.chat.sendMessage('This is the group chat we will keep.');
+    await h.settle();
+    await h.chat.flushPendingSaves();
     final preserved = h.chat.currentSessionId!;
+    expect(await h.db.getSessionById(preserved), isNotNull);
     await h.chat.startNewChat();
+    h.chat.setNextCharacter(h.chat.groupCharacters.firstWhere((c) => c.name == 'Ada'));
+    await h.chat.sendMessage('This is the group chat we will delete.');
+    await h.settle();
+    await h.chat.flushPendingSaves();
     final deletedId = h.chat.currentSessionId!;
     expect(deletedId, isNot(preserved));
+    expect(await h.db.getSessionById(deletedId), isNotNull);
     await h.chat.deleteSessions([deletedId]);
     await h.chat.flushPendingSaves();
     expect(h.chat.currentSessionId, preserved);
