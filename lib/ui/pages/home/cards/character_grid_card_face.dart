@@ -133,7 +133,7 @@ class CharacterGridCardFullBody extends StatelessWidget {
           child: character.imagePath != null
               ? CharacterGridCardCover(character: character, file: onResolveCharImage(character), imageCacheEpoch: imageCacheEpoch, size: isCompact ? 32 : 64)
               : Container(
-                  color: AppColors.surfaceContainerOf(context),
+                  color: AeroChrome.enabled(context) ? Colors.transparent : AppColors.surfaceContainerOf(context),
                   child: Icon(Icons.person, size: isCompact ? 32 : 64, color: AppColors.iconSecondary(context)),
                 ),
         ),

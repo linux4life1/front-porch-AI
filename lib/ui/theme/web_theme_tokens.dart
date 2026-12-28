@@ -19,6 +19,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
+import 'aero_chrome.dart';
 import 'app_palette.dart';
 import 'studio_colors.dart';
 
@@ -27,9 +28,36 @@ class WebThemeTokens {
 
   static Map<String, Object> wire(AppThemePalettes palettes, {required bool isDark}) => {
     'mode': isDark ? 'dark' : 'light',
-    'dark': resolve(palettes.dark, Brightness.dark),
-    'light': resolve(palettes.light, Brightness.light),
+    if (palettes.chrome == AppChrome.aero) 'chrome': 'aero',
+    'dark': {...resolve(palettes.dark, Brightness.dark), if (palettes.chrome == AppChrome.aero) ...aero(palettes.dark, Brightness.dark)},
+    'light': {...resolve(palettes.light, Brightness.light), if (palettes.chrome == AppChrome.aero) ...aero(palettes.light, Brightness.light)},
   };
+
+  /// Native geometry and gradient stops are the wire source of truth.
+  static Map<String, String> aero(AppPalette p, Brightness brightness) {
+    String gradient(LinearGradient g, String direction) => 'linear-gradient($direction, ${[
+      for (var i = 0; i < g.colors.length; i++) '${css(g.colors[i])} ${(g.stops![i] * 100).toStringAsFixed(2)}%',
+    ].join(', ')})';
+    final ink = AeroChrome.skylineInk(p, brightness);
+    final lights = AeroChrome.windowInk(p, brightness);
+    final skyline = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" preserveAspectRatio="none">'
+        '<g fill="${css(ink.withValues(alpha: 1))}" fill-opacity="${ink.a}">'
+        '${AeroChrome.towers.map((t) => '<rect x="${(t.$1 * 1000).round()}" y="${(t.$2 * 1000).round()}" width="${(t.$3 * 1000).round()}" height="${((1 - t.$2) * 1000).round()}"/>').join()}'
+        '</g><g fill="${css(lights.withValues(alpha: 1))}" fill-opacity="${lights.a}">'
+        '${AeroChrome.windows.map((t) => '<rect x="${(t.$1 * 1000).round()}" y="${(t.$2 * 1000).round()}" width="${(t.$3 * 1000).round()}" height="${(t.$4 * 1000).round()}" rx="1"/>').join()}'
+        '</g></svg>';
+    return {
+      'aero-card': gradient(AeroChrome.panelGradient(p, brightness, base: p.card), 'to bottom'),
+      'aero-surface': gradient(AeroChrome.panelGradient(p, brightness, base: p.surface), 'to bottom'),
+      'aero-container': gradient(AeroChrome.panelGradient(p, brightness, base: p.surfaceContainer), 'to bottom'),
+      'aero-sky': gradient(AeroChrome.skyGradient(p, brightness), 'to bottom'),
+      'aero-skyline': 'url("data:image/svg+xml,${Uri.encodeComponent(skyline)}")',
+      'aero-sheen': gradient(AeroChrome.actionSheen(p, brightness), 'to bottom'),
+      'aero-action': gradient(AeroChrome.actionGradient(p, brightness), 'to bottom'),
+      'aero-edge': css(AeroChrome.edge(p, brightness)),
+      'on-accent': css(p.onAccent),
+    };
+  }
 
   static Map<String, String> resolve(AppPalette p, Brightness brightness) {
     final dark = brightness == Brightness.dark;

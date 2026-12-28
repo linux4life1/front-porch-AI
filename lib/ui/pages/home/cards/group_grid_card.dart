@@ -97,7 +97,7 @@ class _GroupGridCardState extends State<GroupGridCard> {
       builder: (context, snapshot) {
         final memberFiles = snapshot.data ?? <File>[];
         final card = Card(
-          color: AppColors.cardOf(context),
+          color: AeroChrome.enabled(context) ? Colors.transparent : AppColors.cardOf(context),
           clipBehavior: Clip.antiAlias,
           shape: RoundedRectangleBorder(
             borderRadius: AppCorners.of(context).circular(16),
@@ -116,6 +116,7 @@ class _GroupGridCardState extends State<GroupGridCard> {
             },
             child: Stack(
               children: [
+                if (AeroChrome.enabled(context)) Positioned.fill(child: IgnorePointer(child: Ink(decoration: AeroChrome.panel(context, base: AppColors.cardOf(context))))),
                 LayoutBuilder(
                   builder: (context, constraints) {
                     final h = constraints.maxHeight;

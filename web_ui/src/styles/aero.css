@@ -1,0 +1,34 @@
+/* Copyright (C) 2026 Front Porch AI — SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Optional static glass: wire supplies exact native gradient/sky tokens.
+   No animated rain, full-app blur or changes to chat ambient selection. */
+:root[data-theme-chrome="aero"] .app-shell {
+  background-image: var(--aero-skyline), var(--aero-sky);
+  background-size: 100% 100%;
+}
+:root[data-theme-chrome="aero"] :is(.side-nav, .app-header, .chat-header, .chat-sidebar-drawer, .chat-sidebar, .settings-tabs, .sessions-drawer, .settings-drawer) {
+  background-color: transparent;
+  background-image: var(--aero-surface);
+  border-color: var(--aero-edge);
+}
+:root[data-theme-chrome="aero"] :is(.lib-card, .card, .settings-group-card, .wide-card, .insight-section) {
+  background-color: transparent;
+  background-image: var(--aero-card);
+  border-color: var(--aero-edge);
+}
+:root[data-theme-chrome="aero"] .modal {
+  background-color: color-mix(in srgb, var(--surface) 88%, transparent);
+  border-color: var(--aero-edge);
+}
+:root[data-theme-chrome="aero"] .chat-composer-wrap {
+  background-color: transparent;
+  background-image: var(--aero-container);
+}
+:root[data-theme-chrome="aero"] .lib-art { background-color: transparent; }
+:root[data-theme-chrome="aero"] :is(button.primary, button.ghost, .side-nav .nav-item.active):not(:disabled) {
+  background-image: var(--aero-sheen);
+}
+/* A clipped, restrained blur per major pane, never per library card. */
+:root[data-theme-chrome="aero"] :is(.side-nav, .app-header, .chat-header, .modal) {
+  backdrop-filter: blur(7px);
+}
+:root[data-theme-chrome="aero"] :is(.lib-card:hover,.lib-card.drop-over) { border-color: var(--accent); }

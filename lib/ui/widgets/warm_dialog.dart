@@ -61,10 +61,10 @@ class WarmDialog extends StatelessWidget {
     if (studio != null) return _creator(ctx, studio);
     final tint = destructive ? AppColors.negativeAccentOf(ctx) : accent;
     return AlertDialog(
-      backgroundColor: AppColors.surfaceOf(ctx),
+      backgroundColor: AeroChrome.enabled(ctx) ? AppColors.surfaceOf(ctx).withValues(alpha: .88) : AppColors.surfaceOf(ctx),
       shape: RoundedRectangleBorder(
         borderRadius: AppCorners.of(ctx).circular(12),
-        side: BorderSide(color: tint?.withValues(alpha: 0.5) ?? AppColors.borderOf(ctx).withValues(alpha: 0.6)),
+        side: BorderSide(color: tint?.withValues(alpha: 0.5) ?? (AeroChrome.enabled(ctx) ? AeroChrome.edge(AppPalette.of(ctx), Theme.of(ctx).brightness) : AppColors.borderOf(ctx).withValues(alpha: 0.6))),
       ),
       title: Row(
         children: [
