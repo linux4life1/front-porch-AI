@@ -303,7 +303,7 @@ test.describe('web screenshot goldens', () => {
 // Real host-wide picker, persisted theme and actual wide and phone layouts.
 // Capture the same library/chat in both modes and a Porch before-image.
 test('Aero optional chrome: library, chat and picker on wide and phone', async ({ page }, testInfo) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   await prepare(page);
   type ThemeState = { appearance: { themeId: string; accent: string | null }; theme: { mode: string; chrome?: string } };
   const read = async (): Promise<ThemeState> => (await page.request.get('/api/settings')).json();
@@ -344,12 +344,30 @@ test('Aero optional chrome: library, chat and picker on wide and phone', async (
         await expect(page.locator('html')).toHaveAttribute('data-theme', mode);
         await expect(page.locator('html')).toHaveAttribute('data-theme-chrome', 'aero');
         await expect(page.locator('.lib-card').filter({ hasText: GOLDEN })).toBeVisible();
+        const sky = await page.locator('.app-shell').evaluate((el) => getComputedStyle(el).backgroundImage);
+        expect(sky).toContain('data:image/svg+xml');
+        expect(sky).toContain('linear-gradient');
         await shot(`library-${mode}-${viewport}`, libraryMasks());
+        if (mode === 'dark') {
+          await page.getByTitle('New Folder', { exact: true }).click();
+          const modal = page.locator('.modal').filter({ hasText: 'New folder' });
+          await expect(modal).toBeVisible();
+          await expect.poll(() => modal.evaluate((el) => getComputedStyle(el).backdropFilter)).toContain('blur');
+          await modal.locator('input').fill('Moonlit archive');
+          await shot(`folder-dialog-${viewport}`, libraryMasks());
+          await modal.getByRole('button', { name: 'Cancel' }).click();
+        }
         await openGoldenChat(page);
         await expect(page.locator('html')).toHaveAttribute('data-theme-chrome', 'aero');
         await shot(`chat-${mode}-${viewport}`, chatMasks(page));
       }
     }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openRoute(page, '/settings');
+    await openSettingsTab(page, 'appearance');
+    await expect(card).toHaveAttribute('aria-checked', 'true');
+    await card.scrollIntoViewIfNeeded();
+    await shot('picker-light-phone', []);
   } finally {
     expect((await page.request.post('/api/settings', { data: {
       themeId: old.appearance.themeId, darkMode: old.theme.mode === 'dark', accent: old.appearance.accent ?? '',

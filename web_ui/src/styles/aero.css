@@ -16,7 +16,7 @@
   border-color: var(--aero-edge);
 }
 :root[data-theme-chrome="aero"] .modal {
-  background-color: color-mix(in srgb, var(--surface) 88%, transparent);
+  background-color: color-mix(in srgb, var(--surface) 80%, transparent);
   border-color: var(--aero-edge);
 }
 :root[data-theme-chrome="aero"] .chat-input {

@@ -10,7 +10,7 @@ import 'package:front_porch_ai/models/character_card.dart';
 import 'package:front_porch_ai/models/chat_message.dart';
 import 'package:front_porch_ai/models/chat_participant.dart';
 import 'package:front_porch_ai/services/services.dart';
-import 'package:front_porch_ai/ui/dialogs/tag_dialog.dart';
+import 'package:front_porch_ai/ui/widgets/warm_dialog.dart';
 import 'package:front_porch_ai/ui/chat_components/bubbles/message_bubble.dart';
 import 'package:front_porch_ai/ui/settings/widgets/settings_group_card.dart';
 import 'package:front_porch_ai/ui/settings/tabs/appearance_tab/theme_card_grid.dart';
@@ -37,6 +37,7 @@ void main() {
     await expectThemedGoldens(tester, child: widget, group: 'aero_theme', name: 'library', surface: const Size(1280, 820), themes: [...defaultGoldenThemes, ...aeroModes]);
     expect(find.text('Aria Vale'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
+    expect(find.byType(BackdropFilter), findsWidgets);
   });
   testWidgets('Aero is the ninth gallery card and actual picker saves it', (tester) async {
     final storage = (await tester.runAsync(makeGoldenStorage))!;
@@ -90,10 +91,17 @@ void main() {
       expect(find.byType(MessageBubble), findsNWidgets(2));
     }
   });
-  testWidgets('production glass tag dialog before/after', (tester) async {
-    final widget = Builder(builder: (context) => AeroChrome.sky(context, Center(child: TagDialog(character: CharacterCard(name: 'Aria Vale', tags: ['mystery'])))));
-    await expectThemedGoldens(tester, child: widget, group: 'aero_theme', name: 'tag_dialog', surface: const Size(720, 560), themes: [...defaultGoldenThemes, ...aeroModes], settle: false);
-    expect(find.byType(TagDialog), findsOneWidget);
-    expect(find.text('Save Tags'), findsOneWidget);
+  testWidgets('real WarmDialog folder prompt with glass before/after', (tester) async {
+    final widget = Builder(builder: (context) => AeroChrome.sky(context, Center(child: WarmDialog(
+      title: 'New Folder',
+      icon: Icons.create_new_folder,
+      accent: AppColors.porchAmberOf(context),
+      content: const TextField(decoration: InputDecoration(hintText: 'Folder name...')),
+      actions: [warmDialogCancel(context), warmDialogConfirm(context, label: 'Create', onPressed: () {})],
+    ))));
+    await expectThemedGoldens(tester, child: widget, group: 'aero_theme', name: 'folder_dialog', surface: const Size(720, 560), themes: [...defaultGoldenThemes, ...aeroModes], settle: false);
+    expect(find.byType(WarmDialog), findsOneWidget);
+    expect(find.text('New Folder'), findsOneWidget);
+    expect(find.text('Create'), findsOneWidget);
   });
 }
