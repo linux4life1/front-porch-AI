@@ -10,6 +10,8 @@ Last shipped nightly: `nightly-rawhide.20261228.4806d6136`
 
 ## Unreleased
 
+- **Manage Chats, improved.** Larger history dialogs show chat details and the last recorded model, support multi-select deletion with confirmation, and reliably remove the active conversation without recreating it. Desktop and web.
+
 
 
 

@@ -114,7 +114,8 @@ class ChatPageAppBar extends StatelessWidget implements PreferredSizeWidget {
         : '${cast.length} characters';
 
     return AppBar(
-      backgroundColor: AppColors.surfaceOf(context),
+      backgroundColor: AeroChrome.enabled(context) ? Colors.transparent : AppColors.surfaceOf(context),
+      flexibleSpace: AeroChrome.enabled(context) ? DecoratedBox(decoration: AeroChrome.panel(context, base: AppColors.surfaceOf(context))) : null,
       elevation: 0,
       leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.of(context).pop()),
       title: Row(

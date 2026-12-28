@@ -58,6 +58,7 @@ class SessionLoader {
       return;
     }
 
+    sessions = sessions.where((session) => !_store.deletingSessionIds.contains(session.id)).toList();
     if (sessions.isEmpty) {
       debugPrint('[Chat] _loadLastSession: No previous sessions found');
       _store.parentSessionId = null;
@@ -92,7 +93,7 @@ class SessionLoader {
       return;
     }
 
-    final lastSession = sessions.reduce((a, b) => a.updatedAt.isAfter(b.updatedAt) ? a : b);
+    final lastSession = sessions.reduce((a, b) => b.updatedAt.isAfter(a.updatedAt) ? b : a);
     await _store.scalars.activateSessionPersona(lastSession);
     await _cast.greetings.invalidateGreetingEval();
     _store.preserveSessionPersona = true;
@@ -134,7 +135,7 @@ class SessionLoader {
       dbSessions = await _db.getSessionsForGroup(groupId);
     } else {
       final allChars = await _db.getAllCharacters();
-      final match = allChars.where((c) {
+      final match = allChars.where((c) => c.id == charId).firstOrNull ?? allChars.where((c) {
         if (c.imagePath == null) return false;
         return path.basenameWithoutExtension(c.imagePath!) == charId;
       }).firstOrNull;
@@ -145,12 +146,13 @@ class SessionLoader {
       }
     }
 
-    final stats = await _db.getSessionListStats([for (final s in dbSessions) s.id]);
+    final ids = [for (final s in dbSessions) s.id];
+    final stats = await _db.getSessionListStats(ids);
+    final lastModels = await _db.getSessionLastModels(ids);
 
     List<Map<String, dynamic>> sessions = [];
     for (final s in dbSessions) {
-      final timestamp = int.tryParse(s.id) ?? 0;
-      final date = DateTime.fromMillisecondsSinceEpoch(timestamp);
+      final date = s.createdAt;
 
       final stat = stats[s.id];
       String preview = 'New Conversation';
@@ -172,6 +174,8 @@ class SessionLoader {
         'preview': preview,
         'message_count': stat?.count ?? 0,
         'user_message_count': stat?.userCount ?? 0,
+        'is_current': s.id == _session.currentSessionId,
+        if (lastModels[s.id] != null) 'last_model': lastModels[s.id],
         if (s.name != null) 'session_name': s.name,
         if (s.description != null) 'session_description': s.description,
         if (s.parentSession != null) 'parent_session': s.parentSession,
@@ -179,13 +183,16 @@ class SessionLoader {
       });
     }
 
-    sessions.sort((a, b) => (b['date'] as DateTime).compareTo(a['date'] as DateTime));
+    // Keep the DB's newest-first order, including its rowid tie-break for
+    // sessions whose stored creation times fall in the same second.
     return sessions;
   }
 
   Future<List<Map<String, dynamic>>> getSessions() async {
     if (_session.activeCharacter == null && _activeGroup == null) return [];
-    final charId = _h.ragCharacterId();
+    final charId = _activeGroup == null
+        ? _session.activeCharacter?.dbId ?? _h.ragCharacterId()
+        : _h.ragCharacterId();
     return getSessionsForId(charId);
   }
 
@@ -207,6 +214,7 @@ class SessionLoader {
   }
 
   Future<void> _openSession(String sessionId) async {
+    if (_store.deletingSessionIds.contains(sessionId)) return;
     if (_session.activeCharacter == null && _activeGroup == null) return;
 
     await _s.turn().waitForTurnToSettle();

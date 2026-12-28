@@ -23,6 +23,7 @@ class CharacterCardGrid extends StatelessWidget {
   const CharacterCardGrid({
     super.key,
     required this.searchQuery,
+    this.onSearchChats,
     this.cardTypeFilter,
     this.onCardTypeFilterChanged,
     required this.searchScope,
@@ -75,6 +76,7 @@ class CharacterCardGrid extends StatelessWidget {
   });
 
   final String searchQuery;
+  final VoidCallback? onSearchChats;
   final CardMode? cardTypeFilter;
   final ValueChanged<CardMode?>? onCardTypeFilterChanged;
   final SearchScope searchScope;
@@ -194,6 +196,7 @@ class CharacterCardGrid extends StatelessWidget {
         ),
         HomeGridSearchBar(
           searchController: searchController,
+          onSearchChats: onSearchChats,
           searchQuery: searchQuery,
           searchScope: searchScope,
           cardTypeFilter: cardTypeFilter,

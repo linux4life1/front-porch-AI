@@ -119,4 +119,40 @@ void main() {
 
     expect(kept(), 0);
   });
+
+  test('active group history deletion preserves and loads the remaining group conversation', () async {
+    await h.db.insertGroup(GroupsCompanion.insert(id: 'group-history', name: 'Demo Cast'));
+    for (final (id, name) in [('m-h1', 'Ada'), ('m-h2', 'Bea')]) {
+      await h.db.insertGroupMember(GroupMembersCompanion.insert(
+        id: id,
+        groupId: 'group-history',
+        name: name,
+        avatarFilename: Value('${name.toLowerCase()}.png'),
+        frontPorchExtensions: const Value('{"realism_engine":{"realism_enabled":false}}'),
+      ));
+    }
+    final groups = GroupChatRepository(h.base.storage, h.db);
+    await h.chat.setActiveGroup(GroupChat(id: 'group-history', name: 'Demo Cast'), groupRepo: groups);
+    // A group without a greeting has no saved conversation until somebody
+    // speaks. Persist a real turn in each chat before exercising history.
+    h.chat.setNextCharacter(h.chat.groupCharacters.firstWhere((c) => c.name == 'Ada'));
+    await h.chat.sendMessage('This is the group chat we will keep.');
+    await h.settle();
+    await h.chat.flushPendingSaves();
+    final preserved = h.chat.currentSessionId!;
+    expect(await h.db.getSessionById(preserved), isNotNull);
+    await h.chat.startNewChat();
+    h.chat.setNextCharacter(h.chat.groupCharacters.firstWhere((c) => c.name == 'Ada'));
+    await h.chat.sendMessage('This is the group chat we will delete.');
+    await h.settle();
+    await h.chat.flushPendingSaves();
+    final deletedId = h.chat.currentSessionId!;
+    expect(deletedId, isNot(preserved));
+    expect(await h.db.getSessionById(deletedId), isNotNull);
+    await h.chat.deleteSessions([deletedId]);
+    await h.chat.flushPendingSaves();
+    expect(h.chat.currentSessionId, preserved);
+    expect(await h.db.getSessionById(deletedId), isNull);
+    expect((await h.db.getSessionsForGroup('group-history')).map((s) => s.id), [preserved]);
+  });
 }

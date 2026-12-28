@@ -20,6 +20,7 @@ import 'package:flutter/material.dart';
 
 import 'app_corners.dart';
 import 'app_palette.dart';
+import 'aero_chrome.dart';
 import 'appearance_options.dart';
 
 class AppTheme {
@@ -43,6 +44,11 @@ class AppTheme {
     final isDark = brightness == Brightness.dark;
     final palette = isDark ? palettes.dark : palettes.light;
     final shapes = _CornerShapes.of(corners);
+    ButtonStyle? aeroButton(ButtonStyle? original) => palettes.chrome == AppChrome.aero
+        ? (original ?? const ButtonStyle()).copyWith(foregroundBuilder: (context, states, child) => states.contains(WidgetState.disabled)
+              ? child ?? const SizedBox.shrink()
+              : DecoratedBox(decoration: BoxDecoration(gradient: AeroChrome.actionSheen(palette, brightness)), child: child))
+        : original;
     return ThemeData(
       brightness: brightness,
       colorScheme: ColorScheme.fromSeed(
@@ -56,8 +62,8 @@ class AppTheme {
       dialogTheme: shapes?.dialog,
       chipTheme: shapes?.chip,
       popupMenuTheme: shapes?.menu,
-      filledButtonTheme: shapes?.filled,
-      elevatedButtonTheme: shapes?.elevated,
+      filledButtonTheme: palettes.chrome == AppChrome.aero ? FilledButtonThemeData(style: aeroButton(shapes?.filled.style)) : shapes?.filled,
+      elevatedButtonTheme: palettes.chrome == AppChrome.aero ? ElevatedButtonThemeData(style: aeroButton(shapes?.elevated.style)) : shapes?.elevated,
       outlinedButtonTheme: shapes?.outlined,
       textButtonTheme: shapes?.text,
       extensions: [palettes, AppCorners(corners)],

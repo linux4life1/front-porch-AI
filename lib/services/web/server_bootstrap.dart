@@ -17,6 +17,7 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'routes/voice_creation_routes.dart';
+import 'routes/archive_search_routes.dart';
 
 import 'package:shelf/shelf.dart' as shelf;
 import 'package:shelf_router/shelf_router.dart';
@@ -66,6 +67,7 @@ shelf.Handler buildWebHandler(WebServerDeps deps) {
     WebChatOverlayRoutes(deps.chatFacade!, router);
     WebChatPromptSourceRoutes(deps.chatFacade!, router);
     WebChatSearchRoutes(deps.chatFacade!, router);
+    WebArchiveSearchRoutes(router, database: () async => deps.db);
     WebTokenAltsRoutes(deps.chatFacade!, router);
   }
   if (deps.chatPackageFacade != null) {

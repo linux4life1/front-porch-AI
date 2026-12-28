@@ -34,6 +34,7 @@ recomputed in the web layer).
 | Inline images in messages (`![](url)`) | ✅ | `MessageContent` renders them (parity with desktop `ExternalImageWidget`). |
 | Insert a generated image into chat | ✅ | "Insert into chat" in the image panel → appends to the latest message. |
 | Sessions / conversations drawer | ✅ | List, resume, new. |
+| Saved chat archive search (#838) | ◑ | Library **Search chats** on both native and web/phone; same local SQLite lookup, owner scope, result labels, paging and exact saved-message navigation. Pinned native production-dialog goldens and actual Chromium wide/phone-sized screenshots verified, including group filter, Cancel/restart and exact saved-session navigation; constrained phone viewport scroll/Close verified. Both clients automatically continue bounded scan chunks. Live native library/transcript capture and separate phone WebKit journey remain pending. |
 | Macros (`{{char}}`, `{{user}}`, …) | ✅ | Expanded server-side in `ChatService`, so web inherits them. |
 
 ## Realism & Needs

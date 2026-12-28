@@ -29,6 +29,7 @@ class EditCastHooks {
     required this.greetingOwner,
     required this.firstMessage,
     required this.invalidateGreetingEval,
+    required this.stopIdleForDeletedChat,
     required this.stampGreetingIndex,
     required this.isOpeningGreetingChat,
     required this.seedGroupGreeting,
@@ -51,6 +52,7 @@ class EditCastHooks {
   final String Function(CharacterCard card, {String? greetingText}) firstMessage;
 
   final Future<void> Function() invalidateGreetingEval;
+  final void Function() stopIdleForDeletedChat;
   final void Function(int index) stampGreetingIndex;
 
   final bool Function() isOpeningGreetingChat;

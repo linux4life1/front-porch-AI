@@ -33,7 +33,7 @@ class ChatSessionFacade {
       raw = await _chat.getSessionsForId('group_$groupId');
     } else if (characterId != null && characterId.isNotEmpty) {
       final card = _characters.characters.where((c) => c.dbId == characterId).firstOrNull;
-      raw = card == null ? const [] : await _chat.getSessionsForId(card.stableGroupId);
+      raw = card == null ? const [] : await _chat.getSessionsForId(card.dbId ?? card.stableGroupId);
     } else {
       raw = await _chat.getSessions();
     }
@@ -43,13 +43,30 @@ class ChatSessionFacade {
     }).toList();
   }
 
-  Future<String?> apply({String? action, String? sessionId, bool startReplacement = true}) async {
+  Future<String?> apply({
+    String? action,
+    String? sessionId,
+    List<String>? sessionIds,
+    String? name,
+    String? description,
+    bool startReplacement = true,
+  }) async {
     final before = _chat.currentSessionId;
     if (action == 'new') {
       await _chat.startNewChat();
     } else if (action == 'delete') {
       if (sessionId == null || sessionId.isEmpty) return null;
       await _chat.deleteSession(sessionId, startReplacement: startReplacement);
+    } else if (action == 'delete-many') {
+      if (sessionIds == null || sessionIds.isEmpty) return null;
+      await _chat.deleteSessions(
+        sessionIds,
+        startReplacement: startReplacement,
+      );
+    } else if (action == 'rename') {
+      if (sessionId == null || sessionId.isEmpty) return null;
+      await _chat.renameSession(sessionId, name ?? '');
+      await _chat.updateSessionDescription(sessionId, description ?? '');
     } else if (sessionId != null) {
       await _chat.loadSession(sessionId);
     } else {

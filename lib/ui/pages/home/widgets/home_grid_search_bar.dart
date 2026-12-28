@@ -26,6 +26,7 @@ class HomeGridSearchBar extends StatelessWidget {
   const HomeGridSearchBar({
     super.key,
     required this.searchController,
+    this.onSearchChats,
     required this.searchQuery,
     this.cardTypeFilter,
     this.onCardTypeFilterChanged,
@@ -36,6 +37,7 @@ class HomeGridSearchBar extends StatelessWidget {
   });
 
   final TextEditingController searchController;
+  final VoidCallback? onSearchChats;
   final String searchQuery;
   final CardMode? cardTypeFilter;
   final ValueChanged<CardMode?>? onCardTypeFilterChanged;
@@ -84,9 +86,7 @@ class HomeGridSearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24.0),
-      child: TextField(
+    final field = TextField(
         controller: searchController,
         style: TextStyle(color: AppColors.textPrimary(context)),
         decoration: InputDecoration(
@@ -154,6 +154,17 @@ class HomeGridSearchBar extends StatelessWidget {
           contentPadding: const EdgeInsets.symmetric(vertical: 12),
         ),
         onChanged: onSearchQueryChanged,
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24.0),
+      child: Row(
+        children: [
+          Expanded(child: field),
+          if (onSearchChats != null) ...[
+            const SizedBox(width: 8),
+            TextButton.icon(onPressed: onSearchChats, icon: const Icon(Icons.manage_search), label: const Text('Search chats')),
+          ],
+        ],
       ),
     );
   }
