@@ -41,11 +41,11 @@ class WebThemeTokens {
     final ink = AeroChrome.skylineInk(p, brightness);
     final lights = AeroChrome.windowInk(p, brightness);
     final skyline = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" preserveAspectRatio="none">'
-        '<g fill="${css(ink.withValues(alpha: 1))}" fill-opacity="${ink.a}">'
+        '<defs><filter id="soft"><feGaussianBlur stdDeviation="1.3"/></filter></defs><g filter="url(#soft)"><g fill="${css(ink.withValues(alpha: 1))}" fill-opacity="${ink.a}">'
         '${AeroChrome.towers.map((t) => '<rect x="${(t.$1 * 1000).round()}" y="${(t.$2 * 1000).round()}" width="${(t.$3 * 1000).round()}" height="${((1 - t.$2) * 1000).round()}"/>').join()}'
         '</g><g fill="${css(lights.withValues(alpha: 1))}" fill-opacity="${lights.a}">'
         '${AeroChrome.windows.map((t) => '<rect x="${(t.$1 * 1000).round()}" y="${(t.$2 * 1000).round()}" width="${(t.$3 * 1000).round()}" height="${(t.$4 * 1000).round()}" rx="1"/>').join()}'
-        '</g></svg>';
+        '</g></g></svg>';
     return {
       'aero-card': gradient(AeroChrome.panelGradient(p, brightness, base: p.card), 'to bottom'),
       'aero-surface': gradient(AeroChrome.panelGradient(p, brightness, base: p.surface), 'to bottom'),

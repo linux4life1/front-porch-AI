@@ -7,8 +7,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:front_porch_ai/models/character_card.dart';
+import 'package:front_porch_ai/models/chat_message.dart';
+import 'package:front_porch_ai/models/chat_participant.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/dialogs/tag_dialog.dart';
+import 'package:front_porch_ai/ui/chat_components/bubbles/message_bubble.dart';
+import 'package:front_porch_ai/ui/settings/widgets/settings_group_card.dart';
 import 'package:front_porch_ai/ui/settings/tabs/appearance_tab/theme_card_grid.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/pages/chat_page_sidebar_host.dart';
@@ -21,6 +25,11 @@ const aeroModes = <GoldenTheme>[
   (theme: AppThemeId.aero, brightness: Brightness.dark),
   (theme: AppThemeId.aero, brightness: Brightness.light),
 ];
+class _AeroChat extends FakeChatService {
+  _AeroChat(CharacterCard card, List<ChatMessage> messages) : super(activeCharacter: card, messages: messages);
+  @override
+  List<ChatParticipant> get cast => [ChatParticipant(card: activeCharacter!, isHost: true)];
+}
 void main() {
   setupPathProviderMock();
   testWidgets('production rail and character grid before/after optional Aero', (tester) async {
@@ -32,7 +41,7 @@ void main() {
   testWidgets('Aero is the ninth gallery card and actual picker saves it', (tester) async {
     final storage = (await tester.runAsync(makeGoldenStorage))!;
     addTearDown(storage.dispose);
-    final host = ChangeNotifierProvider<StorageService>.value(value: storage, child: const SingleChildScrollView(child: ThemeCardGrid()));
+    final host = ChangeNotifierProvider<StorageService>.value(value: storage, child: Builder(builder: (context) => AeroChrome.sky(context, const SingleChildScrollView(child: SettingsGroupCard(children: [ThemeCardGrid()])))));
     await pumpGolden(tester, host, brightness: Brightness.dark, surface: const Size(820, 900));
     final card = find.byKey(const ValueKey('theme-card-aero'));
     expect(card, findsOneWidget);
@@ -48,15 +57,43 @@ void main() {
       expect(find.text('Aero'), findsOneWidget);
     }
   });
-  testWidgets('production chat header and glass tag dialog before/after', (tester) async {
-    final chat = FakeChatService(activeCharacter: CharacterCard(name: 'Aria Vale'));
-    addTearDown(chat.dispose);
-    final widget = Column(children: [
-      ChatPageAppBar(chatService: chat, coverFor: (_, _) => null, sidebarOpen: false, onToggleSidebar: () {}),
-      Expanded(child: Builder(builder: (context) => AeroChrome.sky(context, Center(child: TagDialog(character: CharacterCard(name: 'Aria Vale', tags: ['mystery'])))))),
-    ]);
-    await expectThemedGoldens(tester, child: widget, group: 'aero_theme', name: 'chat_header_dialog', surface: const Size(720, 560), themes: [...defaultGoldenThemes, ...aeroModes], settle: false);
-    expect(find.byType(ChatPageAppBar), findsOneWidget);
+  testWidgets('production chat header and conversation before/after', (tester) async {
+    final storage = (await tester.runAsync(makeGoldenStorage))!;
+    final character = CharacterCard(name: 'Aria Vale');
+    final lines = [
+      ChatMessage(text: 'What do you know about the lighthouse?', sender: 'User', isUser: true),
+      ChatMessage(text: 'Its lamp is lit every night, even when the sea is calm.', sender: 'Aria Vale', isUser: false),
+    ];
+    final chat = _AeroChat(character, lines);
+    final tts = FakeTtsService();
+    final persona = FakeUserPersonaService();
+    addTearDown(storage.dispose); addTearDown(chat.dispose); addTearDown(tts.dispose); addTearDown(persona.dispose);
+    final widget = MultiProvider(providers: [
+      ChangeNotifierProvider<StorageService>.value(value: storage),
+      ChangeNotifierProvider<ChatService>.value(value: chat),
+      ChangeNotifierProvider<TtsService>.value(value: tts),
+      ChangeNotifierProvider<UserPersonaService>.value(value: persona),
+    ], child: Builder(builder: (context) => AeroChrome.sky(context, Column(children: [
+      SizedBox(height: kToolbarHeight, child: ChatPageAppBar(chatService: chat, coverFor: (_, _) => null, sidebarOpen: false, onToggleSidebar: () {})),
+      const SizedBox(height: 28),
+      for (var i = 0; i < lines.length; i++)
+        MessageBubble(message: lines[i], index: i, character: character, chatService: chat),
+      const Spacer(),
+    ]))));
+    for (final mode in [...defaultGoldenThemes, ...aeroModes]) {
+      await tester.runAsync(() async {
+        await storage.appearance.setTheme(mode.theme);
+        await storage.appearance.setMode(mode.brightness == Brightness.dark ? AppThemeMode.dark : AppThemeMode.light);
+      });
+      await expectThemedGoldens(tester, child: widget, group: 'aero_theme', name: 'chat', surface: const Size(900, 640), themes: [mode], settle: false);
+      expect(find.text('Aria Vale'), findsWidgets);
+      expect(find.byType(MessageBubble), findsNWidgets(2));
+    }
+  });
+  testWidgets('production glass tag dialog before/after', (tester) async {
+    final widget = Builder(builder: (context) => AeroChrome.sky(context, Center(child: TagDialog(character: CharacterCard(name: 'Aria Vale', tags: ['mystery'])))));
+    await expectThemedGoldens(tester, child: widget, group: 'aero_theme', name: 'tag_dialog', surface: const Size(720, 560), themes: [...defaultGoldenThemes, ...aeroModes], settle: false);
+    expect(find.byType(TagDialog), findsOneWidget);
     expect(find.text('Save Tags'), findsOneWidget);
   });
 }

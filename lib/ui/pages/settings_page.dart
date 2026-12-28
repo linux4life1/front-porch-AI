@@ -27,7 +27,7 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/storage/settings/remote_provider.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-import 'package:front_porch_ai/ui/theme/app_colors.dart';
+import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/dialogs/dialogs.dart';
 
 import 'package:front_porch_ai/ui/pages/settings_page/settings_page.dart';
@@ -162,6 +162,7 @@ class _SettingsPageState extends State<SettingsPage> {
             appBar: AppBar(
               title: Text('Settings', style: theme.textTheme.titleLarge),
               backgroundColor: AppColors.backgroundOf(context).withValues(alpha: 0),
+              flexibleSpace: AeroChrome.enabled(context) ? DecoratedBox(decoration: AeroChrome.panel(context, base: AppColors.surfaceOf(context))) : null,
               elevation: 0,
               iconTheme: theme.iconTheme,
               bottom: TabBar(

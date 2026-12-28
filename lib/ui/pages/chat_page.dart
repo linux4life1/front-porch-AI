@@ -274,8 +274,8 @@ class _ChatPageState extends State<ChatPage> {
 
         return Stack(
           children: [
-            Scaffold(
-              backgroundColor: AppColors.backgroundOf(context),
+            AeroChrome.sky(context, Scaffold(
+              backgroundColor: AeroChrome.enabled(context) ? Colors.transparent : AppColors.backgroundOf(context),
               appBar: ChatPageAppBar(
                 chatService: chatService,
                 coverFor: _speakers.coverFor,
@@ -332,7 +332,7 @@ class _ChatPageState extends State<ChatPage> {
                     ),
                 ],
               ),
-            ),
+            )),
             ...buildChatPageOverlays(
               context,
               chatService: chatService,

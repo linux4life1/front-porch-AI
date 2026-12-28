@@ -55,7 +55,8 @@ void main() {
       final skyline = Uri.decodeComponent(map['aero-skyline']!);
       expect(skyline, contains('<rect'));
       expect(skyline, isNot(contains('<animate')));
-      expect(skyline, isNot(contains('<filter')));
+      expect(skyline, contains('feGaussianBlur'));
+      expect(skyline, isNot(contains('<animateTransform')));
     }
     await a.setTheme(AppThemeId.porch);
     expect(webThemeWire(a).containsKey('chrome'), isFalse);
@@ -63,6 +64,12 @@ void main() {
   });
   test('primary and accent ink read across composited glass and button sheen', () {
     final base = AppThemeId.aero.palettes;
+    for (final mode in Brightness.values) {
+      final p = mode == Brightness.dark ? base.dark : base.light;
+      for (final role in [p.card, p.surface, p.surfaceContainer]) {
+        expect(AeroChrome.panelGradient(p, mode, base: role).colors.first.a, lessThan(.65), reason: 'default Aero should visibly show the backdrop');
+      }
+    }
     for (final palettes in [base, withCustomAccent(base, const Color(0xFFA78BFA)), withCustomAccent(base, const Color(0xFF737373))]) {
       for (final mode in Brightness.values) {
         final p = mode == Brightness.dark ? palettes.dark : palettes.light;
@@ -72,6 +79,7 @@ void main() {
               final composited = Color.alphaBlend(fill, ground);
               expect(contrastRatio(p.textPrimary, composited), greaterThanOrEqualTo(4.5));
               expect(contrastRatio(p.textSecondary, composited), greaterThanOrEqualTo(4.5));
+              expect(contrastRatio(p.textTertiary, composited), greaterThanOrEqualTo(4.5));
               expect(contrastRatio(p.amber, composited), greaterThanOrEqualTo(4.5));
             }
           }

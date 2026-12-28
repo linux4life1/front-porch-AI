@@ -95,7 +95,7 @@ class _MiniChat extends StatelessWidget {
         ),
       ),
     );
-    return Row(
+    final mini = Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
@@ -108,7 +108,7 @@ class _MiniChat extends StatelessWidget {
         ),
         Expanded(
           child: Container(
-            decoration: BoxDecoration(color: aero ? null : palette.background, gradient: aero ? AeroChrome.skyGradient(palette, brightness) : null),
+            color: aero ? Colors.transparent : palette.background,
             padding: const EdgeInsets.all(8),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -122,5 +122,6 @@ class _MiniChat extends StatelessWidget {
         ),
       ],
     );
+    return aero ? AeroChrome.previewSky(palette, brightness, mini, soften: false) : mini;
   }
 }

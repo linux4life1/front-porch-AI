@@ -127,8 +127,6 @@ class ChatSurface extends StatelessWidget {
               builder: (context, backdrop, _) => Stack(
                 fit: StackFit.expand,
                 children: [
-                  if (AeroChrome.enabled(context) && backdrop == null && bgPath == null && !hasCustomBg)
-                    Positioned.fill(child: IgnorePointer(child: AeroChrome.sky(context, const SizedBox.expand()))),
                   if (backdrop != null)
                     SceneBackdropLayer(backdrop: backdrop, conditionOf: () => chatService.currentSegmentWeather?.condition.name)
                   else if (bgPath != null)

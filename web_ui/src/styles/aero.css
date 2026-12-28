@@ -5,7 +5,7 @@
   background-image: var(--aero-skyline), var(--aero-sky);
   background-size: 100% 100%;
 }
-:root[data-theme-chrome="aero"] :is(.side-nav, .app-header, .chat-header, .chat-sidebar-drawer, .chat-sidebar, .settings-tabs, .sessions-drawer, .settings-drawer) {
+:root[data-theme-chrome="aero"] :is(.side-nav, .app-header, .chat-header, .chat-sidebar-drawer, .chat-sidebar, .chat-aside, .settings-tabs, .sessions-drawer, .settings-drawer) {
   background-color: transparent;
   background-image: var(--aero-surface);
   border-color: var(--aero-edge);
@@ -19,7 +19,7 @@
   background-color: color-mix(in srgb, var(--surface) 88%, transparent);
   border-color: var(--aero-edge);
 }
-:root[data-theme-chrome="aero"] .chat-composer-wrap {
+:root[data-theme-chrome="aero"] .chat-input {
   background-color: transparent;
   background-image: var(--aero-container);
 }

@@ -14,7 +14,7 @@ class AeroChrome {
   static Color _mix(Color a, Color b, double t) => Color.lerp(a, b, t)!;
   static Color _shine(AppPalette p, Brightness mode) => mode == Brightness.dark ? p.textPrimary : p.card;
   static Color frost(Brightness mode) => mode == Brightness.dark ? AppColors.frostAccent : AppColors.frostAccentLight;
-  static bool _reads(AppPalette p, Color ground) => contrastRatio(p.textPrimary, ground) >= 4.5 && contrastRatio(p.textSecondary, ground) >= 4.5 && contrastRatio(p.amber, ground) >= 4.5;
+  static bool _reads(AppPalette p, Color ground) => contrastRatio(p.textPrimary, ground) >= 4.5 && contrastRatio(p.textSecondary, ground) >= 4.5 && contrastRatio(p.textTertiary, ground) >= 4.5 && contrastRatio(p.amber, ground) >= 4.5;
   static Color _safePanelMix(AppPalette p, Color base, Color tint, double amount) {
     for (var step = amount; step > 0; step -= .01) {
       final blended = _mix(base, tint, step);
@@ -23,7 +23,14 @@ class AeroChrome {
     return base;
   }
 
+  // All visible cards reuse the same few role gradients. Bound cache size
+  // even when users rapidly change the accent in the picker.
+  static final _panels = <(AppPalette, Brightness, Color?, bool), LinearGradient>{};
   static LinearGradient panelGradient(AppPalette p, Brightness mode, {Color? base, bool solid = false}) {
+    if (_panels.length >= 64) _panels.clear();
+    return _panels.putIfAbsent((p, mode, base, solid), () => _buildPanel(p, mode, base: base, solid: solid));
+  }
+  static LinearGradient _buildPanel(AppPalette p, Brightness mode, {Color? base, required bool solid}) {
     var surface = base ?? p.card;
     if (!_reads(p, surface)) {
       for (var step = .05; step <= 1; step += .05) {
@@ -33,9 +40,9 @@ class AeroChrome {
     }
     final ice = frost(mode);
     final body = _safePanelMix(p, surface, ice, .09);
-    final colors = [_safePanelMix(p, body, _shine(p, mode), mode == Brightness.dark ? .22 : .52), body, body, _safePanelMix(p, body, ice, .13)];
+    final colors = [_safePanelMix(p, body, _shine(p, mode), mode == Brightness.dark ? .18 : .52), body, body, _safePanelMix(p, body, ice, .13)];
     final grounds = glassGrounds(p, mode).toList(growable: false);
-    double alpha = solid ? .88 : .57;
+    double alpha = solid ? .88 : .52;
     while (alpha < 1 && !colors.every((c) => grounds.every((g) => _reads(p, Color.alphaBlend(c.withValues(alpha: alpha), g))))) {
       alpha = (alpha + .025).clamp(0.0, 1.0);
     }
@@ -82,7 +89,7 @@ class AeroChrome {
     }
   }
   static Color skylineInk(AppPalette p, Brightness mode) => (mode == Brightness.dark ? p.background : p.border).withValues(alpha: mode == Brightness.dark ? .64 : .38);
-  static Color windowInk(AppPalette p, Brightness mode) => (mode == Brightness.dark ? p.honey : p.card).withValues(alpha: mode == Brightness.dark ? .35 : .65);
+  static Color windowInk(AppPalette p, Brightness mode) => (mode == Brightness.dark ? p.honey : p.card).withValues(alpha: mode == Brightness.dark ? .28 : .65);
   static Iterable<Color> glassGrounds(AppPalette p, Brightness mode) sync* {
     for (final sky in skyGradient(p, mode).colors) {
       yield sky;
@@ -99,12 +106,20 @@ class AeroChrome {
   static Widget frostPane(BuildContext context, Widget child) => enabled(context)
       ? ClipRect(child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 7, sigmaY: 7), child: child)) : child;
   static Widget sky(BuildContext context, Widget child) => enabled(context)
-      ? DecoratedBox(decoration: BoxDecoration(gradient: skyGradient(AppPalette.of(context), Theme.of(context).brightness)),
-          child: Stack(fit: StackFit.passthrough, children: [
-            Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: _AeroSkyline(skylineInk(AppPalette.of(context), Theme.of(context).brightness), windowInk(AppPalette.of(context), Theme.of(context).brightness))))),
-            child,
-          ]))
+      ? previewSky(AppPalette.of(context), Theme.of(context).brightness, child)
       : child;
+
+  /// The picker can paint Aero before it is selected, using the same geometry.
+  static Widget previewSky(AppPalette p, Brightness mode, Widget child, {bool soften = true}) {
+    final scene = CustomPaint(painter: _AeroSkyline(skylineInk(p, mode), windowInk(p, mode)));
+    return DecoratedBox(
+      decoration: BoxDecoration(gradient: skyGradient(p, mode)),
+      child: Stack(fit: StackFit.passthrough, children: [
+        Positioned.fill(child: RepaintBoundary(child: soften ? ImageFiltered(imageFilter: ImageFilter.blur(sigmaX: 1.3, sigmaY: 1.3), child: scene) : scene)),
+        child,
+      ]),
+    );
+  }
   static Widget paneFill(BuildContext context, Widget child, {Color? base}) => enabled(context) ? Ink(decoration: panel(context, base: base), child: child) : child;
 }
 class _AeroSkyline extends CustomPainter {
