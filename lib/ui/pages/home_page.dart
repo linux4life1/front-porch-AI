@@ -25,8 +25,10 @@ import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/card_mode.dart';
 import 'package:front_porch_ai/providers/app_state.dart';
 import 'package:front_porch_ai/services/services.dart';
+import 'package:front_porch_ai/services/chat/archive_search.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 import 'package:front_porch_ai/ui/pages/home/cards/library_drag_payload.dart';
+import 'package:front_porch_ai/ui/pages/home/dialogs/archive_search_dialog.dart';
 import 'package:front_porch_ai/ui/pages/home/home_actions/home_actions.dart';
 import 'package:front_porch_ai/ui/pages/home/home_drop_zone.dart';
 import 'package:front_porch_ai/ui/pages/home/home_page_chrome.dart';
@@ -267,6 +269,18 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  Future<void> _openArchiveSearch() async {
+    try {
+      final archive = ArchiveSearch(await AppDatabase.instance());
+      if (!mounted) return;
+      final hit = await showArchiveSearchDialog(context, archive);
+      if (hit != null && mounted) await _chats.openArchiveHit(archive, hit);
+    } catch (e) {
+      debugPrint('Could not open archive search: $e');
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open saved chat search.')));
+    }
+  }
+
   Widget _wrapChatsWithDrop(BuildContext context, Widget child) {
     return HomeDropZone(
       onDrop: (sources) => HomeDropImport(context, importPorchPaths: (paths) => importHomePorchPaths(this.context, paths)).importDroppedFiles(sources),
@@ -302,6 +316,7 @@ class _HomePageState extends State<HomePage> {
             Column(
               children: [
                 HomeModeToggleBar(toggle: _buildModeToggle()),
+                TextButton.icon(onPressed: _openArchiveSearch, icon: const Icon(Icons.manage_search), label: const Text('Search chats')),
                 Expanded(
                   child: HomeEmptyLibrary(
                     onImportCards: () => HomeCardImport(context).pickCards(),
@@ -319,6 +334,7 @@ class _HomePageState extends State<HomePage> {
           HomeStatusFrame(
             content: CharacterCardGrid(
               searchQuery: _searchQuery,
+              onSearchChats: _openArchiveSearch,
               cardTypeFilter: _cardTypeFilter,
               onCardTypeFilterChanged: (value) => setState(() => _cardTypeFilter = value),
               searchScope: _searchScope,

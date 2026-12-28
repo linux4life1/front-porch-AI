@@ -299,4 +299,118 @@ test.describe('web screenshot goldens', () => {
       ],
     });
   });
+
+
+  test('saved chat archive: production dialog on wide and phone layouts', async ({ page }, testInfo) => {
+    await prepare(page);
+    const phrase = 'silver key for archive golden';
+    const chars: { id: string | number; name: string }[] = [];
+    let groupId: string | undefined;
+    try {
+      for (const [name, firstMessage] of [
+        ['Archive Golden Ana', `There is a ${phrase} beneath the mat.`],
+        ['Archive Golden Mara', 'I watch the lighthouse.'],
+      ]) {
+        const made = await page.request.post('/api/characters/create', {
+          data: { name, description: 'Synthetic local archive visual fixture.', firstMessage },
+        });
+        expect(made.ok()).toBe(true);
+        const library = (await (await page.request.get('/api/characters')).json()) as Character[];
+        const card = library.find((c) => c.name === name)!;
+        expect(card).toBeTruthy();
+        chars.push(card);
+      }
+      expect((await page.request.post('/api/chat/select', { data: { characterId: chars[0].id } })).ok()).toBe(true);
+      const created = await page.request.post('/api/groups', {
+        data: { name: 'Archive Golden Harbor', memberIds: chars.map((c) => c.id), firstMessage: `I found a ${phrase} at the lighthouse.` },
+      });
+      expect(created.ok()).toBe(true);
+      groupId = ((await created.json()) as { id: string }).id;
+      expect((await page.request.post('/api/chat/select-group', { data: { groupId } })).ok()).toBe(true);
+
+      for (const [name, viewport] of [
+        ['wide', { width: 1440, height: 900 }],
+        ['phone', { width: 400, height: 820 }],
+      ] as const) {
+        await page.setViewportSize(viewport);
+        await openRoute(page, '/');
+        await page.getByRole('button', { name: 'Search chats', exact: true }).click();
+        const dialog = page.getByRole('dialog', { name: 'Search chats' });
+        await expect(dialog).toBeVisible();
+        await dialog.getByLabel('Keyword or exact phrase').fill(phrase);
+        // Hold (but never mock) one real request to prove Cancel responds
+        // during a server scan, and that the cancelled result cannot win.
+        let release!: () => void;
+        const held = new Promise<void>((resolve) => { release = resolve; });
+        await page.route('**/api/chat/archive-search', async (route) => {
+          await held;
+          await route.continue();
+        }, { times: 1 });
+        try {
+          await dialog.getByRole('button', { name: 'Search', exact: true }).click();
+          await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeVisible();
+          await expect(dialog.getByRole('status')).toContainText('messages checked');
+          await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+          await expect(dialog.getByText('Search cancelled. Search again to restart.')).toBeVisible();
+          await dialog.getByRole('button', { name: 'Search', exact: true }).click();
+        } finally {
+          release();
+        }
+        await expect(dialog.locator('.conv-item').filter({ hasText: 'Archive Golden Ana' }).first()).toContainText(phrase);
+        await expect(dialog.locator('.conv-item').filter({ hasText: 'Archive Golden Harbor' }).first()).toContainText(phrase);
+        await expect(dialog.locator('.conv-item')).toHaveCount(2);
+        await expect(dialog.locator('mark.archive-search-hit')).toHaveCount(2);
+        await expect(dialog.locator('.archive-search-kind').filter({ hasText: 'Group' })).toHaveCount(1);
+        await expect(dialog.locator('.archive-search-kind').filter({ hasText: 'Character' })).toHaveCount(1);
+        await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeInViewport();
+        const dialogBox = await dialog.boundingBox();
+        expect(dialogBox?.width ?? 0).toBeGreaterThan(name === 'wide' ? 680 : 340);
+        expect(dialogBox?.width ?? Infinity).toBeLessThanOrEqual(name === 'wide' ? 740 : viewport.width);
+        if (name === 'phone') {
+          // Two ordinary wrapped results fit the full phone viewport. A
+          // reduced viewport (as when typing) keeps Close visible and the
+          // results pane independently scrollable rather than overflowing.
+          await expect(dialog.locator('.conv-item').nth(1)).toBeInViewport({ ratio: 0.98 });
+          await page.setViewportSize({ width: 400, height: 540 });
+          await expect(dialog).toBeInViewport({ ratio: 0.98 });
+          await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeInViewport();
+          const list = dialog.locator('.archive-search-list');
+          expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+          await list.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+          await expect(dialog.locator('.conv-item').nth(1)).toBeInViewport({ ratio: 0.9 });
+          await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeInViewport();
+          await page.setViewportSize(viewport);
+          await list.evaluate((el) => { el.scrollTop = 0; });
+        }
+        await page.mouse.move(0, 0);
+        // Only the pinned screenshot regeneration job needs unmasked proof
+        // of the actual page. Its existing PNG collector picks these up; they
+        // are reviewed for docs/screenshots, not committed as golden baselines.
+        if (testInfo.config.updateSnapshots === 'all') {
+          await page.screenshot({ path: testInfo.snapshotPath(`archive-search-proof-${name}.png`), animations: 'disabled', caret: 'hide' });
+        }
+        // The real modal is captured at both viewport widths. Only wall-clock
+        // dates are masked: names, message excerpts and layout stay compared.
+        await expect(dialog).toHaveScreenshot(`archive-search-${name}.png`, {
+          ...SHOT, mask: [dialog.locator('.archive-search-date')],
+        });
+        await dialog.getByLabel('Conversation owner').selectOption(`group:${groupId}`);
+        await dialog.getByRole('button', { name: 'Search', exact: true }).click();
+        await expect(dialog.locator('.conv-item').filter({ hasText: 'Archive Golden Harbor' }).first()).toBeVisible();
+        await expect(dialog.locator('.conv-item').filter({ hasText: 'Archive Golden Ana' })).toHaveCount(0);
+        const hits = (await (await page.request.post('/api/chat/archive-search', {
+          data: { query: phrase, ownerKind: 'group', ownerId: groupId },
+        })).json()) as { hits: { sessionId: string }[] };
+        expect(hits.hits.length).toBeGreaterThan(0);
+        await dialog.locator('.conv-item').first().click();
+        await expect(page.locator('.chat-title')).toContainText('Archive Golden Harbor');
+        await expect(page.locator('.chat-messages').getByText(`I found a ${phrase} at the lighthouse.`, { exact: true })).toBeVisible();
+        await expect.poll(async () => (await (await page.request.get('/api/chat/state')).json()).sessionId).toBe(hits.hits[0].sessionId);
+      }
+    } finally {
+      await openGoldenChat(page);
+      if (groupId) await page.request.post(`/api/groups/${groupId}/delete`);
+      for (const card of chars) await page.request.post(`/api/characters/${card.id}/delete`);
+    }
+  });
 });

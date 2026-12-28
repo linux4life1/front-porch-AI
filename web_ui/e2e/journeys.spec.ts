@@ -3385,3 +3385,63 @@ test('AI Review preserves a concurrent voice until explicit reapply and saves th
   await expect.poll(async () => (await detail()).ttsVoice ?? '').toBe('');
   expect((await detail()).zonosAccent).toEqual({ id: 'por', strength: 0.5 });
 });
+
+// Archive search reads saved greetings from the real local DB, without
+// generating a reply, and opens the exact matched conversation.
+test('archive search spans conversations, filters owners and opens a matched message', { tag: SERIAL }, async ({ page }, testInfo) => {
+  const token = Date.now();
+  const phrase = `Archive silver key ${token}`;
+  const names = [`Archive Luna ${token}`, `Archive Sol ${token}`];
+  const cards: { id: string; name: string }[] = [];
+  const oldState = await (await page.request.get('/api/chat/state')).json() as {
+    character?: { id: string }; groupId?: string; sessionId?: string;
+  };
+  let selectedSession: string | undefined;
+  try {
+    for (const name of names) {
+      const created = await page.request.post('/api/characters/create', {
+        data: { name, description: 'Synthetic saved-chat search fixture.', firstMessage: phrase },
+      });
+      expect(created.ok()).toBe(true);
+      const library = await (await page.request.get('/api/characters')).json() as { id: string; name: string }[];
+      const card = library.find((c) => c.name === name)!;
+      expect(card).toBeTruthy();
+      cards.push(card);
+      expect((await page.request.post('/api/chat/select', { data: { characterId: card.id } })).ok()).toBe(true);
+      const fresh = await page.request.post('/api/chat/session', { data: { action: 'new' } });
+      expect(fresh.ok()).toBe(true);
+      const { sessionId } = await fresh.json() as { sessionId: string };
+      if (name === names[0]) selectedSession = sessionId;
+    }
+    await openRoute(page, '/');
+    await page.getByRole('button', { name: 'Search chats', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Search chats' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByLabel('Keyword or exact phrase').fill(phrase);
+    await dialog.getByRole('button', { name: 'Search', exact: true }).click();
+    await expect(dialog.locator('.conv-item').filter({ hasText: names[0] }).first()).toContainText(phrase);
+    await expect(dialog.locator('.conv-item').filter({ hasText: names[1] }).first()).toContainText(phrase);
+    const chooser = dialog.getByLabel('Conversation owner');
+    await chooser.selectOption(`character:${cards[0].id}`);
+    await dialog.getByRole('button', { name: 'Search', exact: true }).click();
+    await expect(dialog.locator('.conv-item').filter({ hasText: names[0] }).first()).toBeVisible();
+    await expect(dialog.locator('.conv-item').filter({ hasText: names[1] })).toHaveCount(0);
+    await testInfo.attach('archive-search-real', { body: await page.screenshot(), contentType: 'image/png' });
+    // If a character's initial greeting was persisted before New Chat, both
+    // are legitimate, so identify the exact target by the actual query API.
+    const result = await (await page.request.post('/api/chat/archive-search', {
+      data: { query: phrase, ownerKind: 'character', ownerId: cards[0].id },
+    })).json() as { hits: { sessionId: string }[] };
+    expect(result.hits.some((hit) => hit.sessionId === selectedSession)).toBe(true);
+    const wanted = result.hits[0].sessionId;
+    await dialog.locator('.conv-item').first().click();
+    await expect(page.locator('.chat-title')).toContainText(names[0]);
+    await expect(page.locator('.chat-messages').getByText(phrase, { exact: true })).toBeVisible();
+    await expect.poll(async () => (await (await page.request.get('/api/chat/state')).json()).sessionId).toBe(wanted);
+  } finally {
+    if (oldState.groupId) await page.request.post('/api/chat/select-group', { data: { groupId: oldState.groupId } });
+    else if (oldState.character?.id) await page.request.post('/api/chat/select', { data: { characterId: oldState.character.id } });
+    if (oldState.sessionId) await page.request.post('/api/chat/session', { data: { sessionId: oldState.sessionId } });
+    for (const card of cards) await page.request.post(`/api/characters/${card.id}/delete`);
+  }
+});
