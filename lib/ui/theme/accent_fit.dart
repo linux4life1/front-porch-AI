@@ -57,6 +57,7 @@ FittedAccent fitAccent(Color pick, AppPalette palette, {required bool dark, doub
 bool _reads(Color c, List<Color> grounds, double minRatio) => grounds.every((g) => contrastRatio(c, g) >= minRatio) && contrastRatio(inkOn(c), c) >= 4.5;
 
 AppThemePalettes withCustomAccent(AppThemePalettes base, Color pick, {double minRatio = 4.5}) => AppThemePalettes(
+  chrome: base.chrome,
   dark: _withAccent(base.dark, fitAccent(pick, base.dark, dark: true, minRatio: minRatio)),
   light: _withAccent(base.light, fitAccent(pick, base.light, dark: false, minRatio: minRatio)),
 );
