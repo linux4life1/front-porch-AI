@@ -160,7 +160,6 @@ export function ArchiveSearchDialog({ onClose }: { onClose: () => void }) {
       <div ref={dialogRef} className="modal archive-search" role="dialog" aria-modal="true" aria-labelledby="archive-search-title">
         <div className="drawer-head">
           <span id="archive-search-title">Search chats</span>
-          <button className="link-btn" disabled={opening} onClick={onClose}>Close</button>
         </div>
         <form className="archive-search-form" onSubmit={submit}>
           <label>
@@ -193,7 +192,7 @@ export function ArchiveSearchDialog({ onClose }: { onClose: () => void }) {
                 <li key={hit.messageId}>
                   <button disabled={opening || searching} className="ghost conv-item" onClick={() => { void open(hit); }}>
                     <span className="conv-preview">{hit.owner.name} · {hit.sessionName}</span>
-                    <span className="archive-search-snippet">{hit.sessionDate} · {hit.sender}: {hit.snippet}</span>
+                    <span className="archive-search-snippet"><span className="archive-search-date">{hit.sessionDate}</span> · {hit.sender}: {hit.snippet}</span>
                   </button>
                 </li>
               ))}
@@ -201,6 +200,7 @@ export function ArchiveSearchDialog({ onClose }: { onClose: () => void }) {
           )}
         </div>
         {cursor != null && <button className="ghost" disabled={searching || opening} onClick={() => { void search(true); }}>Search older messages</button>}
+        <div className="modal-actions"><button className="ghost" disabled={opening} onClick={onClose}>Close</button></div>
       </div>
     </div>
   );

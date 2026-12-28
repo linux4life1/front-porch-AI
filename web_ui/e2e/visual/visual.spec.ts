@@ -299,4 +299,74 @@ test.describe('web screenshot goldens', () => {
       ],
     });
   });
+
+
+  test('saved chat archive: production dialog on wide and phone layouts', async ({ page }) => {
+    await prepare(page);
+    const phrase = 'silver key for archive golden';
+    const chars: { id: string | number; name: string }[] = [];
+    let groupId: string | undefined;
+    try {
+      for (const [name, firstMessage] of [
+        ['Archive Golden Ana', `There is a ${phrase} beneath the mat.`],
+        ['Archive Golden Mara', 'I watch the lighthouse.'],
+      ]) {
+        const made = await page.request.post('/api/characters/create', {
+          data: { name, description: 'Synthetic local archive visual fixture.', firstMessage },
+        });
+        expect(made.ok()).toBe(true);
+        const library = (await (await page.request.get('/api/characters')).json()) as Character[];
+        const card = library.find((c) => c.name === name)!;
+        expect(card).toBeTruthy();
+        chars.push(card);
+      }
+      expect((await page.request.post('/api/chat/select', { data: { characterId: chars[0].id } })).ok()).toBe(true);
+      expect((await page.request.post('/api/chat/session', { data: { action: 'new' } })).ok()).toBe(true);
+      const created = await page.request.post('/api/groups', {
+        data: { name: 'Archive Golden Harbor', memberIds: chars.map((c) => c.id), firstMessage: `I found a ${phrase} at the lighthouse.` },
+      });
+      expect(created.ok()).toBe(true);
+      groupId = ((await created.json()) as { id: string }).id;
+      expect((await page.request.post('/api/chat/select-group', { data: { groupId } })).ok()).toBe(true);
+      expect((await page.request.post('/api/chat/session', { data: { action: 'new' } })).ok()).toBe(true);
+
+      for (const [name, viewport] of [
+        ['wide', { width: 1440, height: 900 }],
+        ['phone', { width: 400, height: 820 }],
+      ] as const) {
+        await page.setViewportSize(viewport);
+        await openRoute(page, '/');
+        await page.getByRole('button', { name: 'Search chats', exact: true }).click();
+        const dialog = page.getByRole('dialog', { name: 'Search chats' });
+        await expect(dialog).toBeVisible();
+        await dialog.getByLabel('Keyword or exact phrase').fill(phrase);
+        await dialog.getByRole('button', { name: 'Search', exact: true }).click();
+        await expect(dialog.locator('.conv-item').filter({ hasText: 'Archive Golden Ana' }).first()).toContainText(phrase);
+        await expect(dialog.locator('.conv-item').filter({ hasText: 'Archive Golden Harbor' }).first()).toContainText(phrase);
+        await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeInViewport();
+        await page.mouse.move(0, 0);
+        // The real modal is captured at both viewport widths. Only wall-clock
+        // dates are masked: names, message excerpts and layout stay compared.
+        await expect(dialog).toHaveScreenshot(`archive-search-${name}.png`, {
+          ...SHOT, mask: [dialog.locator('.archive-search-date')],
+        });
+        await dialog.getByLabel('Conversation owner').selectOption(`group:${groupId}`);
+        await dialog.getByRole('button', { name: 'Search', exact: true }).click();
+        await expect(dialog.locator('.conv-item').filter({ hasText: 'Archive Golden Harbor' }).first()).toBeVisible();
+        await expect(dialog.locator('.conv-item').filter({ hasText: 'Archive Golden Ana' })).toHaveCount(0);
+        const hits = (await (await page.request.post('/api/chat/archive-search', {
+          data: { query: phrase, ownerKind: 'group', ownerId: groupId },
+        })).json()) as { hits: { sessionId: string }[] };
+        expect(hits.hits.length).toBeGreaterThan(0);
+        await dialog.locator('.conv-item').first().click();
+        await expect(page.locator('.chat-title')).toContainText('Archive Golden Harbor');
+        await expect(page.locator('.chat-messages').getByText(`I found a ${phrase} at the lighthouse.`, { exact: true })).toBeVisible();
+        await expect.poll(async () => (await (await page.request.get('/api/chat/state')).json()).sessionId).toBe(hits.hits[0].sessionId);
+      }
+    } finally {
+      await openGoldenChat(page);
+      if (groupId) await page.request.post(`/api/groups/${groupId}/delete`);
+      for (const card of chars) await page.request.post(`/api/characters/${card.id}/delete`);
+    }
+  });
 });

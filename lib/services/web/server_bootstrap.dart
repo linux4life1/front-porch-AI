@@ -67,7 +67,7 @@ shelf.Handler buildWebHandler(WebServerDeps deps) {
     WebChatOverlayRoutes(deps.chatFacade!, router);
     WebChatPromptSourceRoutes(deps.chatFacade!, router);
     WebChatSearchRoutes(deps.chatFacade!, router);
-    WebArchiveSearchRoutes(router);
+    WebArchiveSearchRoutes(router, database: () async => deps.db);
     WebTokenAltsRoutes(deps.chatFacade!, router);
   }
   if (deps.chatPackageFacade != null) {

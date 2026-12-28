@@ -88,4 +88,38 @@ void main() {
     expect(opened?.messageId, 'a-message');
     expect(opened?.sessionId, 'a-session');
   });
+
+  testWidgets('archive dialog disables empty and oversized search terms and shows an empty result', (tester) async {
+    final db = AppDatabase.forTesting(sameIsolate: true);
+    addTearDown(() => tester.runAsync(db.close));
+    await tester.runAsync(() async {
+      await db.into(db.characters).insert(CharactersCompanion.insert(id: 'ana', name: 'Ana'));
+    });
+    await tester.runAsync(() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.build(palettes: AppThemeId.midnight.palettes, brightness: Brightness.dark, font: UiFont.inter, corners: UiCorners.standard),
+          home: Scaffold(body: ArchiveSearchDialog(archive: ArchiveSearch(db))),
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pump();
+    final searchButton = find.widgetWithText(FilledButton, 'Search');
+    expect(tester.widget<FilledButton>(searchButton).onPressed, isNull);
+    await tester.enterText(find.byType(TextField).first, 'x' * (archiveQueryLimit + 1));
+    await tester.pump();
+    expect(find.text('Enter at most $archiveQueryLimit characters.'), findsOneWidget);
+    expect(tester.widget<FilledButton>(searchButton).onPressed, isNull);
+    await tester.enterText(find.byType(TextField).first, 'unmatched phrase');
+    await tester.pump();
+    await tester.runAsync(() async {
+      await tester.tap(searchButton);
+      await tester.pump();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('0 messages found'), findsOneWidget);
+    expect(find.text('No matching messages.'), findsOneWidget);
+  });
 }

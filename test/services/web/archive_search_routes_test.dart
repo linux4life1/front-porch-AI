@@ -9,7 +9,12 @@ import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 
 import 'package:front_porch_ai/database/database.dart';
+import 'package:front_porch_ai/services/web/auth/auth_service.dart';
+import 'package:front_porch_ai/services/web/middleware/auth_middleware.dart';
 import 'package:front_porch_ai/services/web/routes/archive_search_routes.dart';
+import 'package:front_porch_ai/services/web/web_server_deps.dart';
+
+import '../../golden/support/fakes_storage.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -63,5 +68,55 @@ void main() {
     expect(missing.statusCode, 404);
     final invalid = await request('/api/chat/archive-search', {'query': '', 'before': -1});
     expect(invalid.statusCode, 400);
+  });
+
+  test('archive endpoints require the same live local account token as other chat routes', () async {
+    final db = AppDatabase.forTesting(sameIsolate: true);
+    addTearDown(db.close);
+    final storage = FakeStorageService();
+    addTearDown(storage.dispose);
+    final auth = AuthService(db);
+    expect(await auth.setupAccount('owner', 'fixture-password', isDirectLoopbackClient: true), SetupStatus.success);
+    final login = await auth.login('owner', 'fixture-password');
+    expect(login.status, LoginStatus.success);
+    final token = login.token!;
+    final router = Router();
+    var reads = 0;
+    WebArchiveSearchRoutes(
+      router,
+      database: () async {
+        reads++;
+        return db;
+      },
+    );
+    final handler = Pipeline()
+        .addMiddleware(WebAuthMiddleware(WebServerDeps(storage: storage, db: db, auth: auth)).middleware)
+        .addHandler(router.call);
+
+    Future<Response> request(String path, String? cookie, [Map<String, Object>? body]) async => handler(
+      Request(
+        body == null ? 'GET' : 'POST',
+        Uri.parse('http://localhost$path'),
+        body: body == null ? null : jsonEncode(body),
+        headers: {'content-type': 'application/json', if (cookie != null) 'cookie': 'fpa_session=$cookie'},
+      ),
+    );
+    final paths = <(String, Map<String, Object>?)>[
+      ('/api/chat/archive-search/owners', null),
+      ('/api/chat/archive-search', {'query': 'private phrase'}),
+      ('/api/chat/archive-search/index', {'sessionId': 'private-session', 'messageId': 'private-message'}),
+    ];
+    for (final (path, body) in paths) {
+      expect((await request(path, null, body)).statusCode, 401);
+      expect((await request(path, 'not-a-session', body)).statusCode, 401);
+    }
+    expect(reads, 0);
+    expect((await request(paths.first.$1, token)).statusCode, 200);
+    expect(reads, 1);
+    await auth.logout(token);
+    for (final (path, body) in paths) {
+      expect((await request(path, token, body)).statusCode, 401);
+    }
+    expect(reads, 1);
   });
 }

@@ -34,6 +34,7 @@ recomputed in the web layer).
 | Inline images in messages (`![](url)`) | ✅ | `MessageContent` renders them (parity with desktop `ExternalImageWidget`). |
 | Insert a generated image into chat | ✅ | "Insert into chat" in the image panel → appends to the latest message. |
 | Sessions / conversations drawer | ✅ | List, resume, new. |
+| Saved chat archive search (#838) | ◑ | Library **Search chats** on both native and web/phone; same local SQLite lookup, owner scope, result labels, paging and exact saved-message navigation. Production Flutter widget and API tested; live wide/phone screenshot and full navigation journey verification pending. |
 | Macros (`{{char}}`, `{{user}}`, …) | ✅ | Expanded server-side in `ChatService`, so web inherits them. |
 
 ## Realism & Needs
