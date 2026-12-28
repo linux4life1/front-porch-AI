@@ -25,6 +25,17 @@ using its desktop Chromium project at both viewport widths:
 
 [Update Goldens run #52381481495](https://github.com/linux4life1/front-porch-AI/actions/runs/52381481495).
 
+The eight unmasked before PNGs come from the same pinned workflow running
+on a test-only branch off exact Rawhide
+`f18e9e781ef301a176b814eca4f84b2af55aa3b3`:
+[before evidence run #52385031081](https://github.com/linux4life1/front-porch-AI/actions/runs/52385031081).
+That branch differs from the base only in the capture fixture, not production
+code or workflows. Each case creates three genuine persisted greeting-only
+chats and waits for the old app's actual Midnight surface token. Old history
+displays its automatic "New Conversation" preview for those unnamed chats;
+the after fixture uses explicitly saved names and descriptions. We preserve
+that real before/after difference rather than fabricating matching titles.
+
 The after visual case creates three chats through the real app API and verifies
 newest-first ordering, current-chat status, checkbox selection, and enabled
 bulk deletion. Their greetings do not contain saved generation metadata, so
