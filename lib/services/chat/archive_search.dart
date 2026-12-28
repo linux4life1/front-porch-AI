@@ -1,12 +1,12 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import 'dart:convert';
+import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:drift/drift.dart';
 import 'package:front_porch_ai/database/database.dart';
-import 'package:front_porch_ai/models/chat_message.dart';
+import 'package:front_porch_ai/services/chat/archive_search_matcher.dart';
 
 /// A saved conversation's owner, not an inferred match on a display name.
 /// Group copies and scene guests have independent identities.
@@ -55,13 +55,14 @@ class ArchiveSearchHit {
 }
 
 class ArchiveSearchPage {
-  const ArchiveSearchPage(this.hits, this.nextCursor);
+  const ArchiveSearchPage(this.hits, this.nextCursor, {this.scanned = 0});
   final List<ArchiveSearchHit> hits;
 
   /// A keyset, not an offset into the result list. Null means the scan ended.
   final int? nextCursor;
+  final int scanned;
 
-  Map<String, Object?> toJson() => {'hits': hits.map((h) => h.toJson()).toList(), 'nextCursor': nextCursor};
+  Map<String, Object?> toJson() => {'hits': hits.map((h) => h.toJson()).toList(), 'nextCursor': nextCursor, 'scanned': scanned};
 }
 
 const int archiveQueryLimit = 200;
@@ -69,13 +70,32 @@ const int archivePageSize = 40;
 const int _scanPageSize = 128;
 const int _scanBudget = 4096;
 
+/// Split only the saved excerpt (not its date/speaker label) into safely
+/// highlighted literal matches. The excerpt normalizes whitespace, so the
+/// presentation needle follows the same display normalization.
+List<({String text, bool matched})> archiveSnippetParts(String snippet, String query) {
+  final normalized = query.trim().replaceAll(RegExp(r'\s+'), ' ');
+  if (normalized.isEmpty) return [(text: snippet, matched: false)];
+  final needle = RegExp(RegExp.escape(normalized), caseSensitive: false, unicode: true);
+  final parts = <({String text, bool matched})>[];
+  var start = 0;
+  for (final match in needle.allMatches(snippet)) {
+    if (match.start > start) parts.add((text: snippet.substring(start, match.start), matched: false));
+    parts.add((text: snippet.substring(match.start, match.end), matched: true));
+    start = match.end;
+  }
+  if (start < snippet.length) parts.add((text: snippet.substring(start), matched: false));
+  return parts;
+}
+
 /// Read-only local archive search. It scans the selected saved swipe and uses
 /// the same reasoning exclusion as the transcript, never an LLM, index
 /// service, stale copied text, or the live chat's mutable state. Keyset pages
 /// bound memory even in an archive with very large individual conversations.
 class ArchiveSearch {
-  ArchiveSearch(this.db);
+  ArchiveSearch(this.db, {int? workerCount}) : _workerCount = (workerCount ?? (Platform.numberOfProcessors >= 4 ? 2 : 0)).clamp(0, 2);
   final AppDatabase db;
+  final int _workerCount;
 
   Future<List<ArchiveSearchOwner>> owners() async {
     final rows = await db
@@ -92,7 +112,7 @@ class ArchiveSearch {
     return [for (final row in rows) ArchiveSearchOwner(row.read<String>('id'), row.read<String>('name'), row.read<String>('kind'))];
   }
 
-  Future<ArchiveSearchPage> search(String rawQuery, {String? ownerKind, String? ownerId, int? before}) async {
+  Future<ArchiveSearchPage> search(String rawQuery, {String? ownerKind, String? ownerId, int? before, int limit = archivePageSize}) async {
     final query = rawQuery.trim();
     if (query.isEmpty || query.length > archiveQueryLimit) {
       throw ArgumentError('Search text must contain 1 to $archiveQueryLimit characters.');
@@ -100,7 +120,9 @@ class ArchiveSearch {
     if ((ownerKind == null) != (ownerId == null) ||
         (ownerKind != null && ownerKind != 'character' && ownerKind != 'group') ||
         (ownerId != null && ownerId.isEmpty) ||
-        (before != null && before <= 0)) {
+        (before != null && before <= 0) ||
+        limit < 1 ||
+        limit > archivePageSize) {
       throw ArgumentError('Invalid conversation filter or search cursor.');
     }
     final needle = RegExp(RegExp.escape(query), caseSensitive: false, unicode: true);
@@ -112,61 +134,111 @@ class ArchiveSearch {
       'group' => ' AND s.group_id = ?',
       _ => '',
     };
-    while (scanned < _scanBudget) {
-      final rows = await db
-          .customSelect(
-            'SELECT m.rowid AS archive_row, m.id, m.position, m.sender, m.is_user, '
-            'm.swipes, m.swipe_index, m.metadata, m.swipe_metadata, s.id AS session_id, '
-            's.name AS session_name, s.created_at AS session_created_at, c.id AS character_id, c.name AS character_name, '
-            'g.id AS group_id, g.name AS group_name '
-            'FROM messages m JOIN sessions s ON s.id = m.session_id '
-            'LEFT JOIN characters c ON c.id = s.character_id AND c.deleted_at IS NULL '
-            'LEFT JOIN groups g ON g.id = s.group_id AND g.deleted_at IS NULL '
-            'WHERE m.deleted_at IS NULL AND s.deleted_at IS NULL '
-            'AND ((s.group_id IS NULL AND c.id IS NOT NULL) OR g.id IS NOT NULL)'
-            '$filter${cursor != null ? ' AND m.rowid < ?' : ''} '
-            'ORDER BY m.rowid DESC LIMIT ?',
-            variables: [
-              if (ownerId != null) Variable.withString(ownerId),
-              if (cursor != null) Variable.withInt(cursor),
-              Variable.withInt(math.min(_scanPageSize, _scanBudget - scanned)),
-            ],
-          )
-          .get();
-      if (rows.isEmpty) return ArchiveSearchPage(hits, null);
-      for (final row in rows) {
-        scanned++;
-        cursor = row.read<int>('archive_row');
-        final visible = _visibleMessage(row);
-        if (visible == null) continue;
-        final match = needle.firstMatch(visible);
-        if (match == null) continue;
-        final groupId = row.readNullable<String>('group_id');
-        final owner = groupId != null
-            ? ArchiveSearchOwner(groupId, row.read<String>('group_name'), 'group')
-            : ArchiveSearchOwner(row.read<String>('character_id'), row.read<String>('character_name'), 'character');
-        final name = row.readNullable<String>('session_name')?.trim();
-        hits.add(
-          ArchiveSearchHit(
-            messageId: row.read<String>('id'),
-            position: row.read<int>('position'),
-            sessionId: row.read<String>('session_id'),
-            sessionName: name == null || name.isEmpty ? 'Conversation' : name,
-            sessionDate: row.read<DateTime>('session_created_at').toLocal().toIso8601String().substring(0, 10),
-            owner: owner,
-            sender: row.read<String>('sender'),
-            snippet: _snippet(visible, match),
-          ),
-        );
-        if (hits.length == archivePageSize) {
-          return ArchiveSearchPage(hits, cursor);
+    ArchiveMatcherPool? pool;
+    var tryWorkers = _workerCount > 0;
+    try {
+      while (scanned < _scanBudget) {
+        final rows = await db
+            .customSelect(
+              'SELECT m.rowid AS archive_row, m.id, m.position, m.sender, m.is_user, '
+              'm.swipes, m.swipe_index, m.metadata, m.swipe_metadata, s.id AS session_id, '
+              's.name AS session_name, s.created_at AS session_created_at, c.id AS character_id, c.name AS character_name, '
+              'g.id AS group_id, g.name AS group_name '
+              'FROM messages m JOIN sessions s ON s.id = m.session_id '
+              'LEFT JOIN characters c ON c.id = s.character_id AND c.deleted_at IS NULL '
+              'LEFT JOIN groups g ON g.id = s.group_id AND g.deleted_at IS NULL '
+              'WHERE m.deleted_at IS NULL AND s.deleted_at IS NULL '
+              'AND ((s.group_id IS NULL AND c.id IS NOT NULL) OR g.id IS NOT NULL)'
+              '$filter${cursor != null ? ' AND m.rowid < ?' : ''} '
+              'ORDER BY m.rowid DESC LIMIT ?',
+              variables: [
+                if (ownerId != null) Variable.withString(ownerId),
+                if (cursor != null) Variable.withInt(cursor),
+                Variable.withInt(math.min(_scanPageSize, _scanBudget - scanned)),
+              ],
+            )
+            .get();
+        if (rows.isEmpty) return ArchiveSearchPage(hits, null, scanned: scanned);
+        // Common terms normally fill the result page before reaching this
+        // threshold. CPU-heavy sparse scans may lease two workers, never a
+        // second SQLite reader; retain exact ordering on the caller isolate.
+        List<String?>? snippets;
+        if (tryWorkers && scanned >= 512) {
+          try {
+            pool ??= await ArchiveMatcherPool.acquire(_workerCount);
+            if (pool == null) {
+              tryWorkers = false;
+            } else {
+              snippets = await pool.match(query, rows.map(_matchInput).toList());
+            }
+          } catch (_) {
+            pool?.close();
+            pool = null;
+            tryWorkers = false; // Safe serial fallback for the remaining scan.
+          }
         }
+        for (var i = 0; i < rows.length; i++) {
+          final row = rows[i];
+          scanned++;
+          cursor = row.read<int>('archive_row');
+          final snippet = snippets == null ? archiveMatchSnippet(_matchInput(row), needle) : snippets[i];
+          if (snippet == null) continue;
+          final groupId = row.readNullable<String>('group_id');
+          final owner = groupId != null
+              ? ArchiveSearchOwner(groupId, row.read<String>('group_name'), 'group')
+              : ArchiveSearchOwner(row.read<String>('character_id'), row.read<String>('character_name'), 'character');
+          final name = row.readNullable<String>('session_name')?.trim();
+          hits.add(
+            ArchiveSearchHit(
+              messageId: row.read<String>('id'),
+              position: row.read<int>('position'),
+              sessionId: row.read<String>('session_id'),
+              sessionName: name == null || name.isEmpty ? 'Conversation' : name,
+              sessionDate: row.read<DateTime>('session_created_at').toLocal().toIso8601String().substring(0, 10),
+              owner: owner,
+              sender: row.read<String>('sender'),
+              snippet: snippet,
+            ),
+          );
+          if (hits.length == limit) {
+            return ArchiveSearchPage(hits, cursor, scanned: scanned);
+          }
+        }
+        if (rows.length < _scanPageSize) return ArchiveSearchPage(hits, null, scanned: scanned);
       }
-      if (rows.length < _scanPageSize) return ArchiveSearchPage(hits, null);
+      // Even a sparse query scans at most this many messages per request; the UI
+      // can continue searching older messages without discarding earlier hits.
+      return ArchiveSearchPage(hits, cursor, scanned: scanned);
+    } finally {
+      pool?.close();
     }
-    // Even a sparse query scans at most this many messages per request; the UI
-    // can continue searching older messages without discarding earlier hits.
-    return ArchiveSearchPage(hits, cursor);
+  }
+
+  /// A user-facing page may require several bounded local scans. Continue
+  /// automatically across sparse or empty chunks, carrying the exact remaining
+  /// result limit and cursor. A cancelled or superseded operation never
+  /// publishes its in-flight result and never starts another chunk.
+  Future<void> scanPage(
+    String query, {
+    String? ownerKind,
+    String? ownerId,
+    int? before,
+    required bool Function() isActive,
+    required void Function(ArchiveSearchPage chunk) onChunk,
+  }) async {
+    var remaining = archivePageSize;
+    var cursor = before;
+    while (isActive()) {
+      final chunk = await search(query, ownerKind: ownerKind, ownerId: ownerId, before: cursor, limit: remaining);
+      if (!isActive()) return;
+      onChunk(chunk);
+      remaining -= chunk.hits.length;
+      cursor = chunk.nextCursor;
+      if (remaining == 0 || cursor == null) return;
+      // Give the UI an opportunity to draw progress and handle cancellation
+      // instead of monopolizing the event loop across the whole archive.
+      await Future<void>.delayed(const Duration(milliseconds: 16));
+    }
   }
 
   /// Recheck by immutable message ID when opening a saved hit: positions can
@@ -186,39 +258,18 @@ class ArchiveSearch {
     return row?.read<int>('message_index');
   }
 
-  static String? _visibleMessage(QueryRow row) {
+  static ArchiveMatchInput? _matchInput(QueryRow row) {
     try {
-      final swipes = List<String>.from(jsonDecode(row.read<String>('swipes')) as List);
-      if (swipes.isEmpty) return null;
-      final rawIndex = row.read<int>('swipe_index');
-      final index = rawIndex >= 0 && rawIndex < swipes.length ? rawIndex : 0;
-      final rawMeta = row.readNullable<String>('metadata');
-      final rawSwipeMeta = row.readNullable<String>('swipe_metadata');
-      final metadata = rawMeta == null ? null : jsonDecode(rawMeta) as Map<String, dynamic>?;
-      final perSwipe = rawSwipeMeta == null ? null : jsonDecode(rawSwipeMeta) as List?;
-      final activeMetadata = (perSwipe != null && index < perSwipe.length ? perSwipe[index] : null) ?? metadata;
-      if (activeMetadata is Map && activeMetadata[kStatusBannerMeta] == true) {
-        return null;
-      }
-      return ChatMessage(text: swipes[index], sender: row.read<String>('sender'), isUser: row.read<bool>('is_user')).displayText;
-    } on FormatException {
-      // A corrupt legacy row should not block scanning the rest of the archive.
-      return null;
+      return (
+        row.read<String>('swipes'),
+        row.read<int>('swipe_index'),
+        row.readNullable<String>('metadata'),
+        row.readNullable<String>('swipe_metadata'),
+        row.read<String>('sender'),
+        row.read<bool>('is_user'),
+      );
     } on TypeError {
       return null;
     }
-  }
-
-  static String _snippet(String text, RegExpMatch match) {
-    var start = math.max(0, match.start - 70);
-    var end = math.min(text.length, match.end + 90);
-    // Avoid splitting surrogate pairs when the edge falls inside an emoji.
-    if (start > 0 && text.codeUnitAt(start) >= 0xdc00 && text.codeUnitAt(start) <= 0xdfff) {
-      start--;
-    }
-    if (end < text.length && text.codeUnitAt(end) >= 0xdc00 && text.codeUnitAt(end) <= 0xdfff) {
-      end++;
-    }
-    return '${start > 0 ? '…' : ''}${text.substring(start, end).replaceAll(RegExp(r'\s+'), ' ')}${end < text.length ? '…' : ''}';
   }
 }

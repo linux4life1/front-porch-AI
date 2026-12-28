@@ -125,6 +125,14 @@ export const IconList = ({ size }: { size?: number }) => (
   </Line>
 );
 
+export const IconArchiveGroup = ({ size }: { size?: number }) => (
+  <Line size={size}>
+    <circle cx="9" cy="8" r="3" />
+    <path d="M3 20v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2" />
+    <path d="M16 5a3 3 0 0 1 0 6M17 14a4 4 0 0 1 4 4v2" />
+  </Line>
+);
+
 export const IconUser = ({ size }: { size?: number }) => (
   <Line size={size}>
     <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />

@@ -31,7 +31,8 @@ class _FixtureArchive extends ArchiveSearch {
   Future<List<ArchiveSearchOwner>> owners() async => fixtureOwners;
 
   @override
-  Future<ArchiveSearchPage> search(String rawQuery, {String? ownerKind, String? ownerId, int? before}) async => fixturePage;
+  Future<ArchiveSearchPage> search(String rawQuery, {String? ownerKind, String? ownerId, int? before, int limit = archivePageSize}) async =>
+      fixturePage;
 }
 
 Future<_FixtureArchive> _fixture(WidgetTester tester) async {

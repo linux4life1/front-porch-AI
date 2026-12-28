@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/drift.dart' show Value;
@@ -10,6 +11,19 @@ import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/services/chat/archive_search.dart';
 import 'package:front_porch_ai/ui/pages/home/dialogs/archive_search_dialog.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
+
+class _ControlledArchive extends ArchiveSearch {
+  _ControlledArchive(super.db);
+  final requests = <String, Completer<ArchiveSearchPage>>{};
+
+  @override
+  Future<List<ArchiveSearchOwner>> owners() async => [];
+
+  @override
+  Future<ArchiveSearchPage> search(String rawQuery, {String? ownerKind, String? ownerId, int? before, int limit = archivePageSize}) {
+    return (requests[rawQuery] = Completer<ArchiveSearchPage>()).future;
+  }
+}
 
 void main() {
   testWidgets('archive dialog searches across owners, filters, and returns the exact saved hit', (tester) async {
@@ -121,5 +135,53 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('0 messages found'), findsOneWidget);
     expect(find.text('No matching messages.'), findsOneWidget);
+  });
+
+  testWidgets('cancel is immediate and an older in-flight query cannot overwrite a newer result', (tester) async {
+    final db = AppDatabase.forTesting(sameIsolate: true);
+    addTearDown(() => tester.runAsync(db.close));
+    final archive = _ControlledArchive(db);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.build(palettes: AppThemeId.midnight.palettes, brightness: Brightness.dark, font: UiFont.inter, corners: UiCorners.standard),
+        home: Scaffold(body: ArchiveSearchDialog(archive: archive)),
+      ),
+    );
+    await tester.pump();
+    final input = find.byType(TextField).first;
+    await tester.enterText(input, 'old query');
+    await tester.pump();
+    await tester.tap(find.text('Search'));
+    await tester.pump();
+    expect(find.text('Searching… · 0 messages checked'), findsOneWidget);
+    expect(find.text('No matching messages.'), findsNothing);
+    await tester.tap(find.text('Cancel'));
+    await tester.pump();
+    expect(find.text('Search cancelled. Search again to restart.'), findsOneWidget);
+    expect(find.text('Cancel'), findsNothing);
+    await tester.enterText(input, 'new query');
+    await tester.pump();
+    await tester.tap(find.text('Search'));
+    await tester.pump();
+    const owner = ArchiveSearchOwner('a', 'Ana', 'character');
+    ArchiveSearchHit hit(String id) => ArchiveSearchHit(
+      messageId: id,
+      position: 0,
+      sessionId: 's',
+      sessionName: id,
+      sessionDate: '2026-06-30',
+      owner: owner,
+      sender: 'Ana',
+      snippet: id,
+    );
+    archive.requests['new query']!.complete(ArchiveSearchPage([hit('Fresh result')], null, scanned: 4200));
+    await tester.pump();
+    expect(find.text('1 message found'), findsOneWidget);
+    expect(find.text('Ana · Fresh result'), findsOneWidget);
+    archive.requests['old query']!.complete(ArchiveSearchPage([hit('Stale result')], 100, scanned: 4096));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Ana · Stale result'), findsNothing);
+    expect(find.text('Ana · Fresh result'), findsOneWidget);
+    expect(archive.requests, hasLength(2));
   });
 }

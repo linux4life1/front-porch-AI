@@ -62,6 +62,12 @@ void main() {
     final results = (jsonDecode(await found.readAsString()) as Map)['hits'] as List;
     expect(results.single['messageId'], 'msg');
     expect(results.single['snippet'], 'Only a saved parchment');
+    final limited = await request('/api/chat/archive-search', {'query': 'saved parchment', 'limit': 1});
+    final limitedBody = jsonDecode(await limited.readAsString()) as Map;
+    expect(limitedBody['hits'], hasLength(1));
+    expect(limitedBody['scanned'], 1);
+    expect(limitedBody['nextCursor'], isNotNull);
+    expect((await request('/api/chat/archive-search', {'query': 'saved parchment', 'limit': 41})).statusCode, 400);
     final index = await request('/api/chat/archive-search/index', {'sessionId': 'session', 'messageId': 'msg'});
     expect(jsonDecode(await index.readAsString()), {'index': 0});
     final missing = await request('/api/chat/archive-search/index', {'sessionId': 'not-session', 'messageId': 'msg'});

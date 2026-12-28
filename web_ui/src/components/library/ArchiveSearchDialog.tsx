@@ -4,7 +4,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../api/client';
-import { IconArchiveSearch, IconChevronRight } from '../chatLineIcons';
+import { IconArchiveGroup, IconArchiveSearch, IconChevronRight, IconUser } from '../chatLineIcons';
+import { archiveSnippetParts, scanArchivePage, type SearchChunk } from './archiveSearchPaging';
 import './archiveSearch.css';
 
 type Owner = { id: string; name: string; kind: 'character' | 'group' };
@@ -17,7 +18,7 @@ type Hit = {
   sender: string;
   snippet: string;
 };
-type Page = { hits: Hit[]; nextCursor: number | null };
+type Page = SearchChunk<Hit>;
 const keyOf = (o: Owner) => `${o.kind}:${o.id}`;
 const queryLimit = 200;
 
@@ -31,6 +32,9 @@ export function ArchiveSearchDialog({ onClose }: { onClose: () => void }) {
   const [loadingOwners, setLoadingOwners] = useState(true);
   const [searching, setSearching] = useState(false);
   const [searched, setSearched] = useState(false);
+  const [exhausted, setExhausted] = useState(false);
+  const [cancelled, setCancelled] = useState(false);
+  const [scanned, setScanned] = useState(0);
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState('');
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -80,6 +84,9 @@ export function ArchiveSearchDialog({ onClose }: { onClose: () => void }) {
     setCursor(null);
     setSearching(false);
     setSearched(false);
+    setExhausted(false);
+    setCancelled(false);
+    setScanned(0);
     setError('');
   };
 
@@ -88,33 +95,58 @@ export function ArchiveSearchDialog({ onClose }: { onClose: () => void }) {
     if (!canSearch || busy.current || (more && cursor == null)) return;
     busy.current = true;
     const mine = ++epoch.current;
+    const active = () => mine === epoch.current;
     setSearching(true);
+    setSearched(true);
+    setExhausted(false);
+    setCancelled(false);
     setError('');
     if (!more) {
       setHits([]);
       setCursor(null);
+      setScanned(0);
     }
     const chosen = owners.find((o) => keyOf(o) === owner);
     try {
-      const page = await api.post<Page>('/api/chat/archive-search', {
-        query,
-        ownerKind: chosen?.kind,
-        ownerId: chosen?.id,
-        before: more ? cursor : null,
-      }, { timeoutMs: 30_000 });
-      if (mine !== epoch.current) return;
-      setHits((old) => [...old, ...page.hits]);
-      setCursor(page.nextCursor);
-      setSearched(true);
+      await scanArchivePage<Hit>(
+        (before, limit) => api.post<Page>('/api/chat/archive-search', {
+          query,
+          ownerKind: chosen?.kind,
+          ownerId: chosen?.id,
+          before,
+          limit,
+        }, { timeoutMs: 30_000 }),
+        active,
+        (page) => {
+          setHits((old) => [...old, ...page.hits]);
+          setCursor(page.nextCursor);
+          setExhausted(page.nextCursor == null);
+          setScanned((old) => old + page.scanned);
+        },
+        more ? cursor : null,
+      );
     } catch {
-      if (mine === epoch.current) setError('Could not search saved chats. Try again.');
+      if (active()) setError('Could not search saved chats. Try again.');
     } finally {
-      if (mine === epoch.current) {
+      if (active()) {
         busy.current = false;
         setSearching(false);
       }
     }
   };
+
+  const cancelSearch = () => {
+    epoch.current++;
+    busy.current = false;
+    setSearching(false);
+    setCancelled(true);
+  };
+
+  const emptyText = !searched ? 'Enter a keyword or phrase to search saved chats.'
+    : searching ? 'Searching saved messages…'
+    : exhausted ? 'No matching messages.'
+    : cancelled ? (cursor == null ? 'Search cancelled. Search again to restart.' : 'Search cancelled. Continue with Search older messages.')
+    : 'Search stopped. Try again.';
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -150,6 +182,11 @@ export function ArchiveSearchDialog({ onClose }: { onClose: () => void }) {
     }
   };
 
+  const desiredHeight = hits.length === 0
+    ? (searching ? 280 : 230)
+    : 220 + Math.min(hits.length, 4) * 92 + (searching || cursor != null ? 42 : 0);
+  const dialogHeight = Math.min(desiredHeight, 500) + 148;
+
   const label = (o: Owner) => {
     const kind = o.kind === 'group' ? 'Group' : 'Character';
     const duplicate = owners.filter((p) => p.name === o.name && p.kind === o.kind).length > 1;
@@ -158,7 +195,7 @@ export function ArchiveSearchDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="drawer-backdrop center" onClick={(e) => { if (e.target === e.currentTarget && !opening) onClose(); }}>
-      <div ref={dialogRef} className="modal archive-search" role="dialog" aria-modal="true" aria-labelledby="archive-search-title">
+      <div ref={dialogRef} className="modal archive-search" style={{ height: `min(${dialogHeight}px, calc(100dvh - 32px))` }} role="dialog" aria-modal="true" aria-labelledby="archive-search-title">
         <div className="drawer-head">
           <span id="archive-search-title"><IconArchiveSearch size={20} /> Search chats</span>
         </div>
@@ -182,19 +219,32 @@ export function ArchiveSearchDialog({ onClose }: { onClose: () => void }) {
         <p className="archive-search-caption muted">Saved messages only · Case insensitive · Local archive</p>
         {query.trim().length > queryLimit && <p role="alert">Enter at most {queryLimit} characters.</p>}
         {error && <p role="alert">{error}</p>}
-        {(searching || opening) && <p role="status">{opening ? 'Opening chat…' : 'Searching…'}</p>}
-        {searched && <p aria-live="polite">{hits.length} {hits.length === 1 ? 'message' : 'messages'} found{cursor == null ? '' : ' so far'}</p>}
+        {opening && <p role="status">Opening chat…</p>}
+        {searching && <div className="archive-search-progress">
+          <div><span role="status">Searching… · {scanned} messages checked</span><button type="button" className="ghost archive-search-close" onClick={cancelSearch}>Cancel</button></div>
+          <progress aria-label="Searching saved messages" />
+        </div>}
+        {cancelled && hits.length > 0 && <p role="status">Search cancelled · {scanned} messages checked</p>}
+        {searched && <p className="archive-search-count" aria-live="polite">{hits.length} {hits.length === 1 ? 'message' : 'messages'} found{exhausted ? '' : ' so far'}</p>}
         <div className="archive-search-list">
           {hits.length === 0 ? (
-            <p className="muted">{searched ? (cursor == null ? 'No matching messages.' : 'No matches in this batch. Search older messages.') : 'Enter a keyword or phrase to search saved chats.'}</p>
+            <p className="muted">{emptyText}</p>
           ) : (
             <ul className="conv-list">
               {hits.map((hit) => (
                 <li key={hit.messageId}>
                   <button disabled={opening || searching} className="ghost conv-item" onClick={() => { void open(hit); }}>
+                    <span className="archive-search-owner-icon" aria-hidden>
+                      {hit.owner.kind === 'group' ? <IconArchiveGroup size={22} /> : <IconUser size={22} />}
+                    </span>
                     <span className="archive-search-result-copy">
-                      <span className="conv-preview">{hit.owner.name} · {hit.sessionName}</span>
-                      <span className="archive-search-snippet"><span className="archive-search-date">{hit.sessionDate}</span> · {hit.sender}: {hit.snippet}</span>
+                      <span className="archive-search-result-title">
+                        <span className="conv-preview">{hit.owner.name} · {hit.sessionName}</span>
+                        <span className="archive-search-kind">{hit.owner.kind === 'group' ? 'Group' : 'Character'}</span>
+                      </span>
+                      <span className="archive-search-snippet"><span className="archive-search-date">{hit.sessionDate}</span> · {hit.sender}: {archiveSnippetParts(hit.snippet, query).map((part, index) =>
+                        part.matched ? <mark className="archive-search-hit" key={index}>{part.text}</mark> : <span key={index}>{part.text}</span>
+                      )}</span>
                     </span>
                     <IconChevronRight size={18} />
                   </button>
@@ -203,7 +253,7 @@ export function ArchiveSearchDialog({ onClose }: { onClose: () => void }) {
             </ul>
           )}
         </div>
-        {cursor != null && <button className="ghost" disabled={searching || opening} onClick={() => { void search(true); }}>Search older messages</button>}
+        {cursor != null && !searching && <button className="ghost" disabled={opening} onClick={() => { void search(true); }}>Search older messages</button>}
         <div className="modal-actions"><button className="ghost archive-search-close" disabled={opening} onClick={onClose}>Close</button></div>
       </div>
     </div>

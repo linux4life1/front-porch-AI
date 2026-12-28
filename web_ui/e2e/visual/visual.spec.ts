@@ -338,10 +338,30 @@ test.describe('web screenshot goldens', () => {
         const dialog = page.getByRole('dialog', { name: 'Search chats' });
         await expect(dialog).toBeVisible();
         await dialog.getByLabel('Keyword or exact phrase').fill(phrase);
-        await dialog.getByRole('button', { name: 'Search', exact: true }).click();
+        // Hold (but never mock) one real request to prove Cancel responds
+        // during a server scan, and that the cancelled result cannot win.
+        let release!: () => void;
+        const held = new Promise<void>((resolve) => { release = resolve; });
+        await page.route('**/api/chat/archive-search', async (route) => {
+          await held;
+          await route.continue();
+        }, { times: 1 });
+        try {
+          await dialog.getByRole('button', { name: 'Search', exact: true }).click();
+          await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeVisible();
+          await expect(dialog.getByRole('status')).toContainText('messages checked');
+          await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+          await expect(dialog.getByText('Search cancelled. Search again to restart.')).toBeVisible();
+          await dialog.getByRole('button', { name: 'Search', exact: true }).click();
+        } finally {
+          release();
+        }
         await expect(dialog.locator('.conv-item').filter({ hasText: 'Archive Golden Ana' }).first()).toContainText(phrase);
         await expect(dialog.locator('.conv-item').filter({ hasText: 'Archive Golden Harbor' }).first()).toContainText(phrase);
         await expect(dialog.locator('.conv-item')).toHaveCount(2);
+        await expect(dialog.locator('mark.archive-search-hit')).toHaveCount(2);
+        await expect(dialog.locator('.archive-search-kind').filter({ hasText: 'Group' })).toHaveCount(1);
+        await expect(dialog.locator('.archive-search-kind').filter({ hasText: 'Character' })).toHaveCount(1);
         await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeInViewport();
         const dialogBox = await dialog.boundingBox();
         expect(dialogBox?.width ?? 0).toBeGreaterThan(name === 'wide' ? 680 : 340);

@@ -29,6 +29,9 @@ class _ArchiveSearchDialogState extends State<ArchiveSearchDialog> {
   bool _loadingOwners = true;
   bool _searching = false;
   bool _searched = false;
+  bool _exhausted = false;
+  bool _cancelled = false;
+  int _scanned = 0;
   String? _error;
   int _epoch = 0;
 
@@ -65,6 +68,9 @@ class _ArchiveSearchDialogState extends State<ArchiveSearchDialog> {
     _cursor = null;
     _searching = false;
     _searched = false;
+    _cancelled = false;
+    _exhausted = false;
+    _scanned = 0;
     _error = null;
   }
 
@@ -74,30 +80,57 @@ class _ArchiveSearchDialogState extends State<ArchiveSearchDialog> {
     if (!_canSearch || (more && _cursor == null)) return;
     final epoch = ++_epoch;
     final before = more ? _cursor : null;
+    bool active() => mounted && epoch == _epoch;
     setState(() {
       _searching = true;
+      _searched = true;
+      _cancelled = false;
+      _exhausted = false;
       _error = null;
       if (!more) {
         _hits = const [];
         _cursor = null;
+        _scanned = 0;
       }
     });
     try {
-      final page = await widget.archive.search(_query.text, ownerKind: _owner?.kind, ownerId: _owner?.id, before: before);
-      if (!mounted || epoch != _epoch) return;
-      setState(() {
-        _hits = [..._hits, ...page.hits];
-        _cursor = page.nextCursor;
-        _searched = true;
-      });
+      await widget.archive.scanPage(
+        _query.text,
+        ownerKind: _owner?.kind,
+        ownerId: _owner?.id,
+        before: before,
+        isActive: active,
+        onChunk: (page) {
+          setState(() {
+            _hits = [..._hits, ...page.hits];
+            _cursor = page.nextCursor;
+            _exhausted = _cursor == null;
+            _scanned += page.scanned;
+          });
+        },
+      );
     } catch (e) {
       debugPrint('Archive search failed: $e');
-      if (mounted && epoch == _epoch) {
+      if (active()) {
         setState(() => _error = 'Could not search saved chats. Try again.');
       }
     } finally {
-      if (mounted && epoch == _epoch) setState(() => _searching = false);
+      if (active()) setState(() => _searching = false);
     }
+  }
+
+  void _cancelSearch() => setState(() {
+    _epoch++;
+    _searching = false;
+    _cancelled = true;
+  });
+
+  String get _emptyText {
+    if (!_searched) return 'Enter a keyword or phrase to search saved chats.';
+    if (_searching) return 'Searching saved messages…';
+    if (_exhausted) return 'No matching messages.';
+    if (_cancelled) return _cursor == null ? 'Search cancelled. Search again to restart.' : 'Search cancelled. Continue with Search older messages.';
+    return 'Search stopped. Try again.';
   }
 
   String _label(ArchiveSearchOwner owner) {
@@ -108,7 +141,9 @@ class _ArchiveSearchDialogState extends State<ArchiveSearchDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final height = math.min(500.0, math.max(210.0, MediaQuery.sizeOf(context).height - 180));
+    final desired = _hits.isEmpty ? (_searching ? 280.0 : 230.0) : 220.0 + math.min(_hits.length, 4) * 92 + (_searching || _cursor != null ? 42 : 0);
+    final height = math.min(desired, math.min(500.0, math.max(210.0, MediaQuery.sizeOf(context).height - 180)));
+    final honey = AppColors.porchHoneyOf(context);
     return WarmDialog(
       title: 'Search chats',
       icon: Icons.manage_search,
@@ -157,33 +192,94 @@ class _ArchiveSearchDialogState extends State<ArchiveSearchDialog> {
             Text('Saved messages only · Case insensitive · Local archive', style: Theme.of(context).textTheme.bodySmall),
             if (_query.text.trim().length > archiveQueryLimit) const Text('Enter at most $archiveQueryLimit characters.'),
             if (_error != null) Text(_error!, style: TextStyle(color: StatusColors.dangerOf(context))),
-            if (_searching) const LinearProgressIndicator(),
+            if (_searching) ...[
+              Row(
+                children: [
+                  Expanded(child: Text('Searching… · $_scanned messages checked')),
+                  TextButton(onPressed: _cancelSearch, child: const Text('Cancel')),
+                ],
+              ),
+              const LinearProgressIndicator(semanticsLabel: 'Searching saved messages'),
+            ],
+            if (_cancelled && _hits.isNotEmpty) Text('Search cancelled · $_scanned messages checked'),
             const SizedBox(height: 8),
-            if (_searched) Text('${_hits.length} ${_hits.length == 1 ? 'message' : 'messages'} found${_cursor == null ? '' : ' so far'}'),
+            if (_searched)
+              Text(
+                '${_hits.length} ${_hits.length == 1 ? 'message' : 'messages'} found${_exhausted ? '' : ' so far'}',
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            const SizedBox(height: 6),
             Expanded(
               child: _hits.isEmpty
-                  ? Center(
-                      child: Text(
-                        _searched
-                            ? (_cursor == null ? 'No matching messages.' : 'No matches in this batch. Search older messages.')
-                            : 'Enter a keyword or phrase to search saved chats.',
-                      ),
-                    )
+                  ? Center(child: Text(_emptyText))
                   : ListView.separated(
                       itemCount: _hits.length,
-                      separatorBuilder: (_, _) => const Divider(height: 1),
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
                       itemBuilder: (_, i) {
                         final hit = _hits[i];
-                        return ListTile(
-                          title: Text('${hit.owner.name} · ${hit.sessionName}', maxLines: 1, overflow: TextOverflow.ellipsis),
-                          subtitle: Text('${hit.sessionDate} · ${hit.sender}: ${hit.snippet}', maxLines: 4, overflow: TextOverflow.ellipsis),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => Navigator.of(context).pop(hit),
+                        final group = hit.owner.kind == 'group';
+                        final corners = AppCorners.of(context);
+                        return Card(
+                          margin: EdgeInsets.zero,
+                          elevation: 0,
+                          color: AppColors.surfaceContainerOf(context),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: corners.circular(10),
+                            side: BorderSide(color: AppColors.borderOf(context)),
+                          ),
+                          child: ListTile(
+                            leading: Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(color: honey.withValues(alpha: 0.14), borderRadius: corners.circular(8)),
+                              child: Icon(group ? Icons.groups_outlined : Icons.person_outline, color: honey, size: 22),
+                            ),
+                            title: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    '${hit.owner.name} · ${hit.sessionName}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontWeight: FontWeight.w600),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                  decoration: BoxDecoration(color: honey.withValues(alpha: 0.14), borderRadius: corners.circular(6)),
+                                  child: Text(
+                                    group ? 'Group' : 'Character',
+                                    style: TextStyle(color: honey, fontSize: 11, fontWeight: FontWeight.w600),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            subtitle: Text.rich(
+                              TextSpan(
+                                style: TextStyle(color: AppColors.textSecondary(context)),
+                                children: [
+                                  TextSpan(text: '${hit.sessionDate} · ${hit.sender}: '),
+                                  for (final part in archiveSnippetParts(hit.snippet, _query.text))
+                                    TextSpan(
+                                      text: part.text,
+                                      style: part.matched
+                                          ? TextStyle(backgroundColor: honey.withValues(alpha: 0.25), fontWeight: FontWeight.w600)
+                                          : null,
+                                    ),
+                                ],
+                              ),
+                              maxLines: 4,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: _searching ? null : () => Navigator.of(context).pop(hit),
+                          ),
                         );
                       },
                     ),
             ),
-            if (_cursor != null) OutlinedButton(onPressed: _searching ? null : () => _search(more: true), child: const Text('Search older messages')),
+            if (_cursor != null && !_searching) OutlinedButton(onPressed: () => _search(more: true), child: const Text('Search older messages')),
           ],
         ),
       ),

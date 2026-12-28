@@ -34,11 +34,22 @@ class WebArchiveSearchRoutes {
       final kind = body['ownerKind'];
       final id = body['ownerId'];
       final cursor = body['before'];
-      if (query is! String || (kind != null && kind is! String) || (id != null && id is! String) || (cursor != null && cursor is! int)) {
+      final limit = body['limit'];
+      if (query is! String ||
+          (kind != null && kind is! String) ||
+          (id != null && id is! String) ||
+          (cursor != null && cursor is! int) ||
+          (limit != null && limit is! int)) {
         return JsonResponse.badRequest('Invalid archive search.');
       }
       final search = ArchiveSearch(await _database());
-      final page = await search.search(query, ownerKind: kind as String?, ownerId: id as String?, before: cursor as int?);
+      final page = await search.search(
+        query,
+        ownerKind: kind as String?,
+        ownerId: id as String?,
+        before: cursor as int?,
+        limit: (limit as int?) ?? archivePageSize,
+      );
       return JsonResponse.ok(page.toJson(), extraHeaders: _noStore);
     } on BodyTooLarge {
       return JsonResponse.error(413, 'Search request is too large.');
