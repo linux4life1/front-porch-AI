@@ -38,6 +38,10 @@ void main() {
     expect(find.text('Aria Vale'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
     expect(find.byType(BackdropFilter), findsWidgets);
+    for (final mode in aeroModes) {
+      final p = mode.brightness == Brightness.dark ? mode.theme.palettes.dark : mode.theme.palettes.light;
+      expect(AeroChrome.panelGradient(p, mode.brightness).colors.first.a, lessThan(.65));
+    }
   });
   testWidgets('Aero is the ninth gallery card and actual picker saves it', (tester) async {
     final storage = (await tester.runAsync(makeGoldenStorage))!;
@@ -86,9 +90,12 @@ void main() {
         await storage.appearance.setTheme(mode.theme);
         await storage.appearance.setMode(mode.brightness == Brightness.dark ? AppThemeMode.dark : AppThemeMode.light);
       });
-      await expectThemedGoldens(tester, child: widget, group: 'aero_theme', name: 'chat', surface: const Size(900, 640), themes: [mode], settle: false);
+      await expectThemedGoldens(tester, child: widget, group: 'aero_theme', name: 'chat', surface: const Size(900, 640), themes: [mode]);
       expect(find.text('Aria Vale'), findsWidgets);
       expect(find.byType(MessageBubble), findsNWidgets(2));
+      final p = AppPalette.of(tester.element(find.byType(ChatPageAppBar)));
+      final expected = mode.brightness == Brightness.dark ? mode.theme.palettes.dark : mode.theme.palettes.light;
+      expect(p, expected, reason: 'capture only the fully settled selected theme');
     }
   });
   testWidgets('real WarmDialog folder prompt with glass before/after', (tester) async {
@@ -99,9 +106,10 @@ void main() {
       content: const TextField(decoration: InputDecoration(hintText: 'Folder name...')),
       actions: [warmDialogCancel(context), warmDialogConfirm(context, label: 'Create', onPressed: () {})],
     ))));
-    await expectThemedGoldens(tester, child: widget, group: 'aero_theme', name: 'folder_dialog', surface: const Size(720, 560), themes: [...defaultGoldenThemes, ...aeroModes], settle: false);
+    await expectThemedGoldens(tester, child: widget, group: 'aero_theme', name: 'folder_dialog', surface: const Size(720, 560), themes: [...defaultGoldenThemes, ...aeroModes]);
     expect(find.byType(WarmDialog), findsOneWidget);
     expect(find.text('New Folder'), findsOneWidget);
     expect(find.text('Create'), findsOneWidget);
+    expect(AppPalette.of(tester.element(find.byType(WarmDialog))), AppThemeId.aero.palettes.light);
   });
 }
