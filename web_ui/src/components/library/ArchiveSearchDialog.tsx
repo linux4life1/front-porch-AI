@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../api/client';
+import { IconArchiveSearch, IconChevronRight } from '../chatLineIcons';
 import './archiveSearch.css';
 
 type Owner = { id: string; name: string; kind: 'character' | 'group' };
@@ -159,7 +160,7 @@ export function ArchiveSearchDialog({ onClose }: { onClose: () => void }) {
     <div className="drawer-backdrop center" onClick={(e) => { if (e.target === e.currentTarget && !opening) onClose(); }}>
       <div ref={dialogRef} className="modal archive-search" role="dialog" aria-modal="true" aria-labelledby="archive-search-title">
         <div className="drawer-head">
-          <span id="archive-search-title">Search chats</span>
+          <span id="archive-search-title"><IconArchiveSearch size={20} /> Search chats</span>
         </div>
         <form className="archive-search-form" onSubmit={submit}>
           <label>
@@ -178,7 +179,7 @@ export function ArchiveSearchDialog({ onClose }: { onClose: () => void }) {
             <button type="submit" className="primary" disabled={!canSearch}>Search</button>
           </div>
         </form>
-        <p className="muted">Saved messages only · Case insensitive · Local archive</p>
+        <p className="archive-search-caption muted">Saved messages only · Case insensitive · Local archive</p>
         {query.trim().length > queryLimit && <p role="alert">Enter at most {queryLimit} characters.</p>}
         {error && <p role="alert">{error}</p>}
         {(searching || opening) && <p role="status">{opening ? 'Opening chat…' : 'Searching…'}</p>}
@@ -191,8 +192,11 @@ export function ArchiveSearchDialog({ onClose }: { onClose: () => void }) {
               {hits.map((hit) => (
                 <li key={hit.messageId}>
                   <button disabled={opening || searching} className="ghost conv-item" onClick={() => { void open(hit); }}>
-                    <span className="conv-preview">{hit.owner.name} · {hit.sessionName}</span>
-                    <span className="archive-search-snippet"><span className="archive-search-date">{hit.sessionDate}</span> · {hit.sender}: {hit.snippet}</span>
+                    <span className="archive-search-result-copy">
+                      <span className="conv-preview">{hit.owner.name} · {hit.sessionName}</span>
+                      <span className="archive-search-snippet"><span className="archive-search-date">{hit.sessionDate}</span> · {hit.sender}: {hit.snippet}</span>
+                    </span>
+                    <IconChevronRight size={18} />
                   </button>
                 </li>
               ))}
@@ -200,7 +204,7 @@ export function ArchiveSearchDialog({ onClose }: { onClose: () => void }) {
           )}
         </div>
         {cursor != null && <button className="ghost" disabled={searching || opening} onClick={() => { void search(true); }}>Search older messages</button>}
-        <div className="modal-actions"><button className="ghost" disabled={opening} onClick={onClose}>Close</button></div>
+        <div className="modal-actions"><button className="ghost archive-search-close" disabled={opening} onClick={onClose}>Close</button></div>
       </div>
     </div>
   );

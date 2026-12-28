@@ -100,6 +100,14 @@ export const IconChevronLeft = ({ size }: { size?: number }) => (
   </Line>
 );
 
+export const IconArchiveSearch = ({ size }: { size?: number }) => (
+  <Line size={size}>
+    <path d="M3 6h6M3 12h4M3 18h11" />
+    <circle cx="15.5" cy="10" r="4.5" />
+    <path d="m19 13.5 3 3" />
+  </Line>
+);
+
 export const IconChevronRight = ({ size }: { size?: number }) => (
   <Line size={size}>
     <path d="m9 18 6-6-6-6" />
