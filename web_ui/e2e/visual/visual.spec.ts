@@ -540,3 +540,162 @@ test('chat history: Manage Chats at wide and phone widths', async ({ page }) => 
     expect(gone.ok()).toBe(true);
   }
 });
+
+// Real host-wide picker, persisted theme and actual wide and phone layouts.
+// Capture the same library/chat in both modes and a Porch before-image.
+test('Aero optional chrome: library, chat and picker on wide and phone', async ({ page }, testInfo) => {
+  test.setTimeout(240_000);
+  await prepare(page);
+  // The full browser suite has already played chats on the two globalSetup
+  // cards, and its edit journey leaves a tag on Porch Tester. Neither is
+  // present in the visual-only baseline. Reset just those synthetic cards'
+  // visible library state through the real API; never touch Visual Golden's
+  // saved transcript. In particular, a tag adds a line and changes the height
+  // of the entire grid row at phone width, which masking cannot stabilize.
+  await openGoldenChat(page);
+  const active = await (await page.request.get('/api/chat/state')).json() as {
+    character?: { id: string; name: string }; sessionId?: string;
+  };
+  expect(active.character?.name).toBe(GOLDEN);
+  expect(active.sessionId).toBeTruthy();
+  type LibraryFixture = Character & { tags: string[]; messageCount: number; title: string };
+  const library = async (): Promise<LibraryFixture[]> => {
+    const res = await page.request.get('/api/characters');
+    expect(res.ok()).toBe(true);
+    return res.json();
+  };
+  const cards = await library();
+  const fixtures: { card: LibraryFixture; sessionIds: string[] }[] = [];
+  for (const [name, description] of [
+    ['Porch Tester', 'Exists only inside the web UI browser E2E.'],
+    ['Second Guest', 'A second card so library, picker and switch flows have a choice.'],
+  ]) {
+    const matches = cards.filter((c) => c.name === name);
+    expect(matches).toHaveLength(1);
+    const card = matches[0];
+    expect(String(card.id)).not.toBe(String(active.character?.id));
+    const detailRes = await page.request.get(`/api/characters/${encodeURIComponent(card.id)}/detail`);
+    expect(detailRes.ok()).toBe(true);
+    const detail = await detailRes.json() as { name: string; description: string };
+    expect(detail.name).toBe(name);
+    expect(detail.description).toBe(description);
+    expect(card.title).toBe('');
+    const listed = await page.request.get(`/api/chat/sessions?characterId=${encodeURIComponent(card.id)}`);
+    expect(listed.ok()).toBe(true);
+    const rows = await listed.json() as { sessions: { id: string }[] };
+    const sessionIds = rows.sessions.map((row) => row.id);
+    expect(sessionIds).not.toContain(active.sessionId);
+    fixtures.push({ card, sessionIds });
+  }
+  // Verify both fixture identities before making either change.
+  for (const { card, sessionIds } of fixtures) {
+    if (card.tags.length > 0) {
+      const updated = await page.request.post(`/api/characters/${encodeURIComponent(card.id)}`, {
+        data: { tags: [] },
+      });
+      expect(updated.ok()).toBe(true);
+    }
+    for (const sessionId of sessionIds) {
+      const removed = await page.request.post('/api/chat/session', {
+        data: { action: 'delete', sessionId, startReplacement: false },
+      });
+      expect(removed.ok()).toBe(true);
+    }
+    const remaining = await page.request.get(`/api/chat/sessions?characterId=${encodeURIComponent(card.id)}`);
+    expect(remaining.ok()).toBe(true);
+    expect(((await remaining.json()) as { sessions: unknown[] }).sessions).toEqual([]);
+  }
+  await expect.poll(async () => (await library())
+    .filter((card) => fixtures.some((f) => f.card.id === card.id))
+    .map((card) => ({ name: card.name, messageCount: card.messageCount, tags: card.tags }))
+    .sort((a, b) => a.name.localeCompare(b.name)),
+  ).toEqual([
+    { name: 'Porch Tester', messageCount: 0, tags: [] },
+    { name: 'Second Guest', messageCount: 0, tags: [] },
+  ]);
+  const afterReset = await (await page.request.get('/api/chat/state')).json() as typeof active;
+  expect(afterReset.character).toEqual(active.character);
+  expect(afterReset.sessionId).toBe(active.sessionId);
+  type ThemeState = { appearance: { themeId: string; accent: string | null; chatColors: { userText: string; aiText: string } }; theme: { mode: string; chrome?: string } };
+  const read = async (): Promise<ThemeState> => (await page.request.get('/api/settings')).json();
+  const old = await read();
+  const set = async (themeId: string, darkMode: boolean) => {
+    expect((await page.request.post('/api/settings', { data: { themeId, darkMode, accent: '' } })).ok()).toBe(true);
+  };
+  const shot = async (name: string, mask: Locator[]) => {
+    await page.mouse.move(0, 0);
+    if (testInfo.config.updateSnapshots === 'all') {
+      await page.screenshot({ path: testInfo.snapshotPath(`aero-proof-${name}.png`), animations: 'disabled', caret: 'hide' });
+    }
+    await expect(page).toHaveScreenshot(`aero-${name}.png`, { ...SHOT, mask });
+  };
+  const libraryMasks = () => [page.locator('.lib-art, .lib-msgs, .spinner, .lib-load-more, .sel-count')];
+  try {
+    await set('porch', true);
+    await openRoute(page, '/');
+    await expect(page.locator('.lib-card').filter({ hasText: GOLDEN })).toBeVisible();
+    await shot('porch-library-wide', libraryMasks());
+    await openRoute(page, '/settings');
+    await openSettingsTab(page, 'appearance');
+    const card = page.getByRole('radio', { name: 'Aero theme' });
+    await expect(card).toBeVisible();
+    await card.click();
+    await expect.poll(async () => (await read()).appearance.themeId).toBe('aero');
+    await expect(page.locator('html')).toHaveAttribute('data-theme-chrome', 'aero');
+    await page.reload();
+    await openSettingsTab(page, 'appearance');
+    await expect(card).toHaveAttribute('aria-checked', 'true');
+    await card.scrollIntoViewIfNeeded();
+    await shot('picker-wide', []);
+    for (const mode of ['dark', 'light'] as const) {
+      await set('aero', mode === 'dark');
+      for (const viewport of ['wide', 'phone'] as const) {
+        await page.setViewportSize(viewport === 'wide' ? { width: 1440, height: 900 } : { width: 390, height: 844 });
+        await openRoute(page, '/');
+        await expect(page.locator('html')).toHaveAttribute('data-theme', mode);
+        await expect(page.locator('html')).toHaveAttribute('data-theme-chrome', 'aero');
+        await expect(page.locator('.lib-card').filter({ hasText: GOLDEN })).toBeVisible();
+        const sky = await page.locator('.app-shell').evaluate((el) => getComputedStyle(el).backgroundImage);
+        expect(sky).toContain('data:image/svg+xml');
+        expect(sky).toContain('linear-gradient');
+        await shot(`library-${mode}-${viewport}`, libraryMasks());
+        if (mode === 'dark') {
+          await page.getByTitle('New Folder', { exact: true }).click();
+          const modal = page.locator('.modal').filter({ hasText: 'New folder' });
+          await expect(modal).toBeVisible();
+          await expect.poll(() => modal.evaluate((el) => getComputedStyle(el).backdropFilter)).toContain('blur');
+          await modal.locator('input').fill('Moonlit archive');
+          await shot(`folder-dialog-${viewport}`, libraryMasks());
+          await modal.getByRole('button', { name: 'Cancel' }).click();
+        }
+        await openGoldenChat(page);
+        await expect(page.locator('html')).toHaveAttribute('data-theme-chrome', 'aero');
+        // An unpinned light Aero user bubble is pale blue, not the legacy
+        // white-ink blue bubble. Compare actual browser paint to native wire.
+        const ink = (await read()).appearance.chatColors;
+        for (const side of ['user', 'ai'] as const) {
+          const expected = await page.evaluate((hex) => {
+            const sample = document.createElement('span');
+            sample.style.color = hex;
+            document.body.appendChild(sample);
+            const color = getComputedStyle(sample).color;
+            sample.remove();
+            return color;
+          }, side === 'user' ? ink.userText : ink.aiText);
+          await expect.poll(() => page.locator(`.bubble.${side}`).first().evaluate((el) => getComputedStyle(el).color)).toBe(expected);
+        }
+        await shot(`chat-${mode}-${viewport}`, chatMasks(page));
+      }
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openRoute(page, '/settings');
+    await openSettingsTab(page, 'appearance');
+    await expect(card).toHaveAttribute('aria-checked', 'true');
+    await card.scrollIntoViewIfNeeded();
+    await shot('picker-light-phone', []);
+  } finally {
+    expect((await page.request.post('/api/settings', { data: {
+      themeId: old.appearance.themeId, darkMode: old.theme.mode === 'dark', accent: old.appearance.accent ?? '',
+    } })).ok()).toBe(true);
+  }
+});

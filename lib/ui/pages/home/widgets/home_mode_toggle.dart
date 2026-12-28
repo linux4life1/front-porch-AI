@@ -20,6 +20,7 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/services/waifu/waifu_brand.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
+import 'package:front_porch_ai/ui/theme/aero_chrome.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
 enum HomeMode { chats, stories, waifu }
@@ -51,11 +52,11 @@ class HomeModeToggle extends StatelessWidget {
       builder: (context, constraints) {
         final showLabels = !constraints.hasBoundedWidth || constraints.maxWidth >= labeledMinWidth;
         return Container(
-          decoration: BoxDecoration(
-            color: studio ? StudioColors.raiseOf(context) : AppColors.surfaceContainerOf(context),
+          decoration: studio ? BoxDecoration(
+            color: StudioColors.raiseOf(context),
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: studio ? StudioColors.lineOf(context) : AppColors.borderOf(context)),
-          ),
+            border: Border.all(color: StudioColors.lineOf(context)),
+          ) : AeroChrome.panel(context, base: AppColors.surfaceContainerOf(context), radius: BorderRadius.circular(10), border: Border.all(color: AppColors.borderOf(context))),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [

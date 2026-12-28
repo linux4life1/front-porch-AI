@@ -136,17 +136,18 @@ class CharacterGridCard extends StatelessWidget {
     final isSelectedCard = selectedCharacterIds.contains(stringId);
 
     return Card(
-      color: AppColors.cardOf(context),
+      color: AeroChrome.enabled(context) ? Colors.transparent : AppColors.cardOf(context),
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: AppCorners.of(context).circular(16),
         side: BorderSide(
-          color: isSelectedCard ? AppColors.porchTerracottaOf(context) : AppColors.borderOf(context).withValues(alpha: 0.3),
+          color: isSelectedCard ? AppColors.porchTerracottaOf(context) : (AeroChrome.enabled(context) ? AeroChrome.edge(AppPalette.of(context), Theme.of(context).brightness) : AppColors.borderOf(context).withValues(alpha: 0.3)),
           width: isSelectedCard ? 2.5 : 1,
         ),
       ),
       child: Stack(
         children: [
+          if (AeroChrome.enabled(context)) Positioned.fill(child: IgnorePointer(child: Ink(decoration: AeroChrome.panel(context, base: AppColors.cardOf(context))))),
           Positioned.fill(
             child: InkWell(
               onTap: () async {

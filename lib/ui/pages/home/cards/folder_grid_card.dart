@@ -82,7 +82,7 @@ class FolderGridCard extends StatelessWidget {
         final isHovering = acceptsDrops && candidateData.isNotEmpty;
         final dropping = isHovering ? libraryDragCount(candidateData.first) : 0;
         return Card(
-          color: isHovering ? AppColors.porchAmberOf(context).withValues(alpha: 0.15) : AppColors.cardOf(context),
+          color: isHovering ? AppColors.porchAmberOf(context).withValues(alpha: 0.15) : (AeroChrome.enabled(context) ? Colors.transparent : AppColors.cardOf(context)),
           clipBehavior: Clip.antiAlias,
           shape: RoundedRectangleBorder(
             borderRadius: AppCorners.of(context).circular(16),
@@ -90,6 +90,7 @@ class FolderGridCard extends StatelessWidget {
           ),
           child: Stack(
             children: [
+              if (AeroChrome.enabled(context)) Positioned.fill(child: IgnorePointer(child: Ink(decoration: AeroChrome.panel(context, base: AppColors.cardOf(context))))),
               Positioned.fill(
                 child: InkWell(
                   onTap: () => onFolderTap(folder),
