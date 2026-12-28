@@ -305,7 +305,7 @@ test.describe('web screenshot goldens', () => {
 test('Aero optional chrome: library, chat and picker on wide and phone', async ({ page }, testInfo) => {
   test.setTimeout(240_000);
   await prepare(page);
-  type ThemeState = { appearance: { themeId: string; accent: string | null }; theme: { mode: string; chrome?: string } };
+  type ThemeState = { appearance: { themeId: string; accent: string | null; chatColors: { userText: string; aiText: string } }; theme: { mode: string; chrome?: string } };
   const read = async (): Promise<ThemeState> => (await page.request.get('/api/settings')).json();
   const old = await read();
   const set = async (themeId: string, darkMode: boolean) => {
@@ -359,6 +359,20 @@ test('Aero optional chrome: library, chat and picker on wide and phone', async (
         }
         await openGoldenChat(page);
         await expect(page.locator('html')).toHaveAttribute('data-theme-chrome', 'aero');
+        // An unpinned light Aero user bubble is pale blue, not the legacy
+        // white-ink blue bubble. Compare actual browser paint to native wire.
+        const ink = (await read()).appearance.chatColors;
+        for (const side of ['user', 'ai'] as const) {
+          const expected = await page.evaluate((hex) => {
+            const sample = document.createElement('span');
+            sample.style.color = hex;
+            document.body.appendChild(sample);
+            const color = getComputedStyle(sample).color;
+            sample.remove();
+            return color;
+          }, side === 'user' ? ink.userText : ink.aiText);
+          await expect.poll(() => page.locator(`.bubble.${side}`).first().evaluate((el) => getComputedStyle(el).color)).toBe(expected);
+        }
         await shot(`chat-${mode}-${viewport}`, chatMasks(page));
       }
     }

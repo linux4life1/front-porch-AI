@@ -51,6 +51,10 @@ void main() {
       final p = mode == Brightness.dark ? a.resolvedPalettes().dark : a.resolvedPalettes().light;
       final tokens = WebThemeTokens.aero(p, mode);
       expect(map, containsPair('aero-card', tokens['aero-card']));
+      expect(map, containsPair('chat-user-text', WebThemeTokens.css(p.chat.userText)));
+      expect(map, containsPair('chat-ai-text', WebThemeTokens.css(p.chat.aiText)));
+      expect(contrastRatio(p.chat.userText, p.chat.userBubble), greaterThanOrEqualTo(4.5));
+      expect(contrastRatio(p.chat.aiText, p.chat.aiBubble), greaterThanOrEqualTo(4.5));
       expect(gallery.last[mode.name], containsPair('aero-skyline', tokens['aero-skyline']));
       final skyline = Uri.decodeComponent(map['aero-skyline']!);
       expect(skyline, contains('<rect'));

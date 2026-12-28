@@ -56,6 +56,10 @@ class WebThemeTokens {
       'aero-action': gradient(AeroChrome.actionGradient(p, brightness), 'to bottom'),
       'aero-edge': css(AeroChrome.edge(p, brightness)),
       'on-accent': css(p.onAccent),
+      // Unpinned text must follow the same mode-specific bubble ink as native.
+      // The web's inline custom chat colours still override these root tokens.
+      'chat-user-text': css(p.chat.userText),
+      'chat-ai-text': css(p.chat.aiText),
     };
   }
 
