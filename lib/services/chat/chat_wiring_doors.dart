@@ -80,6 +80,11 @@ EditsDoor buildEditsDoor(ChatWiring w) {
           await w.castDoor.greetings.invalidateGreetingEval();
           w.turnEngine.greetingEval.clearEntered();
         },
+        stopIdleForDeletedChat: () {
+          w.castDoor.idle.cancelIdleTimer();
+          w.castDoor.idle.hasCompletedExchange = false;
+          w.castDoor.away.state.reset();
+        },
         stampGreetingIndex: (i) => w.castDoor.greetings.stampGreetingIndex(i),
         isOpeningGreetingChat: () => w.castDoor.greetings.isOpeningGreetingChat,
         seedGroupGreeting: (i) => w.castDoor.greetings.applyGroupCustomGreetingSeed(i),

@@ -69,4 +69,19 @@ void main() {
     expect(await env.facade.session(action: 'delete', sessionId: replacement, startReplacement: false), isNull);
     expectSelection(env.h, env.hub, null);
   });
+  test('bulk deletion publishes one replacement selection and never restores the deleted chat', () async {
+    final env = await bootChat();
+    final second = (await env.facade.session(action: 'new'))!;
+    expectSelection(env.h, env.hub, second);
+    final third = (await env.facade.session(action: 'new'))!;
+    expectSelection(env.h, env.hub, third);
+    final replacement = await env.facade.session(
+      action: 'delete-many',
+      sessionIds: [second, third],
+    );
+    expect(replacement, env.original);
+    expectSelection(env.h, env.hub, env.original);
+    final sessions = await env.facade.sessions();
+    expect(sessions.map((s) => s['id']), [env.original]);
+  });
 }

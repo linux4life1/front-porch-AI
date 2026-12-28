@@ -607,7 +607,7 @@ export function ChatPage() {
           onPersona={() => setShowPersona(true)}
           folderItems={[
             {
-              label: 'Conversations ▾',
+              label: 'Manage Chats',
               className: 'conversations-btn',
               onClick: openSessions,
             },
@@ -675,18 +675,19 @@ export function ChatPage() {
           onNew={() =>
             newChat().catch((e) => reportActionFailure('start a new chat', e))
           }
-          onDelete={async (id) => {
-            try {
-              await api.post('/api/chat/session', {
-                action: 'delete',
-                sessionId: id,
-                startReplacement: id === state.sessionId,
-              });
-            } catch (e) {
-              setShowSessions(false);
-              reportActionFailure('delete that conversation', e);
-              return;
-            }
+          onDelete={async (ids) => {
+            const deletingCurrent = state.sessionId !== null && ids.includes(state.sessionId);
+            await api.post('/api/chat/session', {
+              action: 'delete-many',
+              sessionIds: ids,
+              startReplacement: true,
+            });
+            await openSessions();
+            await refresh();
+            if (deletingCurrent) setShowSessions(false);
+          }}
+          onRename={async (id, name, description) => {
+            await api.post('/api/chat/session', { action: 'rename', sessionId: id, name, description });
             await openSessions();
             await refresh();
           }}

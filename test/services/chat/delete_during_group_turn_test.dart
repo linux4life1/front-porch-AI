@@ -175,4 +175,55 @@ void main() {
       await second;
     },
   );
+
+  test('active group deletion refuses a live reply atomically, then succeeds when idle', () async {
+    await db.insertSession(SessionsCompanion.insert(
+      id: 'group-survivor',
+      groupId: const Value('grp-del'),
+      createdAt: Value(DateTime(2026, 1, 1)),
+    ));
+    await db.insertMessage(MessagesCompanion.insert(
+      id: 'surviving-message',
+      sessionId: 'group-survivor',
+      position: 0,
+      sender: 'Iris',
+      isUser: false,
+      swipes: const Value('["The saved group conversation."]'),
+    ));
+    final first = chat.sendMessage('Say something in this chat.');
+    await waitUntil(() => llm.calls >= 1 && !chat.isGenerating);
+    await first;
+    await chat.flushPendingSaves();
+    final active = chat.currentSessionId!;
+    expect(active, isNot('group-survivor'));
+    expect(await db.getSessionById(active), isNotNull);
+
+    final second = chat.triggerNextCharacter();
+    await waitUntil(() => chat.isGenerating && llm.hang != null);
+    expect(chat.isGenerating, isTrue);
+    expect(llm.hang!.isCompleted, isFalse);
+
+    await expectLater(
+      chat.deleteSessions([active, 'group-survivor']).timeout(const Duration(seconds: 2)),
+      throwsA(isA<StateError>().having((e) => e.message, 'message', contains('Wait for the current turn'))),
+    );
+    expect(llm.hang!.isCompleted, isFalse, reason: 'deletion did not stop or alter the live reply');
+    expect(chat.currentSessionId, active);
+    expect(await db.getSessionById(active), isNotNull);
+    expect(await db.getSessionById('group-survivor'), isNotNull);
+
+    llm.abortGeneration();
+    await second;
+    await chat.flushPendingSaves();
+    expect(chat.isGenerating, isFalse);
+    await chat.deleteSession(active);
+    await chat.flushPendingSaves();
+    expect(chat.currentSessionId, 'group-survivor');
+    expect(await db.getSessionById(active), isNull);
+    expect(await db.getMessagesForSession(active), isEmpty);
+    expect((await db.getSessionsForGroup('grp-del')).map((s) => s.id),
+        ['group-survivor']);
+    expect(chat.messages.single.text, 'The saved group conversation.');
+  });
+
 }

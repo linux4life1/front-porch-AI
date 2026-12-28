@@ -192,7 +192,7 @@ test.describe.serial('a conversation', { tag: SERIAL }, () => {
   test('open a character, start a fresh chat, and get a reply', async ({ page }) => {
     await openPorchChat(page);
     await openConversations(page);
-    await page.getByRole('button', { name: '+ New chat' }).click();
+    await page.getByRole('button', { name: '+ Start New Chat' }).click();
     await waitIdle(page);
     await expect(rows(page)).toHaveCount(1); // just the greeting
     await send(page, 'The swing creaks as I sit down.');
@@ -301,7 +301,7 @@ test.describe.serial('a conversation', { tag: SERIAL }, () => {
     await expect(page.locator('.chat-view')).toBeVisible();
     await waitIdle(page);
     await openConversations(page);
-    await page.getByRole('button', { name: '+ New chat' }).click();
+    await page.getByRole('button', { name: '+ Start New Chat' }).click();
     await waitIdle(page);
 
     await sendLine(page, 'Evening, neighbor.');
@@ -371,12 +371,12 @@ test.describe.serial('a conversation', { tag: SERIAL }, () => {
   test('switch to a new chat and back again', async ({ page }) => {
     await openPorchChat(page);
     await openConversations(page);
-    await page.getByRole('button', { name: '+ New chat' }).click();
+    await page.getByRole('button', { name: '+ Start New Chat' }).click();
     await waitIdle(page);
     await expect(rows(page)).toHaveCount(1);
 
     await openConversations(page);
-    await page.locator('.conv-item:not(.active)').filter({ hasText: /msgs/ }).first().click();
+    await page.locator('.conv-item:not(.active)').filter({ hasText: /messages/ }).first().click();
     await waitIdle(page);
     await expect(rows(page).filter({ hasText: 'I sit on the porch swing instead.' })).toHaveCount(1);
   });
@@ -1211,7 +1211,7 @@ test('Manage Chats on a library card starts a new chat through the persona step'
 
     const manage = page.locator('.chat-history-modal');
     await expect(manage).toContainText('Manage Chats');
-    await manage.getByRole('button', { name: '+ Start new chat' }).click();
+    await manage.getByRole('button', { name: '+ Start New Chat' }).click();
     await expect(manage).toHaveCount(0);
 
     const picker = page.locator('.modal', { hasText: `Start a new chat with ${name} as` });
@@ -1576,7 +1576,7 @@ test.describe.serial('Director Mode', { tag: SERIAL }, () => {
     await expect(page.locator('.chat-view')).toBeVisible();
     await waitIdle(page);
     await openConversations(page);
-    await page.getByRole('button', { name: '+ New chat' }).click();
+    await page.getByRole('button', { name: '+ Start New Chat' }).click();
     await waitIdle(page);
 
     const box = page.locator('textarea.composer-input');
@@ -1647,7 +1647,7 @@ test.describe.serial('Director Mode', { tag: SERIAL }, () => {
     await expect(page.locator('.chat-view')).toBeVisible();
     await waitIdle(page);
     await openConversations(page);
-    await page.getByRole('button', { name: '+ New chat' }).click();
+    await page.getByRole('button', { name: '+ Start New Chat' }).click();
     await waitIdle(page);
 
     const strip = page.locator('.director-strip');
@@ -1733,7 +1733,7 @@ test.describe.serial('Director Mode', { tag: SERIAL }, () => {
     await expect(page.locator('.chat-view')).toBeVisible();
     await waitIdle(page);
     await openConversations(page);
-    await page.getByRole('button', { name: '+ New chat' }).click();
+    await page.getByRole('button', { name: '+ Start New Chat' }).click();
     await waitIdle(page);
 
     const strip = page.locator('.director-strip');
@@ -2431,7 +2431,7 @@ test('a skip the reader is unsure of asks "Did time pass?", and the pick moves t
   try {
     await openPorchChat(page);
     await openConversations(page);
-    await page.getByRole('button', { name: '+ New chat' }).click();
+    await page.getByRole('button', { name: '+ Start New Chat' }).click();
     await waitIdle(page);
     const clock = await page.request.post('/api/chat/tools/time', {
       data: { setClock: '2026-08-22T01:40:00' },
@@ -3336,7 +3336,7 @@ test('a milestone asks first: Accept on the card keeps the new boon', { tag: SER
   try {
     await openPorchChat(page);
     await openConversations(page);
-    await page.getByRole('button', { name: '+ New chat' }).click();
+    await page.getByRole('button', { name: '+ Start New Chat' }).click();
     await waitIdle(page);
     await send(page, 'I pour us both a glass of lemonade.');
     const check = await page.request.post('/api/chat/tools/growth', { data: { action: 'check' } });
@@ -3443,5 +3443,75 @@ test('archive search spans conversations, filters owners and opens a matched mes
     else if (oldState.character?.id) await page.request.post('/api/chat/select', { data: { characterId: oldState.character.id } });
     if (oldState.sessionId) await page.request.post('/api/chat/session', { data: { sessionId: oldState.sessionId } });
     for (const card of cards) await page.request.post(`/api/characters/${card.id}/delete`);
+  }
+});
+
+// Exercise the real service through the two history entry points. Deleting
+// the active chat used to save it again while loading its replacement.
+test('select and delete saved chats without recreating the active conversation', { tag: SERIAL }, async ({ page }) => {
+  const name = `History deletion ${test.info().project.name}`;
+  const created = await page.request.post('/api/characters/create', {
+    data: { name, firstMessage: 'The porch is open.' },
+  });
+  expect(created.ok()).toBe(true);
+  const id = String(((await created.json()) as { id: string | number }).id);
+  const sessions = async () =>
+    ((await (await page.request.get(`/api/chat/sessions?characterId=${encodeURIComponent(id)}`)).json()) as {
+      sessions: { id: string; session_name?: string }[];
+    }).sessions;
+  try {
+    await openRoute(page, '/');
+    const card = page.locator('.lib-card', { hasText: name });
+    await card.locator('.lib-open').click();
+    await waitIdle(page);
+    const first = (await sessions())[0].id;
+    const rename = async (sessionId: string, sessionName: string) => {
+      const response = await page.request.post('/api/chat/session', {
+        data: { action: 'rename', sessionId, name: sessionName, description: '' },
+      });
+      expect(response.ok()).toBe(true);
+    };
+    await rename(first, 'Retained chat');
+    await openConversations(page);
+    await page.getByRole('button', { name: '+ Start New Chat' }).click();
+    await waitIdle(page);
+    const second = (await sessions()).find((s) => s.id !== first)!.id;
+    await rename(second, 'Old chat');
+    await openConversations(page);
+    await page.getByRole('button', { name: '+ Start New Chat' }).click();
+    await waitIdle(page);
+    const third = (await sessions()).find((s) => s.id !== first && s.id !== second)!.id;
+    await rename(third, 'Current chat to delete');
+
+    await openConversations(page);
+    const history = page.getByRole('dialog', { name: 'Manage Chats' });
+    await expect(history.locator('.conv-item.active')).toContainText('Current chat to delete');
+    await history.getByRole('checkbox', { name: 'Select Old chat', exact: true }).check();
+    await history.getByRole('checkbox', { name: 'Select Current chat to delete', exact: true }).check();
+    await expect(history).toContainText('2 selected');
+    await history.getByRole('button', { name: 'Delete selected' }).click();
+    const confirm = page.locator('.modal', { hasText: 'Delete 2 Chats?' });
+    await confirm.getByRole('button', { name: 'Cancel' }).click();
+    expect((await sessions()).map((s) => s.id)).toHaveLength(3);
+    await history.getByRole('button', { name: 'Delete selected' }).click();
+    await confirm.getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(history).toBeHidden();
+    await waitIdle(page);
+    await expect.poll(async () => (await sessions()).map((s) => s.id)).toEqual([first]);
+    const state = await (await page.request.get('/api/chat/state')).json() as { sessionId: string | null };
+    expect(state.sessionId).toBe(first);
+
+    await openRoute(page, '/');
+    await card.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Manage Chats' }).click();
+    await expect(history).toContainText('Retained chat');
+    await history.getByRole('button', { name: 'Select all' }).click();
+    await history.getByRole('button', { name: 'Delete selected' }).click();
+    await page.locator('.modal', { hasText: 'Delete Chat?' }).getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(history).toContainText('No previous chats found.');
+    expect(await sessions()).toEqual([]);
+  } finally {
+    const gone = await page.request.post(`/api/characters/${id}/delete`);
+    expect(gone.ok()).toBe(true);
   }
 });

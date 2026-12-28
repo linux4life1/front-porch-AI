@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shelf/shelf.dart' as shelf;
 import 'package:shelf_router/shelf_router.dart';
 
+import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/services/web/facade/chat_facade.dart';
 import 'package:front_porch_ai/services/web/routes/chat_routes.dart';
 
@@ -116,4 +117,30 @@ void main() {
     expect(deleteOk.statusCode, 200);
     expect(env.h.chat.messages, isEmpty);
   });
+
+  test('history deletion conflict returns 409 and retains the selected session', () async {
+    final env = await bootRoutes();
+    env.h.chat.beginSessionLoad();
+    try {
+      final res = await env.post('/api/chat/session', {
+        'action': 'delete-many',
+        'sessionIds': [env.bobSession],
+      });
+      expect(res.statusCode, 409);
+      final payload = jsonDecode(await res.readAsString()) as Map<String, dynamic>;
+      expect(payload['error'], contains('Wait for the chat to finish opening'));
+      expect(env.h.chat.currentSessionId, env.bobSession);
+      expect(await env.h.db.getSessionById(env.bobSession), isNotNull);
+    } finally {
+      env.h.chat.endSessionLoad();
+    }
+    final retry = await env.post('/api/chat/session', {
+      'action': 'delete-many',
+      'sessionIds': [env.bobSession],
+      'startReplacement': false,
+    });
+    expect(retry.statusCode, 200);
+    expect(await env.h.db.getSessionById(env.bobSession), isNull);
+  });
+
 }

@@ -414,3 +414,129 @@ test.describe('web screenshot goldens', () => {
     }
   });
 });
+
+// #836: the pinned Chromium runner captures the real library and in-chat
+// history dialogs at desktop and phone viewport widths, in both Midnight
+// schemes. The app/SQLite own these three chats, rather than a mocked list.
+test('chat history: Manage Chats at wide and phone widths', async ({ page }) => {
+  test.setTimeout(180_000);
+  const name = 'History Visual Fixture';
+  const previous = await (await page.request.get('/api/settings')).json() as {
+    appearance: { themeId: string };
+    theme: { mode: string };
+  };
+  const made = await page.request.post('/api/characters/create', {
+    data: { name, firstMessage: 'The porch light is on.' },
+  });
+  expect(made.ok()).toBe(true);
+  const { id } = await made.json() as { id: string };
+  const sessions = async () =>
+    ((await (await page.request.get('/api/chat/sessions?characterId=' + encodeURIComponent(id))).json()) as {
+      sessions: { id: string; session_name?: string }[];
+    }).sessions;
+  try {
+    const opened = await page.request.post('/api/chat/select', { data: { characterId: id } });
+    expect(opened.ok()).toBe(true);
+    await openRoute(page, '/chat');
+    await waitSendable(page);
+    const first = (await sessions())[0].id;
+    const rename = async (sessionId: string, sessionName: string, description: string) => {
+      const r = await page.request.post('/api/chat/session', {
+        data: { action: 'rename', sessionId, name: sessionName, description },
+      });
+      expect(r.ok()).toBe(true);
+    };
+    await rename(first, 'A quiet morning on the porch', 'Planning a walk in the garden.');
+    const createChat = async (title: string, description: string) => {
+      const r = await page.request.post('/api/chat/session', { data: { action: 'new' } });
+      expect(r.ok()).toBe(true);
+      const { sessionId } = await r.json() as { sessionId: string };
+      await waitSendable(page);
+      await rename(sessionId, title, description);
+      return sessionId;
+    };
+    const second = await createChat('The lost letter', 'A separate conversation about the village.');
+    const third = await createChat('A new beginning', '');
+    expect(new Set([first, second, third]).size).toBe(3);
+    await expect.poll(async () => (await sessions()).length).toBe(3);
+
+    const dialog = page.getByRole('dialog', { name: 'Manage Chats' });
+    const screenshot = async (filename: string) => {
+      await expect(dialog.locator('.conv-preview')).toHaveText([
+        'A new beginning', 'The lost letter', 'A quiet morning on the porch',
+      ]);
+      const current = dialog.getByText('Current chat', { exact: true });
+      await expect(current).toBeVisible();
+      // The success token is the desktop's Current chat semantic. Check the
+      // browser's computed color (including cascade), not merely class names.
+      expect(await current.evaluate((el) => {
+        const probe = document.createElement('span');
+        probe.style.color = 'var(--ok)';
+        el.parentElement!.append(probe);
+        const expected = getComputedStyle(probe).color;
+        probe.remove();
+        return getComputedStyle(el).color === expected;
+      })).toBe(true);
+      const inChat = filename.includes('in-chat');
+      await expect(dialog.getByRole('button', { name: 'Import Chat', exact: true })).toHaveCount(inChat ? 1 : 0);
+      await expect(dialog.getByRole('button', { name: 'Export Chat', exact: true })).toHaveCount(inChat ? 1 : 0);
+      await expect(dialog.getByRole('button', { name: '+ Start New Chat', exact: true })).toBeVisible();
+      await expect(dialog.getByRole('button', { name: 'Delete selected' })).toBeVisible();
+      await dialog.getByRole('checkbox', { name: 'Select A new beginning', exact: true }).check();
+      await dialog.getByRole('checkbox', { name: 'Select The lost letter', exact: true }).check();
+      await expect(dialog).toContainText('2 selected');
+      await expect(dialog.getByRole('button', { name: 'Delete selected' })).toBeEnabled();
+      await expect(dialog).toBeInViewport();
+      await page.mouse.move(0, 0);
+      // Date text includes real wall-clock time and is deliberately the sole
+      // mask. All controls, descriptions and recorded-model text stay visible.
+      await expect(dialog).toHaveScreenshot(filename, {
+        ...SHOT,
+        mask: [dialog.locator('.conv-preview + .conv-meta')],
+      });
+      // The update-goldens job collects this unmasked, actual browser capture
+      // separately as PR evidence, not as a comparison baseline. Normal runs
+      // do not generate it and it is never committed inside _goldens.
+      if (test.info().config.updateSnapshots === 'all') {
+        await dialog.screenshot({
+          animations: 'disabled', caret: 'hide',
+          path: `e2e/visual/_goldens/proof-${filename}`,
+        });
+      }
+      await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+      await expect(dialog).toBeHidden();
+    };
+
+    for (const darkMode of [true, false]) {
+      const mode = darkMode ? 'dark' : 'light';
+      const saved = await page.request.post('/api/settings', { data: { themeId: 'midnight', darkMode } });
+      expect(saved.ok()).toBe(true);
+      for (const [viewport, width, height] of [['wide', 1280, 860], ['phone', 390, 844]] as const) {
+        await page.setViewportSize({ width, height });
+        await openRoute(page, '/');
+        // The theme is fetched at app boot. A full reload also isolates
+        // responsive state from the previous width (the same browser engine).
+        await page.reload();
+        await expect(page.locator('html')).toHaveAttribute('data-theme', mode);
+        const card = page.locator('.lib-card', { hasText: name });
+        await card.getByRole('button', { name: 'More actions' }).click();
+        await page.getByRole('menuitem', { name: 'Manage Chats' }).click();
+        await screenshot(`history-library-${viewport}-${mode}.png`);
+
+        await card.locator('.lib-open').click();
+        await expect(page.locator('.chat-title')).toContainText(name);
+        await waitSendable(page);
+        await page.locator('.chat-mgmt-btn').click();
+        await page.locator('.conversations-btn').click();
+        await screenshot(`history-in-chat-${viewport}-${mode}.png`);
+      }
+    }
+  } finally {
+    const restore = await page.request.post('/api/settings', {
+      data: { themeId: previous.appearance.themeId, darkMode: previous.theme.mode === 'dark' },
+    });
+    expect(restore.ok()).toBe(true);
+    const gone = await page.request.post(`/api/characters/${id}/delete`);
+    expect(gone.ok()).toBe(true);
+  }
+});
