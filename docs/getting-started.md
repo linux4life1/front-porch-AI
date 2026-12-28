@@ -147,7 +147,7 @@ Already have `.gguf` files from elsewhere? The cheapest way is to drop them into
 Prefer the biggest frontier models, or don't have the hardware? Connect a remote service in **Settings → Backend**:
 
 - **OpenRouter** — popular, with a huge catalog of models.
-- **[TrustedRouter](https://trustedrouter.com?utm_source=front-porch-ai)** — OpenAI-compatible router with a broad catalog of models ([docs](https://trustedrouter.com/docs?utm_source=front-porch-ai), [API keys](https://trustedrouter.com/console/api-keys?utm_source=front-porch-ai)).
+- **[TrustedRouter](https://trustedrouter.com)** — OpenAI-compatible router with a broad catalog of models ([docs](https://trustedrouter.com/docs), [API keys](https://trustedrouter.com/console/api-keys)).
 - **Nano-GPT**, **LM Studio**, or any other OpenAI-compatible service (there are one-tap Quick Connect buttons for the common ones).
 - **oMLX** — not remote at all, but it's configured in the same place: a model server that runs locally on an Apple Silicon Mac, with its own option in the Backend list.
 - **OpenAI** itself.
