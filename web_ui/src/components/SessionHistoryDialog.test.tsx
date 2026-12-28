@@ -1,0 +1,65 @@
+// Copyright (C) 2026 Front Porch AI
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { SessionHistoryDialog, type SessionSummary } from './SessionHistoryDialog';
+
+let container: HTMLDivElement;
+let root: Root;
+beforeEach(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  container = document.createElement('div');
+  document.body.append(container);
+  root = createRoot(container);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+  vi.unstubAllGlobals();
+});
+
+const sessions: SessionSummary[] = [
+  { id: 'one', preview: 'Morning', message_count: 10, user_message_count: 5, date: '2026-12-28', last_model: 'Local Model', is_current: true },
+  { id: 'two', preview: 'Evening', message_count: 8, user_message_count: 4, date: '2026-12-27' },
+  { id: 'three', preview: 'Afternoon', message_count: 4, user_message_count: 2, date: '2026-12-25' },
+];
+const noop = () => {};
+const click = (name: string) => {
+  const button = [...container.querySelectorAll('button')].find((b) => b.textContent === name)!;
+  act(() => button.click());
+};
+
+test('selects precisely the confirmed chat IDs, shows only recorded model data and blocks duplicate deletion', async () => {
+  let resolve!: () => void;
+  const onDelete = vi.fn(() => new Promise<void>((done) => { resolve = done; }));
+  const render = (rows: SessionSummary[]) => root.render(<SessionHistoryDialog
+    sessions={rows} title="Manage Chats" newLabel="+ Start new chat" loading={false}
+    onOpen={noop} onNew={noop} onClose={noop} onDelete={onDelete} onRename={async () => {}}
+  />);
+  act(() => render(sessions));
+  expect(container.querySelector('.conv-item.active')?.textContent).toContain('Morning');
+  expect(container.textContent).toContain('Last recorded model: Local Model');
+  expect(container.textContent?.match(/Last recorded model:/g)).toHaveLength(1);
+
+  click('Select all');
+  expect(container.textContent).toContain('3 selected');
+  act(() => container.querySelector<HTMLInputElement>('input[aria-label="Select Evening"]')!.click());
+  expect(container.textContent).toContain('2 selected');
+  click('Delete selected');
+  click('Cancel');
+  expect(onDelete).not.toHaveBeenCalled();
+  expect(container.textContent).toContain('2 selected');
+
+  click('Delete selected');
+  const confirm = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Delete')!;
+  act(() => { confirm.click(); confirm.click(); });
+  expect(onDelete).toHaveBeenCalledExactlyOnceWith(['one', 'three']);
+  const toolbarButton = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Delete selected')!;
+  expect(toolbarButton.disabled).toBe(true);
+  await act(async () => { render([sessions[1]]); resolve(); });
+  expect(container.textContent).toContain('0 selected');
+  expect(container.textContent).toContain('Evening');
+  expect(container.textContent).not.toContain('Morning');
+});

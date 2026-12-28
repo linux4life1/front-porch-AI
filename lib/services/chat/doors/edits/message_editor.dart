@@ -77,29 +77,76 @@ class MessageEditor {
     notifyListeners();
   }
 
-  Future<void> deleteSession(String sessionId, {bool startReplacement = true}) async {
-    await _s.db().deleteMessagesForSession(sessionId);
-    await _s.db().deleteSessionById(sessionId);
+  bool _deletingSessions = false;
 
-    if (sessionId == _session.currentSessionId) {
-      final remaining = await _d.sessions().loader.getSessions();
-      if (remaining.isNotEmpty) {
-        if (startReplacement) {
-          await _d.sessions().loader.loadSession(remaining.first['id']);
-        } else {
-          _session.messages.clear();
-          _session.currentSessionId = null;
+  Future<void> deleteSession(
+    String sessionId, {
+    bool startReplacement = true,
+  }) => deleteSessions([sessionId], startReplacement: startReplacement);
+
+  /// Delete exactly the requested conversations before selecting a survivor.
+  /// Detach the deleted active session before calling loadSession/startNewChat:
+  /// those entry points save the previous transcript, which otherwise resurrects it.
+  Future<void> deleteSessions(
+    Iterable<String> sessionIds, {
+    bool startReplacement = true,
+  }) async {
+    final ids = sessionIds.where((id) => id.isNotEmpty).toSet();
+    if (ids.isEmpty) return;
+    final store = _d.sessions();
+    if (_deletingSessions) {
+      throw StateError('Chat deletion is already in progress.');
+    }
+    if (store.isLoadingSession || store.chatSwitches > 0) {
+      throw StateError(
+        'Wait for the chat to finish opening before deleting it.',
+      );
+    }
+    _deletingSessions = true;
+    store.chatSwitches++;
+    store.deletingSessionIds.addAll(ids);
+    try {
+      // A pending turn/save must not write back into a conversation after it is deleted.
+      if (ids.contains(_session.currentSessionId)) {
+        await _d.engine().stops.cancelAndWaitForGeneration();
+        await _d.engine().waitForTurnToSettle();
+        if (_isTurnBusy) {
+          throw StateError(
+            'Wait for the current turn to finish before deleting this chat.',
+          );
         }
-      } else {
-        debugPrint('[Chat] 🟡 deleteSession: no sessions left, clearing messages');
-        _session.messages.clear();
+        await _d.cast.invalidateGreetingEval();
+        _d.cast.stopIdleForDeletedChat();
+        _d.engine().progress.generationEpoch++;
+        _d.engine().bumpMemoryEpoch();
+      }
+      await store.saveChain;
+      await _s.db().transaction(() async {
+        for (final id in ids) {
+          await _s.db().deleteSessionById(id);
+        }
+      });
+
+      if (ids.contains(_session.currentSessionId)) {
         _session.currentSessionId = null;
+        _session.messages.clear();
+        _history.reset();
+        store.today.clearTodayPointer();
         if (startReplacement) {
-          await _d.sessions().loader.startNewChat();
+          final remaining = await store.loader.getSessions();
+          if (remaining.isEmpty) {
+            await store.loader.startNewChat();
+          } else {
+            await store.loader.loadSession(remaining.first['id'] as String);
+          }
         }
       }
+    } finally {
+      store.deletingSessionIds.removeAll(ids);
+      store.chatSwitches--;
+      _deletingSessions = false;
+      notifyListeners();
     }
-    notifyListeners();
   }
 
   Future<void> deleteMessage(int index) async {

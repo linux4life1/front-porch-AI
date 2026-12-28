@@ -96,7 +96,7 @@ class HomeChatOpener {
         await _pushChatWhile(chatService.setActiveCharacter(character));
         return;
       }
-      final charId = character.stableGroupId;
+      final charId = character.dbId ?? character.stableGroupId;
       final sessions = await chatService.getSessionsForId(charId);
       if (!isMounted()) return;
       final selectedId = OpenChatEnv.mostRecentSessionId(sessions);
@@ -127,13 +127,13 @@ class HomeChatOpener {
         await _pushChatWhile(chatService.setActiveCharacter(character));
         return;
       }
-      final charId = character.stableGroupId;
+      final charId = character.dbId ?? character.stableGroupId;
       final sessions = await chatService.getSessionsForId(charId);
 
       if (!isMounted()) return;
 
       if (sessions.length > 1) {
-        final selectedId = await showSessionPickerDialog(context, sessions, character.name);
+        final selectedId = await showSessionPickerDialog(context, chatService, charId, character.name);
         if (selectedId == null || !isMounted()) return;
         chatService.beginSessionLoad();
         await _pushChatWhile(() async {
@@ -168,7 +168,7 @@ class HomeChatOpener {
       if (!isMounted()) return;
 
       if (sessions.length > 1) {
-        final selectedId = await showSessionPickerDialog(context, sessions, group.name);
+        final selectedId = await showSessionPickerDialog(context, chatService, groupId, group.name);
         if (selectedId == null || !isMounted()) return;
         chatService.beginSessionLoad();
         await _pushChatWhile(() async {
@@ -216,7 +216,7 @@ class HomeChatOpener {
   Future<void> showChatHistory({CharacterCard? character, GroupChat? group}) async {
     if (!isMounted()) return;
     final chatService = Provider.of<ChatService>(context, listen: false);
-    final ownerId = character != null ? character.stableGroupId : 'group_${group!.id}';
+    final ownerId = character != null ? (character.dbId ?? character.stableGroupId) : 'group_${group!.id}';
     await showChatHistoryDialog(
       context: context,
       chatService: chatService,

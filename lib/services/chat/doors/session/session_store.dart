@@ -137,6 +137,7 @@ class SessionStore {
   bool isLoadingSession = false;
 
   int chatSwitches = 0;
+  final Set<String> deletingSessionIds = {};
   final SessionHistoryWindow history = SessionHistoryWindow();
   Future<void> saveChain = Future.value();
 

@@ -30,20 +30,26 @@ Future<void> showChatHistoryDialog({
   Future<List<Map<String, dynamic>>> Function()? loadSessions,
   bool startReplacement = true,
   bool closeOnDeleteCurrent = true,
+  String title = 'Manage Chats',
+  bool allowNew = true,
   Future<void> Function(String sessionId)? onOpen,
   required Future<void> Function() onNewChat,
 }) async {
   final load = loadSessions ?? chatService.getSessions;
   final sessions = await load();
   if (!context.mounted) return;
-  await showDialog<void>(
-    context: context,
-    builder: (context) => ChatHistoryDialog(
+  await showWarmDialogOf<void>(
+    context,
+    barrierDismissible: false,
+    builder: (_) => ChatHistoryDialog(
       initialSessions: sessions,
       loadSessions: load,
       currentSessionId: chatService.currentSessionId,
+      title: title,
+      allowNew: allowNew,
       onOpen: onOpen ?? (id) => chatService.loadSession(id),
-      onDelete: (id) => chatService.deleteSession(id, startReplacement: startReplacement),
+      onDelete: (ids) =>
+          chatService.deleteSessions(ids, startReplacement: startReplacement),
       onSaveMeta: (id, name, desc) async {
         await chatService.renameSession(id, name);
         await chatService.updateSessionDescription(id, desc);
@@ -60,6 +66,8 @@ class ChatHistoryDialog extends StatefulWidget {
     required this.initialSessions,
     required this.loadSessions,
     this.currentSessionId,
+    this.title = 'Manage Chats',
+    this.allowNew = true,
     required this.onOpen,
     required this.onDelete,
     required this.onSaveMeta,
@@ -70,9 +78,12 @@ class ChatHistoryDialog extends StatefulWidget {
   final List<Map<String, dynamic>> initialSessions;
   final Future<List<Map<String, dynamic>>> Function() loadSessions;
   final String? currentSessionId;
+  final String title;
+  final bool allowNew;
   final Future<void> Function(String sessionId) onOpen;
-  final Future<void> Function(String sessionId) onDelete;
-  final Future<void> Function(String id, String name, String description) onSaveMeta;
+  final Future<void> Function(List<String> sessionIds) onDelete;
+  final Future<void> Function(String id, String name, String description)
+  onSaveMeta;
   final bool closeOnDeleteCurrent;
   final Future<void> Function() onNewChat;
 
@@ -82,197 +93,347 @@ class ChatHistoryDialog extends StatefulWidget {
 
 class _ChatHistoryDialogState extends State<ChatHistoryDialog> {
   late List<Map<String, dynamic>> _sessions = widget.initialSessions;
+  final Set<String> _selected = {};
+  bool _busy = false;
+  bool _working = false;
+  String? _error;
+
+  bool _current(Map<String, dynamic> session) =>
+      session['is_current'] as bool? ??
+      session['id'] == widget.currentSessionId;
 
   Future<void> _reload() async {
     final next = await widget.loadSessions();
-    if (mounted) setState(() => _sessions = next);
+    if (!mounted) return;
+    setState(() {
+      _sessions = next;
+      _selected.retainAll(next.map((s) => s['id'] as String));
+    });
+  }
+
+  void _open(Future<void> Function() action) {
+    if (_busy) return;
+    Navigator.of(context).pop();
+    unawaited(
+      action().catchError((Object e, StackTrace st) {
+        debugPrint('[Manage Chats] Opening chat failed: $e\n$st');
+      }),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      backgroundColor: AppColors.surfaceOf(context),
-      title: const Text('Manage Chats'),
-      content: SizedBox(
-        width: 420,
-        height: 350,
-        child: Column(
-          children: [
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.of(context).pop();
-                  unawaited(
-                    widget.onNewChat().catchError((Object e, StackTrace st) {
-                      debugPrint('[Manage Chats] Start New Chat failed: $e\n$st');
-                    }),
-                  );
-                },
-                icon: const Icon(Icons.add, size: 18),
-                label: const Text('Start New Chat'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.porchTerracottaOf(context),
-                  side: BorderSide(color: AppColors.porchTerracottaOf(context)),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Expanded(
-              child: _sessions.isEmpty
-                  ? const Center(child: Text('No previous chats found.'))
-                  : ListView.builder(itemCount: _sessions.length, itemBuilder: (context, index) => _row(_sessions[index])),
-            ),
-          ],
-        ),
-      ),
-      actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Close'))],
-    );
-  }
-
-  Widget _row(Map<String, dynamic> s) {
-    final date = s['date'] as DateTime;
-    final dateStr = '${date.year}-${date.month}-${date.day} ${date.hour}:${date.minute.toString().padLeft(2, "0")}';
-    final isCurrent = s['id'] == widget.currentSessionId;
-    final isBranch = s['parent_session'] != null;
-    final description = s['session_description'] as String?;
-
-    return ListTile(
-      leading: isBranch ? Icon(Icons.call_split, size: 18, color: AppColors.formAccentOf(context)) : null,
-      title: Text(s['preview'], style: const TextStyle(fontSize: 14)),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(dateStr, style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context))),
-          if (description != null && description.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Text(
-                description,
-                style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context), fontStyle: FontStyle.italic),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          if (isBranch) Text('↳ Branched at message #${(s['fork_index'] ?? 0) + 1}', style: TextStyle(fontSize: 11, color: AppColors.formAccentOf(context))),
-        ],
-      ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(
-            icon: Icon(Icons.edit, size: 16, color: AppColors.iconSecondary(context)),
-            tooltip: 'Edit name & description',
-            onPressed: () => _showEditSessionDialog(s),
-          ),
-          IconButton(
-            icon: Icon(Icons.delete_outline, size: 16, color: StatusColors.dangerOf(context)),
-            tooltip: 'Delete chat',
-            onPressed: () => _confirmDelete(s, isCurrent: isCurrent),
-          ),
-          if (isCurrent)
-            Padding(
-              padding: const EdgeInsets.only(left: 4.0),
-              child: Icon(Icons.check, size: 16, color: StatusColors.successOf(context)),
-            ),
-        ],
-      ),
-      onTap: () {
-        Navigator.of(context).pop();
-        widget.onOpen(s['id'] as String);
-      },
-    );
-  }
-
-  Future<void> _confirmDelete(Map<String, dynamic> s, {required bool isCurrent}) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surfaceOf(context),
-        title: const Text('Delete Chat?'),
-        content: Text('This will permanently delete this chat and all its messages.\n\n"${s['preview']}"', style: const TextStyle(fontSize: 13)),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: StatusColors.dangerOf(ctx)),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-    if (confirm != true) return;
-    await widget.onDelete(s['id'] as String);
-    if (isCurrent && widget.closeOnDeleteCurrent) {
-      if (mounted) Navigator.of(context).pop();
-    } else {
-      await _reload();
-    }
-  }
-
-  void _showEditSessionDialog(Map<String, dynamic> session) {
-    final nameController = TextEditingController(text: session['session_name'] ?? '');
-    final descController = TextEditingController(text: session['session_description'] ?? '');
-
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.surfaceOf(context),
-        title: const Text('Edit Chat Session'),
+    final height = (MediaQuery.sizeOf(context).height - 230)
+        .clamp(200.0, 590.0)
+        .toDouble();
+    final allSelected =
+        _sessions.isNotEmpty && _selected.length == _sessions.length;
+    return PopScope(
+      canPop: !_busy,
+      child: WarmDialog(
+        title: widget.title,
+        icon: Icons.chat_bubble_outline,
+        width: 720,
         content: SizedBox(
-          width: 360,
+          height: height,
           child: Column(
-            mainAxisSize: MainAxisSize.min,
             children: [
-              AppTextField(
-                controller: nameController,
-                style: TextStyle(color: AppColors.textPrimary(ctx)),
-                decoration: InputDecoration(
-                  labelText: 'Session Name',
-                  labelStyle: TextStyle(color: AppColors.textSecondary(ctx)),
-                  hintText: 'e.g. "Adventure in the forest"',
-                  hintStyle: TextStyle(color: AppColors.textTertiary(ctx)),
-                  filled: true,
-                  fillColor: AppColors.surfaceContainerOf(ctx),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+              if (widget.allowNew)
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: _busy ? null : () => _open(widget.onNewChat),
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('Start New Chat'),
+                  ),
                 ),
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                children: [
+                  TextButton(
+                    onPressed: _busy || _sessions.isEmpty
+                        ? null
+                        : () => setState(() {
+                            if (allSelected) {
+                              _selected.clear();
+                            } else {
+                              _selected.addAll(
+                                _sessions.map((s) => s['id'] as String),
+                              );
+                            }
+                          }),
+                    child: Text(allSelected ? 'Clear selection' : 'Select all'),
+                  ),
+                  Text('${_selected.length} selected'),
+                  TextButton.icon(
+                    onPressed: _busy || _selected.isEmpty
+                        ? null
+                        : () => _confirmDelete(
+                            _sessions
+                                .where((s) => _selected.contains(s['id']))
+                                .toList(),
+                          ),
+                    style: TextButton.styleFrom(
+                      foregroundColor: StatusColors.dangerOf(context),
+                    ),
+                    icon: const Icon(Icons.delete_outline),
+                    label: const Text('Delete selected'),
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
-              AppTextField(
-                controller: descController,
-                style: TextStyle(color: AppColors.textPrimary(ctx)),
-                maxLines: 3,
-                minLines: 2,
-                decoration: InputDecoration(
-                  labelText: 'Description',
-                  labelStyle: TextStyle(color: AppColors.textSecondary(ctx)),
-                  hintText: 'Optional — appears under the timestamp',
-                  hintStyle: TextStyle(color: AppColors.textTertiary(ctx)),
-                  filled: true,
-                  fillColor: AppColors.surfaceContainerOf(ctx),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+              if (_working) const LinearProgressIndicator(),
+              if (_error != null)
+                Text(
+                  _error!,
+                  style: TextStyle(color: StatusColors.dangerOf(context)),
                 ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: _sessions.isEmpty
+                    ? const Center(child: Text('No previous chats found.'))
+                    : ListView.builder(
+                        itemCount: _sessions.length,
+                        itemBuilder: (context, index) => _row(_sessions[index]),
+                      ),
               ),
             ],
           ),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary(ctx))),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              await widget.onSaveMeta(session['id'] as String, nameController.text.trim(), descController.text.trim());
-              if (ctx.mounted) Navigator.of(ctx).pop();
-              await _reload();
-            },
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.formAccentOf(context), foregroundColor: AppColors.onAccentOf(context)),
-            child: Text('Save', style: TextStyle(color: AppColors.onAccentOf(context))),
+            onPressed: _busy ? null : () => Navigator.of(context).pop(),
+            child: const Text('Close'),
           ),
         ],
       ),
     );
   }
+
+  Widget _row(Map<String, dynamic> s) {
+    final id = s['id'] as String;
+    final label = s['session_name'] as String? ?? s['preview'] as String;
+    final date = s['date'] as DateTime;
+    final dateStr =
+        '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')} ${date.hour}:${date.minute.toString().padLeft(2, '0')}';
+    final description = s['session_description'] as String?;
+    final model = s['last_model'] as String?;
+    final userMessageCount = s['user_message_count'] as int? ?? 0;
+
+    return Card(
+      color: AppColors.cardOf(context),
+      child: ListTile(
+        leading: Semantics(
+          label: 'Select $label',
+          child: Checkbox(
+            value: _selected.contains(id),
+            onChanged: _busy
+                ? null
+                : (checked) => setState(() {
+                    if (checked == true) {
+                      _selected.add(id);
+                    } else {
+                      _selected.remove(id);
+                    }
+                  }),
+          ),
+        ),
+        title: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '$dateStr · ${s['message_count'] ?? 0} messages'
+              '${userMessageCount > 0 ? ' · $userMessageCount user' : ''}',
+              style: TextStyle(color: AppColors.textTertiary(context)),
+            ),
+            if (_current(s))
+              Text(
+                'Current chat',
+                style: TextStyle(color: StatusColors.successOf(context)),
+              ),
+            if (description != null && description.isNotEmpty)
+              Text(description, maxLines: 2, overflow: TextOverflow.ellipsis),
+            if (model != null && model.isNotEmpty)
+              Text(
+                'Last recorded model: $model',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            if (s['parent_session'] != null)
+              Text('Branched at message #${(s['fork_index'] ?? 0) + 1}'),
+          ],
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              icon: Icon(
+                Icons.edit,
+                size: 18,
+                color: AppColors.iconSecondary(context),
+              ),
+              tooltip: 'Edit name & description',
+              onPressed: _busy ? null : () => _edit(s),
+            ),
+            IconButton(
+              icon: Icon(
+                Icons.delete_outline,
+                size: 18,
+                color: StatusColors.dangerOf(context),
+              ),
+              tooltip: 'Delete chat',
+              onPressed: _busy ? null : () => _confirmDelete([s]),
+            ),
+          ],
+        ),
+        onTap: _busy ? null : () => _open(() => widget.onOpen(id)),
+      ),
+    );
+  }
+
+  Future<void> _confirmDelete(List<Map<String, dynamic>> sessions) async {
+    if (_busy || sessions.isEmpty) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final deletingCurrent = sessions.any(_current);
+    final ids = sessions.map((s) => s['id'] as String).toList();
+    final title = ids.length == 1
+        ? 'Delete Chat?'
+        : 'Delete ${ids.length} Chats?';
+    final message = ids.length == 1
+        ? 'This will permanently delete this chat and all its messages.\n\n"${sessions.single['preview']}"'
+        : 'This will permanently delete the ${ids.length} selected chats and all their messages.';
+    try {
+      final confirm = await showWarmDialogOf<bool>(
+        context,
+        builder: (ctx) => WarmDialog(
+          title: title,
+          destructive: true,
+          content: WarmDialogText(message),
+          actions: [
+            warmDialogCancel(ctx, value: false),
+            warmDialogConfirm(
+              ctx,
+              label: 'Delete',
+              onPressed: () => Navigator.pop(ctx, true),
+              destructive: true,
+            ),
+          ],
+        ),
+      );
+      if (confirm != true || !mounted) return;
+      setState(() => _working = true);
+      await widget.onDelete(ids);
+      if (!mounted) return;
+      if (deletingCurrent && widget.closeOnDeleteCurrent) {
+        setState(() => _busy = false);
+        Navigator.of(context).pop();
+      } else {
+        await _reload();
+      }
+    } catch (e, st) {
+      debugPrint('[Manage Chats] Delete failed: $e\n$st');
+      if (mounted) setState(() => _error = 'Could not delete chats: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _working = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _edit(Map<String, dynamic> session) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final values =
+          await showWarmDialogOf<({String name, String description})>(
+            context,
+            builder: (_) => _SessionMetadataDialog(session: session),
+          );
+      if (!mounted || values == null) return;
+      setState(() => _working = true);
+      await widget.onSaveMeta(
+        session['id'] as String,
+        values.name,
+        values.description,
+      );
+      await _reload();
+    } catch (e, st) {
+      debugPrint('[Manage Chats] Edit failed: $e\n$st');
+      if (mounted) setState(() => _error = 'Could not save chat details: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _working = false;
+        });
+      }
+    }
+  }
+}
+
+class _SessionMetadataDialog extends StatefulWidget {
+  const _SessionMetadataDialog({required this.session});
+  final Map<String, dynamic> session;
+
+  @override
+  State<_SessionMetadataDialog> createState() => _SessionMetadataDialogState();
+}
+
+class _SessionMetadataDialogState extends State<_SessionMetadataDialog> {
+  late final _name = TextEditingController(
+    text: widget.session['session_name'] ?? '',
+  );
+  late final _description = TextEditingController(
+    text: widget.session['session_description'] ?? '',
+  );
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _description.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => WarmDialog(
+    title: 'Edit Chat Session',
+    width: 420,
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AppTextField(
+          controller: _name,
+          decoration: const InputDecoration(labelText: 'Session Name'),
+        ),
+        const SizedBox(height: 12),
+        AppTextField(
+          controller: _description,
+          minLines: 2,
+          maxLines: 3,
+          decoration: const InputDecoration(labelText: 'Description'),
+        ),
+      ],
+    ),
+    actions: [
+      warmDialogCancel(context),
+      warmDialogConfirm(
+        context,
+        label: 'Save',
+        onPressed: () => Navigator.pop(context, (
+          name: _name.text.trim(),
+          description: _description.text.trim(),
+        )),
+      ),
+    ],
+  );
 }

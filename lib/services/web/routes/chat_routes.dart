@@ -396,8 +396,35 @@ class WebChatRoutes {
   Future<shelf.Response> _session(shelf.Request request) async {
     final body = await _json(request);
     final action = body['action']?.toString();
-    final sessionId = await _facade.session(action: action, sessionId: body['sessionId']?.toString(), startReplacement: body['startReplacement'] != false);
-    if (sessionId == null && action != 'new' && action != 'delete') {
+    final rawIds = body['sessionIds'];
+    if (action == 'delete-many' &&
+        (rawIds is! List ||
+            rawIds.isEmpty ||
+            rawIds.any((id) => id is! String || id.isEmpty))) {
+      return JsonResponse.badRequest(
+        'A nonempty list of sessionIds is required.',
+      );
+    }
+    if (action == 'rename' &&
+        (body['sessionId'] is! String ||
+            body['name'] is! String ||
+            body['description'] is! String)) {
+      return JsonResponse.badRequest(
+        'sessionId, name and description are required.',
+      );
+    }
+    final sessionId = await _facade.session(
+      action: action,
+      sessionId: body['sessionId']?.toString(),
+      sessionIds: action == 'delete-many'
+          ? List<String>.from(rawIds as List)
+          : null,
+      name: action == 'rename' ? body['name'] as String : null,
+      description: action == 'rename' ? body['description'] as String : null,
+      startReplacement: body['startReplacement'] != false,
+    );
+    if (sessionId == null &&
+        !['new', 'delete', 'delete-many', 'rename'].contains(action)) {
       return JsonResponse.badRequest('sessionId or action is required');
     }
     return JsonResponse.ok({'status': 'ok', 'sessionId': sessionId});

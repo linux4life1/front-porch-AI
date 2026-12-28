@@ -119,4 +119,28 @@ void main() {
 
     expect(kept(), 0);
   });
+
+  test('active group history deletion preserves and loads the remaining group conversation', () async {
+    await h.db.insertGroup(GroupsCompanion.insert(id: 'group-history', name: 'Demo Cast'));
+    for (final (id, name) in [('m-h1', 'Ada'), ('m-h2', 'Bea')]) {
+      await h.db.insertGroupMember(GroupMembersCompanion.insert(
+        id: id,
+        groupId: 'group-history',
+        name: name,
+        avatarFilename: Value('${name.toLowerCase()}.png'),
+        frontPorchExtensions: const Value('{"realism_engine":{"realism_enabled":false}}'),
+      ));
+    }
+    final groups = GroupChatRepository(h.base.storage, h.db);
+    await h.chat.setActiveGroup(GroupChat(id: 'group-history', name: 'Demo Cast'), groupRepo: groups);
+    final preserved = h.chat.currentSessionId!;
+    await h.chat.startNewChat();
+    final deletedId = h.chat.currentSessionId!;
+    expect(deletedId, isNot(preserved));
+    await h.chat.deleteSessions([deletedId]);
+    await h.chat.flushPendingSaves();
+    expect(h.chat.currentSessionId, preserved);
+    expect(await h.db.getSessionById(deletedId), isNull);
+    expect((await h.db.getSessionsForGroup('group-history')).map((s) => s.id), [preserved]);
+  });
 }

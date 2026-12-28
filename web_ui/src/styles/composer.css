@@ -153,10 +153,17 @@
 .new-chat { width: 100%; }
 .conv-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
 .conv-row { display: flex; align-items: stretch; gap: 4px; }
-.conv-row .conv-item { flex: 1; }
+.conv-row .conv-item { flex: 1; min-width: 0; }
 .conv-delete { flex-shrink: 0; align-self: center; }
-.chat-history-modal { width: min(480px, 94vw); max-height: min(520px, 88vh); }
-.chat-history-list { overflow-y: auto; max-height: 360px; }
+.chat-history-modal { width: min(760px, 94vw); max-height: min(760px, 90dvh); overflow: hidden; }
+.chat-history-list { overflow-y: auto; min-height: 0; flex: 1; }
+.session-select-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.session-check { display: flex; align-items: center; flex-shrink: 0; padding: 0 4px; }
+.session-check input { accent-color: var(--accent); width: 20px; height: 20px; }
+.session-row-actions { display: flex; align-items: center; flex-shrink: 0; }
+.session-current { font-weight: 600; color: var(--accent); }
+.session-extra { border: none; margin: 0; padding: 0; min-width: 0; }
+.chat-history-modal .conv-meta { overflow-wrap: anywhere; }
 .conv-item {
   width: 100%; text-align: left; display: flex; flex-direction: column;
   gap: 4px; align-items: flex-start;

@@ -80,6 +80,35 @@ extension AppDatabaseChatQueries on AppDatabase {
     return map;
   }
 
+  /// Latest model recorded on a selected reply, not the current backend setting.
+  /// Old/imported chats may have no generation metadata at all.
+  Future<Map<String, String>> getSessionLastModels(
+    List<String> sessionIds,
+  ) async {
+    if (sessionIds.isEmpty) return {};
+    final placeholders = List.filled(sessionIds.length, '?').join(',');
+    final rows = await customSelect(
+      'WITH selected AS (SELECT session_id, position, '
+      'COALESCE(CASE WHEN json_valid(swipe_metadata) AND swipe_index >= 0 '
+      "THEN json_extract(swipe_metadata, '\$[' || swipe_index || ']') END, "
+      'CASE WHEN json_valid(metadata) THEN metadata END) AS fields '
+      'FROM messages WHERE session_id IN ($placeholders) '
+      "AND deleted_at IS NULL AND is_user = 0 AND sender != 'System'), "
+      'models AS (SELECT session_id, position, COALESCE('
+      "NULLIF(TRIM(json_extract(fields, '\$.generation.model_name')), ''), "
+      "NULLIF(TRIM(json_extract(fields, '\$.generation.model_filename')), '')) AS model "
+      "FROM selected WHERE json_valid(fields)), "
+      'ranked AS (SELECT session_id, model, ROW_NUMBER() OVER '
+      '(PARTITION BY session_id ORDER BY position DESC) AS rn '
+      'FROM models WHERE model IS NOT NULL) SELECT session_id, model FROM ranked WHERE rn = 1',
+      variables: [for (final id in sessionIds) Variable.withString(id)],
+    ).get();
+    return {
+      for (final row in rows)
+        row.read<String>('session_id'): row.read<String>('model'),
+    };
+  }
+
   Future<void> markChatWorldsInitialized(String chatId) async {
     await (update(sessions)..where((t) => t.id.equals(chatId))).write(const SessionsCompanion(worldsInitialized: Value(true)));
   }

@@ -3385,3 +3385,73 @@ test('AI Review preserves a concurrent voice until explicit reapply and saves th
   await expect.poll(async () => (await detail()).ttsVoice ?? '').toBe('');
   expect((await detail()).zonosAccent).toEqual({ id: 'por', strength: 0.5 });
 });
+
+// Exercise the real service through the two history entry points. Deleting
+// the active chat used to save it again while loading its replacement.
+test('select and delete saved chats without recreating the active conversation', { tag: SERIAL }, async ({ page }) => {
+  const name = `History deletion ${test.info().project.name}`;
+  const created = await page.request.post('/api/characters/create', {
+    data: { name, firstMessage: 'The porch is open.' },
+  });
+  expect(created.ok()).toBe(true);
+  const id = String(((await created.json()) as { id: string | number }).id);
+  const sessions = async () =>
+    ((await (await page.request.get(`/api/chat/sessions?characterId=${encodeURIComponent(id)}`)).json()) as {
+      sessions: { id: string; session_name?: string }[];
+    }).sessions;
+  try {
+    await openRoute(page, '/');
+    const card = page.locator('.lib-card', { hasText: name });
+    await card.locator('.lib-open').click();
+    await waitIdle(page);
+    const first = (await sessions())[0].id;
+    const rename = async (sessionId: string, sessionName: string) => {
+      const response = await page.request.post('/api/chat/session', {
+        data: { action: 'rename', sessionId, name: sessionName, description: '' },
+      });
+      expect(response.ok()).toBe(true);
+    };
+    await rename(first, 'Retained chat');
+    await openConversations(page);
+    await page.getByRole('button', { name: '+ New chat' }).click();
+    await waitIdle(page);
+    const second = (await sessions()).find((s) => s.id !== first)!.id;
+    await rename(second, 'Old chat');
+    await openConversations(page);
+    await page.getByRole('button', { name: '+ New chat' }).click();
+    await waitIdle(page);
+    const third = (await sessions()).find((s) => s.id !== first && s.id !== second)!.id;
+    await rename(third, 'Current chat to delete');
+
+    await openConversations(page);
+    const history = page.getByRole('dialog', { name: 'Manage Chats' });
+    await expect(history.locator('.conv-item.active')).toContainText('Current chat to delete');
+    await history.getByRole('checkbox', { name: 'Select Old chat', exact: true }).check();
+    await history.getByRole('checkbox', { name: 'Select Current chat to delete', exact: true }).check();
+    await expect(history).toContainText('2 selected');
+    await history.getByRole('button', { name: 'Delete selected' }).click();
+    const confirm = page.locator('.modal', { hasText: 'Delete 2 Chats?' });
+    await confirm.getByRole('button', { name: 'Cancel' }).click();
+    expect((await sessions()).map((s) => s.id)).toHaveLength(3);
+    await history.getByRole('button', { name: 'Delete selected' }).click();
+    await confirm.getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(history).toBeHidden();
+    await waitIdle(page);
+    await expect.poll(async () => (await sessions()).map((s) => s.id)).toEqual([first]);
+    const state = await (await page.request.get('/api/chat/state')).json() as { sessionId: string | null };
+    expect(state.sessionId).toBe(first);
+
+    await openRoute(page, '/');
+    await card.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Manage Chats' }).click();
+    await expect(history).toContainText('Retained chat');
+    await history.getByRole('button', { name: 'Select all' }).click();
+    await history.getByRole('button', { name: 'Delete selected' }).click();
+    await page.locator('.modal', { hasText: 'Delete Chat?' }).getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(history).toContainText('No previous chats found.');
+    expect(await sessions()).toEqual([]);
+  } finally {
+    const gone = await page.request.post(`/api/characters/${id}/delete`);
+    expect(gone.ok()).toBe(true);
+  }
+});

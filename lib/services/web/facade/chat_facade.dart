@@ -315,8 +315,21 @@ class ChatFacade {
 
   Future<List<Map<String, dynamic>>> sessions({String? characterId, String? groupId}) => _sessions.list(characterId: characterId, groupId: groupId);
 
-  Future<String?> session({String? action, String? sessionId, bool startReplacement = true}) =>
-      _sessions.apply(action: action, sessionId: sessionId, startReplacement: startReplacement);
+  Future<String?> session({
+    String? action,
+    String? sessionId,
+    List<String>? sessionIds,
+    String? name,
+    String? description,
+    bool startReplacement = true,
+  }) => _sessions.apply(
+    action: action,
+    sessionId: sessionId,
+    sessionIds: sessionIds,
+    name: name,
+    description: description,
+    startReplacement: startReplacement,
+  );
 
   Future<String?> fork(int messageIndex) => _sessions.fork(messageIndex);
 
