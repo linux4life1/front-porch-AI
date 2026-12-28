@@ -594,7 +594,7 @@ export function ChatPage() {
           onPersona={() => setShowPersona(true)}
           folderItems={[
             {
-              label: 'Conversations ▾',
+              label: 'Manage Chats',
               className: 'conversations-btn',
               onClick: openSessions,
             },

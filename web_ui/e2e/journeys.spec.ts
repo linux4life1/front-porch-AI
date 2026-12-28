@@ -192,7 +192,7 @@ test.describe.serial('a conversation', { tag: SERIAL }, () => {
   test('open a character, start a fresh chat, and get a reply', async ({ page }) => {
     await openPorchChat(page);
     await openConversations(page);
-    await page.getByRole('button', { name: '+ New chat' }).click();
+    await page.getByRole('button', { name: '+ Start New Chat' }).click();
     await waitIdle(page);
     await expect(rows(page)).toHaveCount(1); // just the greeting
     await send(page, 'The swing creaks as I sit down.');
@@ -301,7 +301,7 @@ test.describe.serial('a conversation', { tag: SERIAL }, () => {
     await expect(page.locator('.chat-view')).toBeVisible();
     await waitIdle(page);
     await openConversations(page);
-    await page.getByRole('button', { name: '+ New chat' }).click();
+    await page.getByRole('button', { name: '+ Start New Chat' }).click();
     await waitIdle(page);
 
     await sendLine(page, 'Evening, neighbor.');
@@ -371,12 +371,12 @@ test.describe.serial('a conversation', { tag: SERIAL }, () => {
   test('switch to a new chat and back again', async ({ page }) => {
     await openPorchChat(page);
     await openConversations(page);
-    await page.getByRole('button', { name: '+ New chat' }).click();
+    await page.getByRole('button', { name: '+ Start New Chat' }).click();
     await waitIdle(page);
     await expect(rows(page)).toHaveCount(1);
 
     await openConversations(page);
-    await page.locator('.conv-item:not(.active)').filter({ hasText: /msgs/ }).first().click();
+    await page.locator('.conv-item:not(.active)').filter({ hasText: /messages/ }).first().click();
     await waitIdle(page);
     await expect(rows(page).filter({ hasText: 'I sit on the porch swing instead.' })).toHaveCount(1);
   });
@@ -1211,7 +1211,7 @@ test('Manage Chats on a library card starts a new chat through the persona step'
 
     const manage = page.locator('.chat-history-modal');
     await expect(manage).toContainText('Manage Chats');
-    await manage.getByRole('button', { name: '+ Start new chat' }).click();
+    await manage.getByRole('button', { name: '+ Start New Chat' }).click();
     await expect(manage).toHaveCount(0);
 
     const picker = page.locator('.modal', { hasText: `Start a new chat with ${name} as` });
@@ -1576,7 +1576,7 @@ test.describe.serial('Director Mode', { tag: SERIAL }, () => {
     await expect(page.locator('.chat-view')).toBeVisible();
     await waitIdle(page);
     await openConversations(page);
-    await page.getByRole('button', { name: '+ New chat' }).click();
+    await page.getByRole('button', { name: '+ Start New Chat' }).click();
     await waitIdle(page);
 
     const box = page.locator('textarea.composer-input');
@@ -1647,7 +1647,7 @@ test.describe.serial('Director Mode', { tag: SERIAL }, () => {
     await expect(page.locator('.chat-view')).toBeVisible();
     await waitIdle(page);
     await openConversations(page);
-    await page.getByRole('button', { name: '+ New chat' }).click();
+    await page.getByRole('button', { name: '+ Start New Chat' }).click();
     await waitIdle(page);
 
     const strip = page.locator('.director-strip');
@@ -1733,7 +1733,7 @@ test.describe.serial('Director Mode', { tag: SERIAL }, () => {
     await expect(page.locator('.chat-view')).toBeVisible();
     await waitIdle(page);
     await openConversations(page);
-    await page.getByRole('button', { name: '+ New chat' }).click();
+    await page.getByRole('button', { name: '+ Start New Chat' }).click();
     await waitIdle(page);
 
     const strip = page.locator('.director-strip');
@@ -2431,7 +2431,7 @@ test('a skip the reader is unsure of asks "Did time pass?", and the pick moves t
   try {
     await openPorchChat(page);
     await openConversations(page);
-    await page.getByRole('button', { name: '+ New chat' }).click();
+    await page.getByRole('button', { name: '+ Start New Chat' }).click();
     await waitIdle(page);
     const clock = await page.request.post('/api/chat/tools/time', {
       data: { setClock: '2026-08-22T01:40:00' },
@@ -3336,7 +3336,7 @@ test('a milestone asks first: Accept on the card keeps the new boon', { tag: SER
   try {
     await openPorchChat(page);
     await openConversations(page);
-    await page.getByRole('button', { name: '+ New chat' }).click();
+    await page.getByRole('button', { name: '+ Start New Chat' }).click();
     await waitIdle(page);
     await send(page, 'I pour us both a glass of lemonade.');
     const check = await page.request.post('/api/chat/tools/growth', { data: { action: 'check' } });
@@ -3413,12 +3413,12 @@ test('select and delete saved chats without recreating the active conversation',
     };
     await rename(first, 'Retained chat');
     await openConversations(page);
-    await page.getByRole('button', { name: '+ New chat' }).click();
+    await page.getByRole('button', { name: '+ Start New Chat' }).click();
     await waitIdle(page);
     const second = (await sessions()).find((s) => s.id !== first)!.id;
     await rename(second, 'Old chat');
     await openConversations(page);
-    await page.getByRole('button', { name: '+ New chat' }).click();
+    await page.getByRole('button', { name: '+ Start New Chat' }).click();
     await waitIdle(page);
     const third = (await sessions()).find((s) => s.id !== first && s.id !== second)!.id;
     await rename(third, 'Current chat to delete');

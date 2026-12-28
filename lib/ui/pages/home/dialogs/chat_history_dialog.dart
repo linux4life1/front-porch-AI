@@ -34,6 +34,8 @@ Future<void> showChatHistoryDialog({
   bool allowNew = true,
   Future<void> Function(String sessionId)? onOpen,
   required Future<void> Function() onNewChat,
+  Future<bool> Function()? onImport,
+  Future<void> Function()? onExport,
 }) async {
   final load = loadSessions ?? chatService.getSessions;
   final sessions = await load();
@@ -56,6 +58,11 @@ Future<void> showChatHistoryDialog({
       },
       closeOnDeleteCurrent: closeOnDeleteCurrent,
       onNewChat: onNewChat,
+      onImport: onImport,
+      onExport: onExport,
+      canImport: () => !chatService.isGenerating && !chatService.isSettlingTurn && !chatService.isImporting,
+      canExport: () => chatService.messages.isNotEmpty,
+      transferState: chatService,
     ),
   );
 }
@@ -73,6 +80,11 @@ class ChatHistoryDialog extends StatefulWidget {
     required this.onSaveMeta,
     this.closeOnDeleteCurrent = false,
     required this.onNewChat,
+    this.onImport,
+    this.onExport,
+    this.canImport,
+    this.canExport,
+    this.transferState,
   });
 
   final List<Map<String, dynamic>> initialSessions;
@@ -86,6 +98,11 @@ class ChatHistoryDialog extends StatefulWidget {
   onSaveMeta;
   final bool closeOnDeleteCurrent;
   final Future<void> Function() onNewChat;
+  final Future<bool> Function()? onImport;
+  final Future<void> Function()? onExport;
+  final bool Function()? canImport;
+  final bool Function()? canExport;
+  final Listenable? transferState;
 
   @override
   State<ChatHistoryDialog> createState() => _ChatHistoryDialogState();
@@ -146,6 +163,16 @@ class _ChatHistoryDialogState extends State<ChatHistoryDialog> {
                     icon: const Icon(Icons.add, size: 18),
                     label: const Text('Start New Chat'),
                   ),
+                ),
+              if (widget.onImport != null && widget.onExport != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: widget.transferState == null
+                      ? _transferButtons()
+                      : ListenableBuilder(
+                          listenable: widget.transferState!,
+                          builder: (_, _) => _transferButtons(),
+                        ),
                 ),
               Wrap(
                 crossAxisAlignment: WrapCrossAlignment.center,
@@ -220,8 +247,15 @@ class _ChatHistoryDialogState extends State<ChatHistoryDialog> {
     final model = s['last_model'] as String?;
     final userMessageCount = s['user_message_count'] as int? ?? 0;
 
+    final themedShape = Theme.of(context).cardTheme.shape;
+    final shape = themedShape is RoundedRectangleBorder
+        ? themedShape
+        : RoundedRectangleBorder(borderRadius: AppCorners.of(context).circular(12));
     return Card(
       color: AppColors.cardOf(context),
+      shape: _current(s)
+          ? shape.copyWith(side: BorderSide(color: AppColors.formAccentOf(context)))
+          : null,
       child: ListTile(
         leading: Semantics(
           label: 'Select $label',
@@ -290,6 +324,53 @@ class _ChatHistoryDialogState extends State<ChatHistoryDialog> {
         onTap: _busy ? null : () => _open(() => widget.onOpen(id)),
       ),
     );
+  }
+
+  Widget _transferButtons() => Row(
+    children: [
+      Expanded(
+        child: OutlinedButton(
+          onPressed: _busy || !(widget.canImport?.call() ?? true)
+              ? null
+              : () => _transfer(widget.onImport!),
+          child: const Text('Import Chat'),
+        ),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: OutlinedButton(
+          onPressed: _busy || !(widget.canExport?.call() ?? true)
+              ? null
+              : () => _transfer(() async {
+                  await widget.onExport!();
+                  return false;
+                }),
+          child: const Text('Export Chat'),
+        ),
+      ),
+    ],
+  );
+
+  Future<void> _transfer(Future<bool> Function() action) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final close = await action();
+      if (!mounted) return;
+      if (close) {
+        setState(() => _busy = false);
+        Navigator.of(context).pop();
+      } else {
+        await _reload();
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = 'Could not transfer chat: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _confirmDelete(List<Map<String, dynamic>> sessions) async {

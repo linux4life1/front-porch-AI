@@ -54,7 +54,6 @@ export function ChatHistoryModal({
 
   return <SessionHistoryDialog
     title="Manage Chats"
-    newLabel="+ Start new chat"
     sessions={sessions}
     loading={loading}
     loadError={loadError}

@@ -27,7 +27,7 @@ const sessions: SessionSummary[] = [
 ];
 const noop = () => {};
 const click = (name: string) => {
-  const button = [...container.querySelectorAll('button')].find((b) => b.textContent === name)!;
+  const button = [...container.querySelectorAll('button')].find((b) => b.textContent?.trim() === name)!;
   act(() => button.click());
 };
 
@@ -35,7 +35,7 @@ test('selects precisely the confirmed chat IDs, shows only recorded model data a
   let resolve!: () => void;
   const onDelete = vi.fn(() => new Promise<void>((done) => { resolve = done; }));
   const render = (rows: SessionSummary[]) => root.render(<SessionHistoryDialog
-    sessions={rows} title="Manage Chats" newLabel="+ Start new chat" loading={false}
+    sessions={rows} title="Manage Chats" loading={false}
     onOpen={noop} onNew={noop} onClose={noop} onDelete={onDelete} onRename={async () => {}}
   />);
   act(() => render(sessions));
@@ -56,7 +56,7 @@ test('selects precisely the confirmed chat IDs, shows only recorded model data a
   const confirm = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Delete')!;
   act(() => { confirm.click(); confirm.click(); });
   expect(onDelete).toHaveBeenCalledExactlyOnceWith(['one', 'three']);
-  const toolbarButton = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Delete selected')!;
+  const toolbarButton = [...container.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Delete selected')!;
   expect(toolbarButton.disabled).toBe(true);
   await act(async () => { render([sessions[1]]); resolve(); });
   expect(container.textContent).toContain('0 selected');
@@ -70,7 +70,7 @@ test('busy deletion refusal displays retry feedback and leaves the selection int
     .mockRejectedValueOnce(new Error('Wait for the current turn to finish before deleting this chat.'))
     .mockResolvedValueOnce(undefined);
   act(() => root.render(<SessionHistoryDialog
-    sessions={sessions} title="Manage Chats" newLabel="+ Start new chat" loading={false}
+    sessions={sessions} title="Manage Chats" loading={false}
     onOpen={noop} onNew={noop} onClose={noop} onDelete={onDelete} onRename={async () => {}}
   />));
   click('Select all');

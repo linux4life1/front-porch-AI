@@ -80,7 +80,7 @@ test('a bogey\'s boon link: Link picks a boon, Change clears it', { tag: SERIAL 
   try {
     await openPorchChat(page);
     await openConversations(page);
-    await page.getByRole('button', { name: '+ New chat' }).click();
+    await page.getByRole('button', { name: '+ Start New Chat' }).click();
     await waitIdle(page);
     await send(page, 'I pour us both a glass of lemonade.');
     // The stand-in's Growth pass proposes the boon; Accept keeps it.

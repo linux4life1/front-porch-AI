@@ -6,7 +6,7 @@
 // (.fpchat), Transcript (JSONL), Plain Text (.txt), and HTML (.html).
 // The host builds the file.
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../api/client';
 import { downloadBlob } from '../pages/story/storyUtil';
 import {
@@ -24,11 +24,13 @@ export function ChatPackageBar({
   canExport,
   canImport,
   onImported,
+  onBusyChange,
 }: {
   title: string;
   canExport: boolean;
   canImport: boolean;
   onImported: (message: string) => void;
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [exportOpen, setExportOpen] = useState(false);
@@ -36,6 +38,10 @@ export function ChatPackageBar({
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
+  useEffect(() => {
+    onBusyChange?.(busy || exportOpen || mismatch !== null);
+    return () => onBusyChange?.(false);
+  }, [busy, exportOpen, mismatch, onBusyChange]);
 
   const exportChat = async (lane: ChatExportLane) => {
     setBusy(true);
@@ -91,7 +97,7 @@ export function ChatPackageBar({
           }
           onClick={() => fileRef.current?.click()}
         >
-          Import
+          Import Chat
         </button>
         <button
           type="button"
@@ -99,7 +105,7 @@ export function ChatPackageBar({
           disabled={busy || !canExport}
           onClick={() => setExportOpen(true)}
         >
-          Export
+          Export Chat
         </button>
       </div>
       <input

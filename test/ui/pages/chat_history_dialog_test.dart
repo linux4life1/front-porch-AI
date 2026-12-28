@@ -122,4 +122,42 @@ void main() {
       },
     );
   }
+
+  testWidgets('in-chat transfer shortcuts share Manage Chats and preserve import/export behavior', (tester) async {
+    final sessions = <Map<String, dynamic>>[
+      {'id': 'a', 'preview': 'Saved chat', 'date': DateTime(2026), 'is_current': true, 'message_count': 1},
+    ];
+    await tester.binding.setSurfaceSize(const Size(1440, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    var imports = 0;
+    var exports = 0;
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (context) => Scaffold(
+      body: TextButton(
+        child: const Text('Open in-chat history'),
+        onPressed: () => showDialog<void>(context: context, builder: (_) => ChatHistoryDialog(
+          initialSessions: sessions,
+          loadSessions: () async => sessions,
+          onOpen: (_) async {},
+          onNewChat: () async {},
+          onDelete: (_) async {},
+          onSaveMeta: (_, _, _) async {},
+          onExport: () async { exports++; },
+          onImport: () async { imports++; return true; },
+        )),
+      ),
+    ))));
+    await tester.tap(find.text('Open in-chat history'));
+    await tester.pumpAndSettle();
+    expect(find.text('Import Chat'), findsOneWidget);
+    expect(find.text('Export Chat'), findsOneWidget);
+    await tester.tap(find.text('Export Chat'));
+    await tester.pumpAndSettle();
+    expect(exports, 1);
+    expect(find.text('Saved chat'), findsOneWidget);
+    await tester.tap(find.text('Import Chat'));
+    await tester.pumpAndSettle();
+    expect(imports, 1);
+    expect(find.text('Saved chat'), findsNothing);
+  });
+
 }

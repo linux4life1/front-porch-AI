@@ -40,7 +40,7 @@ test('chat export offers Plain Text and HTML copies with Configuration Info', as
   await openPorchChat(page);
   await openConversations(page);
   const bar = page.locator('.chat-package-bar');
-  await bar.getByRole('button', { name: 'Export' }).click();
+  await bar.getByRole('button', { name: 'Export Chat' }).click();
   await expect(page.getByRole('heading', { name: 'Export Chat' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Transcript (JSONL)' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Full Front Porch' })).toBeVisible();
@@ -54,7 +54,7 @@ test('chat export offers Plain Text and HTML copies with Configuration Info', as
   expect(txtBody).toContain('Frontend: Front Porch AI');
   expect(txtBody).toContain('Character Card:');
 
-  await bar.getByRole('button', { name: 'Export' }).click();
+  await bar.getByRole('button', { name: 'Export Chat' }).click();
   const htmlDownload = page.waitForEvent('download');
   await page.getByRole('button', { name: 'HTML (.html)' }).click();
   const html = await htmlDownload;

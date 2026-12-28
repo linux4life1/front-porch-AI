@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { useState } from 'react';
 import { ChatPackageBar } from './ChatPackageBar';
 import { SessionHistoryDialog, type SessionSummary } from './SessionHistoryDialog';
 
@@ -23,9 +24,9 @@ export function ConversationsDrawer({
   canImport: boolean;
   onImported: (message: string) => void;
 }) {
+  const [transferBusy, setTransferBusy] = useState(false);
   return <SessionHistoryDialog
     title="Manage Chats"
-    newLabel="+ New chat"
     sessions={sessions}
     loading={loading}
     activeSessionId={activeSessionId}
@@ -34,6 +35,7 @@ export function ConversationsDrawer({
     onDelete={onDelete}
     onRename={onRename}
     onClose={onClose}
-    extra={<ChatPackageBar title={exportTitle} canExport={canExport} canImport={canImport} onImported={onImported} />}
+    transferBusy={transferBusy}
+    extra={<ChatPackageBar title={exportTitle} canExport={canExport} canImport={canImport} onImported={onImported} onBusyChange={setTransferBusy} />}
   />;
 }
