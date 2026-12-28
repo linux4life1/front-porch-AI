@@ -21,6 +21,7 @@ import 'package:provider/provider.dart';
 
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
+import 'package:front_porch_ai/services/chat/archive_search.dart';
 import 'package:front_porch_ai/ui/dialogs/dialogs.dart';
 import 'package:front_porch_ai/ui/pages/chat_page.dart';
 import 'package:front_porch_ai/ui/pages/home/dialogs/session_picker_dialog.dart';
@@ -58,6 +59,54 @@ class HomeChatOpener {
     }
     await route;
     if (isMounted()) onChatClosed();
+  }
+
+  Future<void> openArchiveHit(ArchiveSearch archive, ArchiveSearchHit hit) async {
+    if (_openingChat || !isMounted()) return;
+    _openingChat = true;
+    try {
+      final chat = Provider.of<ChatService>(context, listen: false);
+      final chars = Provider.of<CharacterRepository>(context, listen: false);
+      final groups = Provider.of<GroupChatRepository>(context, listen: false);
+      if (await archive.liveIndex(hit) == null) {
+        throw StateError('This saved message no longer exists.');
+      }
+      if (!isMounted()) return;
+      chat.beginSessionLoad();
+      try {
+        if (hit.owner.kind == 'group') {
+          final group = groups.getById(hit.owner.id);
+          if (group == null) {
+            throw StateError('This group is no longer in the library.');
+          }
+          await chat.setActiveGroup(group, groupRepo: groups);
+        } else {
+          final card = chars.characters.where((c) => c.dbId == hit.owner.id).firstOrNull;
+          if (card == null) {
+            throw StateError('This character is no longer in the library.');
+          }
+          await chat.setActiveCharacter(card);
+        }
+        await chat.loadSession(hit.sessionId);
+      } finally {
+        chat.endSessionLoad();
+      }
+      await chat.sessionStore.window.awaitHistoryHydrated();
+      final index = await archive.liveIndex(hit);
+      if (chat.currentSessionId != hit.sessionId || index == null || index >= chat.messages.length || chat.hasOlderHistory) {
+        throw StateError('This saved message is no longer available.');
+      }
+      if (!isMounted()) return;
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChatPage(initialMessageIndex: index)));
+      if (isMounted()) onChatClosed();
+    } catch (e) {
+      debugPrint('Could not open archive result: $e');
+      if (isMounted()) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not open chat: $e')));
+      }
+    } finally {
+      _openingChat = false;
+    }
   }
 
   void maybeOpenChatFromEnv() {

@@ -11,6 +11,7 @@ import { HomeModeToggle } from '../HomeModeToggle';
 
 export function LibraryToolbar({
   search,
+  onSearchChats,
   setSearch,
   sort,
   setSort,
@@ -30,6 +31,7 @@ export function LibraryToolbar({
   onStartOrganize,
 }: {
   search: string;
+  onSearchChats: () => void;
   setSearch: (v: string) => void;
   cardTypeFilter: CardType | '';
   setCardTypeFilter: (v: CardType | '') => void;
@@ -58,6 +60,7 @@ export function LibraryToolbar({
         value={search}
         onChange={(e) => setSearch(e.target.value)}
       />
+      <button className="ghost import-btn" onClick={onSearchChats}>Search chats</button>
       <select
         className="sort-select"
         value={cardTypeFilter}

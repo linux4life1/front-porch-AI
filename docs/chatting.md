@@ -86,6 +86,12 @@ Folder icon **in the input bar** (not the top bar):
 
 Home → **Start New Chat** always asks which **persona**. It does not inherit the last chat’s.
 
+### Search saved chats
+
+Use **Search chats** in the character library (desktop or Web & Phone) to search saved messages across conversations. Enter a keyword or exact phrase; matching is case insensitive and does not use a model. Narrow the results with **Conversation owner** to a specific character or group. Results show the conversation, date, speaker, and matching excerpt. Select a result to open that saved conversation at the matching message. Use **Search older messages** when available to continue through the archive.
+
+Search uses the selected saved message variants, not other swipes or private reasoning. It stays in Front Porch AI's local chat storage.
+
 ---
 
 ## Groups and Director
