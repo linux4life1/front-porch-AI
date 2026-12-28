@@ -33,6 +33,7 @@ void main() {
         ];
         final deleted = <List<String>>[];
         final pending = Completer<void>();
+        var refuse = true;
         await tester.pumpWidget(
           MaterialApp(
             theme: AppTheme.build(
@@ -52,6 +53,10 @@ void main() {
                       loadSessions: () async => sessions,
                       onDelete: (ids) async {
                         deleted.add(ids);
+                        if (refuse) {
+                          refuse = false;
+                          throw StateError('Wait for the current turn to finish before deleting this chat.');
+                        }
                         await pending.future;
                         sessions = sessions
                             .where((s) => !ids.contains(s['id']))
@@ -90,8 +95,17 @@ void main() {
         await tester.tap(find.text('Delete selected'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Delete'));
+        await tester.pumpAndSettle();
+        expect(find.text('Wait for the current turn to finish before deleting this chat.'), findsOneWidget);
+        expect(find.text('Morning chat'), findsOneWidget);
+        expect(find.text('1 selected'), findsOneWidget);
+
+        await tester.tap(find.text('Delete selected'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Delete'));
         await tester.pump(const Duration(milliseconds: 350));
         expect(deleted, [
+          ['a'],
           ['a'],
         ]);
         expect(

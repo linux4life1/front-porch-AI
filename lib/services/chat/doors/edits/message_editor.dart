@@ -102,21 +102,24 @@ class MessageEditor {
         'Wait for the chat to finish opening before deleting it.',
       );
     }
+    final deletingActive = ids.contains(_session.currentSessionId);
+    // A stalled model stream need not ever finish. Reject the entire batch
+    // promptly rather than await cancellation while a selected chat is live.
+    // The user can Stop or let the turn settle, then confirm the same selection.
+    if (deletingActive && _isTurnBusy) {
+      throw StateError('Wait for the current turn to finish before deleting this chat.');
+    }
     _deletingSessions = true;
     store.chatSwitches++;
     store.deletingSessionIds.addAll(ids);
     try {
-      // A pending turn/save must not write back into a conversation after it is deleted.
-      if (ids.contains(_session.currentSessionId)) {
-        await _d.engine().stops.cancelAndWaitForGeneration();
-        await _d.engine().waitForTurnToSettle();
-        if (_isTurnBusy) {
-          throw StateError(
-            'Wait for the current turn to finish before deleting this chat.',
-          );
-        }
-        await _d.cast.invalidateGreetingEval();
+      // A pending save must not write back into a conversation after deletion.
+      if (deletingActive) {
         _d.cast.stopIdleForDeletedChat();
+        await _d.cast.invalidateGreetingEval();
+        if (_isTurnBusy) {
+          throw StateError('Wait for the current turn to finish before deleting this chat.');
+        }
         _d.engine().progress.generationEpoch++;
         _d.engine().bumpMemoryEpoch();
       }

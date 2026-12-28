@@ -118,16 +118,18 @@ extension AppDatabaseChatQueries on AppDatabase {
     return row?.worldsInitialized ?? false;
   }
 
+  // Drift stores dates at second precision; rowid retains insertion order
+  // for sessions created in the same second, including imported string IDs.
   Future<List<Session>> getSessionsForCharacter(String characterId) =>
       (select(sessions)
             ..where((s) => s.characterId.equals(characterId) & s.deletedAt.isNull())
-            ..orderBy([(s) => OrderingTerm.desc(s.createdAt)]))
+            ..orderBy([(s) => OrderingTerm.desc(s.createdAt), (s) => OrderingTerm.desc(s.rowId)]))
           .get();
 
   Future<List<Session>> getSessionsForGroup(String groupId) =>
       (select(sessions)
             ..where((s) => s.groupId.equals(groupId) & s.deletedAt.isNull())
-            ..orderBy([(s) => OrderingTerm.desc(s.createdAt)]))
+            ..orderBy([(s) => OrderingTerm.desc(s.createdAt), (s) => OrderingTerm.desc(s.rowId)]))
           .get();
 
   Future<Session?> getSessionById(String id) => (select(sessions)..where((s) => s.id.equals(id))).getSingleOrNull();

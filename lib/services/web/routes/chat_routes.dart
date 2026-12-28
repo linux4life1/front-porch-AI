@@ -413,16 +413,22 @@ class WebChatRoutes {
         'sessionId, name and description are required.',
       );
     }
-    final sessionId = await _facade.session(
-      action: action,
-      sessionId: body['sessionId']?.toString(),
-      sessionIds: action == 'delete-many'
-          ? List<String>.from(rawIds as List)
-          : null,
-      name: action == 'rename' ? body['name'] as String : null,
-      description: action == 'rename' ? body['description'] as String : null,
-      startReplacement: body['startReplacement'] != false,
-    );
+    String? sessionId;
+    try {
+      sessionId = await _facade.session(
+        action: action,
+        sessionId: body['sessionId']?.toString(),
+        sessionIds: action == 'delete-many'
+            ? List<String>.from(rawIds as List)
+            : null,
+        name: action == 'rename' ? body['name'] as String : null,
+        description: action == 'rename' ? body['description'] as String : null,
+        startReplacement: body['startReplacement'] != false,
+      );
+    } on StateError catch (error) {
+      if (action != 'delete' && action != 'delete-many') rethrow;
+      return JsonResponse.error(409, error.message);
+    }
     if (sessionId == null &&
         !['new', 'delete', 'delete-many', 'rename'].contains(action)) {
       return JsonResponse.badRequest('sessionId or action is required');

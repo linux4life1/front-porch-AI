@@ -196,4 +196,41 @@ void main() {
       isNull,
     );
   });
+
+  test('queued saves cannot recreate a deleted active conversation', () async {
+    await seedOnlySession();
+    await anotherSession('survivor');
+    final savedBefore = await db.getMessagesForSession('survivor');
+
+    // These saves are queued synchronously, but their writes run later. Start
+    // deletion before awaiting either one, as an in-flight UI edit can do.
+    final queuedA = chat.flushPendingSaves();
+    final queuedB = chat.flushPendingSaves();
+    final deleting = chat.deleteSession('sess-only');
+    await Future.wait([queuedA, queuedB, deleting]);
+    await chat.flushPendingSaves();
+
+    expect(chat.currentSessionId, 'survivor');
+    expect(await db.getSessionById('sess-only'), isNull);
+    expect(await db.getMessagesForSession('sess-only'), isEmpty);
+    expect((await db.getMessagesForSession('survivor')).map((m) => m.swipes),
+        savedBefore.map((m) => m.swipes));
+    expect((await db.getSessionsForCharacter('char-a')).map((s) => s.id),
+        ['survivor']);
+  });
+
+
+  test('same-second imported histories use insertion order for replacement', () async {
+    await seedOnlySession();
+    await anotherSession('z-inserted-first');
+    await anotherSession('a-inserted-last');
+
+    final list = await chat.getSessions();
+    expect(list.map((s) => s['id']), ['sess-only', 'a-inserted-last', 'z-inserted-first']);
+    await chat.deleteSession('sess-only');
+    expect(chat.currentSessionId, 'a-inserted-last');
+    expect((await db.getMessagesForSession('z-inserted-first')).single.swipes,
+        '["Kept conversation."]');
+  });
+
 }

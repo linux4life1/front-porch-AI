@@ -63,3 +63,28 @@ test('selects precisely the confirmed chat IDs, shows only recorded model data a
   expect(container.textContent).toContain('Evening');
   expect(container.textContent).not.toContain('Morning');
 });
+
+
+test('busy deletion refusal displays retry feedback and leaves the selection intact', async () => {
+  const onDelete = vi.fn()
+    .mockRejectedValueOnce(new Error('Wait for the current turn to finish before deleting this chat.'))
+    .mockResolvedValueOnce(undefined);
+  act(() => root.render(<SessionHistoryDialog
+    sessions={sessions} title="Manage Chats" newLabel="+ Start new chat" loading={false}
+    onOpen={noop} onNew={noop} onClose={noop} onDelete={onDelete} onRename={async () => {}}
+  />));
+  click('Select all');
+  click('Delete selected');
+  await act(async () => {
+    [...container.querySelectorAll('button')].find((b) => b.textContent === 'Delete')!.click();
+  });
+  expect(container.querySelector('[role="alert"]')?.textContent).toContain('Wait for the current turn');
+  expect(container.textContent).toContain('3 selected');
+  expect(container.querySelectorAll('.conv-row')).toHaveLength(3);
+  click('Delete selected');
+  await act(async () => {
+    [...container.querySelectorAll('button')].find((b) => b.textContent === 'Delete')!.click();
+  });
+  expect(onDelete).toHaveBeenNthCalledWith(2, ['one', 'two', 'three']);
+  expect(container.textContent).toContain('0 selected');
+});

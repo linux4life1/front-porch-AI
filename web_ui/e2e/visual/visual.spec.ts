@@ -348,7 +348,9 @@ test('chat history: Manage Chats at wide and phone widths', async ({ page }) => 
 
     const dialog = page.getByRole('dialog', { name: 'Manage Chats' });
     const screenshot = async (filename: string) => {
-      await expect(dialog.locator('.conv-row')).toHaveCount(3);
+      await expect(dialog.locator('.conv-preview')).toHaveText([
+        'A new beginning', 'The lost letter', 'A quiet morning on the porch',
+      ]);
       await expect(dialog.getByText('Current chat', { exact: true })).toBeVisible();
       await expect(dialog.getByRole('button', { name: 'Delete selected' })).toBeVisible();
       await dialog.getByRole('checkbox', { name: 'Select A new beginning', exact: true }).check();
@@ -363,6 +365,15 @@ test('chat history: Manage Chats at wide and phone widths', async ({ page }) => 
         ...SHOT,
         mask: [dialog.locator('.conv-preview + .conv-meta')],
       });
+      // The update-goldens job collects this unmasked, actual browser capture
+      // separately as PR evidence, not as a comparison baseline. Normal runs
+      // do not generate it and it is never committed inside _goldens.
+      if (test.info().config.updateSnapshots === 'all') {
+        await dialog.screenshot({
+          animations: 'disabled', caret: 'hide',
+          path: `e2e/visual/_goldens/proof-${filename}`,
+        });
+      }
       await dialog.getByRole('button', { name: 'Close', exact: true }).click();
       await expect(dialog).toBeHidden();
     };

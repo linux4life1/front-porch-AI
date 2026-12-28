@@ -336,7 +336,11 @@ class _ChatHistoryDialogState extends State<ChatHistoryDialog> {
       }
     } catch (e, st) {
       debugPrint('[Manage Chats] Delete failed: $e\n$st');
-      if (mounted) setState(() => _error = 'Could not delete chats: $e');
+      if (mounted) {
+        setState(() => _error = e is StateError
+            ? e.message
+            : 'Could not delete chats: $e');
+      }
     } finally {
       if (mounted) {
         setState(() {

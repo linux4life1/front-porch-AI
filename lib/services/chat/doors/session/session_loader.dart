@@ -93,7 +93,7 @@ class SessionLoader {
       return;
     }
 
-    final lastSession = sessions.reduce((a, b) => a.updatedAt.isAfter(b.updatedAt) ? a : b);
+    final lastSession = sessions.reduce((a, b) => b.updatedAt.isAfter(a.updatedAt) ? b : a);
     await _store.scalars.activateSessionPersona(lastSession);
     await _cast.greetings.invalidateGreetingEval();
     _store.preserveSessionPersona = true;
@@ -183,7 +183,8 @@ class SessionLoader {
       });
     }
 
-    sessions.sort((a, b) => (b['date'] as DateTime).compareTo(a['date'] as DateTime));
+    // Keep the DB's newest-first order, including its rowid tie-break for
+    // sessions whose stored creation times fall in the same second.
     return sessions;
   }
 
