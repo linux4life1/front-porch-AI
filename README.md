@@ -11,7 +11,7 @@
   <img alt="Branch: main (stable)" src="https://img.shields.io/badge/Branch-main-FFC44D?labelColor=2B1B0C">
 </p>
 
-**Character chat where what you say leaves a mark.**
+**Character chat where what you say leaves a mark. Build with characters who do, too.**
 
 Front Porch AI is a free, open-source desktop app (Windows, macOS, Linux) for character chat and roleplay. It runs on your own machine, with KoboldCpp, oMLX or LM Studio, or a remote API if you prefer. The difference is **Porch Life**. With it switched on, every message you send moves something. Bond, trust and mood shift with how your words land; as the story's clock moves forward, needs like hunger and energy wear down; each chat keeps its own journal; and over a long story the character changes, with every step shown and undone if you regenerate.
 
@@ -19,16 +19,16 @@ It's all built in. Turn it on for one chat from the sidebar, or for every new ch
 
 **`main` is the stable release branch.** All work targets `Rawhide` and is promoted here when it's ready. Nightlies are built from Rawhide and keep a **separate** library, so they never touch a stable install.
 
-> ### ✨ New in 1.7.2 — For Better or Bogey
-> For better or bogey: your characters' abilities climb as the story earns them and their flaws show up when the scene invites them — and every change asks before it lands.
+> ### ✨ New in 1.8.0 — The Waifu Commits
+> Your characters can build together, earn trust over time and speak in voices of their own.
 >
-> - **Boons & Bogies.** Abilities climb Novice → Skilled → Master as the story uses them; flaws fire when the scene invites them, never on a timer. Cards carry a kit, the creator suggests one, and every change asks at a milestone.
-> - **A boon holds its bogey back.** Link a flaw to an ability and it fires less as the ability grows; at Master, the app offers the Overcome.
-> - **Milestones and Moments.** A celebration card for every change — Accept or Reject — with a replayable Moments list for the rest.
-> - **Heat, a release meter beside Lust.** Scenes build instead of finishing at once; the Classic Lust bar switch brings back the old way.
-> - **Scenario cards.** Player-led chats: the narrator runs the world while you choose your own actions and dialogue.
+> - **Waifu Coder, rebuilt.** The Aero workspace, coding teams, project board, review history, scoped approvals and project memory.
+> - **A voice of their own.** Custom voice design, expressive speech and individual voices for Scenario casts.
+> - **Trust with a memory.** Short- and Long-Term Trust, with Classic Trust available.
+> - **Cards that change jobs.** Switch between Character, Scenario and Bot, individually or in bulk.
+> - **Group scenes with more context.** Optional presence-aware requests and a sidebar that follows the current speaker.
 >
-> The in-app What's New has all twelve.
+> See What's New for the full list.
 
 **Docs:** [User guide](https://frontporchai.app) · [Getting started](docs/getting-started.md) · [Install](docs/install.md) · [FAQ](docs/faq.md) · [Discord](https://discord.gg/e4tET6rpdv)
 
@@ -39,6 +39,18 @@ It's all built in. Turn it on for one chat from the sidebar, or for every new ch
 ---
 
 ## What makes it different
+
+### Waifu Coder: build with your characters
+
+**Waifu Coder** gives your library characters a seat on a coding team. Pick a project folder, invite teammates, then plan, build and review together. Front Porch manages its own OpenCode session; you choose the coding model and how much access it gets.
+
+Assign tasks on the project board, hand work to a reviewer, inspect changes and keep a record of the team's decisions. Each teammate can have their own role and coding model. Friendship, respect, friendly rivalry and shared jokes can grow as the team works together, while optional project memory keeps useful lessons for the next session.
+
+New to the workspace? Take the built-in Clock workshop tour, which uses a practice project to walk through the controls. Waifu Coder is desktop-only.
+
+<p align="center"><img src="https://raw.githubusercontent.com/linux4life1/front-porch-AI/c7ba0fa2ba056cf879fc1bd811bc9f3e63d8471e/docs/screenshots/waifu-coder/current-workspace-dark.png" width="100%" alt="Waifu Coder workspace with character teammates, coding conversation and change preview"></p>
+
+<p align="center"><img src="https://raw.githubusercontent.com/linux4life1/front-porch-AI/c7ba0fa2ba056cf879fc1bd811bc9f3e63d8471e/docs/screenshots/waifu-coder/board-approvals-dark.png" width="100%" alt="Waifu Coder project board with assigned tasks, reviews and team chat"></p>
 
 <img src="docs/assets/readme/section-words.svg" width="100%" alt="Your words have consequences">
 
@@ -110,7 +122,6 @@ A local app can't be switched off on you. Your library lives in a folder you con
 - **Backends:** KoboldCpp, oMLX (Apple Silicon), LM Studio, OpenRouter, Nano-GPT, xAI, or any OpenAI-compatible URL. Intel Macs can't run local models, so pick a remote backend; the app won't switch you silently.
 - **Looks:** eight themes, light and dark, with your own accent colour and fonts.
 - **Backups:** local snapshots every 30 minutes plus seven daily copies, one-click restore, and an optional full backup that includes settings. No cloud sync.
-- **Waifu Coder:** a managed [OpenCode](https://github.com/anomalyco/opencode) coding session on localhost, using its own pinned build.
 
 ### How it compares
 
