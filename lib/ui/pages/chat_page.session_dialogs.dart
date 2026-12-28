@@ -326,5 +326,11 @@ void showManageChats(BuildContext context) {
     context: context,
     chatService: chatService,
     onNewChat: chatService.startNewChat,
+    onImport: () async {
+      final before = chatService.currentSessionId;
+      await importChatPackageFile(context);
+      return chatService.currentSessionId != before;
+    },
+    onExport: () => exportChatFile(context),
   );
 }

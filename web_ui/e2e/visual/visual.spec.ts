@@ -299,7 +299,248 @@ test.describe('web screenshot goldens', () => {
       ],
     });
   });
+
+
+  test('saved chat archive: production dialog on wide and phone layouts', async ({ page }, testInfo) => {
+    await prepare(page);
+    const phrase = 'silver key for archive golden';
+    const chars: { id: string | number; name: string }[] = [];
+    let groupId: string | undefined;
+    try {
+      for (const [name, firstMessage] of [
+        ['Archive Golden Ana', `There is a ${phrase} beneath the mat.`],
+        ['Archive Golden Mara', 'I watch the lighthouse.'],
+      ]) {
+        const made = await page.request.post('/api/characters/create', {
+          data: { name, description: 'Synthetic local archive visual fixture.', firstMessage },
+        });
+        expect(made.ok()).toBe(true);
+        const library = (await (await page.request.get('/api/characters')).json()) as Character[];
+        const card = library.find((c) => c.name === name)!;
+        expect(card).toBeTruthy();
+        chars.push(card);
+      }
+      expect((await page.request.post('/api/chat/select', { data: { characterId: chars[0].id } })).ok()).toBe(true);
+      const created = await page.request.post('/api/groups', {
+        data: { name: 'Archive Golden Harbor', memberIds: chars.map((c) => c.id), firstMessage: `I found a ${phrase} at the lighthouse.` },
+      });
+      expect(created.ok()).toBe(true);
+      groupId = ((await created.json()) as { id: string }).id;
+      expect((await page.request.post('/api/chat/select-group', { data: { groupId } })).ok()).toBe(true);
+
+      for (const [name, viewport] of [
+        ['wide', { width: 1440, height: 900 }],
+        ['phone', { width: 400, height: 820 }],
+      ] as const) {
+        await page.setViewportSize(viewport);
+        await openRoute(page, '/');
+        await page.getByRole('button', { name: 'Search chats', exact: true }).click();
+        const dialog = page.getByRole('dialog', { name: 'Search chats' });
+        await expect(dialog).toBeVisible();
+        await dialog.getByLabel('Keyword or exact phrase').fill(phrase);
+        // Hold (but never mock) one real request to prove Cancel responds
+        // during a server scan, and that the cancelled result cannot win.
+        let release!: () => void;
+        const held = new Promise<void>((resolve) => { release = resolve; });
+        await page.route('**/api/chat/archive-search', async (route) => {
+          await held;
+          await route.continue();
+        }, { times: 1 });
+        try {
+          await dialog.getByRole('button', { name: 'Search', exact: true }).click();
+          await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeVisible();
+          await expect(dialog.getByRole('status')).toContainText('messages checked');
+          await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+          await expect(dialog.getByText('Search cancelled. Search again to restart.')).toBeVisible();
+          await dialog.getByRole('button', { name: 'Search', exact: true }).click();
+        } finally {
+          release();
+        }
+        await expect(dialog.locator('.conv-item').filter({ hasText: 'Archive Golden Ana' }).first()).toContainText(phrase);
+        await expect(dialog.locator('.conv-item').filter({ hasText: 'Archive Golden Harbor' }).first()).toContainText(phrase);
+        await expect(dialog.locator('.conv-item')).toHaveCount(2);
+        await expect(dialog.locator('mark.archive-search-hit')).toHaveCount(2);
+        await expect(dialog.locator('.archive-search-kind').filter({ hasText: 'Group' })).toHaveCount(1);
+        await expect(dialog.locator('.archive-search-kind').filter({ hasText: 'Character' })).toHaveCount(1);
+        await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeInViewport();
+        const dialogBox = await dialog.boundingBox();
+        expect(dialogBox?.width ?? 0).toBeGreaterThan(name === 'wide' ? 680 : 340);
+        expect(dialogBox?.width ?? Infinity).toBeLessThanOrEqual(name === 'wide' ? 740 : viewport.width);
+        if (name === 'phone') {
+          // Two ordinary wrapped results fit the full phone viewport. A
+          // reduced viewport (as when typing) keeps Close visible and the
+          // results pane independently scrollable rather than overflowing.
+          await expect(dialog.locator('.conv-item').nth(1)).toBeInViewport({ ratio: 0.98 });
+          await page.setViewportSize({ width: 400, height: 540 });
+          await expect(dialog).toBeInViewport({ ratio: 0.98 });
+          await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeInViewport();
+          const list = dialog.locator('.archive-search-list');
+          expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+          await list.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+          await expect(dialog.locator('.conv-item').nth(1)).toBeInViewport({ ratio: 0.9 });
+          await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeInViewport();
+          await page.setViewportSize(viewport);
+          await list.evaluate((el) => { el.scrollTop = 0; });
+        }
+        await page.mouse.move(0, 0);
+        // Only the pinned screenshot regeneration job needs unmasked proof
+        // of the actual page. Its existing PNG collector picks these up; they
+        // are reviewed for docs/screenshots, not committed as golden baselines.
+        if (testInfo.config.updateSnapshots === 'all') {
+          await page.screenshot({ path: testInfo.snapshotPath(`archive-search-proof-${name}.png`), animations: 'disabled', caret: 'hide' });
+        }
+        // The real modal is captured at both viewport widths. Only wall-clock
+        // dates are masked: names, message excerpts and layout stay compared.
+        await expect(dialog).toHaveScreenshot(`archive-search-${name}.png`, {
+          ...SHOT, mask: [dialog.locator('.archive-search-date')],
+        });
+        await dialog.getByLabel('Conversation owner').selectOption(`group:${groupId}`);
+        await dialog.getByRole('button', { name: 'Search', exact: true }).click();
+        await expect(dialog.locator('.conv-item').filter({ hasText: 'Archive Golden Harbor' }).first()).toBeVisible();
+        await expect(dialog.locator('.conv-item').filter({ hasText: 'Archive Golden Ana' })).toHaveCount(0);
+        const hits = (await (await page.request.post('/api/chat/archive-search', {
+          data: { query: phrase, ownerKind: 'group', ownerId: groupId },
+        })).json()) as { hits: { sessionId: string }[] };
+        expect(hits.hits.length).toBeGreaterThan(0);
+        await dialog.locator('.conv-item').first().click();
+        await expect(page.locator('.chat-title')).toContainText('Archive Golden Harbor');
+        await expect(page.locator('.chat-messages').getByText(`I found a ${phrase} at the lighthouse.`, { exact: true })).toBeVisible();
+        await expect.poll(async () => (await (await page.request.get('/api/chat/state')).json()).sessionId).toBe(hits.hits[0].sessionId);
+      }
+    } finally {
+      await openGoldenChat(page);
+      if (groupId) await page.request.post(`/api/groups/${groupId}/delete`);
+      for (const card of chars) await page.request.post(`/api/characters/${card.id}/delete`);
+    }
+  });
 });
+
+// #836: the pinned Chromium runner captures the real library and in-chat
+// history dialogs at desktop and phone viewport widths, in both Midnight
+// schemes. The app/SQLite own these three chats, rather than a mocked list.
+test('chat history: Manage Chats at wide and phone widths', async ({ page }) => {
+  test.setTimeout(180_000);
+  const name = 'History Visual Fixture';
+  const previous = await (await page.request.get('/api/settings')).json() as {
+    appearance: { themeId: string };
+    theme: { mode: string };
+  };
+  const made = await page.request.post('/api/characters/create', {
+    data: { name, firstMessage: 'The porch light is on.' },
+  });
+  expect(made.ok()).toBe(true);
+  const { id } = await made.json() as { id: string };
+  const sessions = async () =>
+    ((await (await page.request.get('/api/chat/sessions?characterId=' + encodeURIComponent(id))).json()) as {
+      sessions: { id: string; session_name?: string }[];
+    }).sessions;
+  try {
+    const opened = await page.request.post('/api/chat/select', { data: { characterId: id } });
+    expect(opened.ok()).toBe(true);
+    await openRoute(page, '/chat');
+    await waitSendable(page);
+    const first = (await sessions())[0].id;
+    const rename = async (sessionId: string, sessionName: string, description: string) => {
+      const r = await page.request.post('/api/chat/session', {
+        data: { action: 'rename', sessionId, name: sessionName, description },
+      });
+      expect(r.ok()).toBe(true);
+    };
+    await rename(first, 'A quiet morning on the porch', 'Planning a walk in the garden.');
+    const createChat = async (title: string, description: string) => {
+      const r = await page.request.post('/api/chat/session', { data: { action: 'new' } });
+      expect(r.ok()).toBe(true);
+      const { sessionId } = await r.json() as { sessionId: string };
+      await waitSendable(page);
+      await rename(sessionId, title, description);
+      return sessionId;
+    };
+    const second = await createChat('The lost letter', 'A separate conversation about the village.');
+    const third = await createChat('A new beginning', '');
+    expect(new Set([first, second, third]).size).toBe(3);
+    await expect.poll(async () => (await sessions()).length).toBe(3);
+
+    const dialog = page.getByRole('dialog', { name: 'Manage Chats' });
+    const screenshot = async (filename: string) => {
+      await expect(dialog.locator('.conv-preview')).toHaveText([
+        'A new beginning', 'The lost letter', 'A quiet morning on the porch',
+      ]);
+      const current = dialog.getByText('Current chat', { exact: true });
+      await expect(current).toBeVisible();
+      // The success token is the desktop's Current chat semantic. Check the
+      // browser's computed color (including cascade), not merely class names.
+      expect(await current.evaluate((el) => {
+        const probe = document.createElement('span');
+        probe.style.color = 'var(--ok)';
+        el.parentElement!.append(probe);
+        const expected = getComputedStyle(probe).color;
+        probe.remove();
+        return getComputedStyle(el).color === expected;
+      })).toBe(true);
+      const inChat = filename.includes('in-chat');
+      await expect(dialog.getByRole('button', { name: 'Import Chat', exact: true })).toHaveCount(inChat ? 1 : 0);
+      await expect(dialog.getByRole('button', { name: 'Export Chat', exact: true })).toHaveCount(inChat ? 1 : 0);
+      await expect(dialog.getByRole('button', { name: '+ Start New Chat', exact: true })).toBeVisible();
+      await expect(dialog.getByRole('button', { name: 'Delete selected' })).toBeVisible();
+      await dialog.getByRole('checkbox', { name: 'Select A new beginning', exact: true }).check();
+      await dialog.getByRole('checkbox', { name: 'Select The lost letter', exact: true }).check();
+      await expect(dialog).toContainText('2 selected');
+      await expect(dialog.getByRole('button', { name: 'Delete selected' })).toBeEnabled();
+      await expect(dialog).toBeInViewport();
+      await page.mouse.move(0, 0);
+      // Date text includes real wall-clock time and is deliberately the sole
+      // mask. All controls, descriptions and recorded-model text stay visible.
+      await expect(dialog).toHaveScreenshot(filename, {
+        ...SHOT,
+        mask: [dialog.locator('.conv-preview + .conv-meta')],
+      });
+      // The update-goldens job collects this unmasked, actual browser capture
+      // separately as PR evidence, not as a comparison baseline. Normal runs
+      // do not generate it and it is never committed inside _goldens.
+      if (test.info().config.updateSnapshots === 'all') {
+        await dialog.screenshot({
+          animations: 'disabled', caret: 'hide',
+          path: `e2e/visual/_goldens/proof-${filename}`,
+        });
+      }
+      await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+      await expect(dialog).toBeHidden();
+    };
+
+    for (const darkMode of [true, false]) {
+      const mode = darkMode ? 'dark' : 'light';
+      const saved = await page.request.post('/api/settings', { data: { themeId: 'midnight', darkMode } });
+      expect(saved.ok()).toBe(true);
+      for (const [viewport, width, height] of [['wide', 1280, 860], ['phone', 390, 844]] as const) {
+        await page.setViewportSize({ width, height });
+        await openRoute(page, '/');
+        // The theme is fetched at app boot. A full reload also isolates
+        // responsive state from the previous width (the same browser engine).
+        await page.reload();
+        await expect(page.locator('html')).toHaveAttribute('data-theme', mode);
+        const card = page.locator('.lib-card', { hasText: name });
+        await card.getByRole('button', { name: 'More actions' }).click();
+        await page.getByRole('menuitem', { name: 'Manage Chats' }).click();
+        await screenshot(`history-library-${viewport}-${mode}.png`);
+
+        await card.locator('.lib-open').click();
+        await expect(page.locator('.chat-title')).toContainText(name);
+        await waitSendable(page);
+        await page.locator('.chat-mgmt-btn').click();
+        await page.locator('.conversations-btn').click();
+        await screenshot(`history-in-chat-${viewport}-${mode}.png`);
+      }
+    }
+  } finally {
+    const restore = await page.request.post('/api/settings', {
+      data: { themeId: previous.appearance.themeId, darkMode: previous.theme.mode === 'dark' },
+    });
+    expect(restore.ok()).toBe(true);
+    const gone = await page.request.post(`/api/characters/${id}/delete`);
+    expect(gone.ok()).toBe(true);
+  }
+});
+
 // Real host-wide picker, persisted theme and actual wide and phone layouts.
 // Capture the same library/chat in both modes and a Porch before-image.
 test('Aero optional chrome: library, chat and picker on wide and phone', async ({ page }, testInfo) => {

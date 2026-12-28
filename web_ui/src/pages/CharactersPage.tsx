@@ -21,6 +21,7 @@ import { CharacterCard, FolderCard, GroupCard } from '../components/library/Libr
 import { BulkCardTypeDialog, type TypeSelection, typeSelection } from '../components/library/BulkCardTypeDialog';
 import { LibraryToolbar, SelectionBar } from '../components/library/LibraryToolbar';
 import { ChatHistoryModal } from '../components/library/ChatHistoryModal';
+import { ArchiveSearchDialog } from '../components/library/ArchiveSearchDialog';
 import {
   characterCardMenu,
   folderCardMenu,
@@ -57,6 +58,7 @@ export function folderDeleteMessage(f: LibFolder): string {
 }
 
 type Dialog =
+  | { kind: 'archiveSearch' }
   | { kind: 'newFolder' }
   | { kind: 'renameFolder'; folder: LibFolder }
   | { kind: 'newSubfolder'; folder: LibFolder }
@@ -223,6 +225,7 @@ export function CharactersPage() {
       <InstallHint />
       <LibraryToolbar
         search={lib.search}
+        onSearchChats={() => setDialog({ kind: 'archiveSearch' })}
         setSearch={lib.setSearch}
         cardTypeFilter={lib.cardTypeFilter}
         setCardTypeFilter={lib.setCardTypeFilter}
@@ -241,6 +244,7 @@ export function CharactersPage() {
         onStartSelect={lib.selecting && !lib.organizing ? lib.cancelSelecting : lib.startSelecting}
         onStartOrganize={lib.organizing ? lib.cancelSelecting : lib.startOrganizing}
       />
+      {dialog?.kind === 'archiveSearch' && <ArchiveSearchDialog onClose={() => setDialog(null)} />}
       {/* Hidden import inputs (cards + whole folder). */}
       <input
         ref={fileRef}

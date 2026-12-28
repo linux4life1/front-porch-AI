@@ -100,6 +100,14 @@ export const IconChevronLeft = ({ size }: { size?: number }) => (
   </Line>
 );
 
+export const IconArchiveSearch = ({ size }: { size?: number }) => (
+  <Line size={size}>
+    <path d="M3 6h6M3 12h4M3 18h11" />
+    <circle cx="15.5" cy="10" r="4.5" />
+    <path d="m19 13.5 3 3" />
+  </Line>
+);
+
 export const IconChevronRight = ({ size }: { size?: number }) => (
   <Line size={size}>
     <path d="m9 18 6-6-6-6" />
@@ -114,6 +122,14 @@ export const IconList = ({ size }: { size?: number }) => (
     <path d="M3 6h.01" />
     <path d="M3 12h.01" />
     <path d="M3 18h.01" />
+  </Line>
+);
+
+export const IconArchiveGroup = ({ size }: { size?: number }) => (
+  <Line size={size}>
+    <circle cx="9" cy="8" r="3" />
+    <path d="M3 20v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2" />
+    <path d="M16 5a3 3 0 0 1 0 6M17 14a4 4 0 0 1 4 4v2" />
   </Line>
 );
 

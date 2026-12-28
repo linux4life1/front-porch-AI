@@ -54,6 +54,7 @@ Future<Widget> aeroLibraryFixture(WidgetTester tester) async {
         onFolderDialogAction: (FolderDialogAction _, {folder, parentId}) {},
         onFolderTap: (_) {}, onFolderNavigateBack: () {}, onFolderJump: (_) {}, onCancelSelection: () {},
         onDeleteSelected: (_) {}, onMoveToFolder: (_) {}, onSortChanged: (_) {}, onGridScaleChanged: (_) {},
+        onSearchChats: () {},
         onSearchScopeChanged: (_) {}, onSearchQueryChanged: (_) {}, onResolveCharImage: (c) => File(c.imagePath ?? ''),
         onDeleteGroup: (_) {}, onAfterNavigateBack: () {},
       )),

@@ -43,7 +43,9 @@ import 'package:front_porch_ai/ui/pages/chat_page_sidebar_host.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
 class ChatPage extends StatefulWidget {
-  const ChatPage({super.key});
+  const ChatPage({super.key, this.initialMessageIndex});
+
+  final int? initialMessageIndex;
 
   @override
   State<ChatPage> createState() => _ChatPageState();
@@ -126,7 +128,12 @@ class _ChatPageState extends State<ChatPage> {
 
     chat.resumeDynamicResponses();
 
-    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowPromptPicker());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _maybeShowPromptPicker();
+      if (mounted && widget.initialMessageIndex != null) {
+        _jumpToMessage(widget.initialMessageIndex!, 0.5);
+      }
+    });
   }
 
   void _onChatServiceChanged() {

@@ -8,9 +8,11 @@ import type { MouseEvent } from 'react';
 import type { CardType } from '../ScenarioCardTypeField';
 import type { SearchScope } from '../../hooks/useLibrary';
 import { HomeModeToggle } from '../HomeModeToggle';
+import { IconArchiveSearch } from '../chatLineIcons';
 
 export function LibraryToolbar({
   search,
+  onSearchChats,
   setSearch,
   sort,
   setSort,
@@ -30,6 +32,7 @@ export function LibraryToolbar({
   onStartOrganize,
 }: {
   search: string;
+  onSearchChats: () => void;
   setSearch: (v: string) => void;
   cardTypeFilter: CardType | '';
   setCardTypeFilter: (v: CardType | '') => void;
@@ -58,6 +61,7 @@ export function LibraryToolbar({
         value={search}
         onChange={(e) => setSearch(e.target.value)}
       />
+      <button className="ghost import-btn archive-search-trigger" onClick={onSearchChats}><IconArchiveSearch size={18} /> Search chats</button>
       <select
         className="sort-select"
         value={cardTypeFilter}

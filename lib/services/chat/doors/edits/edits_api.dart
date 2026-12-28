@@ -31,6 +31,14 @@ extension ChatServiceMessageOps on ChatService {
 
   Future<void> deleteSession(String sessionId, {bool startReplacement = true}) => editsDoor.editor.deleteSession(sessionId, startReplacement: startReplacement);
 
+  Future<void> deleteSessions(
+    Iterable<String> sessionIds, {
+    bool startReplacement = true,
+  }) => editsDoor.editor.deleteSessions(
+    sessionIds,
+    startReplacement: startReplacement,
+  );
+
   Future<void> deleteMessage(int index) => editsDoor.editor.deleteMessage(index);
 }
 
