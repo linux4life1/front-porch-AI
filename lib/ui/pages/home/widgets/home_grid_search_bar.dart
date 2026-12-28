@@ -19,7 +19,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/models/card_mode.dart';
-import 'package:front_porch_ai/ui/theme/app_colors.dart';
+import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/library_view.dart' show SearchScope;
 
 class HomeGridSearchBar extends StatelessWidget {
@@ -149,8 +149,10 @@ class HomeGridSearchBar extends StatelessWidget {
                   ],
                 ),
           filled: true,
-          fillColor: AppColors.surfaceContainerOf(context),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+          fillColor: ThemeChrome.isAqua(context) ? AppColors.cardOf(context) : AppColors.surfaceContainerOf(context),
+          border: ThemeChrome.isAqua(context) ? ThemeChrome.fieldBorder(context) : OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+          enabledBorder: ThemeChrome.isAqua(context) ? ThemeChrome.fieldBorder(context) : null,
+          focusedBorder: ThemeChrome.isAqua(context) ? ThemeChrome.fieldBorder(context, focused: true) : null,
           contentPadding: const EdgeInsets.symmetric(vertical: 12),
         ),
         onChanged: onSearchQueryChanged,

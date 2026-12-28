@@ -84,3 +84,6 @@ Group Dynamics (row 1) with Midnight dark.
 
 ### Optional Aero chrome
 The ninth theme shares native palette, static skyline geometry, pane and action gradients with WebUI. The production library rail/grid (Porch before, Aero after, both modes), gallery picker and chat header/tag dialog have targeted native fixtures in `aero_theme_golden_test.dart`. Real host-wide picker, library and chat at wide and phone sizes in both modes are covered in the WebUI visual suite. Existing themes stay flat; ambient scene choices remain independent.
+
+### Optional Aqua chrome
+The tenth theme shares opaque native-derived pearl/graphite gradients, original static pinstripes and jewel action controls with WebUI. Targeted Aqua production library, picker, chat header/message bubbles and WarmDialog fixtures live in `aqua_theme_golden_test.dart`. The independent Aqua addition in `web_ui/e2e/visual/visual.spec.ts` exercises the real host picker/reload, library/chat light and dark, folder prompt and narrow picker, including actual computed bubble ink and static CSS texture. Old Aero remains ninth, unchanged except the adjacent new gallery card.

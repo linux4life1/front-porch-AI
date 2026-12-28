@@ -15,7 +15,7 @@ export type ThemeChoice = 'desktop' | 'dark' | 'light' | 'system';
 
 export interface ThemeWire {
   mode: ThemeMode;
-  chrome?: 'aero';
+  chrome?: 'aero' | 'aqua';
   dark: Record<string, string>;
   light: Record<string, string>;
 }
@@ -32,7 +32,7 @@ export function parseThemeWire(raw: unknown): ThemeWire | null {
   const isMap = (m: unknown): m is Record<string, string> =>
     !!m && typeof m === 'object' && Object.values(m).every((v) => typeof v === 'string');
   if ((w.mode !== 'dark' && w.mode !== 'light') || !isMap(w.dark) || !isMap(w.light)) return null;
-  return { mode: w.mode, dark: w.dark, light: w.light, ...(w.chrome === 'aero' ? { chrome: 'aero' as const } : {}) };
+  return { mode: w.mode, dark: w.dark, light: w.light, ...(w.chrome === 'aero' || w.chrome === 'aqua' ? { chrome: w.chrome } : {}) };
 }
 
 function read(key: string): string | null {
@@ -88,7 +88,7 @@ export function applyTheme(wire: ThemeWire | null, choice: ThemeChoice): ThemeMo
   const mode = wire ? resolveMode(wire, choice) : 'dark';
   const root = document.documentElement;
   root.dataset.theme = mode;
-  if (wire?.chrome === 'aero') root.dataset.themeChrome = 'aero';
+  if (wire?.chrome === 'aero' || wire?.chrome === 'aqua') root.dataset.themeChrome = wire.chrome;
   else delete root.dataset.themeChrome;
   root.style.colorScheme = mode;
   const tokens = wire?.[mode];

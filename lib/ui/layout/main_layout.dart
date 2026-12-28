@@ -97,7 +97,7 @@ class _MainLayoutState extends State<MainLayout> {
     final appState = Provider.of<AppState>(context);
 
     return Scaffold(
-      body: AeroChrome.sky(context, Row(
+      body: ThemeChrome.sky(context, Row(
         children: [
           if (!appState.sidebarHidden) const Sidebar(),
           Expanded(
