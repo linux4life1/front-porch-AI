@@ -1,9 +1,9 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Per-message action toolbar (swipe / regenerate / continue / edit / fork /
-// delete / speak). Extracted from ChatPage to keep that page under the file-size
-// cap.
+// Per-message action toolbar (swipe / regenerate / continue / copy / edit /
+// fork / delete / speak). Extracted from ChatPage to keep that page under the
+// file-size cap.
 //
 // Two surfaces live here. MessageActions is the phone/tablet row under the
 // bubble — byte-for-byte what it has always rendered. BubbleActions and
@@ -13,13 +13,17 @@
 // shared constants-of-rule, kept in lock-step by the same `canSwipe`/greet
 // logic.
 
-import { FormEvent, KeyboardEvent, useState } from 'react';
+import { CastButton } from './CastVoices';
+import { FormEvent, KeyboardEvent, useContext, useState } from 'react';
+import { ChatSessionId } from '../pages/chat/ChatSessionId';
 import { api } from '../api/client';
 import { type Message } from './chatTypes';
 import { ContextBudgetModal } from './ContextBudgetModal';
 import { TokenAlternativesModal } from './TokenAlternativesModal';
 import { SpeakButton } from './VoiceControls';
 import { VariantPickerModal } from './VariantPickerModal';
+import { CopyMessageButton } from './CopyMessageButton';
+import { joinMessageEdit } from './messageEdit';
 import {
   IconChevronLeft, IconChevronRight, IconContinue, IconEdit, IconFork, IconInspect, IconList,
   IconRegenerate, IconShuffle, IconSpeaker, IconTrash,
@@ -97,6 +101,7 @@ export function MessageActions({
 }) {
   const count = m.swipeCount ?? 1;
   const idx = (m.swipeIndex ?? 0) + 1;
+  const sessionId = useContext(ChatSessionId);
   const [picker, setPicker] = useState(false);
   const [inspecting, setInspecting] = useState(false);
   const [otherWords, setOtherWords] = useState(false);
@@ -122,7 +127,7 @@ export function MessageActions({
   const cycleGreet = (dir: number) => {
     const next = (greetingIndex + dir + greetCount) % greetCount;
     void api
-      .post('/api/chat/select-variant', { messageIndex: 0, variantIndex: next })
+      .post('/api/chat/select-variant', { messageIndex: 0, variantIndex: next, sessionId })
       .then(() => onVariantPicked?.())
       .catch((e) => onActionFailed?.('switch greetings', e));
   };
@@ -205,8 +210,9 @@ export function MessageActions({
         <button className="icon-btn" title="Generate reply" disabled={busy} onClick={() => onRegenerate()}>⟳</button>
       )}
       {/* Desktop parity: a System banner is not spoken (director notes are user rows). */}
+      {m.scenarioProse && m.speechRef && <CastButton suggestion={m.castSuggestion} key={m.speechRef} speechRef={m.speechRef} text={m.text} />}
       {canSpeak && !m.isUser && m.sender !== 'System' && m.text.trim() !== '' && (
-        <SpeakButton text={m.text} messageIndex={m.index} />
+        <SpeakButton scenario={m.scenarioProse} text={m.text} messageIndex={m.index} speechRef={m.speechRef} />
       )}
       {!m.isUser && m.hasContext && (
         <button className="icon-btn" title="Inspect prompt" onClick={() => setInspecting(true)}>📊</button>
@@ -217,6 +223,7 @@ export function MessageActions({
       {m.sender !== 'System' && (
         <button className="icon-btn" title="Fork from here" disabled={busy} onClick={onFork}>⑂</button>
       )}
+      <CopyMessageButton text={joinMessageEdit(m.thinkingContent ?? '', m.text)} />
       <button className="icon-btn" title="Edit" disabled={busy} onClick={onEdit}>✎</button>
       <button className="icon-btn" title="Delete" disabled={busy && isLast} onClick={onDelete}>🗑</button>
       </div>
@@ -337,8 +344,9 @@ export function BubbleActions({
   const [otherWords, setOtherWords] = useState(false);
   return (
     <>
+      {m.scenarioProse && m.speechRef && <CastButton suggestion={m.castSuggestion} key={m.speechRef} speechRef={m.speechRef} text={m.text} />}
       {canSpeak && !m.isUser && m.sender !== 'System' && m.text.trim() !== '' && (
-        <SpeakButton text={m.text} messageIndex={m.index} icon={<IconSpeaker />} />
+        <SpeakButton scenario={m.scenarioProse} text={m.text} messageIndex={m.index} speechRef={m.speechRef} icon={<IconSpeaker />} />
       )}
       {!m.isUser && m.hasContext && (
         <button className="icon-btn" title="Inspect prompt" onClick={() => setInspecting(true)}><IconInspect /></button>
@@ -346,6 +354,7 @@ export function BubbleActions({
       {!m.isUser && m.hasTokenAlts && (
         <button className="icon-btn" title="Other words" onClick={() => setOtherWords(true)}><IconShuffle /></button>
       )}
+      <CopyMessageButton text={joinMessageEdit(m.thinkingContent ?? '', m.text)} icons="line" />
       <button className="icon-btn" title="Edit" disabled={busy} onClick={onEdit}><IconEdit /></button>
       {m.sender !== 'System' && (
         <button className="icon-btn" title="Fork from here" disabled={busy} onClick={onFork}><IconFork /></button>
@@ -405,6 +414,7 @@ export function ReplyActions({
     userHasReplied,
   );
   const idx = (m.swipeIndex ?? 0) + 1;
+  const sessionId = useContext(ChatSessionId);
   const [picker, setPicker] = useState(false);
   const [critiqueOpen, setCritiqueOpen] = useState(false);
   const [regenMain, setRegenMain] = useState(false);
@@ -416,7 +426,7 @@ export function ReplyActions({
   const cycleGreet = (dir: number) => {
     const next = (greetingIndex + dir + greetCount) % greetCount;
     void api
-      .post('/api/chat/select-variant', { messageIndex: 0, variantIndex: next })
+      .post('/api/chat/select-variant', { messageIndex: 0, variantIndex: next, sessionId })
       .then(() => onVariantPicked?.())
       .catch((e) => onActionFailed?.('switch greetings', e));
   };

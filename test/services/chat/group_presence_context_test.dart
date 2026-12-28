@@ -1,0 +1,1593 @@
+// Copyright (C) 2026 Front Porch AI
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:front_porch_ai/database/database.dart';
+import 'package:front_porch_ai/models/models.dart';
+import 'package:front_porch_ai/services/chat/fpchat_codec.dart';
+import 'package:front_porch_ai/services/chat/group_memory.dart';
+import 'package:front_porch_ai/services/memory_service.dart';
+import 'package:front_porch_ai/services/services.dart';
+import 'package:front_porch_ai/utils/utils.dart';
+
+import '../../helpers/chat_db_teardown.dart';
+import '../../helpers/group_memory_harness.dart'
+    show mockPathProvider, FakeVectors, FakeVectorsBytes;
+
+const _secret = 'the violet turnip code opens the observatory cellar';
+
+class _Recorder extends LLMService {
+  final requests = <GenerationParams>[];
+  String reply = 'The porch is quiet.';
+
+  @override
+  Stream<String> generateStream(GenerationParams params) async* {
+    requests.add(params);
+    yield params.kvChat != null ? reply : '{}';
+  }
+
+  @override
+  Future<LlmToolResponse?> generateWithTools(
+    GenerationParams params,
+    List<Map<String, dynamic>> tools,
+  ) async {
+    requests.add(params);
+    return const LlmToolResponse(calls: [], text: '');
+  }
+
+  @override
+  bool get isReady => true;
+  @override
+  String get backendName => 'PresenceRecorder';
+}
+
+class _MaintenanceRecorder extends _Recorder {
+  final journalOwners = <String>[];
+  final growthOwners = <String>[];
+
+  static final _journalOwnerRe = RegExp(
+    r'^You are ([^.]+)\. You privately keep a journal',
+  );
+  static final _growthOwnerRe = RegExp(
+    r'^You track how ([^—\n]+?) — a roleplay character',
+  );
+  static final _windowLineRe = RegExp(r'^#(\d+) ([^:]+): (.*)$', multiLine: true);
+
+  @override
+  Stream<String> generateStream(GenerationParams params) async* {
+    requests.add(params);
+    if (params.kvChat != null) {
+      yield reply;
+      return;
+    }
+    final prompt = params.prompt;
+    final jMatch = _journalOwnerRe.firstMatch(prompt);
+    if (jMatch != null) {
+      final owner = jMatch.group(1)!.trim();
+      journalOwners.add(owner);
+      final lines = _windowLineRe.allMatches(prompt).toList();
+      final last = lines.isEmpty ? null : lines.last;
+      final idx = last?.group(1) ?? '0';
+      final snippet = (last?.group(3) ?? 'quiet').trim();
+      yield '<recap>Recap through #$idx.</recap>\n'
+          '<memory action="add" category="moment" msgs="$idx">'
+          'J-$owner-#$idx: $snippet</memory>';
+      return;
+    }
+    final gMatch = _growthOwnerRe.firstMatch(prompt);
+    if (gMatch != null) {
+      final owner = gMatch.group(1)!.trim();
+      growthOwners.add(owner);
+      final lines = _windowLineRe.allMatches(prompt).toList();
+      final last = lines.isEmpty ? null : lines.last;
+      final idx = last?.group(1) ?? '0';
+      final snippet = (last?.group(3) ?? 'quiet').trim();
+      yield '<ring action="add" category="trait" src="$idx">'
+          'G-$owner-#$idx: $snippet</ring>';
+      return;
+    }
+    yield '{}';
+  }
+}
+
+String _content(GenerationParams p) =>
+    '${p.prompt}\n${p.systemPrompt}\n${p.chatMessages}';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late AppDatabase db;
+  late StorageService storage;
+  late ChatService chat;
+  late _Recorder recorder;
+
+  Future<void> settle() async {
+    final wait = Stopwatch()..start();
+    while (chat.isTurnBusy && wait.elapsed < const Duration(seconds: 45)) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(
+      chat.isTurnBusy,
+      isFalse,
+      reason: 'the turn must finish before inspecting requests',
+    );
+  }
+
+  setUp(() async {
+    mockPathProvider('presence_context_');
+    HttpOverrides.global = null;
+    SharedPreferences.setMockInitialValues({
+      'update_auto_check': false,
+      'realism_default': true,
+      'needs_sim_default': false,
+      'rag_enabled': false,
+    });
+    db = AppDatabase.forTesting();
+    storage = StorageService();
+    recorder = _Recorder();
+    chat =
+        ChatService(
+            KoboldService(storage),
+            UserPersonaService(db),
+            storage,
+            WorldRepository(storage, db),
+          )
+          ..setDatabase(db)
+          ..setCharacterRepository(CharacterRepository(db, storage))
+          ..setGroupChatRepository(GroupChatRepository(storage, db))
+          ..testLlmServiceOverride = recorder;
+    await storage.initialized;
+    await storage.memorySettings.setRagEnabled(false);
+    await storage.memorySettings.setJournalEnabled(false);
+    await storage.memorySettings.setCharacterEvolutionEnabled(false);
+    await storage.memorySettings.setGroupPresenceContextEnabled(true);
+    await storage.realismSettings.setPassageOfTimeDefault(false);
+    await db.insertGroup(
+      GroupsCompanion.insert(id: 'presence-group', name: 'Cast'),
+    );
+    for (final name in ['Ada', 'Bea', 'Cy']) {
+      await db.insertGroupMember(
+        GroupMembersCompanion.insert(
+          id: 'member-$name',
+          groupId: 'presence-group',
+          name: name,
+          avatarFilename: Value('$name.png'),
+          frontPorchExtensions: Value(
+            name == 'Bea'
+                ? jsonEncode(
+                    FrontPorchExtensions(
+                      realismEnabled: true,
+                      occupation: 'clerk',
+                      hours: '3-4',
+                    ).toJson(),
+                  )
+                : '{"realism_engine":{"realism_enabled":true}}',
+          ),
+        ),
+      );
+    }
+    await chat.setActiveGroup(
+      GroupChat(id: 'presence-group', name: 'Cast'),
+      groupRepo: GroupChatRepository(storage, db),
+    );
+    await settle();
+  });
+  tearDown(() => disposeChatThenCloseDb(chat, db));
+
+  test(
+    'witness and returning member receive their appropriate history',
+    () async {
+      final ada = chat.groupCharacters.firstWhere((c) => c.name == 'Ada');
+      final bea = chat.groupCharacters.firstWhere((c) => c.name == 'Bea');
+      chat.setNextCharacter(ada);
+      await chat.sendMessage('The blue kettle belongs on the porch.');
+      await settle();
+      expect(
+        await chat.setGroupMemberAway(groupMemberStoreId(bea), away: true),
+        isTrue,
+      );
+      chat.setNextCharacter(ada);
+      await chat.sendMessage(_secret);
+      await settle();
+      final secretMessage = chat.messages.lastWhere(
+        (m) => m.text.contains(_secret),
+      );
+      expect(secretMessage.metadata?[kMemoryPresentMeta], isNotNull);
+      expect(
+        secretMessage.metadata![kMemoryPresentMeta],
+        contains(groupMemberStoreId(ada)),
+      );
+      expect(
+        secretMessage.metadata![kMemoryPresentMeta],
+        isNot(contains(groupMemberStoreId(bea))),
+      );
+      final witness = recorder.requests.lastWhere((p) => p.kvChat != null);
+      expect(_content(witness), contains(_secret));
+      expect(witness.kvChat, chat.currentSessionId);
+      recorder.requests.clear();
+      await chat.sendMessage('@Bea please come back to the porch.');
+      await settle();
+      expect(chat.messages.last.sender, 'Bea');
+      final returning = recorder.requests.lastWhere((p) => p.kvChat != null);
+      expect(returning.kvChat, witness.kvChat);
+      expect(_content(returning), contains('blue kettle'));
+      expect(_content(returning), contains('please come back'));
+      expect(_content(returning), isNot(contains(_secret)));
+      final beforeContinue = chat.messages.last.promptText;
+      for (final (name, run) in [
+        ('Continue', chat.continueGeneration),
+        ('Regenerate', () => chat.regenerateLastMessage()),
+      ]) {
+        recorder.requests.clear();
+        await run();
+        await settle();
+        final retry = recorder.requests.lastWhere((p) => p.kvChat != null);
+        expect(retry.kvChat, witness.kvChat, reason: name);
+        expect(chat.messages.last.sender, 'Bea', reason: name);
+        final retryContent = _content(retry);
+        expect(retryContent, contains('please come back'), reason: name);
+        expect(retryContent, isNot(contains(_secret)), reason: name);
+        if (name == 'Continue') {
+          expect(chat.messages.last.promptText, startsWith(beforeContinue));
+          expect(
+            chat.messages.last.promptText.length,
+            greaterThan(beforeContinue.length),
+          );
+        }
+      }
+      await chat.deleteMessage(chat.messages.length - 1);
+      await settle();
+      expect(chat.messages.last.isUser, isTrue);
+      recorder.requests.clear();
+      chat.setNextCharacter(bea);
+      await chat.regenerateLastMessage();
+      await settle();
+      final tryAgain = recorder.requests.lastWhere((p) => p.kvChat != null);
+      expect(tryAgain.kvChat, witness.kvChat, reason: 'Try Again');
+      expect(chat.messages.last.sender, 'Bea', reason: 'Try Again');
+      final tryAgainContent = _content(tryAgain);
+      expect(
+        tryAgainContent,
+        contains('please come back'),
+        reason: 'Try Again',
+      );
+      expect(tryAgainContent, isNot(contains(_secret)), reason: 'Try Again');
+      expect(chat.messages.any((m) => m.text.contains(_secret)), isTrue);
+    },
+  );
+
+  test(
+    'an addressed automatic return receives only its own invitation',
+    () async {
+      await chat.setRealismEnabled(true);
+      expect(chat.isGroupRealismActive, isTrue);
+      final ada = chat.groupCharacters.firstWhere((c) => c.name == 'Ada');
+      final bea = chat.groupCharacters.firstWhere((c) => c.name == 'Bea');
+      final beaId = groupMemberStoreId(bea);
+      chat.debugSetGroupWithUser(beaId, false);
+      expect(chat.groupMemberPresence(beaId)?.name, 'away');
+      chat.setNextCharacter(ada);
+      await chat.sendMessage(_secret);
+      await settle();
+
+      recorder.requests.clear();
+      await chat.sendMessage('@Bea please come back to the porch.');
+      await settle();
+      final returning = recorder.requests.lastWhere((p) => p.kvChat != null);
+      expect(chat.messages.last.sender, 'Bea');
+      expect(_content(returning), contains('please come back'));
+      expect(_content(returning), isNot(contains(_secret)));
+      // Realism helpers evaluate on the speaking member's turn. Their
+      // requests must not carry a scene she missed, and none may inherit
+      // the reply's slot key. The scene-level presence probe is exempt:
+      // it reads the raw tail precisely to decide whether she has returned,
+      // and its only output is that return, not a scene fact.
+      bool isPresenceProbe(GenerationParams p) =>
+          _content(p).contains('WITH USER —');
+      final helpers = recorder.requests.where((p) => p.kvChat == null);
+      expect(
+        helpers.any(
+          (p) =>
+              _content(p).contains('realism') ||
+              _content(p).contains('feeling') ||
+              p.chatMessages != null,
+        ),
+        isTrue,
+        reason: 'realism/helper traffic expected on this turn',
+      );
+      for (final p in recorder.requests.where((p) => !isPresenceProbe(p))) {
+        expect(
+          _content(p),
+          isNot(contains(_secret)),
+          reason: 'helper or reply leaked the missed scene',
+        );
+      }
+      expect(
+        helpers.any(isPresenceProbe),
+        isTrue,
+        reason: 'presence probe still reads the scene',
+      );
+    },
+  );
+
+  test(
+    'overflow history respects a manually returned member’s earlier absence',
+    () async {
+      final ada = chat.groupCharacters.firstWhere((c) => c.name == 'Ada');
+      final bea = chat.groupCharacters.firstWhere((c) => c.name == 'Bea');
+      chat.setNextCharacter(ada);
+      await chat.sendMessage('The blue kettle belongs on the porch.');
+      await settle();
+      final beaId = groupMemberStoreId(bea);
+      expect(await chat.setGroupMemberAway(beaId, away: true), isTrue);
+      chat.setNextCharacter(ada);
+      await chat.sendMessage(_secret);
+      await settle();
+      expect(await chat.setGroupMemberAway(beaId, away: false), isTrue);
+
+      storage.backendSettings.setEngineContextSize(128);
+      recorder.requests.clear();
+      chat.setNextCharacter(bea);
+      await chat.triggerNextCharacter();
+      await settle();
+
+      final returning = recorder.requests.lastWhere((p) => p.kvChat != null);
+      expect(chat.messages.last.sender, 'Bea');
+      expect(chat.promptDroppedMessages, greaterThan(0));
+      expect(_content(returning), isNot(contains(_secret)));
+      expect(chat.messages.any((m) => m.text.contains(_secret)), isTrue);
+    },
+  );
+
+  test(
+    'one-to-one still gives its only character direct input while away',
+    () async {
+      final solo = CharacterCard(
+        name: 'Solo',
+        firstMessage: 'The porch looks quiet today.',
+        imagePath: 'solo-presence.png',
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true),
+      );
+      await CharacterRepository(db, storage).addCharacter(solo);
+      await chat.setActiveCharacter(solo);
+      await settle();
+      await chat.sendMessage('The blue kettle belongs on the porch.');
+      await settle();
+      chat.relationshipService.setWithUser(false);
+      recorder.requests.clear();
+      await chat.sendMessage('I sent a note about the kettle.');
+      await settle();
+      final request = recorder.requests.lastWhere((p) => p.kvChat != null);
+      expect(chat.isGroupMode, isFalse);
+      expect(chat.messages.last.sender, 'Solo');
+      expect(_content(request), contains('blue kettle'));
+      expect(_content(request), contains('I sent a note about the kettle.'));
+    },
+  );
+  test(
+    'preference off uses the standard path and toggling applies next turn',
+    () async {
+      final ada = chat.groupCharacters.firstWhere((c) => c.name == 'Ada');
+      final bea = chat.groupCharacters.firstWhere((c) => c.name == 'Bea');
+      await storage.memorySettings.setGroupPresenceContextEnabled(false);
+      chat.setNextCharacter(ada);
+      await chat.sendMessage('The blue kettle belongs on the porch.');
+      await settle();
+      expect(
+        await chat.setGroupMemberAway(groupMemberStoreId(bea), away: true),
+        isTrue,
+      );
+      chat.setNextCharacter(ada);
+      await chat.sendMessage(_secret);
+      await settle();
+      final offSecret = chat.messages.lastWhere(
+        (m) => m.text.contains(_secret),
+      );
+      expect(
+        offSecret.activeMetadata?[kGroupAudienceMeta],
+        isNull,
+        reason: 'off keeps the existing stamp shape',
+      );
+
+      recorder.requests.clear();
+      await chat.sendMessage('@Bea please come back to the porch.');
+      await settle();
+      final offReturn = _content(
+        recorder.requests.lastWhere((p) => p.kvChat != null),
+      );
+      expect(chat.messages.last.sender, 'Bea');
+      expect(
+        offReturn,
+        contains(_secret),
+        reason: 'off restores the standard prompt path on the next turn',
+      );
+
+      await storage.memorySettings.setGroupPresenceContextEnabled(true);
+      expect(
+        await chat.setGroupMemberAway(groupMemberStoreId(bea), away: true),
+        isTrue,
+      );
+      chat.setNextCharacter(ada);
+      const secondSecret = 'the amber key fits the side gate';
+      await chat.sendMessage(secondSecret);
+      await settle();
+      final onSecret = chat.messages.lastWhere(
+        (m) => m.text.contains(secondSecret),
+      );
+      expect(
+        onSecret.activeMetadata?[kGroupAudienceMeta],
+        isNot(contains(groupMemberStoreId(bea))),
+        reason: 'on stamps audience ids',
+      );
+
+      recorder.requests.clear();
+      await chat.sendMessage('@Bea come look at the side gate.');
+      await settle();
+      final onReturn = _content(
+        recorder.requests.lastWhere((p) => p.kvChat != null),
+      );
+      expect(chat.messages.last.sender, 'Bea');
+      expect(onReturn, contains('side gate'));
+      expect(
+        onReturn,
+        isNot(contains(secondSecret)),
+        reason: 'on filters from the next turn',
+      );
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
+
+  test('at-work member misses the scene and returns filtered', () async {
+    final ada = chat.groupCharacters.firstWhere((c) => c.name == 'Ada');
+    final bea = chat.groupCharacters.firstWhere((c) => c.name == 'Bea');
+    await chat.timeService.setClockDirect(DateTime.utc(2026, 1, 1, 3, 30));
+    expect(
+      chat.groupMemberPresence(groupMemberStoreId(bea))?.name,
+      'atWork',
+      reason: 'Bea is on her 3-4 shift',
+    );
+    chat.setNextCharacter(ada);
+    await chat.sendMessage(_secret);
+    await settle();
+    final missed = chat.messages.lastWhere((m) => m.text.contains(_secret));
+    expect(
+      missed.activeMetadata?[kMemoryPresentMeta],
+      isNot(contains(groupMemberStoreId(bea))),
+    );
+    expect(
+      missed.activeMetadata?[kGroupAudienceMeta],
+      isNot(contains(groupMemberStoreId(bea))),
+    );
+
+    await chat.timeService.setClockDirect(DateTime.utc(2026, 1, 1, 12, 0));
+    expect(chat.groupMemberPresence(groupMemberStoreId(bea))?.name, 'withYou');
+    recorder.requests.clear();
+    chat.setNextCharacter(bea);
+    await chat.sendMessage('What did I miss while I was at work?');
+    await settle();
+    final returning = _content(
+      recorder.requests.lastWhere((p) => p.kvChat != null),
+    );
+    expect(chat.messages.last.sender, 'Bea');
+    expect(returning, contains('while I was at work'));
+    expect(
+      returning,
+      isNot(contains(_secret)),
+      reason: 'at-work absence filters like Away',
+    );
+  }, timeout: const Timeout(Duration(minutes: 2)));
+
+  test(
+    'shared recap cannot disclose a scene missed by the returning member',
+    () async {
+      final ada = chat.groupCharacters.firstWhere((c) => c.name == 'Ada');
+      final bea = chat.groupCharacters.firstWhere((c) => c.name == 'Bea');
+      final cy = chat.groupCharacters.firstWhere((c) => c.name == 'Cy');
+      final all = [
+        for (final c in [ada, bea, cy]) groupMemberStoreId(c),
+      ];
+      final witnesses = [groupMemberStoreId(ada), groupMemberStoreId(cy)];
+      await storage.memorySettings.setJournalEnabled(true);
+      const sessionId = 'presence-recap-seed';
+      await db.insertSession(
+        SessionsCompanion.insert(
+          id: sessionId,
+          groupId: const Value('presence-group'),
+          summary: const Value(_secret),
+          summaryLastIndex: const Value(13),
+        ),
+      );
+      const filler =
+          'The porch boards creak while the evening settles over the street and the neighbours talk about the garden, the fence, the dog and the light through the screen door. ';
+      for (var i = 0; i < 70; i++) {
+        final missed = i >= 1 && i < 13;
+        final user = i.isOdd;
+        final text = i == 5 ? _secret : filler + 'Line $i.';
+        await db.insertMessage(
+          MessagesCompanion.insert(
+            id: 'presence-recap-$i',
+            sessionId: sessionId,
+            position: i,
+            sender: user ? 'You' : 'Ada',
+            isUser: user,
+            swipes: Value(jsonEncode([text])),
+            metadata: Value(
+              jsonEncode({kMemoryPresentMeta: missed ? witnesses : all}),
+            ),
+          ),
+        );
+      }
+      await chat.loadSession(sessionId);
+      await settle();
+      expect(chat.messages, hasLength(70));
+      storage.backendSettings.setEngineContextSize(256);
+
+      recorder.requests.clear();
+      chat.setNextCharacter(ada);
+      await chat.triggerNextCharacter();
+      await settle();
+      final witness = _content(
+        recorder.requests.lastWhere((p) => p.kvChat != null),
+      );
+      expect(witness, contains('do not continue or restate it): ' + _secret));
+      expect(witness, contains(_secret));
+
+      recorder.requests.clear();
+      chat.setNextCharacter(bea);
+      await chat.triggerNextCharacter();
+      await settle();
+      final returning = _content(
+        recorder.requests.lastWhere((p) => p.kvChat != null),
+      );
+      expect(chat.messages.last.sender, 'Bea');
+      expect(chat.messages.any((m) => m.text.contains(_secret)), isTrue);
+      expect(returning, isNot(contains(_secret)));
+    },
+  );
+
+  // Phase 2 — normal memory features on: retrieval, journal, and growth must
+  // each carry a positive witness control and withhold the missed scene from
+  // the returning member. Attendance for seeded rows follows the stamps.
+  test('memory lanes keep the missed scene from the returning member', () async {
+    const sessionId = 'presence-normal-seed';
+    final memory = MemoryService(FakeVectors(storage), storage, db);
+    chat.setMemoryService(memory);
+    addTearDown(() async {
+      while (memory.isEmbedding) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+      memory.dispose();
+    });
+    await storage.memorySettings.setRagEnabled(true);
+    await storage.memorySettings.setJournalEnabled(true);
+    await storage.memorySettings.setCharacterEvolutionEnabled(true);
+    chat.setGroupRAGEnabled(true);
+
+    final ada = chat.groupCharacters.firstWhere((c) => c.name == 'Ada');
+    final bea = chat.groupCharacters.firstWhere((c) => c.name == 'Bea');
+    final cy = chat.groupCharacters.firstWhere((c) => c.name == 'Cy');
+    final all = [
+      for (final c in [ada, bea, cy]) groupMemberStoreId(c),
+    ];
+    final witnesses = [groupMemberStoreId(ada), groupMemberStoreId(cy)];
+
+    await db.insertSession(
+      SessionsCompanion.insert(
+        id: sessionId,
+        groupId: const Value('presence-group'),
+      ),
+    );
+    const filler =
+        'The porch boards creak while the evening settles over the street and the neighbours talk about the garden, the fence, the dog and the light through the screen door. ';
+    for (var i = 0; i < 70; i++) {
+      final missed = i >= 1 && i < 13;
+      final user = i.isOdd;
+      final text = i == 5 ? _secret : filler + 'Line $i.';
+      await db.insertMessage(
+        MessagesCompanion.insert(
+          id: 'presence-normal-$i',
+          sessionId: sessionId,
+          position: i,
+          sender: user ? 'You' : 'Ada',
+          isUser: user,
+          swipes: Value(jsonEncode([text])),
+          metadata: Value(
+            jsonEncode({kMemoryPresentMeta: missed ? witnesses : all}),
+          ),
+        ),
+      );
+    }
+    Future<void> seedWindow(String key, String text, int at) =>
+        db.insertEmbedding(
+          MessageEmbeddingsCompanion(
+            sessionId: const Value(sessionId),
+            characterId: Value(key),
+            positionStart: Value(at),
+            positionEnd: Value(at + 2),
+            content: Value(text),
+            embedding: Value(FakeVectorsBytes.bytes),
+            dimensions: const Value(4),
+          ),
+        );
+    // A pre-existing shared recall entry spanning the missed scene, one
+    // stale per-member row from before masking, and honest witnessed rows.
+    await seedWindow(
+      'group_presence-group',
+      'The violet lantern count was twelve.',
+      4,
+    );
+    await seedWindow('member-Ada', 'Ada logged the lantern shelf.', 4);
+    await seedWindow('member-Bea', 'Bea ran the lantern errand.', 2);
+    await seedWindow('member-Bea', 'Bea mended the kettle together.', 15);
+
+    await db
+        .into(db.journalMemories)
+        .insert(
+          JournalMemoriesCompanion.insert(
+            id: 'jd-b-missed',
+            sessionId: sessionId,
+            characterId: 'member-Bea',
+            content: 'I never saw the BEADIARY-MISSED lantern count.',
+            sourceMessageIds: const Value('[5]'),
+            pinned: const Value(true),
+          ),
+        );
+    await db
+        .into(db.journalMemories)
+        .insert(
+          JournalMemoriesCompanion.insert(
+            id: 'jd-b-seen',
+            sessionId: sessionId,
+            characterId: 'member-Bea',
+            content: 'I watched the BEADIARY-WITNESSED kettle mend.',
+            sourceMessageIds: const Value('[15]'),
+            pinned: const Value(true),
+          ),
+        );
+    await db
+        .into(db.journalMemories)
+        .insert(
+          JournalMemoriesCompanion.insert(
+            id: 'jd-b-uncited',
+            sessionId: sessionId,
+            characterId: 'member-Bea',
+            content: 'A BEA-UNCITED keepsake stays available.',
+            pinned: const Value(true),
+          ),
+        );
+    await db
+        .into(db.journalMemories)
+        .insert(
+          JournalMemoriesCompanion.insert(
+            id: 'jd-a-seen',
+            sessionId: sessionId,
+            characterId: 'member-Ada',
+            content: 'I keep the ADADIARY-WITNESSED shelf note.',
+            sourceMessageIds: const Value('[0]'),
+            pinned: const Value(true),
+          ),
+        );
+    await db.insertGrowthRing(
+      GrowthRingsCompanion(
+        sessionId: const Value(sessionId),
+        characterId: const Value('member-Bea'),
+        content: const Value('Bea guards the BEAGROWTH-MISSED shelf.'),
+        category: const Value('trait'),
+        strength: const Value(0.8),
+        sourceMessageIds: const Value('[5]'),
+      ),
+    );
+    await db.insertGrowthRing(
+      GrowthRingsCompanion(
+        sessionId: const Value(sessionId),
+        characterId: const Value('member-Bea'),
+        content: const Value('Bea keeps the BEAGROWTH-WITNESSED ledger.'),
+        category: const Value('trait'),
+        strength: const Value(0.8),
+        sourceMessageIds: const Value('[15]'),
+      ),
+    );
+
+    await chat.loadSession(sessionId);
+    await settle();
+    expect(chat.messages, hasLength(70));
+    storage.backendSettings.setEngineContextSize(4096);
+
+    chat.setNextCharacter(ada);
+    await chat.sendMessage('What did you say about the lantern?');
+    await settle();
+    final witnessBody = _content(
+      recorder.requests.lastWhere((p) => p.kvChat != null),
+    );
+    expect(
+      witnessBody,
+      contains('violet lantern count'),
+      reason: 'witness recall',
+    );
+    expect(witnessBody, contains('Ada logged the lantern shelf'));
+    expect(
+      witnessBody,
+      contains('ADADIARY-WITNESSED'),
+      reason: 'witness journal',
+    );
+
+    recorder.requests.clear();
+    chat.setNextCharacter(bea);
+    await chat.sendMessage('What did you say about the kettle?');
+    await settle();
+    final returning = _content(
+      recorder.requests.lastWhere((p) => p.kvChat != null),
+    );
+    expect(chat.messages.last.sender, 'Bea');
+    expect(
+      returning,
+      contains('BEADIARY-WITNESSED'),
+      reason: 'witnessed journal',
+    );
+    expect(returning, contains('BEA-UNCITED'), reason: 'uncited card stays');
+    expect(
+      returning,
+      contains('BEAGROWTH-WITNESSED'),
+      reason: 'witnessed ring',
+    );
+    expect(
+      returning,
+      allOf(
+        isNot(contains('violet lantern count')),
+        isNot(contains('Bea ran the lantern errand')),
+        isNot(contains('BEADIARY-MISSED')),
+        isNot(contains('BEAGROWTH-MISSED')),
+        isNot(contains(_secret)),
+      ),
+      reason: 'presence preference on expectations',
+    );
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
+  // Live sends must persist both attendance stamps, survive a reopen, and
+  // keep the missed scene filtered on the reloaded session.
+  test(
+    'attendance stamps survive reopen and keep filtering after hydration',
+    () async {
+      final ada = chat.groupCharacters.firstWhere((c) => c.name == 'Ada');
+      final bea = chat.groupCharacters.firstWhere((c) => c.name == 'Bea');
+      chat.setNextCharacter(ada);
+      await chat.sendMessage('The blue kettle belongs on the porch.');
+      await settle();
+      expect(
+        await chat.setGroupMemberAway(groupMemberStoreId(bea), away: true),
+        isTrue,
+      );
+      chat.setNextCharacter(ada);
+      await chat.sendMessage(_secret);
+      await settle();
+      await chat.sendMessage('@Bea please come back to the porch.');
+      await settle();
+      expect(chat.messages.last.sender, 'Bea');
+
+      final savedSession = chat.currentSessionId;
+      expect(savedSession, isNotNull);
+      final rows = await db.select(db.messages).get();
+      final secretRow = rows.firstWhere((r) => r.swipes.contains(_secret));
+      final stamped =
+          jsonDecode(secretRow.metadata ?? '{}') as Map<String, dynamic>;
+      expect(stamped[kMemoryPresentMeta], contains(groupMemberStoreId(ada)));
+      expect(
+        stamped[kMemoryPresentMeta],
+        isNot(contains(groupMemberStoreId(bea))),
+      );
+      expect(
+        stamped[kGroupAudienceMeta],
+        contains(groupMemberStoreId(ada)),
+        reason: 'audience stamp persists',
+      );
+      expect(
+        stamped[kGroupAudienceMeta],
+        isNot(contains(groupMemberStoreId(bea))),
+      );
+
+      recorder.requests.clear();
+      chat.setNextCharacter(bea);
+      await chat.sendMessage('What did I miss while inside?');
+      await settle();
+      final afterReturn = _content(
+        recorder.requests.lastWhere((p) => p.kvChat != null),
+      );
+      expect(
+        afterReturn,
+        isNot(contains(_secret)),
+        reason: 'same session, pre-reopen',
+      );
+
+      await chat.loadSession(savedSession!);
+      await settle();
+      expect(chat.messages.any((m) => m.text.contains(_secret)), isTrue);
+      final hydrated = chat.messages.lastWhere((m) => m.text.contains(_secret));
+      expect(hydrated.metadata?[kMemoryPresentMeta], isNotNull);
+      expect(hydrated.metadata?[kGroupAudienceMeta], isNotNull);
+
+      recorder.requests.clear();
+      chat.setNextCharacter(bea);
+      await chat.sendMessage('Tell me about the kettle again.');
+      await settle();
+      final reopened = _content(
+        recorder.requests.lastWhere((p) => p.kvChat != null),
+      );
+      expect(chat.messages.last.sender, 'Bea');
+      expect(reopened, contains('kettle'), reason: 'witnessed facts stay');
+      expect(
+        reopened,
+        isNot(contains(_secret)),
+        reason: 'visibility survives reopen',
+      );
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
+
+  test(
+    'swipe variants keep attendance and only the active variant reaches requests',
+    () async {
+      final ada = chat.groupCharacters.firstWhere((c) => c.name == 'Ada');
+      final bea = chat.groupCharacters.firstWhere((c) => c.name == 'Bea');
+      chat.setNextCharacter(ada);
+      await chat.sendMessage('The blue kettle belongs on the porch.');
+      await settle();
+      expect(
+        await chat.setGroupMemberAway(groupMemberStoreId(bea), away: true),
+        isTrue,
+      );
+      chat.setNextCharacter(ada);
+      await chat.sendMessage(_secret);
+      await settle();
+      recorder.reply = 'The porch is quiet.';
+      await chat.sendMessage('@Bea please come back to the porch.');
+      await settle();
+      expect(chat.messages.last.sender, 'Bea');
+
+      recorder.reply = 'VARIANT ONE is on the porch.';
+      chat.setNextCharacter(ada);
+      await chat.sendMessage('Tell me about the kettle.');
+      await settle();
+      final replyIndex = chat.messages.length - 1;
+      final firstReply = chat.messages[replyIndex];
+      expect(firstReply.text, contains('VARIANT ONE'));
+      expect(
+        firstReply.activeMetadata?[kGroupAudienceMeta],
+        contains(groupMemberStoreId(ada)),
+      );
+      expect(
+        firstReply.activeMetadata?[kGroupAudienceMeta],
+        contains(groupMemberStoreId(bea)),
+        reason: 'witnessed reply records the present member',
+      );
+
+      recorder.reply = 'VARIANT TWO is on the porch.';
+      recorder.requests.clear();
+      await chat.regenerateLastMessage();
+      await settle();
+      final swiped = chat.messages[replyIndex];
+      expect(swiped.swipes, hasLength(2));
+      expect(swiped.swipes[1], contains('VARIANT TWO'));
+      expect(
+        swiped.swipeMetadata[0]?[kGroupAudienceMeta],
+        contains(groupMemberStoreId(ada)),
+      );
+      expect(
+        swiped.swipeMetadata[1]?[kGroupAudienceMeta],
+        contains(groupMemberStoreId(ada)),
+      );
+      expect(
+        swiped.swipeMetadata[1]?[kGroupAudienceMeta],
+        contains(groupMemberStoreId(bea)),
+      );
+
+      await chat.selectSwipe(replyIndex, 0);
+      expect(swiped.swipeIndex, 0);
+      recorder.requests.clear();
+      chat.setNextCharacter(bea);
+      await chat.sendMessage('Say that again.');
+      await settle();
+      final onVariantOne = _content(
+        recorder.requests.lastWhere((p) => p.kvChat != null),
+      );
+      expect(chat.messages.last.sender, 'Bea');
+      expect(onVariantOne, contains('VARIANT ONE'));
+      expect(onVariantOne, isNot(contains('VARIANT TWO')));
+      expect(onVariantOne, isNot(contains(_secret)));
+
+      await chat.selectSwipe(replyIndex, 1);
+      recorder.requests.clear();
+      chat.setNextCharacter(bea);
+      await chat.sendMessage('Say that again.');
+      await settle();
+      final onVariantTwo = _content(
+        recorder.requests.lastWhere((p) => p.kvChat != null),
+      );
+      expect(onVariantTwo, contains('VARIANT TWO'));
+      expect(onVariantTwo, isNot(contains('VARIANT ONE')));
+      expect(onVariantTwo, isNot(contains(_secret)));
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
+
+  test(
+    'one-to-one Continue and regenerate keep direct input while away',
+    () async {
+      final solo = CharacterCard(
+        name: 'Solo',
+        firstMessage: 'The porch looks quiet today.',
+        imagePath: 'solo-presence.png',
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true),
+      );
+      await CharacterRepository(db, storage).addCharacter(solo);
+      await chat.setActiveCharacter(solo);
+      await settle();
+      await chat.sendMessage('The blue kettle belongs on the porch.');
+      await settle();
+      chat.relationshipService.setWithUser(false);
+      recorder.requests.clear();
+      await chat.sendMessage('I sent a note about the kettle.');
+      await settle();
+      final request = recorder.requests.lastWhere((p) => p.kvChat != null);
+      expect(chat.isGroupMode, isFalse);
+      expect(_content(request), contains('blue kettle'));
+      expect(_content(request), contains('I sent a note about the kettle.'));
+
+      final beforeContinue = chat.messages.last.promptText;
+      recorder.requests.clear();
+      await chat.continueGeneration();
+      await settle();
+      final continued = recorder.requests.lastWhere((p) => p.kvChat != null);
+      expect(chat.messages.last.sender, 'Solo');
+      expect(_content(continued), contains('I sent a note about the kettle.'));
+      expect(chat.messages.last.promptText, startsWith(beforeContinue));
+      expect(
+        chat.messages.last.promptText.length,
+        greaterThan(beforeContinue.length),
+      );
+
+      recorder.requests.clear();
+      await chat.regenerateLastMessage();
+      await settle();
+      final regenerated = recorder.requests.lastWhere((p) => p.kvChat != null);
+      expect(chat.messages.last.sender, 'Solo');
+      expect(
+        _content(regenerated),
+        contains('I sent a note about the kettle.'),
+      );
+      expect(chat.messages.last.swipes.length, greaterThanOrEqualTo(2));
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
+
+  test(
+    'tail edit invalidates citations from the edited position only',
+    () async {
+      const sessionId = 'presence-edit-seed';
+      final ada = chat.groupCharacters.firstWhere((c) => c.name == 'Ada');
+      final bea = chat.groupCharacters.firstWhere((c) => c.name == 'Bea');
+      final cy = chat.groupCharacters.firstWhere((c) => c.name == 'Cy');
+      final all = [
+        for (final c in [ada, bea, cy]) groupMemberStoreId(c),
+      ];
+      final witnesses = [groupMemberStoreId(ada), groupMemberStoreId(cy)];
+      await storage.memorySettings.setJournalEnabled(true);
+      await storage.memorySettings.setCharacterEvolutionEnabled(true);
+      await db.insertSession(
+        SessionsCompanion.insert(
+          id: sessionId,
+          groupId: const Value('presence-group'),
+        ),
+      );
+      final rows = [
+        ('The blue kettle belongs on the porch.', true, all),
+        ('The violet turnip code opens the cellar.', false, witnesses),
+        ('Ada, did you lock up?', true, witnesses),
+        ('The porch is quiet tonight.', false, witnesses),
+      ];
+      for (var i = 0; i < rows.length; i++) {
+        await db.insertMessage(
+          MessagesCompanion.insert(
+            id: 'presence-edit-$i',
+            sessionId: sessionId,
+            position: i,
+            sender: rows[i].$2 ? 'You' : 'Ada',
+            isUser: rows[i].$2,
+            swipes: Value(jsonEncode([rows[i].$1])),
+            metadata: Value(jsonEncode({kMemoryPresentMeta: rows[i].$3})),
+          ),
+        );
+      }
+      await db
+          .into(db.journalMemories)
+          .insert(
+            JournalMemoriesCompanion.insert(
+              id: 'j-ada-tail',
+              sessionId: sessionId,
+              characterId: 'member-Ada',
+              content: 'ADAT-TAIL card about the quiet porch.',
+              sourceMessageIds: const Value('[3]'),
+              pinned: const Value(true),
+            ),
+          );
+      await db
+          .into(db.journalMemories)
+          .insert(
+            JournalMemoriesCompanion.insert(
+              id: 'j-ada-seen',
+              sessionId: sessionId,
+              characterId: 'member-Ada',
+              content: 'ADAT-SEEN card about the kettle.',
+              sourceMessageIds: const Value('[0]'),
+              pinned: const Value(true),
+            ),
+          );
+      await db
+          .into(db.journalMemories)
+          .insert(
+            JournalMemoriesCompanion.insert(
+              id: 'j-bea-tail',
+              sessionId: sessionId,
+              characterId: 'member-Bea',
+              content: 'BEAT-TAIL card about the quiet porch.',
+              sourceMessageIds: const Value('[3]'),
+              pinned: const Value(true),
+            ),
+          );
+      await db.insertGrowthRing(
+        GrowthRingsCompanion(
+          sessionId: const Value(sessionId),
+          characterId: const Value('member-Ada'),
+          content: const Value('ADAG-TAIL ring about the quiet porch.'),
+          category: const Value('trait'),
+          strength: const Value(0.8),
+          sourceMessageIds: const Value('[3]'),
+        ),
+      );
+      await db.insertGrowthRing(
+        GrowthRingsCompanion(
+          sessionId: const Value(sessionId),
+          characterId: const Value('member-Ada'),
+          content: const Value('ADAG-SEEN ring about the kettle.'),
+          category: const Value('trait'),
+          strength: const Value(0.8),
+          sourceMessageIds: const Value('[0]'),
+        ),
+      );
+
+      await chat.loadSession(sessionId);
+      await settle();
+      storage.backendSettings.setEngineContextSize(4096);
+      chat.setNextCharacter(ada);
+      await chat.triggerNextCharacter();
+      await settle();
+      final beforeEdit = _content(
+        recorder.requests.lastWhere((p) => p.kvChat != null),
+      );
+      expect(beforeEdit, contains('ADAT-TAIL'));
+      expect(beforeEdit, contains('ADAT-SEEN'));
+      expect(beforeEdit, contains('quiet tonight'));
+
+      chat.editMessage(3, 'The porch is loud tonight.');
+      final deadline = DateTime.now().add(const Duration(seconds: 10));
+      List<JournalMemoryData> cards = const [];
+      List<GrowthRingData> cachedRings = const [];
+      while (DateTime.now().isBefore(deadline)) {
+        cards = await db.getJournalCardsForSession(sessionId);
+        cachedRings = chat.growthRingsForOwner('member-Ada');
+        final cardGone = !cards.any((c) => c.id == 'j-ada-tail');
+        final ringGone = !cachedRings.any(
+          (r) => r.content.contains('ADAG-TAIL'),
+        );
+        if (cardGone && ringGone) break;
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+      expect(
+        cards.any((c) => c.id == 'j-ada-tail'),
+        isFalse,
+        reason: 'card citing the edited tail is invalidated',
+      );
+      expect(
+        cards.any((c) => c.id == 'j-bea-tail'),
+        isFalse,
+        reason: 'every owner card citing the edited tail is invalidated',
+      );
+      expect(
+        cards.any((c) => c.id == 'j-ada-seen'),
+        isTrue,
+        reason: 'card citing an earlier position survives',
+      );
+      final rings = await db.select(db.growthRings).get();
+      expect(
+        rings.where(
+          (r) => r.sessionId == sessionId && r.sourceMessageIds == '[3]',
+        ),
+        isEmpty,
+        reason: 'growth ring citing the edited tail is invalidated',
+      );
+      expect(
+        rings.where(
+          (r) => r.sessionId == sessionId && r.sourceMessageIds == '[0]',
+        ),
+        isNotEmpty,
+        reason: 'growth ring citing an earlier position survives',
+      );
+
+      recorder.requests.clear();
+      chat.setNextCharacter(ada);
+      await chat.triggerNextCharacter();
+      await settle();
+      final afterEdit = _content(
+        recorder.requests.lastWhere((p) => p.kvChat != null),
+      );
+      expect(afterEdit, contains('loud tonight'));
+      expect(afterEdit, isNot(contains('quiet tonight')));
+      expect(afterEdit, contains('ADAT-SEEN'));
+      expect(afterEdit, isNot(contains('ADAT-TAIL')));
+      expect(afterEdit, isNot(contains('ADAG-TAIL')));
+
+      recorder.requests.clear();
+      chat.setNextCharacter(bea);
+      await chat.triggerNextCharacter();
+      await settle();
+      final returning = _content(
+        recorder.requests.lastWhere((p) => p.kvChat != null),
+      );
+      expect(returning, isNot(contains('BEAT-TAIL')));
+      expect(returning, isNot(contains('loud tonight')));
+      expect(returning, isNot(contains('quiet tonight')));
+    },
+    timeout: const Timeout(Duration(minutes: 3)),
+  );
+
+  test(
+    'portable export strips stamps and imported scenes stay readable to all',
+    () async {
+      final ada = chat.groupCharacters.firstWhere((c) => c.name == 'Ada');
+      final bea = chat.groupCharacters.firstWhere((c) => c.name == 'Bea');
+      chat.setNextCharacter(ada);
+      await chat.sendMessage('The blue kettle belongs on the porch.');
+      await settle();
+      expect(
+        await chat.setGroupMemberAway(groupMemberStoreId(bea), away: true),
+        isTrue,
+      );
+      chat.setNextCharacter(ada);
+      await chat.sendMessage(_secret);
+      await settle();
+      await chat.sendMessage('@Bea please come back to the porch.');
+      await settle();
+      expect(chat.messages.last.sender, 'Bea');
+
+      final bytes = await chat.exportToFpchat();
+      expect(bytes, isNotNull);
+      final decoded = decodeFpchatBytes(bytes!);
+      final fpai = decoded.chatJson['fpai'] as Map<String, dynamic>;
+      final extras = fpai['messages_extra'] as List<dynamic>;
+      expect(extras, isNotEmpty);
+      for (final raw in extras) {
+        final entry = raw as Map<String, dynamic>;
+        final meta = entry['metadata'];
+        if (meta is Map) {
+          expect(meta.containsKey(kMemoryPresentMeta), isFalse);
+          expect(meta.containsKey(kGroupAudienceMeta), isFalse);
+        }
+        final swipes = entry['swipe_metadata'];
+        if (swipes is List) {
+          for (final swipe in swipes.whereType<Map>()) {
+            expect(swipe.containsKey(kMemoryPresentMeta), isFalse);
+            expect(swipe.containsKey(kGroupAudienceMeta), isFalse);
+          }
+        }
+      }
+
+      final imported = await chat.importChatPackage(bytes);
+      await settle();
+      expect(imported.fullRestore, isTrue);
+      final importedSecret = chat.messages.firstWhere(
+        (m) => m.text.contains(_secret),
+      );
+      expect(importedSecret.activeMetadata?[kMemoryPresentMeta], isNull);
+      expect(importedSecret.activeMetadata?[kGroupAudienceMeta], isNull);
+
+      recorder.requests.clear();
+      chat.setNextCharacter(bea);
+      await chat.sendMessage('What about the kettle?');
+      await settle();
+      final request = _content(
+        recorder.requests.lastWhere((p) => p.kvChat != null),
+      );
+      expect(chat.messages.last.sender, 'Bea');
+      expect(
+        request,
+        contains(_secret),
+        reason: 'unknown attendance after import stays readable to everyone',
+      );
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
+
+  test(
+    'director notes follow attendance for the directed speaker and the return',
+    () async {
+      final ada = chat.groupCharacters.firstWhere((c) => c.name == 'Ada');
+      final bea = chat.groupCharacters.firstWhere((c) => c.name == 'Bea');
+      expect(
+        await chat.setGroupMemberAway(groupMemberStoreId(bea), away: true),
+        isTrue,
+      );
+      chat.setObserverMode(true);
+      expect(chat.observerMode, isTrue);
+      chat.setNextCharacter(ada);
+      await chat.sendMessage('DIRECTOR-MISSED: Ada walks to the window.');
+      await settle();
+      final directorNote = chat.messages.lastWhere(
+        (m) => m.text.contains('DIRECTOR-MISSED'),
+      );
+      expect(directorNote.sender, 'Director');
+      expect(directorNote.isUser, isTrue);
+      expect(
+        directorNote.activeMetadata?[kGroupAudienceMeta],
+        contains(groupMemberStoreId(ada)),
+      );
+      expect(
+        directorNote.activeMetadata?[kGroupAudienceMeta],
+        isNot(contains(groupMemberStoreId(bea))),
+      );
+      final adaRequest = _content(
+        recorder.requests.lastWhere((p) => p.kvChat != null),
+      );
+      expect(adaRequest, contains('DIRECTOR-MISSED'));
+
+      expect(
+        await chat.setGroupMemberAway(groupMemberStoreId(bea), away: false),
+        isTrue,
+      );
+      recorder.requests.clear();
+      chat.setNextCharacter(bea);
+      await chat.sendMessage('DIRECTOR-SEEN: Bea looks at the door.');
+      await settle();
+      final beaRequest = _content(
+        recorder.requests.lastWhere((p) => p.kvChat != null),
+      );
+      expect(chat.messages.last.sender, 'Bea');
+      expect(beaRequest, contains('DIRECTOR-SEEN'));
+      expect(
+        beaRequest,
+        isNot(contains('DIRECTOR-MISSED')),
+        reason:
+            'the missed director note stays out of the returned member view',
+      );
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
+
+  test(
+    'guest, scenario facilitator and impersonation read the shared transcript',
+    () async {
+      final ada = chat.groupCharacters.firstWhere((c) => c.name == 'Ada');
+      final bea = chat.groupCharacters.firstWhere((c) => c.name == 'Bea');
+      chat.setNextCharacter(ada);
+      await chat.sendMessage('The blue kettle belongs on the porch.');
+      await settle();
+      expect(
+        await chat.setGroupMemberAway(groupMemberStoreId(bea), away: true),
+        isTrue,
+      );
+      chat.setNextCharacter(ada);
+      await chat.sendMessage(_secret);
+      await settle();
+
+      final beforeImpersonation = chat.messages.length;
+      recorder.requests.clear();
+      await chat.impersonateUser(onToken: (_) {});
+      await settle();
+      final impersonationRequest = _content(
+        recorder.requests.lastWhere((p) => p.kvChat != null),
+      );
+      expect(impersonationRequest, contains(_secret));
+      expect(
+        chat.messages.length,
+        beforeImpersonation,
+        reason: 'impersonation drafts a player line without posting it',
+      );
+
+      final scene = CharacterCard(name: 'Station', scenario: 'A quiet porch.')
+        ..setScenarioCard(true, 'Leave the next move open.');
+      await CharacterRepository(db, storage).addCharacter(scene);
+      await chat.joinFull(scene);
+      await settle();
+      final facilitator = chat.groupCharacters.firstWhere(
+        (c) => c.name == 'Station',
+      );
+      recorder.requests.clear();
+      chat.queueSpeaker(facilitator);
+      await chat.sendMessage('Set the scene.');
+      await settle();
+      final facilitatorRequest = _content(
+        recorder.requests.lastWhere((p) => p.kvChat != null),
+      );
+      expect(chat.messages.last.isScenarioProse, isTrue);
+      expect(
+        facilitatorRequest,
+        contains(_secret),
+        reason: 'scenario facilitation reads the shared transcript',
+      );
+
+      final gale = CharacterCard(
+        name: 'Gale',
+        description: 'A neighbor.',
+        frontPorchExtensions: FrontPorchExtensions(tier: 'lite'),
+      );
+      await CharacterRepository(db, storage).addCharacter(gale);
+      await chat.joinSceneGuest(gale);
+      await settle();
+      final guest = chat.groupCharacters.firstWhere((c) => c.name == 'Gale');
+      recorder.requests.clear();
+      await chat.generateGuestTurn(guest);
+      await settle();
+      final guestRequest = _content(
+        recorder.requests.lastWhere((p) => p.kvChat != null),
+      );
+      expect(
+        guestRequest,
+        contains(_secret),
+        reason: 'a scene guest reads the shared transcript',
+      );
+
+      expect(
+        await chat.setGroupMemberAway(groupMemberStoreId(bea), away: false),
+        isTrue,
+      );
+      recorder.requests.clear();
+      chat.setNextCharacter(bea);
+      await chat.sendMessage('What did I miss?');
+      await settle();
+      final returning = _content(
+        recorder.requests.lastWhere((p) => p.kvChat != null),
+      );
+      expect(
+        returning,
+        isNot(contains(_secret)),
+        reason: 'ordinary member turns stay filtered after the other routes',
+      );
+    },
+    timeout: const Timeout(Duration(minutes: 3)),
+  );
+
+  for (final presenceOn in [true, false]) {
+    test(
+      'journal and growth passes stay aligned with full chat after returning member speaks (presenceOn=$presenceOn)',
+      () async {
+        final passRecorder = _MaintenanceRecorder();
+        chat
+          ..setLLMProvider(
+            LLMProvider(
+              KoboldService(storage),
+              OpenRouterService(),
+              storage,
+              BackendManager(storage),
+            ),
+          )
+          ..testLlmServiceOverride = passRecorder;
+        await storage.memorySettings.setGroupPresenceContextEnabled(presenceOn);
+        await storage.memorySettings.setJournalEnabled(true);
+        await storage.memorySettings.setJournalInterval(3);
+        await storage.memorySettings.setCharacterEvolutionEnabled(true);
+        await storage.memorySettings.setGrowthInterval(3);
+        await storage.realismSettings.setPreferTextEvals(true);
+
+        Future<void> settleAll() async {
+          await settle();
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+          final wait = Stopwatch()..start();
+          while ((chat.isTurnBusy ||
+                  chat.isSummaryGenerating ||
+                  chat.isGrowthPassRunning) &&
+              wait.elapsed < const Duration(seconds: 45)) {
+            await Future<void>.delayed(const Duration(milliseconds: 20));
+          }
+          expect(chat.isTurnBusy, isFalse);
+          expect(chat.isSummaryGenerating, isFalse);
+          expect(chat.isGrowthPassRunning, isFalse);
+        }
+
+        final ada = chat.groupCharacters.firstWhere((c) => c.name == 'Ada');
+        final bea = chat.groupCharacters.firstWhere((c) => c.name == 'Bea');
+
+        // Turn 1 (messages 0..1): both Ada and Bea present.
+        chat.setNextCharacter(ada);
+        await chat.sendMessage('Opening porch beat 0.');
+        await settleAll();
+
+        // Bea leaves for turns 2..8 (messages 2..15).
+        expect(
+          await chat.setGroupMemberAway(groupMemberStoreId(bea), away: true),
+          isTrue,
+        );
+        for (var i = 1; i <= 7; i++) {
+          chat.setNextCharacter(ada);
+          final text = i == 3
+              ? 'Missed turn $i: $_secret'
+              : 'Missed porch beat $i.';
+          await chat.sendMessage(text);
+          await settleAll();
+        }
+
+        // Bea returns and speaks for turns 9..12 (messages 16..23).
+        expect(
+          await chat.setGroupMemberAway(groupMemberStoreId(bea), away: false),
+          isTrue,
+        );
+        for (var i = 1; i <= 4; i++) {
+          chat.setNextCharacter(i == 2 ? ada : bea);
+          await chat.sendMessage('Returned porch beat $i.');
+          await settleAll();
+        }
+
+        expect(chat.messages, hasLength(24));
+        expect(
+          chat.summaryLastIndex,
+          24,
+          reason:
+              'Journal cursor must advance to the end of the full chat even '
+              'after a returning member speaks with a shorter filtered view',
+        );
+        expect(
+          passRecorder.journalOwners,
+          containsAll(['Ada', 'Bea']),
+          reason: 'Journal maintenance must run for both Ada and Bea',
+        );
+        expect(
+          passRecorder.growthOwners,
+          containsAll(['Ada', 'Bea']),
+          reason: 'Growth pass must run for both Ada and Bea',
+        );
+
+        final sessionId = chat.currentSessionId!;
+        final beaCards = await db.getJournalCards(sessionId, 'member-Bea');
+        final beaRings = await db.getGrowthRings(sessionId, 'member-Bea');
+        expect(beaCards, isNotEmpty);
+        expect(beaRings, isNotEmpty);
+
+        // Every citation index must refer to the true full-chat message index.
+        final posTag = RegExp(r'#(\d+): (.*)$');
+        for (final card in beaCards) {
+          final m = posTag.firstMatch(card.content);
+          expect(m, isNotNull);
+          final citedPos = int.parse(m!.group(1)!);
+          final ids = (jsonDecode(card.sourceMessageIds!) as List).cast<int>();
+          expect(ids, contains(citedPos));
+          expect(citedPos, inInclusiveRange(0, chat.messages.length - 1));
+          expect(chat.messages[citedPos].displayText, contains(m.group(2)!));
+        }
+        for (final ring in beaRings) {
+          final m = posTag.firstMatch(ring.content);
+          expect(m, isNotNull);
+          final citedPos = int.parse(m!.group(1)!);
+          final ids = (jsonDecode(ring.sourceMessageIds!) as List).cast<int>();
+          expect(ids, contains(citedPos));
+          expect(citedPos, inInclusiveRange(0, chat.messages.length - 1));
+          expect(chat.messages[citedPos].displayText, contains(m.group(2)!));
+        }
+
+        // Next turn for Bea: missed lines must stay excluded when presenceOn.
+        passRecorder.requests.clear();
+        chat.setNextCharacter(bea);
+        await chat.sendMessage('Checking what I remember.');
+        await settleAll();
+        final beaRequest = _content(
+          passRecorder.requests.lastWhere((p) => p.kvChat != null),
+        );
+        if (presenceOn) {
+          expect(
+            beaRequest,
+            isNot(contains(_secret)),
+            reason: 'missed secret must stay out of returning member request',
+          );
+        } else {
+          expect(
+            beaRequest,
+            contains(_secret),
+            reason: 'with setting off, full shared transcript stays visible',
+          );
+        }
+      },
+      timeout: const Timeout(Duration(minutes: 3)),
+    );
+  }
+
+  for (final presenceOn in [true, false]) {
+    test(
+      'personality macro filters missed-scene growth rings for returning member (presenceOn=$presenceOn)',
+      () async {
+        await storage.memorySettings.setGroupPresenceContextEnabled(presenceOn);
+        await storage.memorySettings.setCharacterEvolutionEnabled(true);
+        final ada = chat.groupCharacters.firstWhere((c) => c.name == 'Ada');
+        final bea = chat.groupCharacters.firstWhere((c) => c.name == 'Bea');
+
+        chat.setSystemPromptForGroupCharacter(
+          bea,
+          'Member profile: {{personality}}',
+        );
+
+        chat.setNextCharacter(ada);
+        await chat.sendMessage('Opening line.');
+        await settle();
+
+        expect(
+          await chat.setGroupMemberAway(groupMemberStoreId(bea), away: true),
+          isTrue,
+        );
+        chat.setNextCharacter(ada);
+        await chat.sendMessage(_secret);
+        await settle();
+        final missedPos = chat.messages.length - 1;
+
+        expect(
+          await chat.setGroupMemberAway(groupMemberStoreId(bea), away: false),
+          isTrue,
+        );
+        chat.setNextCharacter(ada);
+        await chat.sendMessage('Welcome back to the porch.');
+        await settle();
+        final witnessedPos = chat.messages.length - 1;
+
+        final sessionId = chat.currentSessionId!;
+        await db.insertGrowthRing(
+          GrowthRingsCompanion(
+            sessionId: Value(sessionId),
+            characterId: const Value('member-Bea'),
+            content: const Value('BEAGROWTH-MACRO-MISSED'),
+            category: const Value('trait'),
+            strength: const Value(0.8),
+            sourceMessageIds: Value('[$missedPos]'),
+          ),
+        );
+        await db.insertGrowthRing(
+          GrowthRingsCompanion(
+            sessionId: Value(sessionId),
+            characterId: const Value('member-Bea'),
+            content: const Value('BEAGROWTH-MACRO-WITNESSED'),
+            category: const Value('trait'),
+            strength: const Value(0.8),
+            sourceMessageIds: Value('[$witnessedPos]'),
+          ),
+        );
+        await chat.loadSession(sessionId);
+        await settle();
+        chat.setSystemPromptForGroupCharacter(
+          bea,
+          'Member profile: {{personality}}',
+        );
+
+        recorder.requests.clear();
+        chat.setNextCharacter(bea);
+        await chat.sendMessage('How do I feel now?');
+        await settle();
+        final req = _content(
+          recorder.requests.lastWhere((p) => p.kvChat != null),
+        );
+        expect(req, contains('BEAGROWTH-MACRO-WITNESSED'));
+        if (presenceOn) {
+          expect(
+            req,
+            isNot(contains('BEAGROWTH-MACRO-MISSED')),
+            reason:
+                '{{personality}} macro must not inject missed-scene Growth rings',
+          );
+        } else {
+          expect(
+            req,
+            contains('BEAGROWTH-MACRO-MISSED'),
+            reason: 'setting off leaves {{personality}} Growth unfiltered',
+          );
+        }
+      },
+      timeout: const Timeout(Duration(minutes: 3)),
+    );
+  }
+}

@@ -21,6 +21,7 @@ import 'dart:convert';
 import 'package:flutter/widgets.dart';
 
 import 'package:front_porch_ai/models/models.dart';
+import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'package:front_porch_ai/services/world_store/world_store.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/services/group_opening_generator.dart';
@@ -56,6 +57,7 @@ class GroupWizardDraft extends ChangeNotifier {
         if (e.value.text.isNotEmpty) e.key: e.value.text,
     },
     characterVoices,
+    characterAccents.map((id, accent) => MapEntry(id, encodeZonosAccent(accent))),
     characterStartsAway,
     [for (final e in groupLoreEntries) e.toJson()],
     worldChoice.settingId,
@@ -97,6 +99,7 @@ class GroupWizardDraft extends ChangeNotifier {
   final Map<String, TextEditingController> characterSystemPrompts = {}; // charId -> prompt
 
   final Map<String, String> characterVoices = {};
+  final Map<String, ZonosAccent?> characterAccents = {};
 
   final Map<String, bool> characterStartsAway = {};
 
@@ -206,6 +209,7 @@ class GroupWizardDraft extends ChangeNotifier {
     update(() {
       members.removeWhere((c) => stableId(c) == id);
       characterVoices.remove(id);
+      characterAccents.remove(id);
       characterStartsAway.remove(id);
       characterSystemPrompts.remove(id);
       memberRealismSeeds.remove(id);
@@ -241,6 +245,8 @@ class GroupWizardDraft extends ChangeNotifier {
       characterVoices[charId] = voiceId ?? '';
     });
   }
+
+  void setAccent(String charId, ZonosAccent? accent) => update(() => characterAccents[charId] = accent);
 
   void setStartsAway(String charId, bool away) {
     update(() {

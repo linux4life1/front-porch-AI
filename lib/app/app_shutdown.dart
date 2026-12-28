@@ -18,6 +18,8 @@
 
 import 'dart:io';
 
+import 'package:front_porch_ai/services/tts/voice_creation/voice_creation.dart';
+
 import 'package:flutter/widgets.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/web/web_server_host.dart';
@@ -33,6 +35,7 @@ class AppShutdown {
   Future<void> run(BuildContext context, WindowBoundsTracker bounds) async {
     if (_started) return;
     _started = true;
+    await VoiceCreation.stopAll();
     await bounds.save();
 
     try {

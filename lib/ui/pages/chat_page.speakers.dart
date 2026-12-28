@@ -28,15 +28,19 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/chat_components/chat_components.dart';
 
-ChatParticipant? focusedChatParticipant(ChatService chat, String? focusedId) {
+/// The member the right sidebar shows. A tapped (pinned) member wins until the
+/// next turn starts; otherwise the sidebar follows the speaker — the character
+/// generating now, or the one whose reply landed last — and falls back to the
+/// cast's host/first member before the chat has a voice of its own.
+ChatParticipant? focusedChatParticipant(ChatService chat, String? pinnedId) {
   final cast = chat.cast;
   if (cast.isEmpty) return null;
-  if (focusedId != null) {
+  if (pinnedId != null) {
     for (final p in cast) {
-      if (p.id == focusedId) return p;
+      if (p.id == pinnedId) return p;
     }
   }
-  return cast.first;
+  return chat.activeSpeaker ?? cast.first;
 }
 
 class ChatSpeakerResolver {

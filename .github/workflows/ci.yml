@@ -430,7 +430,7 @@ jobs:
         if: env.REUSED != 'true'
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.7'
+          flutter-version: '3.50.3'
           channel: 'stable'
           cache: true
 
@@ -475,7 +475,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.7'
+          flutter-version: '3.50.3'
           channel: 'stable'
           cache: true
 
@@ -526,10 +526,15 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v7
 
+      - name: Install native window build dependencies
+        uses: ./.github/actions/linux-desktop-deps
+        with:
+          packages: pkg-config libgtk-3-dev libx11-dev libxi-dev
+
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.7'
+          flutter-version: '3.50.3'
           channel: 'stable'
           cache: true
 
@@ -713,7 +718,7 @@ jobs:
   # Pinned to ubuntu-24.04 on purpose: the 302 pre-#788 PNGs were authored on
   # the older ubuntu-latest image, which rolled to 26.04 on 2026-11-14 and
   # orphaned every baseline (different anti-aliasing = different bytes).
-  # 24.04 is also what scripts/ci-golden.Dockerfile (fpai-golden:3.47.7) and
+  # 24.04 is also what scripts/ci-golden.Dockerfile (fpai-golden:3.50.3) and
   # scripts/ci-local.sh run, so local, update-goldens and this job render
   # identically. Baselines are authored on THIS image only, never on a dev
   # machine (Update Goldens workflow / ci-local.sh update-goldens).
@@ -735,10 +740,15 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v7
 
+      - name: Install native window build dependencies
+        uses: ./.github/actions/linux-desktop-deps
+        with:
+          packages: pkg-config libgtk-3-dev libx11-dev libxi-dev
+
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.7'
+          flutter-version: '3.50.3'
           channel: 'stable'
           cache: true
 
@@ -832,7 +842,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.7'
+          flutter-version: '3.50.3'
           channel: 'stable'
           cache: true
 
@@ -982,7 +992,7 @@ jobs:
       #     builds against the plugin registrant.
       #   - linux/** + third_party/**: the repo's own C++ (the runner and
       #     the hunspell engine compiled in from third_party/hunspell).
-      #   - 3.47.7: the Flutter toolchain version.
+      #   - 3.50.3: the Flutter toolchain version.
       #   - the runner image (lsb_release -rs): the system libs and
       #     toolchain the C++ links against.
       - name: App build cache key
@@ -997,7 +1007,7 @@ jobs:
             os_release="$VERSION_ID"
           fi
           # fpai-app-<RUNNER_OS>-<device>-<flutter>-<pubspec>-<repo C++>-<image>
-          key="fpai-app-${RUNNER_OS}-linux-3.47.7"
+          key="fpai-app-${RUNNER_OS}-linux-3.50.3"
           key="${key}-${{ hashFiles('pubspec.lock', 'pubspec.yaml') }}"
           key="${key}-${{ hashFiles('linux/**', 'third_party/**') }}"
           key="${key}-${os_release}"
@@ -1120,7 +1130,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.7'
+          flutter-version: '3.50.3'
           channel: 'stable'
           cache: true
 
@@ -1269,7 +1279,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.7'
+          flutter-version: '3.50.3'
           channel: 'stable'
           cache: true
 
@@ -1486,7 +1496,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.7'
+          flutter-version: '3.50.3'
           channel: 'stable'
           cache: true
 
@@ -1652,7 +1662,7 @@ jobs:
             os_release="$VERSION_ID"
           fi
           # fpai-app-<RUNNER_OS>-<device>-<flutter>-<pubspec>-<repo C++>-<image>
-          key="fpai-app-${RUNNER_OS}-linux-3.47.7"
+          key="fpai-app-${RUNNER_OS}-linux-3.50.3"
           key="${key}-${{ hashFiles('pubspec.lock', 'pubspec.yaml') }}"
           key="${key}-${{ hashFiles('linux/**', 'third_party/**') }}"
           key="${key}-${os_release}"

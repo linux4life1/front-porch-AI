@@ -23,6 +23,9 @@ Map<String, dynamic> applyBaselineToMemberSeed(
   seed[GroupRealismKeys.affection] = affection;
   seed[GroupRealismKeys.longTermScore] = longTermScore;
   seed[GroupRealismKeys.trust] = trust;
+  for (final e in GroupRealismKeys.freshTrust.entries) {
+    seed.putIfAbsent(e.key, () => e.value);
+  }
   seed[GroupRealismKeys.emotion] = emotion;
   seed[GroupRealismKeys.emotionIntensity] = emotionIntensity;
   for (final dead in legacyCardExtSeedKeys) {

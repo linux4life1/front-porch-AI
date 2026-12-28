@@ -323,7 +323,7 @@ void main() {
 
         final trust = b.buildTrustBehaviorInjection();
         expect(trust, contains('genuinely trusts'));
-        expect(trust, contains('never the baseline temperament')); // tail
+        expect(trust, contains('Keep their usual temperament')); // tail
         expect(RegExp(r'\d').hasMatch(trust), isFalse);
 
         final g = {

@@ -6,7 +6,7 @@
 // Speak button hands each voice clip it plays to trackVoice; anyone can
 // listen with onVoiceActivity.
 
-const playing = new Set<HTMLMediaElement>();
+const playing = new Set<object>();
 const listeners = new Set<(speaking: boolean) => void>();
 
 function emit(): void {
@@ -30,6 +30,19 @@ export function trackVoice(el: HTMLMediaElement): void {
   el.addEventListener('error', stop);
 }
 
+/** Tracks speech delivered through Web Audio without a media element. */
+export function markVoicePlaying(): (speaking: boolean) => void {
+  const token = {};
+  return (speaking) => {
+    if (speaking && !playing.has(token)) {
+      playing.add(token);
+      emit();
+    } else if (!speaking && playing.delete(token)) {
+      emit();
+    }
+  };
+}
+
 /** Whether any tracked voice clip is playing now. */
 export function isVoicePlaying(): boolean {
   return playing.size > 0;
@@ -41,4 +54,24 @@ export function onVoiceActivity(listener: (speaking: boolean) => void): () => vo
   return () => {
     listeners.delete(listener);
   };
+}
+
+/** Wait for the entire local utterance, including gaps between downloaded clips.
+ * Superseding speech claims activity before releasing the old request. */
+export async function waitForVoiceIdle(signal: AbortSignal) {
+  signal.throwIfAborted();
+  while (isVoicePlaying()) {
+    await new Promise<void>((resolve, reject) => {
+      const release = () => {
+        unsubscribe();
+        signal.removeEventListener('abort', cancel);
+      };
+      const cancel = () => { release(); reject(signal.reason); };
+      const unsubscribe = onVoiceActivity((speaking) => {
+        if (!speaking) { release(); resolve(); }
+      });
+      signal.addEventListener('abort', cancel, { once: true });
+    });
+    signal.throwIfAborted();
+  }
 }

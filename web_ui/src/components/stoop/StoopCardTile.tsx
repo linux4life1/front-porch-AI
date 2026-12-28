@@ -7,7 +7,7 @@
 
 import { useNavigate } from 'react-router-dom';
 import { stoop } from '../../stoop/stoopApi';
-import { stoopCardClimateEnabled } from '../../stoop/stoopCardBody';
+import { stoopCardClimateEnabled, stoopCardMode } from '../../stoop/stoopCardBody';
 import type { StoopCard } from '../../stoop/stoopTypes';
 import { StoopVerifiedBadge } from './StoopVerifiedBadge';
 
@@ -44,8 +44,15 @@ export function StoopCardArt({
 export function StoopBadges({ card }: { card: StoopCard }) {
   const climateEnabled =
     card.type === 'WORLD' && stoopCardClimateEnabled(card);
+  const mode = stoopCardMode(card);
   return (
     <span className="stoop-badges">
+      {mode === 'assistant' && (
+        <span className="stoop-badge assistant">Assistant</span>
+      )}
+      {mode === 'scenario' && (
+        <span className="stoop-badge scenario">Scenario</span>
+      )}
       {card.modPick && (
         <span className="stoop-badge pick" title="Mod pick">
           ★

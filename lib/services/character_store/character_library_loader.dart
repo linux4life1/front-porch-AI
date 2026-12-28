@@ -12,6 +12,7 @@ import 'package:path/path.dart' as p;
 import 'package:front_porch_ai/database/database.dart' hide AvatarImage;
 import 'package:front_porch_ai/database/database.dart' as rows show AvatarImage;
 import 'package:front_porch_ai/models/models.dart';
+import 'package:front_porch_ai/services/character_store/character_image_path.dart';
 import 'package:front_porch_ai/services/character_store/character_row_codec.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/v2_card_service.dart';
@@ -22,10 +23,7 @@ class CharacterLibraryLoader {
 
   final StorageService _storage;
 
-  String resolveImagePath(String stored) {
-    final basename = toBasename(stored);
-    return '${_storage.charactersDir.path}/$basename';
-  }
+  String resolveImagePath(String stored) => resolveStoredCharacterImage(_storage.charactersDir.path, stored);
 
   Future<bool> loadInto(AppDatabase db, List<CharacterCard> into) async {
     final dbChars = await db.getAllCharacters();
@@ -48,7 +46,7 @@ class CharacterLibraryLoader {
       final card = characterFromRow(c);
 
       if (card.imagePath != null) {
-        final basename = toBasename(card.imagePath!);
+        final basename = storedCharacterImagePath(card.imagePath!);
         if (basename != card.imagePath) {
           if (card.dbId != null) {
             await db.updateCharacterImagePath(card.dbId!, basename);
@@ -58,19 +56,7 @@ class CharacterLibraryLoader {
 
         // library was building 500+ log strings nobody reads on every load.
         try {
-          final v2Service = V2CardService();
-          final reloaded = await v2Service.readCard(card.imagePath!);
-          if (reloaded != null) {
-            card.frontPorchExtensions = reloaded.frontPorchExtensions;
-            card.rawExtensions = reloaded.rawExtensions;
-            card
-              ..title = reloaded.title
-              ..creator = reloaded.creator
-              ..creatorNotes = reloaded.creatorNotes
-              ..characterVersion = reloaded.characterVersion;
-          } else {
-            noCardDataNames.add(card.name);
-          }
+          if (!await hydrateCharacterPng(card)) noCardDataNames.add(card.name);
         } catch (e) {
           if (e is PathNotFoundException || e.toString().contains('No such file')) {
             missingPngNames.add(card.name);
@@ -137,4 +123,20 @@ class CharacterLibraryLoader {
       return 0;
     }
   }
+}
+
+// Load PNG-only metadata while retaining row-backed fields.
+Future<bool> hydrateCharacterPng(CharacterCard card) async {
+  final path = card.imagePath;
+  if (path == null) return false;
+  final png = await V2CardService().readCard(path);
+  if (png == null) return false;
+  card
+    ..frontPorchExtensions = png.frontPorchExtensions
+    ..rawExtensions = png.rawExtensions
+    ..title = png.title
+    ..creator = png.creator
+    ..creatorNotes = png.creatorNotes
+    ..characterVersion = png.characterVersion;
+  return true;
 }

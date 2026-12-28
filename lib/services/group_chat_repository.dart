@@ -18,12 +18,14 @@
 
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:drift/drift.dart';
 import 'package:path/path.dart' as path;
 import 'package:uuid/uuid.dart';
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
+import 'package:front_porch_ai/services/group_member_values.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
@@ -49,16 +51,6 @@ class GroupChatRepository extends ChangeNotifier {
     try {
       final dbGroups = await _db.getAllGroups();
       for (final g in dbGroups) {
-        Map<String, String> charPrompts = {};
-        try {
-          final decoded = jsonDecode(g.characterSystemPrompts);
-          if (decoded is Map) {
-            charPrompts = decoded.map((k, v) => MapEntry(k.toString(), (v ?? '').toString()));
-          }
-        } catch (_) {
-          /* no-op */
-        }
-
         List<String> worldIdList = [];
         try {
           final decodedWorlds = jsonDecode(g.worldIds);
@@ -96,7 +88,7 @@ class GroupChatRepository extends ChangeNotifier {
             scenario: g.scenario,
             systemPrompt: g.systemPrompt,
             defaultMemberRealismState: g.defaultMemberRealismState,
-            characterSystemPrompts: charPrompts,
+            characterSystemPrompts: _promptsOf(g.characterSystemPrompts),
             chaosModeEnabled: g.chaosModeEnabled,
             chaosNsfwEnabled: g.chaosNsfwEnabled,
             groupLorebook: g.groupLorebook,
@@ -135,6 +127,16 @@ class GroupChatRepository extends ChangeNotifier {
     return const [];
   }
 
+  static Map<String, String> _promptsOf(String raw) {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) return decoded.map((k, v) => MapEntry(k.toString(), (v ?? '').toString()));
+    } on FormatException {
+      // Legacy groups may have an empty string here.
+    }
+    return {};
+  }
+
   static Map<String, MemberAuthorNote> _notesOf(String raw) {
     try {
       return MemberAuthorNote.parseAll(jsonDecode(raw));
@@ -147,6 +149,40 @@ class GroupChatRepository extends ChangeNotifier {
   static String _notesJson(GroupChat g) => jsonEncode({for (final e in g.characterAuthorNotes.entries) e.key: e.value.toJson()});
 
   static String? _loreJson(GroupChat g) => g.loreWorldIds == null ? null : jsonEncode(g.loreWorldIds);
+
+  /// Write the private fields in the member card transaction. Publish to the
+  /// open chat and repository only after the outer transaction commits.
+  Future<VoidCallback> stageMemberValues(GroupChat group, String memberId, GroupMemberValues values) async {
+    final row = await _db.getGroupById(group.id);
+    if (row == null || row.deletedAt != null) throw StateError('This group is no longer available.');
+    final stored = GroupChat(
+      id: group.id,
+      name: row.name,
+      characterSystemPrompts: _promptsOf(row.characterSystemPrompts),
+      characterAuthorNotes: _notesOf(row.characterAuthorNotes),
+      defaultMemberRealismState: row.defaultMemberRealismState,
+    );
+    final current = groupMemberValuesOf(stored, memberId);
+    if (current != values && current != groupMemberValuesOf(group, memberId)) {
+      throw StateError('The group member’s notes changed. Reopen the editor before saving.');
+    }
+    applyGroupMemberValues(stored, memberId, values);
+    await _db.updateGroup(
+      GroupsCompanion(
+        id: Value(group.id),
+        characterSystemPrompts: Value(jsonEncode(stored.characterSystemPrompts)),
+        characterAuthorNotes: Value(_notesJson(stored)),
+        defaultMemberRealismState: Value(stored.defaultMemberRealismState),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+    return () {
+      applyGroupMemberValues(group, memberId, values);
+      final cached = getById(group.id);
+      if (cached != null && !identical(cached, group)) applyGroupMemberValues(cached, memberId, values);
+      notifyListeners();
+    };
+  }
 
   Future<void> reload() async {
     await _load();

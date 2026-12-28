@@ -17,6 +17,9 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'package:flutter/material.dart';
+
+import 'waifu_context_bar.dart';
+
 import 'package:path/path.dart' as p;
 
 import 'package:front_porch_ai/services/waifu/waifu.dart';
@@ -74,6 +77,104 @@ class WaifuToolsUnsupportedBanner extends StatelessWidget {
         kWaifuToolsUnsupported,
         style: TextStyle(color: AppColors.negativeAccentOf(context), fontSize: 12, fontWeight: FontWeight.w700),
       ),
+    );
+  }
+}
+
+class StudioTitle extends StatelessWidget {
+  const StudioTitle({super.key, required this.session});
+  final WaifuSession session;
+  @override
+  Widget build(BuildContext context) {
+    final ice = AppColors.frostAccentOf(context);
+    return Row(
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            boxShadow: [BoxShadow(color: ice.withValues(alpha: .45), blurRadius: 12)],
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [ice, AppColors.surfaceOf(context), ice],
+              stops: const [0, .57, 1],
+            ),
+          ),
+          child: const Padding(padding: EdgeInsets.all(7), child: Icon(Icons.code_rounded)),
+        ),
+        const SizedBox(width: 10),
+        const Text('Waifu Coder', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 19)),
+        const SizedBox(width: 22),
+        const Icon(Icons.folder_open, size: 19),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Tooltip(
+            message: session.folderRoot,
+            child: Text(
+              session.title.isEmpty ? p.basename(session.folderRoot) : session.title,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 15),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        WaifuModeBadge(mode: session.mode),
+      ],
+    );
+  }
+}
+
+class StudioMeter extends StatelessWidget {
+  const StudioMeter({super.key, required this.session, required this.onToggle, this.onCompact});
+  final WaifuSession session;
+  final VoidCallback onToggle;
+  final VoidCallback? onCompact;
+  @override
+  Widget build(BuildContext context) {
+    final s = session;
+    final value = s.contextBudget > 0 ? (s.tokensUsed / s.contextBudget).clamp(0.0, 1.0) : 0.0;
+    final unknown = !s.tokensFromApi && s.tokensUsed == 0;
+    final hot = value >= kWaifuCompactAt;
+    final count = s.showTokenCounts;
+    final used = unknown ? '—' : '${s.tokensFromApi ? "" : "≈"}${count ? studioTokenCount(s.tokensUsed) : "${(value * 100).round()}%"}';
+    final label = count
+        ? '$used / ${studioTokenCount(s.contextBudget)}'
+        : MediaQuery.sizeOf(context).width < 1050
+        ? used
+        : '$used context';
+    final tooltip = unknown ? 'Waiting for the next model reading' : '${s.tokensFromApi ? "" : "Estimated "}${s.tokensUsed} / ${s.contextBudget} tokens';
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Tooltip(
+          message: '$tooltip\nClick for ${count ? "percentage" : "token counts"}',
+          child: TextButton.icon(
+            key: const Key('waifu-meter'),
+            onPressed: onToggle,
+            icon: SizedBox.square(
+              dimension: 19,
+              child: CircularProgressIndicator(
+                strokeWidth: 3,
+                value: value,
+                backgroundColor: AppColors.borderOf(context),
+                color: hot ? AppColors.negativeAccentOf(context) : AppColors.verifiedAccentOf(context),
+              ),
+            ),
+            label: Text(
+              label,
+              style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.w600),
+            ),
+          ),
+        ),
+        if (hot && onCompact != null)
+          IconButton(
+            key: const Key('waifu-context-bar-compact'),
+            tooltip: 'Fold older turns',
+            onPressed: s.running ? null : onCompact,
+            icon: const Icon(Icons.compress_rounded, size: 19),
+          ),
+        const SizedBox(width: 6),
+      ],
     );
   }
 }

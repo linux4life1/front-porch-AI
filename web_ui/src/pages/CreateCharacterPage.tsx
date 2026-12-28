@@ -8,6 +8,10 @@
 // shared realism_extensions_json helper). Full multi-step on desktop/tablet;
 // the same steps stack compactly on phone.
 
+import { CastButton, type VoiceCast } from '../components/CastVoices';
+import { useCharacterVoices, type VoiceStatus } from '../components/voiceMedia/useCharacterVoices';
+import { CreateVoiceButton } from '../components/voiceMedia/CreateVoice';
+import { usePendingVoice } from '../components/voiceMedia/voiceCreationApi';
 import { useEffect, useId, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../api/client';
@@ -23,6 +27,11 @@ import { NeedsFormSection } from '../components/realism/NeedsFormSection';
 import { type RealismValues, REALISM_DEFAULTS, NEW_CHATS_OFF_LINE, compactGreetingPairs, inventoryToChips, kitReviewLine, withBoonsBogiesWire } from '../components/realism/realismTypes';
 import { useUnsavedChanges } from '../hooks/useUnsavedChanges';
 
+import { ZonosVoiceImport } from '../components/ZonosVoiceImport';
+import { ZonosAccentFields, type ZonosAccent } from '../components/ZonosAccentFields';
+import { botOpeningHelp, botInstructionsHelp, botScopeHelp } from "../components/BotCardTypeField";
+
+import { MessageContent } from '../components/MessageContent';
 import { scenarioOpeningHelp, scenarioRulesHelp, scenarioSettingHelp, ScenarioCardTypeField, type CardType } from "../components/ScenarioCardTypeField";
 
 interface Draft extends RealismValues {
@@ -32,6 +41,10 @@ interface Draft extends RealismValues {
   personality: string;
   scenario: string;
   cardType: CardType;
+  behaviorInstructions: string;
+  voiceCast?: VoiceCast;
+  ttsVoice: string;
+  zonosAccent: ZonosAccent | null;
   facilitationRules: string;
   firstMessage: string;
   alternateGreetings: string[];
@@ -50,7 +63,10 @@ const EMPTY: Draft = {
   personality: '',
   scenario: '',
   cardType: 'character',
-  facilitationRules: '',
+  behaviorInstructions: '',
+  ttsVoice: '',
+  zonosAccent: null,
+  facilitationRules: 'Narrate the setting and incidental characters. Leave the player’s actions and dialogue to them.',
   firstMessage: '',
   alternateGreetings: [],
   mesExample: '',
@@ -65,6 +81,14 @@ export function CreateCharacterPage() {
   const clockOn = usePassageOfTime();
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
+  const pendingVoice = usePendingVoice('create');
+  const [adoptedTake, setAdoptedTake] = useState<string | null>(null);
+  const recovery = pendingVoice.pending?.restored && adoptedTake !== pendingVoice.pending.take ? pendingVoice.pending : null;
+  const voiceForSave = recovery ? null : pendingVoice.pending;
+  const selectExistingVoice = async (voice: string) => {
+    if (voiceForSave === null || await pendingVoice.select(null)) set('ttsVoice', voice);
+  };
+  const { voiceStatus, setVoiceStatus, retryVoices, voiceNotice } = useCharacterVoices('create');
   const [d, setD] = useState<Draft>(EMPTY);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -86,25 +110,30 @@ export function CreateCharacterPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [personaSeed]);
   const { prompt, leaveWithoutAsking } = useUnsavedChanges(
-    JSON.stringify(d) !== JSON.stringify(withSeed(EMPTY)),
+    voiceForSave !== null || JSON.stringify(d) !== JSON.stringify(withSeed(EMPTY)),
   );
 
-  const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setD({ ...d, [key]: value });
-  const patch = (p: Partial<RealismValues>) => setD({ ...d, ...p });
+  const set = <K extends keyof Draft>(key: K, value: Draft[K]) =>
+    setD((current) => ({ ...current, [key]: value }));
+  const patch = (p: Partial<RealismValues>) => setD((current) => ({ ...current, ...p }));
   const canAdvance = step > 0 || d.name.trim().length > 0;
 
+  const held = saving || pendingVoice.busy;
   const create = async () => {
+    if (held || pendingVoice.isChanging()) return;
     setSaving(true);
     setError('');
     try {
       const paired = compactGreetingPairs(d.alternateGreetings, d.greetingSeeds);
       const res = await api.post<{ id: string; name: string }>('/api/characters/create', withBoonsBogiesWire({
         ...d,
+        ...(voiceForSave ? { voiceCreation: voiceForSave } : d.ttsVoice.startsWith('zonos-ref-') ? { expectedVoice: '' } : {}),
         tags: d.tags.split(',').map((t) => t.trim()).filter(Boolean),
         alternateGreetings: paired.greetings,
         greetingSeeds: paired.seeds,
         ...(personaSeed?.hasPortrait ? { portraitPersonaId: personaSeed.personaId } : {}),
       }));
+      if (voiceForSave) void pendingVoice.select(null, true);
       leaveWithoutAsking();
       try {
         navigate('/chat?opening=1');
@@ -124,13 +153,13 @@ export function CreateCharacterPage() {
       {prompt}
       <div className="page-head">
         <h2>Create character</h2>
-        <button className="ghost" onClick={() => navigate(-1)}>Cancel</button>
+        <button className="ghost" disabled={held} onClick={() => navigate(-1)}>Cancel</button>
       </div>
-      <StepIndicator steps={STEPS} current={step} onJump={setStep} />
+      <StepIndicator steps={STEPS} current={step} onJump={held ? undefined : setStep} />
       {personaSeed && <PersonaSeedNote seed={personaSeed} />}
       {seedError && <p className="error">{seedError}</p>}
 
-      <div className="wizard-body">
+      <div className="wizard-body" ref={(node) => { if (node) node.inert = held; }}>
         {step === 0 && (
           <>
             <label>
@@ -138,11 +167,37 @@ export function CreateCharacterPage() {
               <input value={d.name} onChange={(e) => set('name', e.target.value)} autoFocus />
             </label>
             <ScenarioCardTypeField value={d.cardType} onChange={(value) => set('cardType', value)} />
+            {voiceNotice}
+            {voiceStatus && !voiceForSave && <>
+              <label>
+                Text-to-speech voice
+                <select className="voice-select" value={d.ttsVoice} onChange={(event) => void selectExistingVoice(event.target.value)}>
+                  <option value="">Use the global voice</option>
+                  {d.ttsVoice && !voiceStatus.characterVoices?.some((voice) => voice.id === d.ttsVoice) &&
+                    <option value={d.ttsVoice}>{d.ttsVoice.startsWith('zonos-ref-') ? 'Unavailable local voice' : 'Voice unavailable on this engine'}</option>}
+                  {voiceStatus.characterVoices?.map((voice) => <option key={voice.id} value={voice.id}>{voice.name}</option>)}
+                </select>
+              </label>
+              {voiceStatus.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent && voiceStatus.canImportVoice &&
+                <ZonosVoiceImport<VoiceStatus> onImport={async (id, status) => {
+                  await selectExistingVoice(id);
+                  setVoiceStatus(status);
+                }} />}
+            </>}
+              {pendingVoice.error && <p role="alert">{pendingVoice.error}</p>}
+              <CreateVoiceButton voiceStatus={voiceStatus} characterName={d.name} roleSuffix={d.cardType === 'scenario' ? ' (Scenario facilitator)' : ''} previous={d.ttsVoice}
+                previousLabel={voiceStatus?.characterVoices?.find((v) => v.id === d.ttsVoice)?.name} refresh={retryVoices} target="create"  accent={d.zonosAccent} pending={pendingVoice.pending} onChange={pendingVoice.select}
+                onUseRecovered={recovery ? () => setAdoptedTake(recovery.take) : undefined} saveAction="Create character" />
+              {(voiceStatus?.zonosSupported || d.zonosAccent || voiceForSave) && <ZonosAccentFields value={d.zonosAccent} onChange={(value) => set('zonosAccent', value)} voiceKey={d.ttsVoice} pendingVoice={voiceForSave}
+                steeringReady={voiceStatus?.zonosSteeringReady}
+                previewAvailable={voiceStatus?.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent} />}
+            {d.cardType === 'scenario' && <CastButton card={d} accent={d.zonosAccent} value={d.voiceCast} narrator={d.ttsVoice} text={d.firstMessage}
+              onChange={(v) => set('voiceCast', v)} />}
             <label>
               Tags (comma-separated)
               <input value={d.tags} onChange={(e) => set('tags', e.target.value)} />
             </label>
-            {d.cardType !== 'scenario' && <label>
+            {d.cardType !== 'bot' && d.cardType !== 'scenario' && <label>
               Description
               <textarea rows={6} value={d.description} onChange={(e) => set('description', e.target.value)} />
             </label>}
@@ -158,6 +213,13 @@ export function CreateCharacterPage() {
                 <ScenarioWritingField label="Setting" value={d.scenario} help={scenarioSettingHelp} onChange={(text) => set('scenario', text)} />
                 <ScenarioWritingField label="Facilitation rules" value={d.facilitationRules} help={scenarioRulesHelp} onChange={(text) => set('facilitationRules', text)} />
               </>
+            ) : d.cardType === 'bot' ? (
+              <>
+                <ScenarioWritingField label="Role" value={d.description} onChange={(text) => set('description', text)} />
+                <ScenarioWritingField label="Personality" value={d.personality} onChange={(text) => set('personality', text)} />
+                <ScenarioWritingField label="Scope" value={d.scenario} help={botScopeHelp} onChange={(text) => set('scenario', text)} />
+                <ScenarioWritingField label="Behavior instructions" value={d.behaviorInstructions} help={botInstructionsHelp} onChange={(text) => set('behaviorInstructions', text)} />
+              </>
             ) : (
               <>
                 <label>
@@ -170,7 +232,7 @@ export function CreateCharacterPage() {
                 </label>
               </>
             )}
-            {d.cardType === 'scenario' && <details>
+            {(d.cardType === 'scenario' || d.cardType === 'bot') && <details>
               <summary>Advanced Prompts (optional)</summary>
               <ScenarioWritingField label="System Prompt" value={d.systemPrompt} onChange={(text) => set('systemPrompt', text)} />
               <ScenarioWritingField label="Post-History Instructions" value={d.postHistoryInstructions} onChange={(text) => set('postHistoryInstructions', text)} />
@@ -180,14 +242,16 @@ export function CreateCharacterPage() {
 
         {step === 2 && (
           <>
-            {d.cardType === 'scenario' ? (
-              <ScenarioWritingField label="Opening message" value={d.firstMessage} rows={5} help={scenarioOpeningHelp} onChange={(text) => set('firstMessage', text)} />
+            {(d.cardType === 'scenario' || d.cardType === 'bot') ? (
+              <ScenarioWritingField label="Opening message" value={d.firstMessage} rows={5} help={d.cardType === 'bot' ? botOpeningHelp : scenarioOpeningHelp} onChange={(text) => set('firstMessage', text)} />
             ) : (
               <label>
                 First message (greeting)
                 <textarea rows={5} value={d.firstMessage} onChange={(e) => set('firstMessage', e.target.value)} />
               </label>
             )}
+            {d.cardType === 'scenario' && <CastButton card={d} accent={d.zonosAccent} value={d.voiceCast} narrator={d.ttsVoice} text={d.firstMessage}
+              onChange={(v) => set('voiceCast', v)} />}
             <AltGreetingsEditor
               showOpeningState={d.cardType !== 'scenario'}
               greetings={d.alternateGreetings}
@@ -197,7 +261,7 @@ export function CreateCharacterPage() {
               clockOn={clockOn}
               onSeedsChange={(seeds) => set('greetingSeeds', seeds)}
             />
-            {d.cardType === 'scenario' ? (
+            {(d.cardType === 'scenario' || d.cardType === 'bot') ? (
               <ScenarioWritingField label="Reply examples" value={d.mesExample} rows={4} onChange={(text) => set('mesExample', text)} />
             ) : (
               <label>
@@ -205,7 +269,7 @@ export function CreateCharacterPage() {
                 <textarea rows={4} value={d.mesExample} onChange={(e) => set('mesExample', e.target.value)} />
               </label>
             )}
-            {d.cardType !== 'scenario' && <><label>
+            {d.cardType !== 'scenario' && d.cardType !== 'bot' && <><label>
               System prompt (optional)
               <textarea rows={3} value={d.systemPrompt} onChange={(e) => set('systemPrompt', e.target.value)} />
             </label>
@@ -237,19 +301,43 @@ export function CreateCharacterPage() {
         {step === 5 && (
           <div className="review">
             <p><strong>{d.name || '(unnamed)'}</strong>{d.tags && <span className="muted"> · {d.tags}</span>}</p>
-            <ReviewRow label="Card type" value={d.cardType === 'scenario' ? 'Scenario' : 'Character'} />
-            {d.cardType === 'scenario' ? (
+            <ReviewRow label="Card type" value={{ bot: 'Bot', scenario: 'Scenario', character: 'Character', unsupported: 'Unsupported' }[d.cardType]} />
+            {d.cardType === 'bot' ? <>
+              <ReviewTextField label="Role" value={d.description} rows={4} onChange={(v) => set('description', v)} />
+              <ReviewTextField label="Personality" value={d.personality} onChange={(v) => set('personality', v)} />
+              <ReviewTextField label="Scope" value={d.scenario} help={botScopeHelp} onChange={(v) => set('scenario', v)} />
+              <ReviewTextField label="Behavior instructions" value={d.behaviorInstructions} help={botInstructionsHelp}
+                onChange={(v) => set('behaviorInstructions', v)} />
+              <ReviewTextField label="Opening message" value={d.firstMessage} rows={5} help={botOpeningHelp}
+                onChange={(v) => set('firstMessage', v)} />
+              <BotOpeningPreview
+                name={d.name}
+                opening={[d.firstMessage, ...d.alternateGreetings].find((greeting) => greeting.trim())}
+              />
+              {d.mesExample && <ReviewTextField label="Reply examples" value={d.mesExample} rows={4} onChange={(v) => set('mesExample', v)} />}
+              {d.systemPrompt && <ReviewTextField label="System Prompt" value={d.systemPrompt} onChange={(v) => set('systemPrompt', v)} />}
+              {d.postHistoryInstructions && <ReviewTextField label="Post-History Instructions" value={d.postHistoryInstructions}
+                onChange={(v) => set('postHistoryInstructions', v)} />}
+              <AltGreetingsEditor
+                greetings={d.alternateGreetings}
+                onChange={(greetings) => set('alternateGreetings', greetings)}
+                seeds={d.greetingSeeds}
+                showNeeds
+                clockOn={clockOn}
+                onSeedsChange={(seeds) => set('greetingSeeds', seeds)}
+              />
+            </> : d.cardType === 'scenario' ? (
               <>
-                <ReviewField label="Scene notes" value={d.description} onChange={(text) => set('description', text)} />
-                <ReviewField label="Narration style" value={d.personality} onChange={(text) => set('personality', text)} />
-                <ReviewField label="Setting" value={d.scenario} help={scenarioSettingHelp} onChange={(text) => set('scenario', text)} />
-                <ReviewField label="Facilitation rules" value={d.facilitationRules} help={scenarioRulesHelp} onChange={(text) => set('facilitationRules', text)} />
-                <ReviewField label="Opening message" value={d.firstMessage} help={scenarioOpeningHelp} onChange={(text) => set('firstMessage', text)} />
-                <ReviewField label="Reply examples" value={d.mesExample} onChange={(text) => set('mesExample', text)} />
-                <ReviewField label="System Prompt" value={d.systemPrompt} onChange={(text) => set('systemPrompt', text)} />
-                <ReviewField label="Post-History Instructions" value={d.postHistoryInstructions} onChange={(text) => set('postHistoryInstructions', text)} />
+                <ReviewTextField label="Scene notes" value={d.description} onChange={(text) => set('description', text)} />
+                <ReviewTextField label="Narration style" value={d.personality} onChange={(text) => set('personality', text)} />
+                <ReviewTextField label="Setting" value={d.scenario} help={scenarioSettingHelp} onChange={(text) => set('scenario', text)} />
+                <ReviewTextField label="Facilitation rules" value={d.facilitationRules} help={scenarioRulesHelp} onChange={(text) => set('facilitationRules', text)} />
+                <ReviewTextField label="Opening message" value={d.firstMessage} help={scenarioOpeningHelp} onChange={(text) => set('firstMessage', text)} />
+                <ReviewTextField label="Reply examples" value={d.mesExample} onChange={(text) => set('mesExample', text)} />
+                <ReviewTextField label="System Prompt" value={d.systemPrompt} onChange={(text) => set('systemPrompt', text)} />
+                <ReviewTextField label="Post-History Instructions" value={d.postHistoryInstructions} onChange={(text) => set('postHistoryInstructions', text)} />
                 {d.alternateGreetings.map((greeting, index) => (
-                  <ReviewField
+                  <ReviewTextField
                     key={index}
                     label={`Alt Greeting ${index + 1}`}
                     value={greeting}
@@ -265,6 +353,7 @@ export function CreateCharacterPage() {
                 <ReviewRow label="First message" value={d.firstMessage} />
               </>
             )}
+            {voiceForSave && <ReviewRow label="Voice" value={voiceForSave.name + ' · Pending save'} />}
             <ReviewRow label="Lorebook" value={d.lorebook.length ? `${d.lorebook.length} entr${d.lorebook.length === 1 ? 'y' : 'ies'}` : 'None'} />
             <ReviewRow
               label="Porch Life"
@@ -294,17 +383,66 @@ export function CreateCharacterPage() {
       </div>
 
       <div className="wizard-nav">
-        <button disabled={step === 0} onClick={() => setStep(step - 1)}>← Back</button>
+        <button disabled={held || step === 0} onClick={() => setStep(step - 1)}>← Back</button>
         {step < STEPS.length - 1 ? (
-          <button className="primary" disabled={!canAdvance} onClick={() => setStep(step + 1)}>Next →</button>
+          <button className="primary" disabled={held || !canAdvance} onClick={() => setStep(step + 1)}>Next →</button>
         ) : (
-          <button className="primary" disabled={saving || !d.name.trim()} onClick={create}>
+          <button className="primary" disabled={held || !d.name.trim()} onClick={create}>
             {saving ? 'Creating…' : 'Create character'}
           </button>
         )}
       </div>
     </div>
   );
+}
+
+function ReviewTextField({ label, value, rows = 3, help, onChange }: {
+  label: string;
+  value: string;
+  rows?: number;
+  help?: string;
+  onChange: (value: string) => void;
+}) {
+  const hint = useId();
+  return <>
+    <label>
+      {label}
+      <textarea value={value} rows={rows} aria-describedby={help ? hint : undefined}
+        onChange={(event) => onChange(event.target.value)} />
+    </label>
+    {help && <p className="muted small" id={hint}>{help}</p>}
+  </>;
+}
+
+function BotOpeningPreview({ name, opening }: { name: string; opening?: string }) {
+  const [open, setOpen] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<{ source: string; name: string; attempt: number; text?: string }>();
+  useEffect(() => {
+    if (!open || !opening) return;
+    let superseded = false;
+    const request = { source: opening, name, attempt };
+    api.post<{ text: string }>('/api/characters/opening-preview', { name, text: opening }, { timeoutMs: 8000 })
+      .then(({ text }) => { if (!superseded) setResult({ ...request, text }); })
+      .catch(() => { if (!superseded) setResult(request); });
+    return () => { superseded = true; };
+  }, [open, opening, name, attempt]);
+  if (!opening) return null;
+  const current = result?.source === opening && result.name === name && result.attempt === attempt;
+  return <details onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <summary>Opening preview</summary>
+    {open && <div aria-live="polite">
+      {!current ? <p className="muted">Loading preview…</p>
+        : result.text == null ? <>
+          <p role="alert">Could not load the opening preview.</p>
+          <button type="button" onClick={() => setAttempt((previous) => previous + 1)}>Retry preview</button>
+        </>
+          : <>
+            <strong>{name}</strong>
+            <div className="bubble ai"><MessageContent text={result.text} plainProse /></div>
+          </>}
+    </div>}
+  </details>;
 }
 
 function ReviewRow({ label, value }: { label: string; value: string }) {
@@ -314,34 +452,6 @@ function ReviewRow({ label, value }: { label: string; value: string }) {
       <span className="muted">{label}</span>
       <span className="review-val">{value.length > 60 ? `${value.slice(0, 60)}…` : value}</span>
     </div>
-  );
-}
-
-function ReviewField({
-  label,
-  value,
-  help,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  help?: string;
-  onChange: (text: string) => void;
-}) {
-  const helpId = useId();
-  return (
-    <>
-      <label>
-        {label}
-        <textarea
-          rows={3}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          aria-describedby={help ? helpId : undefined}
-        />
-      </label>
-      {help && <p id={helpId} className="muted small">{help}</p>}
-    </>
   );
 }
 
@@ -361,7 +471,7 @@ function ScenarioWritingField({
   const helpId = useId();
   return (
     <>
-      <MacroField label={label} ariaLabel={label} value={value} rows={rows}
+      <MacroField label={label} ariaLabel={label} expandLabel={`Expand ${label}`} value={value} rows={rows}
         describedBy={help ? helpId : undefined} onChange={onChange} />
       {help && <p id={helpId} className="muted small">{help}</p>}
     </>

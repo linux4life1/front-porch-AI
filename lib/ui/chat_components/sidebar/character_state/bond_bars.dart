@@ -19,7 +19,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/models/models.dart';
-import 'package:front_porch_ai/services/chat/chat.dart' show HeatMeter;
+import 'package:front_porch_ai/services/chat/chat.dart' show HeatMeter, RelationshipTiers;
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/theme/tier_colors.dart';
@@ -58,10 +58,7 @@ class BondBars extends StatelessWidget {
           icon: reads.shortTerm.tier < 0 ? Icons.heart_broken : Icons.favorite,
           maxValue: reads.shortTerm.target,
           progress: reads.shortTerm.progress,
-          tooltip:
-              'Short-term Dynamic: The immediate "tension in the room" or how '
-              'they feel about you right now. Evolves quickly based on recent '
-              'events.',
+          tooltip: RelationshipTiers.bondDetails(reads.shortTerm.score),
         ),
         const SizedBox(height: 8),
         RealismProgressRow(
@@ -73,26 +70,18 @@ class BondBars extends StatelessWidget {
           icon: reads.longTerm.tier < 0 ? Icons.heart_broken_sharp : Icons.monitor_heart,
           maxValue: reads.longTerm.target,
           progress: reads.longTerm.progress,
-          tooltip:
-              'Long-term Relationship: Your deep, overarching history '
-              'together. Evolves slowly and sets the foundation for your '
-              'interactions.',
+          tooltip: RelationshipTiers.bondDetails(reads.longTerm.score, longTerm: true),
         ),
         const SizedBox(height: 8),
-        RealismProgressRow(
-          label: 'Trust',
-          value: reads.trust.score,
-          tier: reads.trust.tier,
-          tierName: reads.trust.tierName,
-          color: AppColors.trustAccentOf(context),
-          icon: reads.trust.score < 0 ? Icons.vpn_key_off : Icons.vpn_key,
-          maxValue: reads.trust.target,
-          progress: reads.trust.progress,
-          tooltip:
-              'Trust: Paranoia vs absolute faith. Dictates whether the '
-              'character questions your motives or readily believes you.',
-        ),
-        if (afterglowEnabledOf(context)) ...[const SizedBox(height: 8), _AfterglowLine(chat: chat, memberId: memberId, on: chat.afterglowSwitchFor(memberId))],
+        TrustBars(shortTerm: reads.trust, longTerm: reads.longTermTrust),
+        if (afterglowEnabledOf(context)) ...[
+          const SizedBox(height: 8),
+          _AfterglowLine(
+            chat: chat,
+            memberId: memberId,
+            on: chat.afterglowSwitchFor(memberId),
+          ),
+        ],
         if (reads.lustOn) ...[
           SizedBox(height: afterglowEnabledOf(context) ? 4 : 8),
           RealismProgressRow(
@@ -115,6 +104,63 @@ class BondBars extends StatelessWidget {
           if (chat.nsfwService.heatOn) ...[const SizedBox(height: 8), HeatRow(heat: reads.heatLevel)],
           if (reads.refractoryChip.isNotEmpty) ...[const SizedBox(height: 4), RefractoryLine(chip: reads.refractoryChip, soft: reads.refractorySoft)],
         ],
+      ],
+    );
+  }
+}
+
+class TrustBars extends StatelessWidget {
+  const TrustBars({super.key, required this.shortTerm, required this.longTerm});
+
+  final BondRead shortTerm;
+  final BondRead? longTerm;
+
+  @override
+  Widget build(BuildContext context) {
+    final longTerm = this.longTerm;
+    if (longTerm == null) {
+      return RealismProgressRow(
+        label: 'Trust',
+        value: shortTerm.score,
+        tier: shortTerm.tier,
+        tierName: shortTerm.tierName,
+        color: AppColors.trustAccentOf(context),
+        icon: shortTerm.score < 0 ? Icons.vpn_key_off : Icons.vpn_key,
+        maxValue: shortTerm.target,
+        progress: shortTerm.progress,
+        tooltip: RelationshipTiers.trustDetails(shortTerm.score, classic: true),
+      );
+    }
+    final rung = RelationshipTiers.trustRungProgress(shortTerm.score);
+    final accent = AppColors.porchAmberOf(context);
+    final negative = AppColors.negativeAccentOf(context);
+    return Column(
+      children: [
+        RealismProgressRow(
+          label: 'Short-Term Trust',
+          value: shortTerm.score,
+          tier: shortTerm.tier,
+          tierName: shortTerm.tierName,
+          color: shortTerm.score < 0 ? negative : accent,
+          icon: shortTerm.score < 0 ? Icons.vpn_key_off : Icons.vpn_key,
+          valueLabel: '${rung.points}/${rung.target}',
+          progress: shortTerm.progress,
+          tooltip: RelationshipTiers.trustDetails(shortTerm.score),
+        ),
+        const SizedBox(height: 8),
+        RealismProgressRow(
+          label: 'Long-Term Trust',
+          value: longTerm.score,
+          tier: longTerm.tier,
+          tierName: longTerm.tierName,
+          color: longTerm.score < 0 ? negative : accent,
+          icon: longTerm.score < 0
+              ? Icons.lock_outline
+              : Icons.verified_user_outlined,
+          valueLabel: '${longTerm.score}',
+          progress: longTerm.progress,
+          tooltip: RelationshipTiers.longTermTrustDetails(longTerm.score),
+        ),
       ],
     );
   }

@@ -7,6 +7,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/client';
+import { editorOwner, type EditorOwner } from '../editorOwner';
 import { JournalReviewModal } from './JournalReviewModal';
 import { ExpandableText } from './ExpandableText';
 import { confirmDiscard, UnsavedPrompt } from '../hooks/useUnsavedChanges';
@@ -124,8 +125,8 @@ export function JournalPanel({
   const [d, setD] = useState<JournalData | null>(null);
   const [showReview, setShowReview] = useState(false);
   const [editor, setEditor] = useState<
-    | { mode: 'plant' }
-    | { mode: 'edit'; card: JournalCard }
+    | { mode: 'plant'; owner: EditorOwner }
+    | { mode: 'edit'; card: JournalCard; owner: EditorOwner }
     | null
   >(null);
 
@@ -149,6 +150,15 @@ export function JournalPanel({
       .then(setD)
       .catch(() => {});
 
+  /** Save an open editor for the member it was opened for, not the one the
+   *  sidebar follows to mid-edit. The list reloads for whoever is on screen
+   *  now. */
+  const saveFor = (owner: EditorOwner, action: string, body: Record<string, unknown> = {}) =>
+    void api
+      .post<JournalData>(`/api/chat/tools/journal${owner.q}`, { action, ...body })
+      .then(() => load())
+      .catch(() => {});
+
   if (!d || !d.ownerId) return null;
 
   const cardRow = (c: JournalCard) => (
@@ -170,7 +180,7 @@ export function JournalPanel({
         <button
           className="icon-btn"
           title="Edit wording"
-          onClick={() => setEditor({ mode: 'edit', card: c })}
+          onClick={() => setEditor({ mode: 'edit', card: c, owner: editorOwner(d.ownerId, d.name) })}
         >
           ✏️
         </button>
@@ -229,30 +239,30 @@ export function JournalPanel({
         <button className="small" disabled={d.passRunning} onClick={() => act('check')}>
           {d.passRunning ? 'Checking…' : 'Check now'}
         </button>
-        <button className="small" onClick={() => setEditor({ mode: 'plant' })}>
+        <button className="small" onClick={() => setEditor({ mode: 'plant', owner: editorOwner(d.ownerId, d.name) })}>
           Plant a memory
         </button>
       </div>
       {editor?.mode === 'plant' && (
         <CardEditor
-          title={`Plant a memory in ${d.name}'s journal`}
+          title={`Plant a memory in ${editor.owner.name}'s journal`}
           onClose={() => setEditor(null)}
           onSave={(text, category, feeling) => {
-            act('plant', { text, category, feeling: feeling || undefined });
+            saveFor(editor.owner, 'plant', { text, category, feeling: feeling || undefined });
             setEditor(null);
           }}
         />
       )}
       {editor?.mode === 'edit' && (
         <CardEditor
-          title="Edit memory"
+          title={`Edit ${editor.owner.name}'s memory`}
           initialText={editor.card.content}
           initialCategory={editor.card.category}
           initialFeeling={editor.card.feeling ?? ''}
           showCategory={false}
           onClose={() => setEditor(null)}
           onSave={(text, _category, feeling) => {
-            act('edit', {
+            saveFor(editor.owner, 'edit', {
               cardId: editor.card.id,
               text,
               feeling: feeling || undefined,

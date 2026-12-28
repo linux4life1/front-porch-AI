@@ -1257,6 +1257,40 @@ Some prose the model wrote.
       expect(after.strength, closeTo(0.45, 1e-9));
     });
 
+    test(
+      'an unused boon holds, and silent wear is put back; a used one fades',
+      () async {
+        final ring = await seed(
+          category: 'skill',
+          content: 'Calls the counter before they commit',
+          metadata: BoonsBogies.boonMetadata(seeded: true),
+          strength: 0.25,
+          advance: BoonsBogies.kBoonSkilledPasses,
+        );
+        await store.fadeUnreinforced('s1', 'c1', const {});
+        final healed = (await store.ringsFor('s1', 'c1')).single;
+        expect(
+          healed.strength,
+          closeTo(BoonsBogies.kitSeedStrength('developing'), 1e-9),
+        );
+
+        await store.reinforceBoon(
+          healed,
+          advanceCount: healed.advanceCount,
+          metadata: healed.metadata ?? '',
+          sourcePositions: [4],
+        );
+        final used = (await store.ringsFor('s1', 'c1')).single;
+        await store.fadeUnreinforced('s1', 'c1', const {});
+        final faded = (await store.ringsFor('s1', 'c1')).single;
+        expect(faded.id, ring.id);
+        expect(
+          faded.strength,
+          closeTo(used.strength - GrowthPhysics.kFadePerPass, 1e-9),
+        );
+      },
+    );
+
     test('silence holds a bogey; a cited cope lowers an unpinned one '
         '(floor 0)', () async {
       final ring = await seed(
@@ -1970,12 +2004,18 @@ Some prose the model wrote.
 
     test('an unpinned boon past the old floor keeps fading, and only the '
         'zero step asks', () async {
-      await seed(
+      // Silence fades a boon the story has used. One with no receipt holds,
+      // which is why this row carries a message id before the pass.
+      final planted = await seed(
         'Reads the room',
         category: 'skill',
         metadata: BoonsBogies.boonMetadata(),
         strength: 0.90,
         advance: 3,
+      );
+      await db.updateGrowthRing(
+        planted.id,
+        const GrowthRingsCompanion(sourceMessageIds: Value('[4]')),
       );
       await applyGrowthPassPhysics(
         store,

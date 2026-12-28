@@ -62,9 +62,7 @@ class V2CardService {
   }
 
   Future<void> saveCardAsPng(CharacterCard card, String outputPath, String? sourceImagePath) async {
-    final avatar = await _resolveOrCreateAvatar(card, sourceImagePath);
-
-    final pngBytes = PngMetadataUtils.encodeWithTextChunk(avatar, 'chara', _encodeCharaData(card));
+    final pngBytes = await encodeCharacterCardToPngBytes(card, sourceImagePath);
     await File(outputPath).writeAsBytes(pngBytes);
   }
 
@@ -74,10 +72,15 @@ class V2CardService {
     required Uint8List pixels,
     String? metadataSourcePath,
   }) async {
+    final pngBytes = await encodeCharacterCardToPngBytes(fallbackCard, metadataSourcePath, portraitBytes: pixels, retainMetadata: true);
+    await File(outputPath).writeAsBytes(pngBytes);
+  }
+
+  Future<List<int>> encodeCharacterCardToPngBytes(CharacterCard card, String? sourceImagePath, {Uint8List? portraitBytes, bool retainMetadata = false}) async {
     String? charaData;
-    if (metadataSourcePath != null) {
+    if (retainMetadata && sourceImagePath != null) {
       try {
-        charaData = await _readCharaData(metadataSourcePath);
+        charaData = await _readCharaData(sourceImagePath);
       } catch (e) {
         print(
           '[V2CardService] Could not preserve portrait card metadata; '
@@ -86,16 +89,48 @@ class V2CardService {
       }
     }
 
-    final avatar = await _resolveOrCreateAvatar(fallbackCard, null, sourceImageBytes: pixels, requireSource: true);
-
-    final pngBytes = PngMetadataUtils.encodeWithTextChunk(avatar, 'chara', charaData ?? _encodeCharaData(fallbackCard));
-    await File(outputPath).writeAsBytes(pngBytes);
+    final avatar = await _resolveOrCreateAvatar(card, sourceImagePath, sourceImageBytes: portraitBytes, requireSource: retainMetadata);
+    return PngMetadataUtils.encodeWithTextChunk(avatar, 'chara', charaData ?? _encodeCharaData(card));
   }
 
-  Future<List<int>> encodeCharacterCardToPngBytes(CharacterCard card, String? sourceImagePath) async {
-    final avatar = await _resolveOrCreateAvatar(card, sourceImagePath);
+  /// Change only the two type-related entries. Re-encoding an imported card
+  /// through CharacterCard.toJson would discard unknown fields and may resize it.
+  Uint8List patchCardType(CharacterCard card, Uint8List png, {bool allowPlainPortrait = false}) {
+    final text = PngMetadataUtils.extractTextChunk(png, 'chara');
+    if (text == null) {
+      // Older groups sometimes have a plain photo. The private row is
+      // authoritative, so we can attach its data without changing the pixels.
+      if (allowPlainPortrait && img.decodePng(png) != null) {
+        final added = PngMetadataUtils.replaceTextChunk(png, 'chara', _encodeCharaData(card), insertIfMissing: true);
+        if (added != null) return added;
+      }
+      throw const FormatException('Missing card data.');
+    }
+    final envelope = jsonDecode(utf8.decode(base64Decode(text))) as Map<String, dynamic>;
+    final data = envelope['data'] is Map ? envelope['data'] as Map : envelope;
+    final extensions = data['extensions'] ?? envelope['extensions'] ?? (data['extensions'] = <String, dynamic>{});
+    if (extensions is! Map) throw const FormatException('Unreadable card extensions.');
+    for (final key in cardTypeExtensionKeys) {
+      if (card.rawExtensions?.containsKey(key) == true) {
+        extensions[key] = card.rawExtensions![key];
+      } else {
+        extensions.remove(key);
+      }
+    }
+    final patched = PngMetadataUtils.replaceTextChunk(png, 'chara', base64Encode(utf8.encode(jsonEncode(envelope))));
+    if (patched == null) throw const FormatException('Cannot safely update the original card.');
+    return patched;
+  }
 
-    return PngMetadataUtils.encodeWithTextChunk(avatar, 'chara', _encodeCharaData(card));
+  /// A group avatar can predate the private member edits. Prefer replacing
+  /// its card chunk without resizing or recompressing the portrait.
+  Future<List<int>> memberPortrait(CharacterCard card, File source) async {
+    final bytes = await source.readAsBytes();
+    final data = _encodeCharaData(card);
+    final patched = PngMetadataUtils.replaceTextChunk(bytes, 'chara', data);
+    if (patched != null) return patched;
+    final avatar = await _resolveOrCreateAvatar(card, null, sourceImageBytes: bytes, requireSource: true);
+    return PngMetadataUtils.encodeWithTextChunk(avatar, 'chara', data);
   }
 
   Future<String?> _readCharaData(String path) async {
@@ -224,5 +259,17 @@ class V2CardService {
       print('Error parsing card data: $e');
       return null;
     }
+  }
+}
+
+/// Finish the entire write before replacing a working portrait.
+Future<void> replaceCardFile(File file, List<int> bytes) async {
+  final temporary = await file.parent.createTemp('card_');
+  try {
+    final next = File.fromUri(temporary.uri.resolve('portrait.png'));
+    await next.writeAsBytes(bytes, flush: true);
+    await next.rename(file.path);
+  } finally {
+    await temporary.delete(recursive: true);
   }
 }

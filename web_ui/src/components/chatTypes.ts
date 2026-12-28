@@ -59,12 +59,15 @@ export interface Message {
   index: number;
   /** Stable row identity from the desktop object; falls back to index. */
   rowKey?: number;
+  speechRef?: string;
   /** 0-based place in the whole chat (additive — older apps omit it). */
   position?: number;
   sender: string;
   text: string;
   isUser: boolean;
+  botProse?: boolean;
   scenarioProse?: boolean;
+  castSuggestion?: string;
   chips?: Chips;
   swipeCount?: number;
   swipeIndex?: number;
@@ -100,9 +103,11 @@ export interface Realism {
   /** Sent only while Realism is off: the chat's own switch. On (with Porch
    *  Life allowing it) is a change waiting for the reply to finish. */
   realismSwitch?: boolean;
-  bond: { score: number; tier: string; percent: number };
-  longTerm: { score: number; tier: string; percent: number };
-  trust: { level: number; tier: string; percent: number };
+  bond: { score: number; tier: string; percent: number; details?: string };
+  longTerm: { score: number; tier: string; percent: number; details?: string };
+  trust: { level: number; tier: string; percent: number; details?: string; rung?: { points: number; target: number } };
+  classicTrustEnabled?: boolean;
+  longTermTrust?: { score: number; level: number; label: string; percent: number; details?: string };
   emotion: string;
   emotionIntensity: string;
   mood: string;

@@ -28,7 +28,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:window_manager/window_manager.dart';
+import 'package:window_manager/legacy.dart';
 
 import 'package:front_porch_ai/database/database.dart' hide AvatarImage, World;
 import 'package:front_porch_ai/main.dart' as app;
@@ -95,6 +95,7 @@ void main() {
         'remote_model_name': 'smoke-model',
       });
 
+      isolateHostKeychain();
       app.main(const []);
       await pumpUntilFound(tester, find.byType(MainLayout));
       try {

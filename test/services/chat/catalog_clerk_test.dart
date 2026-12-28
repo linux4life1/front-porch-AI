@@ -143,6 +143,40 @@ void _expectEvalLane(GenerationParams p) {
 }
 
 void main() {
+  test('Bot catalog keeps separate web and wiki receipts in either order', () async {
+    final webTool = inProcessWebSearchTool();
+    final wikiTool = inProcessWikiSearchTool();
+    for (final names in [
+      [webTool.name, wikiTool.name],
+      [wikiTool.name, webTool.name],
+    ]) {
+      final llm = _SeqLlm([
+        for (final name in names)
+          LlmToolResponse(
+            calls: [LlmToolCall(name: name, arguments: {'query': 'Train'})],
+            text: '',
+          ),
+      ]);
+      final search = WebSearchService(
+        getApiKey: () => 'synthetic-key',
+        fetch: (_, _) async => '{"results":[{"title":"Train","content":"A web result."}]}',
+      );
+      final result = await runCatalogRound(
+        llm: llm,
+        params: GenerationParams(prompt: 'Look up Train.'),
+        catalog: buildToolCatalog(inProcess: [webTool, wikiTool]),
+        search: search,
+        wiki: _wiki([]),
+        bot: true,
+      );
+      expect(result.dispatchRounds, 2);
+      expect(result.searchReceipt, containsPair('query', 'Train'));
+      expect(result.searchReceipt, isNot(containsPair('source', 'wiki')));
+      expect(result.wikiReceipt, containsPair('source', 'wiki'));
+      expect(result.wikiReceipt, containsPair('query', 'Train'));
+    }
+  });
+
   test('cap is three advertised dispatches', () {
     expect(kClerkMaxDispatchRounds, 3);
   });

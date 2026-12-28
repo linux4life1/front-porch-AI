@@ -24,7 +24,11 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/group_alternate_greetings_editor.dart';
 
 class EditGroupDialogueTab extends StatelessWidget {
-  const EditGroupDialogueTab({super.key, required this.draft, required this.onChanged});
+  const EditGroupDialogueTab({
+    super.key,
+    required this.draft,
+    required this.onChanged,
+  });
 
   final EditGroupDraft draft;
   final VoidCallback onChanged;
@@ -45,12 +49,12 @@ class EditGroupDialogueTab extends StatelessWidget {
                 title: 'First Message',
                 color: AppColors.formAccentOf(context),
                 children: [
-                  kit.styledField(
+                  kit.expandableField(
                     controller: draft.firstMessage,
                     label: 'Opening Message',
                     maxLines: 6,
-                    expandable: true,
-                    hint: "The group's opening line when a conversation starts...",
+                    hint:
+                        "The group's opening line when a conversation starts...",
                   ),
                 ],
               ),
@@ -83,7 +87,10 @@ class EditGroupDialogueTab extends StatelessWidget {
                     'Open each member on the Details tab ("Edit Ana\'s '
                     'card") to write how that character talks.',
                     key: const ValueKey('group-example-dialogue-note'),
-                    style: TextStyle(color: AppColors.textSecondary(context), height: 1.4),
+                    style: TextStyle(
+                      color: AppColors.textSecondary(context),
+                      height: 1.4,
+                    ),
                   ),
                 ],
               ),

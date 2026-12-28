@@ -44,23 +44,35 @@ class PromptSource {
 
   String get groupBasePrompt => resolveGroupBase();
 
-  String resolveGroupBase({bool scenario = false}) {
+  String resolveGroupBase({bool bot = false, bool scenario = false}) {
     final own = _activeGroup?.systemPrompt ?? '';
     if (own.isNotEmpty) return own;
     final global = _storageService.generationSettings.groupSystemPrompt;
-    if (global.trim().isNotEmpty) return global;
-    return scenario ? '' : defaultGroupSystemPrompt;
+    if (global.trim().isNotEmpty &&
+        (!bot || global.trim() != defaultGroupSystemPrompt)) {
+      return global;
+    }
+    return bot || scenario ? '' : defaultGroupSystemPrompt;
   }
 
-  String resolveOneToOneBase(CharacterCard card, {bool scenario = false}) {
+  String resolveOneToOneBase(CharacterCard card, {bool bot = false, bool scenario = false}) {
     if (_promptSourceOverride != 'user' && card.systemPrompt.isNotEmpty) {
       return card.systemPrompt;
     }
     final fallback = _storageService.generationSettings.systemPrompt;
-    if (scenario && fallback.trim() == GenerationSettings.defaultSystemPrompt) {
+    if ((bot || scenario) &&
+        (fallback.trim().isEmpty ||
+            fallback.trim() == GenerationSettings.defaultSystemPrompt)) {
       return '';
     }
-    return fallback.isNotEmpty ? fallback : (scenario ? '' : defaultApiSystemPrompt);
+    return fallback.isNotEmpty ? fallback : defaultApiSystemPrompt;
+    }
+
+  String get sharedGroupScenario {
+    final own = _activeGroup?.scenario ?? '';
+    if (own.isNotEmpty) return own;
+    final first = _session.groupCharacters.firstOrNull;
+    return _sessions.botFor(first) == null ? first?.scenario ?? '' : '';
   }
 
   String? get promptPickerPendingFor {

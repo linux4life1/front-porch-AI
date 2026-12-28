@@ -188,6 +188,8 @@ GroupMemberStart groupMemberStartOfSeed(Map<String, dynamic> seed) {
     GroupRealismKeys.affection: start.shortTerm,
     GroupRealismKeys.longTermScore: start.longTerm,
     GroupRealismKeys.trust: start.trust,
+    for (final e in GroupRealismKeys.freshTrust.entries)
+      e.key: ownBaseline?[e.key] ?? e.value,
     GroupRealismKeys.emotion: start.emotion,
     GroupRealismKeys.emotionIntensity: start.emotionIntensity,
   };

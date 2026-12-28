@@ -32,12 +32,13 @@ import 'package:integration_test/integration_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:window_manager/window_manager.dart';
+import 'package:window_manager/legacy.dart';
 
 import 'package:front_porch_ai/main.dart' as app;
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/storage/settings/backend_settings.dart';
 import 'package:front_porch_ai/services/storage/settings/generation_settings.dart';
+import 'package:front_porch_ai/services/storage/settings/memory_settings.dart';
 import 'package:front_porch_ai/ui/layout/main_layout.dart';
 import 'package:front_porch_ai/ui/pages/pages.dart' show SettingsPage;
 import 'package:front_porch_ai/ui/widgets/widgets.dart' show SliderWithInput;
@@ -95,6 +96,7 @@ void main() {
     });
 
     // ── Boot ────────────────────────────────────────────────────────────
+    isolateHostKeychain();
     app.main(const []);
     await pumpUntilFound(tester, find.byType(MainLayout));
     try {
@@ -190,6 +192,7 @@ void main() {
     await storage.generationSettings.setSystemPrompt(_kSystemPrompt);
     await storage.generationSettings.addStopSequence(_kStopSequence);
     await storage.backendSettings.setGpuLayers(0);
+    await storage.memorySettings.setGroupPresenceContextEnabled(true);
     await tester.pump();
 
     await closeSettings();
@@ -228,6 +231,11 @@ void main() {
       expect(
         storage.generationSettings.stopSequences,
         contains(_kStopSequence),
+      );
+      expect(
+        storage.memorySettings.groupPresenceContextEnabled,
+        isTrue,
+        reason: 'Settings open #$visit must keep the presence preference',
       );
 
       // The UI must AGREE with storage — a page that shows the saved value
@@ -270,6 +278,11 @@ void main() {
     expect(reloadedGen.minLength, _kMinLength);
     expect(reloadedGen.systemPrompt, _kSystemPrompt);
     expect(reloadedGen.stopSequences, contains(_kStopSequence));
+
+    final reloadedMemory = MemorySettings()
+      ..initializeBase(prefs, () {})
+      ..load();
+    expect(reloadedMemory.groupPresenceContextEnabled, isTrue);
 
     await tester.pump(const Duration(seconds: 1));
     await backend.close();

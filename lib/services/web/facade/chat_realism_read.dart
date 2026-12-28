@@ -17,8 +17,11 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'package:front_porch_ai/models/models.dart' show CharacterCard;
-import 'package:front_porch_ai/services/chat/chat.dart' show HeatMeter, NeedsSimulation, moodDisplayLine, visibleNeedsFor;
-import 'package:front_porch_ai/services/avatar_gallery.dart' show expressionsFrom;
+import 'package:front_porch_ai/services/chat/chat.dart'
+    show HeatMeter, NeedsSimulation, RelationshipService, RelationshipTiers, moodDisplayLine, visibleNeedsFor;
+import 'package:front_porch_ai/services/avatar_gallery.dart'
+    show expressionsFrom;
+import 'package:front_porch_ai/services/chat/relationship_service/trust_ladder.dart';
 import 'package:front_porch_ai/services/services.dart';
 
 class ChatRealismRead {
@@ -47,9 +50,21 @@ class ChatRealismRead {
       final longTermScore = _chat.getLongTermForGroupCharacter(card);
       return {
         'realismEnabled': true,
-        'bond': {'score': bondScore, 'tier': rel.bondTierNameForScore(bondScore), 'percent': rel.bondPercentForScore(bondScore)},
-        'longTerm': {'score': longTermScore, 'tier': rel.longTermTierNameForScore(longTermScore), 'percent': rel.bondPercentForScore(longTermScore)},
-        'trust': {'level': trustLevel, 'tier': rel.trustTierNameForLevel(trustLevel), 'percent': rel.trustPercentForLevel(trustLevel)},
+        'bond': {
+          'score': bondScore,
+          'tier': rel.bondTierNameForScore(bondScore),
+          'percent': rel.bondPercentForScore(bondScore),
+          'details': RelationshipTiers.bondDetails(bondScore),
+        },
+        'longTerm': {
+          'score': longTermScore,
+          'tier': rel.longTermTierNameForScore(longTermScore),
+          'percent': rel.bondPercentForScore(longTermScore),
+          'details': RelationshipTiers.bondDetails(longTermScore, longTerm: true),
+        },
+        'trust': _shortTermTrustJson(rel, trustLevel),
+        'classicTrustEnabled': !rel.trustSplitEnabled,
+        if (rel.trustSplitEnabled) 'longTermTrust': _longTermTrustJson(rel.longTermTrustForMember(memberId)),
         'emotion': emotion,
         'emotionIntensity': intensity,
         'mood': intensity.isNotEmpty ? '$emotion ($intensity)' : emotion,
@@ -79,9 +94,21 @@ class ChatRealismRead {
       'realismEnabled': _chat.realismEnabled,
       if (!_chat.realismEnabled) 'realismAllowed': _chat.realismAllowed,
       if (!_chat.realismEnabled) 'realismSwitch': _chat.realismChatSwitch,
-      'bond': {'score': rel.affectionScore, 'tier': rel.shortTermTierName, 'percent': rel.shortTermProgressPercent},
-      'longTerm': {'score': rel.longTermScore, 'tier': rel.longTermTierName, 'percent': rel.longTermProgressPercent},
-      'trust': {'level': rel.trustLevel, 'tier': rel.trustTierName, 'percent': rel.trustProgressPercent},
+      'bond': {
+        'score': rel.affectionScore,
+        'tier': rel.shortTermTierName,
+        'percent': rel.shortTermProgressPercent,
+        'details': RelationshipTiers.bondDetails(rel.affectionScore),
+      },
+      'longTerm': {
+        'score': rel.longTermScore,
+        'tier': rel.longTermTierName,
+        'percent': rel.longTermProgressPercent,
+        'details': RelationshipTiers.bondDetails(rel.longTermScore, longTerm: true),
+      },
+      'trust': _shortTermTrustJson(rel, rel.trustLevel),
+      'classicTrustEnabled': !rel.trustSplitEnabled,
+      if (rel.trustSplitEnabled) 'longTermTrust': _longTermTrustJson(rel.longTermTrust),
       'emotion': _chat.characterEmotion,
       'emotionIntensity': _chat.emotionIntensity,
       'mood': _chat.moodLabel,
@@ -101,7 +128,32 @@ class ChatRealismRead {
     };
   }
 
-  static Map<String, Object> _heatJson(int level) => {'level': level, 'tier': HeatMeter.tierName(level)};
+  static Map<String, Object> _shortTermTrustJson(RelationshipService rel, int score) {
+    final rung = rel.trustSplitEnabled ? RelationshipTiers.trustRungProgress(score) : null;
+    return {
+      'level': rel.trustLevelForMode(score),
+      'tier': rel.trustTierNameForLevel(score),
+      'percent': rel.trustPercentForLevel(score),
+      'details': RelationshipTiers.trustDetails(score, classic: !rel.trustSplitEnabled),
+      if (rung != null) 'rung': {'points': rung.points, 'target': rung.target},
+    };
+  }
+
+  static Map<String, Object> _longTermTrustJson(int score) {
+    final level = longTermTrustLevelFor(score);
+    return {
+      'score': score,
+      'level': level,
+      'label': longTermTrustLevelLabel(level),
+      'percent': longTermTrustProgress(score),
+      'details': RelationshipTiers.longTermTrustDetails(score),
+    };
+  }
+
+  static Map<String, Object> _heatJson(int level) => {
+    'level': level,
+    'tier': HeatMeter.tierName(level),
+  };
 
   static Map<String, Object> heatFields(ChatService chat, CharacterCard? owner, {required bool runs}) {
     if (!chat.nsfwService.heatOn) return const {};

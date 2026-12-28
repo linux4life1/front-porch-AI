@@ -41,6 +41,7 @@ import { ChatToolsObjectives } from './ChatToolsObjectives';
 import { type ToolsState } from './ChatToolsShared';
 import { type Realism, type LoreEntry, NEED_LABELS } from './chatTypes';
 import { NeedBar, StatBar } from './StatBar';
+import { TrustBars } from './TrustBars';
 import { AvatarGalleryModal } from './AvatarGalleryModal';
 import {
   firstNeedInTrouble, moodAtmosphereOf, moodVars, needTrouble, type MoodLook, type MoodPaints,
@@ -105,6 +106,7 @@ export function ChatSidebar({
   authorNote,
   authorNoteDepth,
   authorNoteEnabled = true,
+  savingAuthorNote,
   onSaveAuthorNote,
   characterId,
   expressionLabel,
@@ -141,6 +143,7 @@ export function ChatSidebar({
   authorNoteDepth: number;
   /** The chat's Author's Note switch: off keeps the note and sends none. */
   authorNoteEnabled?: boolean;
+  savingAuthorNote: boolean;
   onSaveAuthorNote: (note: string, strength: number, enabled?: boolean) => void;
   characterId: string;
   expressionLabel?: string;
@@ -278,8 +281,9 @@ export function ChatSidebar({
   useEffect(() => setNote(authorNote), [authorNote]);
   const [strength, setStrength] = useState(authorNoteDepth);
   useEffect(() => setStrength(authorNoteDepth), [authorNoteDepth]);
-  const [noteOn, setNoteOn] = useState(authorNoteEnabled);
-  useEffect(() => setNoteOn(authorNoteEnabled), [authorNoteEnabled]);
+  // Only show a change once the host confirms it. A reload can cancel an
+  // in-flight save, and a failed save must leave the switch usable for retry.
+  const noteOn = authorNoteEnabled;
   const noteSub = !noteOn ? 'off' : note.trim() ? `active · strength ${strength}` : '';
 
   const [wouldTrigger, setWouldTrigger] = useState<string[]>([]);
@@ -436,10 +440,8 @@ export function ChatSidebar({
                   aria-label="Author's Note"
                   data-testid="author-note-switch"
                   checked={noteOn}
-                  onChange={(e) => {
-                    setNoteOn(e.target.checked);
-                    onSaveAuthorNote(note, strength, e.target.checked);
-                  }}
+                  disabled={savingAuthorNote}
+                  onChange={(e) => onSaveAuthorNote(note, strength, e.target.checked)}
                 />
               </label>
             </summary>
@@ -465,7 +467,7 @@ export function ChatSidebar({
                 />
               </label>
               </div>
-              <button className="primary note-save" onClick={() => onSaveAuthorNote(note, strength)}>
+              <button className="primary note-save" disabled={savingAuthorNote} onClick={() => onSaveAuthorNote(note, strength)}>
                 Save note
               </button>
             </div>
@@ -555,19 +557,15 @@ export function ChatSidebar({
                     label="Short-Term Bond"
                     value={`${realism.bond.tier} · ${realism.bond.score}`}
                     percent={realism.bond.percent}
+                    details={realism.bond.details}
                   />
                   <StatBar
                     label="Long-Term Bond"
                     value={`${realism.longTerm.tier} · ${realism.longTerm.score}`}
                     percent={realism.longTerm.percent}
+                    details={realism.longTerm.details}
                   />
-                  <StatBar
-                    label="Trust"
-                    value={`${realism.trust.tier} · ${realism.trust.level}`}
-                    percent={realism.trust.percent}
-                    tone={realism.trust.level < 0 ? 'danger' : ''}
-                    fill={realism.trust.level < 0 ? undefined : 'var(--accent-amber)'}
-                  />
+                  <TrustBars trust={realism.trust} longTermTrust={realism.longTermTrust} classicTrustEnabled={realism.classicTrustEnabled} />
                   {t && t.realismEnabled && (t.nsfw.afterglowAllowed || t.nsfw.cooldownEnabled) && (
                     <>
                       {t.nsfw.afterglowAllowed && (
@@ -908,16 +906,11 @@ export function ChatSidebar({
                           <span className="muted">{t.time.weather.season}</span>
                         </div>
                       )}
+                      {/* Nudges lead the line so they never slide under a tap
+                          when the period label changes width (#848); matches
+                          the desktop TimeStrip order: nudges, time text,
+                          calendar link. */}
                       <div className="state-time-line">
-                        <span className="state-time-when">
-                          {t.time.weekday} · {t.time.timeOfDay.replace(/_/g, ' ')}
-                          {t.time.clock ? ` · ${t.time.clock}` : ''}
-                        </span>
-                        {t.time.storyClock && (
-                          <button className="link-btn story-cal-open" onClick={() => setShowCalendar(true)}>
-                            📅 Story Calendar
-                          </button>
-                        )}
                         <span className="state-time-nudges">
                           <button
                             disabled={!clockRunning}
@@ -938,6 +931,15 @@ export function ChatSidebar({
                             Later ▶
                           </button>
                         </span>
+                        <span className="state-time-when">
+                          {t.time.weekday} · {t.time.timeOfDay.replace(/_/g, ' ')}
+                          {t.time.clock ? ` · ${t.time.clock}` : ''}
+                        </span>
+                        {t.time.storyClock && (
+                          <button className="link-btn story-cal-open" onClick={() => setShowCalendar(true)}>
+                            📅 Story Calendar
+                          </button>
+                        )}
                       </div>
                       <div className="time-dots">
                         {TIME_DOTS.map(([period, dot]) => (

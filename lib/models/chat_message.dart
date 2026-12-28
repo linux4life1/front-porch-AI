@@ -16,12 +16,14 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'package:front_porch_ai/models/bot_card.dart';
 import 'package:front_porch_ai/models/scenario_card.dart';
 import 'package:front_porch_ai/utils/reasoning_markers.dart';
 
 const String kStatusBannerMeta = 'is_status_banner';
 
 const String kDirectorNarrationMeta = 'is_director_narration';
+const String kTranscriptOnlySpeakerKey = 'transcript_only_speaker';
 
 enum GenerationMode { normal, continue_, impersonate }
 
@@ -34,6 +36,7 @@ class ChatMessage {
   final bool isUser;
   final String? characterId; // which character card sent this (null = user or 1:1 mode)
   final List<int> swipeDurations; // thinking duration in ms per swipe
+  bool isTranscriptOnly;
   int editRevision = 0; // Runtime only. Changes on an explicit transcript edit.
 
   String get text => (swipes.isNotEmpty && swipeIndex >= 0 && swipeIndex < swipes.length) ? swipes[swipeIndex] : '';
@@ -74,6 +77,8 @@ class ChatMessage {
     return displayText;
   }
 
+  bool get isBotProse =>
+      !isUser && activeMetadata?['presentation'] == botPresentation;
   bool get isScenarioProse =>
       !isUser && activeMetadata?['presentation'] == scenarioPresentation;
 
@@ -125,6 +130,10 @@ class ChatMessage {
   Map<String, dynamic>? metadata; // Legacy single metadata
   List<Map<String, dynamic>?> swipeMetadata; // Per-swipe metadata
 
+  // The SQL row has no provenance column. Keep the envelope out of live reply metadata.
+  Map<String, dynamic>? get persistedMetadata =>
+      isTranscriptOnly ? {...?metadata, kTranscriptOnlySpeakerKey: true} : metadata;
+
   Map<String, dynamic>? get activeMetadata {
     if (swipeIndex >= 0 && swipeIndex < swipeMetadata.length) {
       return swipeMetadata[swipeIndex] ?? metadata;
@@ -145,6 +154,7 @@ class ChatMessage {
     required this.sender,
     required this.isUser,
     this.characterId,
+    this.isTranscriptOnly = false,
     List<String>? swipes,
     int? swipeIndex,
     List<int>? swipeDurations,
@@ -166,6 +176,7 @@ class ChatMessage {
       'sender': sender,
       'is_user': isUser,
       if (characterId != null) 'character_id': characterId,
+      if (isTranscriptOnly) kTranscriptOnlySpeakerKey: true,
       'swipes': swipes,
       'swipe_index': swipeIndex,
       'swipe_durations': swipeDurations,
@@ -187,6 +198,7 @@ class ChatMessage {
       sender: json['sender'] ?? '',
       isUser: json['is_user'] ?? false,
       characterId: json['character_id'],
+      isTranscriptOnly: json[kTranscriptOnlySpeakerKey] == true,
       swipes: savedSwipes ?? [fallbackText],
       swipeIndex: json['swipe_index'] ?? 0,
       swipeDurations: savedDurations ?? [0],

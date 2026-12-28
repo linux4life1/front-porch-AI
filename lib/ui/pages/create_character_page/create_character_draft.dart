@@ -16,11 +16,14 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import '../../dialogs/desktop_voice_selection.dart';
+
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
+import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
 class CreateCharacterDraft {
@@ -31,15 +34,39 @@ class CreateCharacterDraft {
     _blank = fingerprint();
   }
 
-  bool isScenario = false;
-  final facilitationController = TextEditingController();
+  CardMode cardMode = CardMode.character;
+  bool get isBot => cardMode == CardMode.bot;
+  bool get isScenario => cardMode == CardMode.scenario;
+  final behaviorController = TextEditingController();
+  ScenarioCast voiceCast = const ScenarioCast();
+  String ttsVoice = '';
+  bool changingVoice = false;
+  DesktopVoiceSelection? pendingVoice;
+  bool pendingVoiceRestored = false;
+  bool useRecoveredVoice = false;
+
+  DesktopVoiceSelection? get voiceForSave => pendingVoiceRestored && !useRecoveredVoice ? null : pendingVoice;
+
+  void replacePendingVoice(DesktopVoiceSelection? selection, {bool restored = false, bool alreadyReleased = false}) {
+    if (!alreadyReleased) pendingVoice?.discard();
+    pendingVoice = selection;
+    pendingVoiceRestored = restored;
+    useRecoveredVoice = false;
+  }
+
+  ZonosAccent? zonosAccent;
+  final facilitationController = TextEditingController(text: defaultScenarioFacilitationRules);
 
   late String _blank;
 
   bool get hasContent => fingerprint() != _blank;
 
   String fingerprint() => jsonEncode([
-    isScenario,
+    cardMode.name,
+    ttsVoice,
+    voiceCast.toJson(),
+    if (voiceForSave?.choice case final choice?) [choice.draft, choice.take, choice.name] else null,
+    encodeZonosAccent(zonosAccent),
     for (final c in allControllers) c.text,
     [for (final s in altGreetingSeeds) s?.toJson()],
     [for (final e in lorebookEntries) e.toJson()],
@@ -182,6 +209,7 @@ class CreateCharacterDraft {
     descriptionController,
     personalityController,
     scenarioController,
+    behaviorController,
     facilitationController,
     systemPromptController,
     postHistoryController,
@@ -193,7 +221,9 @@ class CreateCharacterDraft {
   void updateTokenEstimate() {
     int total = 0;
     for (final c in allControllers) {
-      final value = identical(c, facilitationController)
+      final value = identical(c, behaviorController)
+          ? (isBot ? limitBotInstructions(c.text) : '')
+          : identical(c, facilitationController)
           ? (isScenario ? limitScenarioRules(c.text) : '')
           : c.text;
       total += (value.length / 4).ceil();
@@ -235,8 +265,14 @@ class CreateCharacterDraft {
     descriptionController.clear();
     personalityController.clear();
     scenarioController.clear();
-    facilitationController.clear();
-    isScenario = false;
+    behaviorController.clear();
+    facilitationController.text = defaultScenarioFacilitationRules;
+    cardMode = CardMode.character;
+    voiceCast = const ScenarioCast();
+    ttsVoice = '';
+    if (!pendingVoiceRestored) replacePendingVoice(null);
+    useRecoveredVoice = false;
+    zonosAccent = null;
     firstMessageController.clear();
     exampleDialogueController.clear();
     systemPromptController.clear();
@@ -298,12 +334,15 @@ class CreateCharacterDraft {
   }
 
   void dispose() {
+    if (!pendingVoiceRestored) pendingVoice?.discard();
+    pendingVoice = null;
     _disposed = true;
     nameController.dispose();
     tagController.dispose();
     descriptionController.dispose();
     personalityController.dispose();
     scenarioController.dispose();
+    behaviorController.dispose();
     facilitationController.dispose();
     systemPromptController.dispose();
     postHistoryController.dispose();

@@ -3,6 +3,7 @@
 
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,9 +18,11 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/layout/main_layout.dart';
 import 'package:front_porch_ai/ui/pages/chat_page.dart';
 import 'package:front_porch_ai/ui/pages/create_character_page.dart';
+import 'package:front_porch_ai/ui/pages/edit_character_page.dart';
 import 'package:front_porch_ai/ui/widgets/scenario_card_type_field.dart';
 
 import 'support/chat_driver.dart';
+import 'support/creator_fields.dart';
 import 'support/e2e_sandbox.dart';
 import 'support/fake_backend.dart';
 
@@ -73,6 +76,7 @@ void main() {
         }
       });
 
+      isolateHostKeychain();
       app.main(const []);
       await pumpUntilFound(tester, find.byType(MainLayout));
       final layout = tester.element(find.byType(MainLayout));
@@ -102,6 +106,7 @@ void main() {
 
       final type = find.byType(DropdownButton<bool>);
       await tester.ensureVisible(type);
+      await pumpUntilFound(tester, type.hitTestable());
       final focus = tester.widget<DropdownButton<bool>>(type).focusNode!;
       focus.requestFocus();
       await tester.pump();
@@ -110,26 +115,46 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
       await press(find.text('Scenario').last);
 
+      // macOS routes Tab and editing shortcuts through native selectors.
+      // Integration tests leave Flutter's synthetic selector handler off.
+      if (defaultTargetPlatform == TargetPlatform.macOS) {
+        tester.testTextInput.register();
+        addTearDown(tester.testTextInput.unregister);
+      }
       final next = find.text('Next: Personality');
       await press(next);
       expect(find.text('Character name is required'), findsOneWidget);
-      await tester.enterText(find.byType(TextField).first, 'Night Depot');
+      await tester.enterText(find.byType(TextFormField).first, 'Night Depot');
       await pumpUntilGone(tester, find.text('Character name is required'));
       await press(next);
       expect(find.text('Setting'), findsOneWidget);
       expect(find.text('Facilitation rules'), findsOneWidget);
-      await tester.enterText(
-        find.byType(TextField).at(2),
-        'A terminal station.',
+      expect(find.text(defaultScenarioFacilitationRules), findsOneWidget);
+      // Tab traversal must start with only the new step in the focus tree.
+      await pumpUntilGone(tester, find.byType(ScenarioCardTypeField));
+      await enterCreatorField(tester, 'Setting', 'A terminal station.');
+      final rulesField = creatorField('Facilitation rules');
+      final rulesEditor = tester.widget<EditableText>(
+        find.descendant(of: rulesField, matching: find.byType(EditableText)),
       );
-      await tester.enterText(
-        find.byType(TextField).at(3),
-        'Leave the next move open.',
-      );
+      for (var i = 0; i < 4 && !rulesEditor.focusNode.hasFocus; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+      }
+      expect(rulesEditor.focusNode.hasFocus, isTrue);
+      final selectModifier = defaultTargetPlatform == TargetPlatform.macOS
+          ? LogicalKeyboardKey.metaLeft
+          : LogicalKeyboardKey.controlLeft;
+      await tester.sendKeyDownEvent(selectModifier);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+      await tester.sendKeyUpEvent(selectModifier);
+      await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+      await tester.pump();
+      expect(rulesEditor.controller.text, isEmpty);
       await press(find.text('Next: Dialogue'));
 
       const opening = 'Station lights blink. “Last train,” calls the keeper.';
-      await tester.enterText(find.byType(TextField).first, opening);
+      await enterCreatorField(tester, 'Opening message', opening);
       for (final name in ['Lorebook', 'Porch Life', 'Review & Create']) {
         await press(find.text('Next: $name'));
       }
@@ -140,8 +165,23 @@ void main() {
         (card) => card.name == 'Night Depot',
       );
       expect(scenario.isScenarioCard, isTrue);
-      expect(scenario.facilitationRules, 'Leave the next move open.');
+      expect(scenario.facilitationRules, isEmpty);
       await press(find.text('Done'));
+
+      navigator.push(
+        MaterialPageRoute(
+          builder: (_) => EditCharacterPage(character: scenario),
+        ),
+      );
+      await pumpUntilFound(tester, find.text('Facilitation rules'));
+      final reopenedRules = find.byWidgetPredicate(
+        (widget) =>
+            widget is TextField &&
+            widget.decoration?.hintText == 'How to run the scene...',
+      );
+      expect(tester.widget<TextField>(reopenedRules).controller!.text, isEmpty);
+      navigator.pop();
+      await pumpUntilGone(tester, find.byType(EditCharacterPage));
 
       await tester.runAsync(() => chat.setActiveCharacter(scenario));
       navigator.push(MaterialPageRoute(builder: (_) => const ChatPage()));
@@ -163,27 +203,29 @@ void main() {
 
       final beforeContinue = chat.messages.last.displayText;
       final messageCount = chat.messages.length;
-      const worldBeat = 'The clock strikes twice.';
+      const worldBeat = 'The attendant smiles at you. The clock strikes twice.';
       backend.replyPieces
         ..clear()
-        ..add('$worldBeat You run down the platform.');
+        ..add(worldBeat);
       final continueButton = find.byTooltip('Continue generation');
       await driver.waitForWidget(continueButton);
       await press(continueButton);
       await driver.waitFor(
         () => chat.messages.last.displayText.contains(worldBeat),
-        () => 'the safe continuation to appear',
+        () => 'the full continuation to appear',
       );
       await driver.waitSendable();
       expect(chat.messages, hasLength(messageCount));
       expect(chat.messages.last.displayText, '$beforeContinue $worldBeat');
 
       const unfinished = 'Beyond the platform, the signal lamp';
-      const completed = '$unfinished turns green.';
+      const fragment =
+          'turns green, drawing your attention to the service gate.';
+      const completed = '$unfinished $fragment';
       chat.editMessage(chat.messages.length - 1, unfinished);
       backend.replyPieces
         ..clear()
-        ..add('turns green, drawing your attention to the service gate.');
+        ..add(fragment);
       await press(continueButton);
       await driver.waitFor(
         () => chat.messages.last.displayText == completed,
@@ -191,18 +233,21 @@ void main() {
       );
       await driver.waitSendable();
       expect(chat.messages, hasLength(messageCount));
-      final beforeRetry = backend.chatRequests;
+      final requestsBeforeContinue = backend.chatRequests;
+      const playerLine = 'You run down the platform and leap aboard.';
       backend.replyPieces
         ..clear()
-        ..add('You run down the platform and leap aboard.');
+        ..add(playerLine);
       await press(continueButton);
       await driver.waitFor(
-        () => backend.chatRequests == beforeRetry + 2 && !chat.isGenerating,
-        () => 'Continue to stop after rejecting both drafts',
+        () =>
+            backend.chatRequests == requestsBeforeContinue + 1 &&
+            !chat.isGenerating,
+        () => 'the first Continue response to finish',
       );
       await driver.waitSendable();
       expect(chat.messages, hasLength(messageCount));
-      expect(chat.messages.last.displayText, completed);
+      expect(chat.messages.last.displayText, '$completed $playerLine');
       backend.replyPieces
         ..clear()
         ..add('The station clock strikes and a signal lamp turns green.');

@@ -91,7 +91,13 @@ class ForcedLookupOutcome {
   final Map<String, dynamic>? wikiReceipt;
 }
 
-Future<ForcedLookupOutcome> runForcedLookups({required WebSearchService web, required WikiSearchService wiki, String? webQuery, String? wikiQuery}) async {
+Future<ForcedLookupOutcome> runForcedLookups({
+  required WebSearchService web,
+  required WikiSearchService wiki,
+  String? webQuery,
+  String? wikiQuery,
+  bool bot = false,
+}) async {
   final parts = <String>[];
   Map<String, dynamic>? searchReceipt;
   Map<String, dynamic>? wikiReceipt;
@@ -99,14 +105,18 @@ Future<ForcedLookupOutcome> runForcedLookups({required WebSearchService web, req
   if (webWords.isNotEmpty) {
     final outcome = await web.lookup(webWords);
     final query = outcome.query.isEmpty ? webWords : outcome.query;
-    parts.add(outcome.ok ? SearchInjection.resultFragment(outcome.snippet) : SearchInjection.emptyResultFragment(query));
+    parts.add(outcome.ok ? (bot
+                ? SearchInjection.botResultFragment(outcome.snippet)
+                : SearchInjection.resultFragment(outcome.snippet)) : SearchInjection.emptyResultFragment(query));
     searchReceipt = {'query': query, 'ok': outcome.ok, 'cached': outcome.fromCache};
   }
   final wikiWords = wikiQuery?.trim() ?? '';
   if (wikiWords.isNotEmpty) {
     final page = await _openWiki(wiki, wikiWords);
     final query = page.query.isEmpty ? wikiWords : page.query;
-    parts.add(page.ok ? SearchInjection.wikiResultFragment(page.snippet) : SearchInjection.emptyResultFragment(query));
+    parts.add(page.ok ? (bot
+                ? SearchInjection.botResultFragment(page.snippet, wiki: true)
+                : SearchInjection.wikiResultFragment(page.snippet)) : SearchInjection.emptyResultFragment(query));
     wikiReceipt = {'query': query, 'ok': page.ok, 'cached': page.fromCache, 'source': 'wiki'};
     searchReceipt ??= wikiReceipt;
   }

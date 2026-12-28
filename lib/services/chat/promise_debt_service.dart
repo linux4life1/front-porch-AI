@@ -61,8 +61,9 @@ class PromiseDebtService {
   final JournalStore journalStore;
   final Future<String?> Function(String prompt) fireEval;
   final int Function() getMaxCards;
-  final void Function(int delta) applyTrustDelta;
-  final void Function(int delta) applyBondDelta;
+  final void Function(int delta)? applyTrustDelta;
+  final void Function(int delta)? applyBondDelta;
+  final Future<void> Function(String sessionId, String characterId, int trustDelta, int bondDelta)? applyDeltas;
 
   final VoidCallback? onSalienceKick;
   final VoidCallback? onCacheWarmed;
@@ -71,8 +72,9 @@ class PromiseDebtService {
     required this.journalStore,
     required this.fireEval,
     required this.getMaxCards,
-    required this.applyTrustDelta,
-    required this.applyBondDelta,
+    this.applyTrustDelta,
+    this.applyBondDelta,
+    this.applyDeltas,
     this.onSalienceKick,
     this.onCacheWarmed,
   });
@@ -80,8 +82,10 @@ class PromiseDebtService {
   late final PromiseLedgerApplier _ledger = PromiseLedgerApplier(
     journalStore: journalStore,
     getMaxCards: getMaxCards,
-    applyTrustDelta: applyTrustDelta,
-    applyBondDelta: applyBondDelta,
+    applyDeltas: applyDeltas ?? (_, _, trust, bond) async {
+      if (trust != 0) applyTrustDelta?.call(trust);
+      applyBondDelta?.call(bond);
+    },
     refreshOpen: listOpen,
     markLedgerActivity: _markLedgerActivity,
     onSalienceKick: onSalienceKick,

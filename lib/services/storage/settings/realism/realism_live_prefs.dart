@@ -18,11 +18,13 @@
 
 import '../settings_base.dart';
 import 'classic_lust_setting.dart';
+import 'classic_trust_setting.dart';
 import 'realism_allowed_setting.dart';
 import 'time_skip_bridge_setting.dart';
 
 export 'classic_lust_setting.dart';
+export 'classic_trust_setting.dart';
 export 'realism_allowed_setting.dart';
 export 'time_skip_bridge_setting.dart';
 
-abstract class RealismLivePrefs with SettingsBase, TimeSkipBridgeSetting, RealismAllowedSetting, ClassicLustSetting {}
+abstract class RealismLivePrefs with SettingsBase, TimeSkipBridgeSetting, RealismAllowedSetting, ClassicLustSetting, ClassicTrustSetting {}

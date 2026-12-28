@@ -21,7 +21,9 @@ import 'dart:async';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/scenario_prompt.dart';
+import 'package:front_porch_ai/services/chat/doors/turn/speaker_history.dart';
 import 'package:front_porch_ai/services/group_turn_manager.dart';
+import 'package:front_porch_ai/utils/think_tags.dart';
 
 class GenTurn {
   GenTurn({
@@ -48,6 +50,9 @@ class GenTurn {
   String regenCritique = '';
 
   late CharacterCard speakingCharacter;
+  SpeakerHistory? speakerHistory;
+  BotCardSnapshot? botCard;
+  bool get speaksAsBot => botCard != null;
   ScenarioCardSnapshot? scenarioCard;
   bool get facilitatesScenario => scenarioCard != null;
   bool get continuesScenario =>
@@ -83,7 +88,8 @@ class GenTurn {
   /// History-safe narrator prose sent separately from the Continue request.
   String? scenarioContinueSeed;
   List<ChatMessage>? scenarioContinueHistory;
-  ({ChatMessage reply, String text, int revision})? scenarioContinueTarget;
+  ({ChatMessage reply, String text, String visible, int revision})?
+  scenarioContinueTarget;
 
   bool matchesScenarioDraftTarget(ChatMessage? current) {
     if (!continuesScenario) {
@@ -128,16 +134,25 @@ class GenTurn {
 
   Map<String, dynamic>? wikiReceipt;
 
+  void recordLookupReceipts({
+    Map<String, dynamic>? search,
+    Map<String, dynamic>? wiki,
+  }) {
+    if (search != null &&
+        (search['source'] != 'wiki' || searchReceipt == null)) {
+      searchReceipt = search;
+    }
+    wikiReceipt = wiki ?? wikiReceipt;
+  }
+
   Map<String, dynamic>? toolReceipt;
 
   List<UserToolCard> userToolCards = const [];
 
   late List<String> stopList;
   late Stream<String> stream;
-  Future<bool> Function(bool Function() stillWant)? startScenarioRetry;
   bool scenarioCallReply = false;
   List<OutputSanitizerRule>? scenarioSanitizerRules;
-  bool get buffersScenarioReply => facilitatesScenario;
 
   String assembleReply(String prefix, String newPart) =>
       mode == GenerationMode.continue_
@@ -148,20 +163,21 @@ class GenTurn {
         )
       : (continuePrefix + newPart).trim();
 
-  ScreenedScenario screenScenarioDraft() => continuesScenario
-      ? screenScenarioContinuation(
-          continuePrefix,
-          accumulatedResponse,
-          playerName: userName,
-          rules: scenarioSanitizerRules,
-        )
-      : screenScenarioReply(
-          scenarioCallReply
-              ? scenarioContinuationProse(accumulatedResponse)
-              : accumulatedResponse,
-          playerName: userName,
-          rules: scenarioSanitizerRules,
-        );
+  String prepareScenarioReply() {
+    final draft = continuesScenario
+        ? scenarioContinuationFragment(
+            scenarioContinueTarget?.visible ?? '',
+            accumulatedResponse,
+          )
+        : scenarioCallReply
+        ? scenarioContinuationProse(accumulatedResponse)
+        : accumulatedResponse;
+    final rules = scenarioSanitizerRules;
+    return rules == null
+        ? closeOpenThink(draft)
+        : sanitizeScenarioReply(draft, rules);
+  }
+
   late ChatGenerationSettings g2; // alias of _sessionGenSettings
   bool isLocalBackend = false;
   Timer? perfPoller; // cancelled at first-token, cancel-path, and postgen (H7)

@@ -16,7 +16,11 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'dart:async';
+
+import '../../scenario_speech.dart';
+import '../../scenario_turn.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/models/models.dart';
@@ -28,7 +32,6 @@ import 'package:front_porch_ai/services/chat/doors/objectives/objectives_door.da
 import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
 import 'package:front_porch_ai/services/chat/doors/session/session_store.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/prompt_assembler.dart';
-import 'package:front_porch_ai/services/chat/doors/turn/scenario_prompt.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/turn_engine.dart';
 import 'package:front_porch_ai/services/kobold_service.dart';
 import 'package:front_porch_ai/services/llm_provider.dart';
@@ -116,7 +119,7 @@ class PostGen {
       return;
     }
 
-    final deferredScenario = t.buffersScenarioReply;
+    final deferredScenario = t.facilitatesScenario;
 
     if (!deferredScenario || t.epoch != _p.generationEpoch) {
       _p.finishReplyStream();
@@ -128,35 +131,18 @@ class PostGen {
 
       if (!t.facilitatesScenario &&
           (t.mode == GenerationMode.continue_ || _callMode)) {
-        newPart = stripEvalThinkBlocks(newPart);
+        newPart = t.speaksAsBot ? stripThinkTags(newPart) : stripEvalThinkBlocks(newPart);
       }
 
       final prefix = t.mode == GenerationMode.continue_ ? closeOpenThink(t.continuePrefix) : '';
-      ScenarioContinueRejection? scenarioRejection;
-      if (t.facilitatesScenario) {
-        final screened = t.screenScenarioDraft();
-        newPart = screened.text;
-        scenarioRejection = screened.rejection;
-        if (!t.continuesScenario &&
-            scenarioRejection != null &&
-            newPart.trim().isEmpty) {
-          t.discardEmptyScenarioDraft(_session.messages);
-          _p.finishReplyStream();
-          _cast.guests.setStatus(
-            'The narrator is waiting for the player’s next action.',
-            atComposer: true,
-          );
-          await _saveChat();
-          return;
-        }
-      }
+      if (t.facilitatesScenario) newPart = t.prepareScenarioReply();
       String finalResponse = t.assembleReply(prefix, newPart);
 
       String finishSpeech(String text) =>
           resolveMouthSpeech(text, retainThoughts: t.facilitatesScenario);
 
       final mouthIn = finalResponse;
-      finalResponse = finishSpeech(mouthIn);
+      finalResponse = t.speaksAsBot ? closeOpenThink(mouthIn) : finishSpeech(mouthIn);
       final mouthParts = splitMessageForEdit(closeOpenThink(mouthIn));
       if (mouthParts.body.trim().isEmpty && mouthParts.thinking.trim().isNotEmpty) {
         final kept = finalResponse.toLowerCase().contains('<think>');
@@ -168,19 +154,23 @@ class PostGen {
         );
       }
 
-      if (!t.facilitatesScenario &&
-          t.g2.resolveOutputSanitizerEnabled(_storageService)) {
-        final sanitized = sanitizeOutput(
-          finalResponse,
-          t.g2.resolveOutputSanitizerRules(_storageService),
-        );
-        if (sanitized.trim().isEmpty && finalResponse.trim().isNotEmpty) {
+      if (!t.facilitatesScenario && t.g2.resolveOutputSanitizerEnabled(_storageService)) {
+        final rules = t.g2.resolveOutputSanitizerRules(_storageService);
+        final body = t.speaksAsBot ? stripThinkTags(finalResponse) : finalResponse;
+        final sanitized = sanitizeOutput(body, rules);
+        if (sanitized.trim().isEmpty && body.trim().isNotEmpty) {
           debugPrint(
             '[Sanitizer] rules reduced the whole reply to empty — '
             'keeping the unsanitized text.',
           );
-        } else {
+        } else if (!t.speaksAsBot) {
           finalResponse = sanitized;
+        } else if (body != sanitized) {
+          final thinking = RegExp(r'<think>([\s\S]*?)</think>', caseSensitive: false)
+              .allMatches(finalResponse)
+              .map((match) => match.group(1)!.trim())
+              .join('\n\n');
+          finalResponse = joinMessageEdit(thinking: thinking, body: sanitized);
         }
       }
 
@@ -191,24 +181,18 @@ class PostGen {
         t.streamTarget.text = finalResponse;
       }
       t.stampScenarioContinuation();
+      if (t.continuesScenario) rememberCastPrefix(t.streamTarget, t.scenarioContinueTarget?.visible);
       if (deferredScenario) {
+        if (_ttsService case final tts?) {
+          ScenarioTurn(_sessions, t.streamTarget, _sceneGuest.cards).rememberVoices(tts);
+        }
         _p.finishScenarioReply(
           t.streamTarget.displayText,
-          stripThinkTags(prefix),
+          t.scenarioContinueTarget?.visible ?? '',
         );
         _d.notify();
       }
       _stampTokenAlts(t);
-      if (scenarioRejection != null) {
-        _cast.guests.setStatus(switch (scenarioRejection) {
-          ScenarioContinueRejection.playerTurn =>
-            t.continuesScenario
-                ? 'Continue stopped at the player’s turn.'
-                : 'The narrator is waiting for the player’s next action.',
-          ScenarioContinueRejection.sentenceRestart =>
-            'Continue couldn’t finish the sentence.',
-        }, atComposer: true);
-      }
 
       await _saveChat();
 
@@ -223,12 +207,13 @@ class PostGen {
 
       _lorebookScanner.decrementLoreDepthForEntries(preAiTriggered);
 
+      final spokenReply = t.speaksAsBot ? stripThinkTags(finalResponse) : finalResponse;
       if (!_e.entry.isLiteTurn(t)) {
-        await _e.passes.run(t, newPart, finalResponse);
+        await _e.passes.run(t, t.speaksAsBot ? stripThinkTags(newPart) : newPart, spokenReply);
       }
 
       if (_e.entry.isLiteTurn(t)) {
-        final scored = t.mode == GenerationMode.continue_ ? (_isGuestAuthoredMessage(t.streamTarget) ? '' : newPart.trim()) : finalResponse;
+        final scored = t.mode == GenerationMode.continue_ ? (_isGuestAuthoredMessage(t.streamTarget) ? '' : newPart.trim()) : spokenReply;
         if (!t.facilitatesScenario) {
           await _e.group.runLiteGroupGlancePass(t, scored);
         }
@@ -266,16 +251,19 @@ class PostGen {
           _session.messages.contains(t.streamTarget)) {
         final lastMsg = t.streamTarget;
         final msgId = 'msg_${_session.messages.indexOf(t.streamTarget)}';
-        _ttsService!.speak(
-          lastMsg.displayText,
-          voiceKey: ttsVoiceForMessage(
-            lastMsg,
-            groupCast: _activeGroup != null ? _groupCharacters : null,
-            host: _session.activeCharacter,
-            sceneGuests: _sceneGuest.cards,
-          ),
-          messageId: msgId,
-        );
+        final group = _activeGroup != null ? _groupCharacters : null;
+        final host = _session.activeCharacter;
+        final guests = _sceneGuest.cards;
+        final turn = ScenarioTurn(_sessions, lastMsg, guests);
+        if (lastMsg.isScenarioProse && !turn.cast.empty) {
+          unawaited(turn.play(_ttsService!, msgId));
+        } else if (_storageService.ttsSettings.ttsEngine == zonosEngineId) {
+          final speaker = zonosSpeakerForMessage(lastMsg, groupCast: group, host: host, sceneGuests: guests);
+          _ttsService!.speakCharacter(lastMsg.displayText, voiceKey: speaker?.ttsVoice, accent: speaker?.zonosAccent, messageId: msgId);
+        } else {
+          final voice = ttsVoiceForMessage(lastMsg, groupCast: group, host: host, sceneGuests: guests);
+          _ttsService!.speak(lastMsg.displayText, voiceKey: voice, messageId: msgId);
+        }
       }
 
       if (!_autoPlayActive && _autoChatBudget.turnRunning && !t.streamTarget.isUser) {

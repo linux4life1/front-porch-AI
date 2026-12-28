@@ -32,7 +32,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:window_manager/window_manager.dart';
+import 'package:window_manager/legacy.dart';
 
 import 'package:front_porch_ai/main.dart' as app;
 import 'package:front_porch_ai/models/models.dart';
@@ -84,6 +84,7 @@ void main() {
         'search_api_key': 'e2e-no-keychain',
       });
 
+      isolateHostKeychain();
       app.main(const []);
       await pumpUntilFound(tester, find.byType(MainLayout));
       try {

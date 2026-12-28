@@ -20,9 +20,10 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 class TtsEngineSelector extends StatelessWidget {
-  const TtsEngineSelector({super.key, required this.selectedEngine, required this.onSelected});
+  const TtsEngineSelector({super.key, required this.selectedEngine, required this.onSelected, this.showZonos = false});
 
   final String selectedEngine;
+  final bool showZonos;
   final ValueChanged<String> onSelected;
 
   @override
@@ -31,6 +32,7 @@ class TtsEngineSelector extends StatelessWidget {
       decoration: BoxDecoration(color: AppColors.surfaceContainerOf(context), borderRadius: BorderRadius.circular(8)),
       child: Row(
         children: [
+          if (showZonos) _engineTab(context, 'zonos3', 'ZONOS3', 'Local'),
           _engineTab(context, 'kokoro', '🔊 Kokoro', 'Local'),
           _engineTab(context, 'openai', '☁️ OpenAI', 'Cloud API'),
           _engineTab(context, 'elevenlabs', '🎙 ElevenLabs', 'Premium'),

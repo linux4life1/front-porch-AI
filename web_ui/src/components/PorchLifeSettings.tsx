@@ -32,6 +32,7 @@ interface PorchLifeState {
   weatherEnabled: boolean;
   weatherFahrenheit: boolean;
   journalEnabled: boolean;
+  groupPresenceContextEnabled: boolean;
   characterEvolutionEnabled: boolean;
   boonsBogiesEnabled: boolean;
   bogeyRollsEnabled: boolean;
@@ -42,6 +43,7 @@ interface PorchLifeState {
   intimateAgencyEnabled: boolean;
   /** After Dark → Classic Lust bar: on hides Heat (docs/design/heat-meter.md). */
   classicLustEnabled: boolean;
+  classicTrustEnabled: boolean;
   chaosModeDefault: boolean;
   chaosFrequency: 'rare' | 'normal' | 'wild';
   webSearchDefault: boolean;
@@ -72,6 +74,7 @@ const DEFAULTS: PorchLifeState = {
   weatherEnabled: true,
   weatherFahrenheit: false,
   journalEnabled: true,
+  groupPresenceContextEnabled: false,
   characterEvolutionEnabled: false,
   boonsBogiesEnabled: false,
   bogeyRollsEnabled: true,
@@ -81,6 +84,7 @@ const DEFAULTS: PorchLifeState = {
   pocketTransfersEnabled: false,
   intimateAgencyEnabled: false,
   classicLustEnabled: false,
+  classicTrustEnabled: false,
   chaosModeDefault: false,
   chaosFrequency: 'normal',
   webSearchDefault: false,
@@ -269,23 +273,37 @@ export function PorchLifeSettings({
         value={engineOn}
         onChange={(v) => set('realismAllowed', v)}
         featureChildren={
-          <FeatureRow
-            rowRef={setRowRef('needs')}
-            icon="❤️"
-            label="Needs"
-            subtitle="Sims-style hunger, energy, and comfort that drift and colour mood."
-            need="needs"
-            dependsOn="the Realism Engine"
-            satisfied={engineOn}
-            highlighted={highlightedId === 'needs'}
-            expandDetailsSignal={detailsSignal}
-            blurb="Hunger, energy, comfort and the rest, Sims-style — they drift through a scene and colour how the character feels. The engine is what turns a need into a mood, so needs run with it or not at all. Individual chats can still switch them off in the sidebar."
-            value={st.needsSimDefault}
-            onChange={(v) => set('needsSimDefault', v)}
-            showChildWhenOff
-          >
-            {!timeOn && <NeedsClockOffNote clockOn={timeOn} />}
-          </FeatureRow>
+          <>
+            <FeatureRow
+              icon="🔑"
+              label="Classic Trust"
+              subtitle="Use the original single Trust bar and trust behavior."
+              need="needs"
+              dependsOn="the Realism Engine"
+              satisfied={engineOn}
+              expandDetailsSignal={detailsSignal}
+              blurb="On uses the original trust tiers and repair. Off uses Short-Term and Long-Term Trust. Each chat keeps its saved long-term trust while Classic Trust is on."
+              value={st.classicTrustEnabled}
+              onChange={(v) => set('classicTrustEnabled', v)}
+            />
+            <FeatureRow
+              rowRef={setRowRef('needs')}
+              icon="❤️"
+              label="Needs"
+              subtitle="Sims-style hunger, energy, and comfort that drift and colour mood."
+              need="needs"
+              dependsOn="the Realism Engine"
+              satisfied={engineOn}
+              highlighted={highlightedId === 'needs'}
+              expandDetailsSignal={detailsSignal}
+              blurb="Hunger, energy, comfort and the rest, Sims-style — they drift through a scene and colour how the character feels. The engine is what turns a need into a mood, so needs run with it or not at all. Individual chats can still switch them off in the sidebar."
+              value={st.needsSimDefault}
+              onChange={(v) => set('needsSimDefault', v)}
+              showChildWhenOff
+            >
+              {!timeOn && <NeedsClockOffNote clockOn={timeOn} />}
+            </FeatureRow>
+          </>
         }
       >
         <div className="pl-subswitch-box">
@@ -481,6 +499,22 @@ export function PorchLifeSettings({
           </>
         }
       />
+      <FeatureRow
+        icon="👥"
+        label="Group presence context"
+        subtitle="Limit what group members know about scenes they missed."
+        need="alone"
+        expandDetailsSignal={detailsSignal}
+        blurb="While a member is Away or At work, what happens in the scene stays out of their model requests. The transcript itself is kept whole for you to read, edit, and revisit; returning opens access to new dialogue, and an intentional retelling brings a missed fact in. Applies to group chats; 1:1 chats keep their current rules."
+        value={st.groupPresenceContextEnabled}
+        onChange={(v) => set('groupPresenceContextEnabled', v)}
+        showChildWhenOff
+      >
+        <p className="pl-compat-note">
+          Older or imported scenes with unknown attendance stay readable and
+          are shown to every member.
+        </p>
+      </FeatureRow>
       <FeatureRow
         rowRef={setRowRef('pockets')}
         icon="🧥"

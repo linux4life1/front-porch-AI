@@ -18,6 +18,8 @@
 
 import 'package:flutter/foundation.dart';
 
+import 'package:front_porch_ai/services/chat/scenario_opening.dart';
+import 'package:front_porch_ai/services/chat/scenario_speech.dart';
 import 'package:front_porch_ai/database/database.dart' show AppDatabaseChatQueries;
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
@@ -43,6 +45,12 @@ class MessageEditor {
   void edit(int index, String newText) async {
     if (index >= 0 && index < _session.messages.length) {
       final msg = _session.messages[index];
+      if (msg.isScenarioProse && msg.text != newText) {
+        // A legacy swipe may share its metadata with the original reply.
+        final audio = {...?msg.activeMetadata}..remove(castChoicesKey)..remove(castBreaksKey);
+        if ((audio[kGreetingIndexMetadataKey] ?? 0) == 0) audio.remove(openingChoicesKey);
+        msg.activeMetadata = audio;
+      }
       msg.editRevision++;
       msg.text = newText;
       msg.metadata?.remove(kAtMentionRawTextMeta);
@@ -126,16 +134,7 @@ class MessageEditor {
           deleted.activeMetadata?['realism_state'] is Map &&
           deletedSid != null &&
           (_session.messages.isEmpty || _resolveGroupSpeakerForMessage(_session.messages.last) != deletedSpeaker)) {
-        for (int i = _session.messages.length - 1; i >= 0; i--) {
-          final m = _session.messages[i];
-          final speaker = _resolveGroupSpeakerForMessage(m);
-          if (speaker != null && _getCharacterIdFromCard(speaker) == deletedSid && m.activeMetadata?['realism_state'] is Map) {
-            _s.graph().restores.keepingLiveSpeaker(() {
-              _s.graph().restores.forSpeaker(m, restoreClock: false);
-            });
-            break;
-          }
-        }
+        _rewindDeletedGroupSpeaker(deletedSid, useUserBaseline: wasTail);
       }
 
       _s.graph().needsRewinds.revertForDeletedMessage(deleted, needsBeforeDelete, groupSid: deletedSid, presentBeforeDelete: presentBeforeDelete);
@@ -162,6 +161,29 @@ class MessageEditor {
       }
       notifyListeners();
     }
+  }
+
+  void _rewindDeletedGroupSpeaker(String speakerId, {required bool useUserBaseline}) {
+    final graph = _s.graph();
+    for (final message in _session.messages.reversed) {
+      if (message.isUser || message.activeMetadata?['realism_state'] is! Map) continue;
+      final speaker = _resolveGroupSpeakerForMessage(message);
+      if (speaker != null && _getCharacterIdFromCard(speaker) == speakerId) {
+        graph.restores.keepingLiveSpeaker(() => graph.restores.forSpeaker(message, restoreClock: false));
+        return;
+      }
+    }
+    if (!useUserBaseline) return;
+    final user = _session.messages.reversed.where((message) => message.isUser).firstOrNull;
+    final bySpeaker = user?.metadata?[kRealismPreTurnBySpeaker];
+    final trust = bySpeaker is Map ? bySpeaker[speakerId] : null;
+    if (trust is! Map || trust['trustLevel'] is! num) return;
+
+    graph.restores.keepingLiveSpeaker(() {
+      graph.dance.loadIntoScalars(speakerId);
+      graph.relationship.restoreTrustJudgeStateForRevert(trust);
+      graph.dance.saveScalarsIntoGroup(speakerId);
+    });
   }
 
   void _restoreRealismAfterDelete(ChatMessage deleted, {required bool wasTail}) {

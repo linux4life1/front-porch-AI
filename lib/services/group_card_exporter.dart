@@ -19,6 +19,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:path/path.dart' as p;
 
 import 'package:front_porch_ai/database/database.dart';
@@ -56,6 +57,7 @@ class GroupCardExporter {
       memberCards.add(m.toCharacterCard(resolvedImagePath: resolvedPath ?? ''));
     }
 
+    final service = V2CardService();
     final memberObjectives = <String, List<Map<String, dynamic>>>{};
     final rawMembersWithAvatars = <Map<String, dynamic>>[];
     for (var i = 0; i < memberCards.length; i++) {
@@ -63,34 +65,20 @@ class GroupCardExporter {
       final m = members[i];
       final raw = Map<String, dynamic>.from(card.toJson());
 
-      String? stableIdForRemap;
-      var hasRealAvatar = false;
-      if (card.imagePath != null && card.imagePath!.isNotEmpty) {
+      // The portrait may still hold a library copy or an earlier member
+      // revision. Export the current private row in the PNG as well as JSON.
+      final path = card.imagePath;
+      final stableIdForRemap = path == null || path.isEmpty ? m.id : p.basenameWithoutExtension(path);
+      List<int>? portrait;
+      if (path != null && path.isNotEmpty) {
         try {
-          stableIdForRemap = p.basenameWithoutExtension(card.imagePath!);
-          final imageFile = File(card.imagePath!);
-          if (await imageFile.exists()) {
-            raw['avatar_base64'] = base64Encode(await imageFile.readAsBytes());
-            hasRealAvatar = true;
-          }
-        } catch (_) {
-          /* no-op */
+          portrait = await service.memberPortrait(card, File(path));
+        } catch (error) {
+          debugPrint('[GroupCardExporter] Could not read member portrait, using a placeholder: $error');
         }
       }
-
-      if (!hasRealAvatar) {
-        try {
-          final bytes = await V2CardService().encodeCharacterCardToPngBytes(card, null);
-          raw['avatar_base64'] = base64Encode(bytes);
-        } catch (_) {
-          /* no-op */
-        }
-        stableIdForRemap ??= m.id;
-      }
-
-      if (stableIdForRemap != null && stableIdForRemap.isNotEmpty) {
-        raw['_original_stable_id'] = stableIdForRemap;
-      }
+      raw['avatar_base64'] = base64Encode(portrait ?? await service.encodeCharacterCardToPngBytes(card, null));
+      if (stableIdForRemap.isNotEmpty) raw['_original_stable_id'] = stableIdForRemap;
 
       try {
         final storeId = groupMemberStoreId(card);
@@ -99,7 +87,7 @@ class GroupCardExporter {
           objs = await _db.getObjectivesForCharacter(card.stableGroupId);
         }
         if (objs.isNotEmpty) {
-          final key = stableIdForRemap ?? storeId;
+          final key = stableIdForRemap.isEmpty ? storeId : stableIdForRemap;
           memberObjectives[key] = objs
               .map(
                 (o) => {

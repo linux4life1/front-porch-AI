@@ -18,6 +18,7 @@
 
 import 'package:flutter/foundation.dart';
 
+import 'package:front_porch_ai/services/chat/scenario_opening.dart';
 import 'package:front_porch_ai/database/database.dart' hide AvatarImage, World;
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
@@ -235,7 +236,8 @@ class NewChatOpener {
           sender: greetingSender,
           isUser: false,
           characterId: greetingCharId,
-          metadata: scenarioOpeningMetadata(_store.genSettings.groupScenarios[greetingCharId]),
+          metadata: botOpeningMetadata(_store.genSettings.groupBots[greetingCharId]) ??
+                castGreeting(_store.genSettings.groupScenarios[greetingCharId], _groupCharacters.firstOrNull, _s.personas.persona.name),
         ));
         _lorebookScanner.scanLatest();
         _s.clockWriter().writeSlotClock(_session.messages.isEmpty ? null : _session.messages.first, kind: SlotClockWrite.seed);
@@ -253,7 +255,8 @@ class NewChatOpener {
           ChatMessage(
             text: greetings.buildFirstMessage(_session.activeCharacter!, greetingText: opening.first),
             sender: _session.activeCharacter!.name,
-            metadata: scenarioOpeningMetadata(_store.genSettings.soloScenario),
+            metadata: botOpeningMetadata(_store.genSettings.soloBot) ??
+                castGreeting(_store.genSettings.soloScenario, _session.activeCharacter, _s.personas.persona.name),
             isUser: false,
           ),
         );

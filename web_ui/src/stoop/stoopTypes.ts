@@ -54,6 +54,8 @@ export interface StoopCard {
   /** Additive WORLD list DTO fields; full card envelopes may be omitted. */
   climateEnabled?: boolean | null;
   climate_enabled?: boolean | null;
+  /** Server-derived card mode (bot / scenario); absent or unknown = ordinary. */
+  cardMode?: string | null;
   card?: Record<string, unknown>;
 }
 

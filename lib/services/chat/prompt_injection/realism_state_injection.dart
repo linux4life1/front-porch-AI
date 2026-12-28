@@ -48,7 +48,8 @@ class RealismStateInjection {
 
   final bool Function()? getClockRunningOverride;
 
-  bool getClockRunning() => (getClockRunningOverride ?? getRealismEnabled).call();
+  bool getClockRunning() =>
+      (getClockRunningOverride ?? getRealismEnabled).call();
 
   final bool Function()? getAmbitionsEnabled;
 
@@ -95,7 +96,9 @@ class RealismStateInjection {
   String _speakerName() {
     if (getIsGroupNonObserverMode()) {
       final id = getCurrentSpeakerIdForRealism();
-      final card = getGroupCharacters().where((c) => getCharacterIdFromCard(c) == id).firstOrNull;
+      final card = getGroupCharacters()
+          .where((c) => getCharacterIdFromCard(c) == id)
+          .firstOrNull;
       return card?.name ?? 'the character';
     }
     return getActiveCharacter()?.name ?? 'the character';
@@ -105,14 +108,17 @@ class RealismStateInjection {
 
   bool get _characterStateEnabled => getRealismEnabled();
 
-  bool get _liveStateEnabled => _characterStateEnabled || (getOffStageLive?.call() ?? false);
+  bool get _liveStateEnabled =>
+      _characterStateEnabled || (getOffStageLive?.call() ?? false);
 
   static const _useWhatTheyHaveLine =
       'If something they are already carrying or wearing would ease any of '
       'that, they would reach for it before looking elsewhere.';
 
   String buildRealismStateInjection() {
-    final needsLine = _liveStateEnabled ? needsInjection.buildNeedsInjection() : '';
+    final needsLine = _liveStateEnabled
+        ? needsInjection.buildNeedsInjection()
+        : '';
     final inventoryLine = inventoryInjection.buildInventoryInjection();
 
     final fragments = <String>[
@@ -121,23 +127,29 @@ class RealismStateInjection {
       if (_sceneFactsEnabled) weatherInjection.buildWeatherInjection(),
       if (_characterStateEnabled) behavioralInjection.buildPositionInjection(),
 
-      if (_characterStateEnabled) relationshipInjection.buildRelationshipInjection(),
-      if (_characterStateEnabled) relationshipInjection.buildTrustBehaviorInjection(),
-      if (_liveStateEnabled) relationshipInjection.buildInterCharacterFeelingsInjection(),
+      if (_characterStateEnabled)
+        relationshipInjection.buildRelationshipInjection(),
+      if (_characterStateEnabled)
+        relationshipInjection.buildTrustBehaviorInjection(),
+      if (_liveStateEnabled)
+        relationshipInjection.buildInterCharacterFeelingsInjection(),
 
-      if (getPromisesEnabled?.call() ?? true) promiseDebtInjection.buildPromiseDebtInjection(),
+      if (getPromisesEnabled?.call() ?? true)
+        promiseDebtInjection.buildPromiseDebtInjection(),
 
-      if (getAmbitionsEnabled?.call() ?? true) ambitionInjection.buildAmbitionInjection(),
+      if (getAmbitionsEnabled?.call() ?? true)
+        ambitionInjection.buildAmbitionInjection(),
       planInjection?.buildPlanInjection() ?? '',
       preferencesInjection.buildPreferencesInjection(),
 
       getStandingMood?.call() ?? '',
-      if (_characterStateEnabled) emotionInjection.buildEmotionInjection(),
+      if (_liveStateEnabled) emotionInjection.buildEmotionInjection(),
       if (_characterStateEnabled) behavioralInjection.buildFixationInjection(),
       inventoryLine,
       needsLine,
-      if (_characterStateEnabled) nsfwInjection.buildNsfwCooldownInjection(),
-      if (needsLine.trim().isNotEmpty && inventoryLine.trim().isNotEmpty) _useWhatTheyHaveLine,
+      if (_liveStateEnabled) nsfwInjection.buildNsfwCooldownInjection(),
+      if (needsLine.trim().isNotEmpty && inventoryLine.trim().isNotEmpty)
+        _useWhatTheyHaveLine,
     ].where((f) => f.trim().isNotEmpty).map((f) => f.trim()).toList();
 
     if (fragments.isEmpty) return '';

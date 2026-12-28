@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../api/client';
-import { trackVoice } from './voiceActivity';
+import { playCast, speakMessage } from './zonosSpeech';
 
 /** 🔊 Synthesize a message and play it on this device. [messageIndex] lets
  *  the host speak it in the voice of whoever said that line (in a group,
@@ -12,37 +12,69 @@ import { trackVoice } from './voiceActivity';
 export function SpeakButton({
   text,
   messageIndex,
+  speechRef,
+  scenario,
   icon,
 }: {
   text: string;
   messageIndex?: number;
+  speechRef?: string;
+  scenario?: boolean;
   /** Additive (wide chat, PR 1a): a line icon instead of the 🔊 emoji. */
   icon?: ReactNode;
 }) {
+  const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [error, setError] = useState('');
+  const active = useRef<ReturnType<typeof speakMessage> | null>(null);
+  useEffect(() => {
+    setBusy(false);
+    setError('');
+    setNotice('');
+    return () => {
+      active.current?.stop();
+      active.current = null;
+    };
+  }, [speechRef, text]);
 
   const speak = async () => {
-    if (busy || !text.trim()) return;
+    if (active.current) {
+      active.current.stop();
+      return;
+    }
+    if (!text.trim()) return;
+    setError('');
+    setNotice('');
     setBusy(true);
     try {
-      const blob = await api.postForBlob('/api/tts/speak', { text, messageIndex });
-      const url = URL.createObjectURL(blob);
-      const audio = new Audio(url);
-      audioRef.current = audio;
-      audio.onended = () => URL.revokeObjectURL(url);
-      trackVoice(audio);
-      await audio.play();
+      const turn = active.current = scenario && speechRef
+        ? playCast({ action: 'play', speechRef, text, messageIndex }, setNotice)
+        : speakMessage(text, messageIndex, speechRef, setNotice);
+      try {
+        await turn.finished;
+      } catch (reason) {
+        if (active.current === turn) setError(reason instanceof Error ? reason.message : 'Could not play speech.');
+      } finally {
+        if (active.current === turn) {
+          active.current = null;
+          setBusy(false);
+        }
+      }
     } catch {
-    } finally {
       setBusy(false);
+      setError('The browser could not open audio playback.');
     }
   };
 
+  const label = busy ? 'Stop speaking' : 'Speak this message';
   return (
-    <button className="icon-btn" title="Speak" aria-label="Speak this message" disabled={busy} onClick={speak}>
-      {busy ? '…' : (icon ?? '🔊')}
-    </button>
+    <>
+      <button className="icon-btn" title={error || label} aria-label={label} onClick={speak}>
+        {busy ? '■' : (icon ?? '🔊')}
+      </button>
+      {notice && <span className="muted small" role="status">{notice}</span>}
+      {error && <span className="sr-only" role="alert">{error}</span>}
+    </>
   );
 }
 

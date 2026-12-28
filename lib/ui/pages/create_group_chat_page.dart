@@ -150,11 +150,11 @@ class _CreateGroupChatPageState extends State<CreateGroupChatPage> {
 
     final repo = Provider.of<CharacterRepository>(context, listen: false);
     final groupRepo = Provider.of<GroupChatRepository>(context, listen: false);
-    Provider.of<TtsService>(context, listen: false); // voices already resolved earlier
+    final tts = context.read<TtsService>();
     final storage = Provider.of<StorageService>(context, listen: false);
     final database = liveDatabase(context);
 
-    final group = await GroupChatCommitter(repo: repo, groupRepo: groupRepo, storage: storage, database: database).commit(_draft, name);
+    final group = await GroupChatCommitter(repo: repo, groupRepo: groupRepo, storage: storage, database: database).commit(_draft, name, tts);
 
     if (enterChat) {
       final chatService = Provider.of<ChatService>(context, listen: false);

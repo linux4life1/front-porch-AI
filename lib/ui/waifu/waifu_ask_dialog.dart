@@ -19,6 +19,9 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+
+import 'waifu_practice_target.dart';
+
 import 'package:flutter/services.dart';
 
 import 'package:front_porch_ai/services/waifu/waifu.dart';
@@ -43,6 +46,7 @@ class WaifuAskDialog extends StatelessWidget {
         const SingleActivator(LogicalKeyboardKey.escape): () => answer(WaifuAskDecision.deny),
       },
       child: AlertDialog(
+        constraints: const BoxConstraints(maxWidth: 560),
         backgroundColor: AppColors.cardOf(context),
         title: WaifuDialogFace(name: name, portrait: portrait, line: waifuAskHeadline(name, request)),
         content: SingleChildScrollView(
@@ -79,17 +83,21 @@ class WaifuAskDialog extends StatelessWidget {
             onPressed: () => answer(WaifuAskDecision.deny),
             child: Text('Deny', style: TextStyle(color: AppColors.textSecondary(context))),
           ),
-          TextButton(
-            key: const Key('waifu-ask-always'),
-            onPressed: () => answer(WaifuAskDecision.allowAlways),
-            child: Text('Always this session', style: TextStyle(color: amber)),
-          ),
-          FilledButton(
-            key: const Key('waifu-ask-once'),
-            autofocus: true,
-            onPressed: () => answer(WaifuAskDecision.allowOnce),
-            style: FilledButton.styleFrom(backgroundColor: amber, foregroundColor: AppColors.onAccentOf(context)),
-            child: const Text('Allow once'),
+          if (request.grant case final grant?)
+            TextButton(
+              key: const Key('waifu-ask-remember'),
+              onPressed: () => answer(WaifuAskDecision.remember),
+              child: Text(grant.project ? 'Remember for project' : 'Allow file this session', style: TextStyle(color: amber)),
+            ),
+          practiceTarget(
+            context,
+            FilledButton(
+              key: const Key('waifu-ask-once'),
+              autofocus: true,
+              onPressed: () => answer(WaifuAskDecision.allowOnce),
+              style: FilledButton.styleFrom(backgroundColor: amber, foregroundColor: AppColors.onAccentOf(context)),
+              child: const Text('Allow once'),
+            ),
           ),
         ],
       ),

@@ -231,7 +231,16 @@ class ExpressionsSection extends StatelessWidget {
   Future<void> _importZip(BuildContext context, AvatarCreationController c) async {
     final zipBytes = await pickZipBytes(context);
     if (zipBytes == null || !context.mounted) return;
-    final (added, unrecognized) = await c.importExpressionZip(zipBytes);
+    late final (int, int) result;
+    try {
+      result = await c.importExpressionZip(zipBytes);
+    } catch (error) {
+      if (!context.mounted) return;
+      final message = error is StateError ? error.message : 'Could not import the expression ZIP. Check the file and try again.';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      return;
+    }
+    final (added, unrecognized) = result;
     if (!context.mounted) return;
     final message = added > 0
         ? 'Imported $added expression image${added == 1 ? '' : 's'}'

@@ -16,6 +16,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'package:front_porch_ai/services/chat/scenario_opening.dart';
+import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:front_porch_ai/models/models.dart';
@@ -61,13 +63,21 @@ class EditCharacterCardWriter {
 
   void writeFields() {
     final d = draft;
+    // A conflicting extension can reject the conversion. Check it before editing shared fields.
+    character.saveCardType(
+      d.cardMode,
+      behavior: d.isBot || d.keepBot ? d.behaviorController.text : '',
+      facilitation: d.isScenario || d.keepScenario ? d.facilitationController.text : '',
+      keepInactiveRules: true,
+    );
     character.name = d.nameController.text;
     character.title = d.titleController.text.trim();
     character.description = d.descriptionController.text;
     character.personality = d.personalityController.text;
     character.scenario = d.scenarioController.text;
-    character.setScenarioCard(d.isScenario, d.facilitationController.text);
+    if (d.isScenario && (!d.voiceCast.empty || !character.voiceCast.empty)) character.voiceCast = d.voiceCast;
     character.firstMessage = d.firstMessageController.text;
+    if (d.isScenario) pruneCastOpening(character);
     character.mesExample = d.mesExampleController.text;
     character.systemPrompt = d.systemPromptController.text;
     character.postHistoryInstructions = d.postHistoryController.text;
@@ -75,6 +85,7 @@ class EditCharacterCardWriter {
     character.alternateGreetings = greetingPairs.greetings;
     character.tags = List.from(d.tags);
     character.ttsVoice = d.ttsVoice.isEmpty ? null : d.ttsVoice;
+    if (d.zonosAccentChanged) character.zonosAccent = d.zonosAccent;
     final worlds = worldFields;
     character.worldNames = worlds.worldIds;
     character.loreWorldNames = worlds.loreWorldIds;

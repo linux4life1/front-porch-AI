@@ -27,6 +27,9 @@ const String kWithUserPreTurn = 'with_user_pre_turn';
 const String kRealismPreTurn = 'realism_pre_turn';
 const String kRealismPreTurnBySpeaker = 'realism_pre_turn_by_speaker';
 
+const String kTrustPreJudge = 'trust_pre_judge';
+const String kTrustPreRepair = 'trust_pre_repair';
+
 class RealismSnapshot {
   RealismSnapshot(this._scope, {required this.needsActive, required this.pocketsFor, required this.wearBeatOn});
 
@@ -66,8 +69,7 @@ class RealismSnapshot {
       'arousalLevel': _nsfwService.arousalLevel,
       'heatLevel': _nsfwService.heatLevel,
       ..._nsfwService.refractory.toSnapshot(),
-      'trustLevel': _relationshipService.trustLevel,
-      'pendingTrustRepair': _relationshipService.pendingTrustRepair,
+      ..._relationshipService.captureTrustState(),
       'activeFixation': _relationshipService.activeFixation,
       'fixationLifespan': _relationshipService.fixationLifespan,
       'spatialStance': _relationshipService.spatialStance,

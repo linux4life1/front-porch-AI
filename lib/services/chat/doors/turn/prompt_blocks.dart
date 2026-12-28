@@ -16,6 +16,10 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'dart:async';
+
+import 'package:drift/drift.dart' as drift;
+import 'package:front_porch_ai/database/database.dart' hide AvatarImage, World;
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat/doors/entry/entry_door.dart';
@@ -62,16 +66,84 @@ class PromptBlocks {
   RealismStateInjection get _realismStateInjection => _g.realismStateInjection;
   String _getCharacterIdFromCard(CharacterCard c) => _session.characterIdFor(c);
 
-  String groupSpeakerCard(CharacterCard speaker, {required String userName}) => _buildGroupSpeakerCard(speaker, userName: userName);
+  String groupSpeakerCard(CharacterCard speaker, {required String userName}) =>
+      _buildGroupSpeakerCard(speaker, userName: userName);
+
+  // Typing in the Author's Note box used to call setAuthorNote per keystroke:
+  // a full session save (every message re-encoded) plus notifyListeners(),
+  // which rebuilds every ChatTurnBuilder — the whole chat window. On X11
+  // that repainted the window for every letter. The text path now updates
+  // memory at once (prompt assembly reads it live) and defers the save and
+  // the rebuild until typing pauses, then patches only the note columns.
+  static const _authorNoteSaveDelay = Duration(milliseconds: 500);
+
+  Timer? _authorNoteTimer;
+  String? _scheduledAuthorNote;
 
   void setAuthorNote(String note, {int? strength}) {
+    _cancelScheduledAuthorNote();
     _authorNote = note;
     if (strength != null) _authorNoteStrength = strength;
     _sessions.save();
     _d.notify();
   }
 
+  /// Per-keystroke path for the desktop text field: memory now, save and
+  /// rebuild once typing pauses. Rapid keystrokes coalesce into one commit.
+  void setAuthorNoteText(String note) {
+    _authorNote = note;
+    _scheduledAuthorNote = note;
+    _authorNoteTimer?.cancel();
+    _authorNoteTimer = Timer(_authorNoteSaveDelay, _commitScheduledAuthorNote);
+  }
+
+  /// Commit a pending [setAuthorNoteText] right away (focus loss, dispose).
+  /// No-op when nothing is waiting.
+  void flushAuthorNote() {
+    if (_authorNoteTimer == null) return;
+    _authorNoteTimer!.cancel();
+    _commitScheduledAuthorNote();
+  }
+
+  void _cancelScheduledAuthorNote() {
+    _authorNoteTimer?.cancel();
+    _authorNoteTimer = null;
+    _scheduledAuthorNote = null;
+  }
+
+  void _commitScheduledAuthorNote() {
+    _authorNoteTimer = null;
+    final scheduled = _scheduledAuthorNote;
+    _scheduledAuthorNote = null;
+    // A session switch or an immediate setter replaced the value since it
+    // was scheduled; writing the stale text would land it in the new chat.
+    if (scheduled != null && _authorNote != scheduled) return;
+    _persistAuthorNote();
+    _d.notify();
+  }
+
+  // Only the three note columns: the full SessionSaver rewrites every
+  // message, which is what made each keystroke queue another full rewrite.
+  // No session row yet (typing before the first message) keeps the text in
+  // memory; the first full save picks it up.
+  void _persistAuthorNote() {
+    final id = _session.currentSessionId;
+    if (id == null) return;
+    unawaited(
+      _d.services.db().patchSession(
+        SessionsCompanion(
+          id: drift.Value(id),
+          authorNote: drift.Value(_authorNote),
+          authorNoteDepth: drift.Value(_authorNoteStrength),
+          authorNoteEnabled: drift.Value(_sessions.authorNoteEnabled),
+        ),
+      ),
+    );
+  }
+
   void setAuthorNoteEnabled(bool on) {
+    // Cancel, not flush: save() below reads the latest in-memory note.
+    _cancelScheduledAuthorNote();
     _sessions.authorNoteEnabled = on;
     _sessions.save();
     _d.notify();
@@ -100,39 +172,57 @@ class PromptBlocks {
     return "[Author's Note (IMPORTANT for $name — apply immediately): $note]\n";
   }
 
-  Future<String> userPersonaBlock(String userName) async {
+  Future<String> userPersonaBlock(
+    String userName, {
+    bool guideAddress = true,
+  }) async {
     final persona = _userPersonaService.persona;
     final personaText = persona.persona.trim();
     final safeUserName = userName.replaceAll(RegExp(r'[\n\r"]'), ' ').trim();
 
     final buf = StringBuffer();
     if (personaText.isNotEmpty) {
-      final safePersonaText = personaText.replaceAll(RegExp(r'[\n\r"]'), ' ').trim();
+      final safePersonaText = personaText
+          .replaceAll(RegExp(r'[\n\r"]'), ' ')
+          .trim();
       buf.writeln("$safeUserName's Persona: $safePersonaText");
-    } else {
+    } else if (guideAddress) {
       buf.writeln('$safeUserName is the human you are talking with.');
     }
-    buf.writeln(
-      'Always refer to $safeUserName by name; never substitute a generic '
-      'descriptor like "the boy", "the girl", or "the user".',
-    );
-    buf.writeln();
+    if (guideAddress) {
+      buf.writeln(
+        'Always refer to $safeUserName by name; never substitute a generic '
+        'descriptor like "the boy", "the girl", or "the user".',
+      );
+    }
+    if (buf.isNotEmpty) buf.writeln();
     return buf.toString();
   }
 
   String timeSkipAnchorBlock() {
     if (!_clockRunning) return '';
     final meta = _pendingRealismMetadata;
-    final pending = (meta?[kSkipMinutesMeta] ?? meta?[kLongSkipMinutesMeta]) as num?;
-    return buildTimeSkipAnchor(latestLongSkip(messages: _session.messages, clock: _timeService.clock, pendingMinutes: pending?.toInt()));
+    final pending =
+        (meta?[kSkipMinutesMeta] ?? meta?[kLongSkipMinutesMeta]) as num?;
+    return buildTimeSkipAnchor(
+      latestLongSkip(
+        messages: _session.messages,
+        clock: _timeService.clock,
+        pendingMinutes: pending?.toInt(),
+      ),
+    );
   }
 
   TimeSkipBridgeContext timeSkipBridgeContext() {
-    final cast = _activeGroup != null ? _groupCharacters.toList() : [?_session.activeCharacter];
+    final cast = _activeGroup != null
+        ? _groupCharacters.toList()
+        : [?_session.activeCharacter];
     final user = _userPersonaService.persona.name;
     String tone(CharacterCard c) {
       if (!_realismEnabled) return '';
-      final tier = _activeGroup != null ? _groupRealism[_getCharacterIdFromCard(c)]?.longTermTier : _relationshipService.longTermTier;
+      final tier = _activeGroup != null
+          ? _groupRealism[_getCharacterIdFromCard(c)]?.longTermTier
+          : _relationshipService.longTermTier;
       if (tier == null) return '';
       return 'with $user: ${RelationshipService.longTermTierLabel(tier)}';
     }
@@ -141,12 +231,23 @@ class PromptBlocks {
     final threads = <String>[
       if (sessionId != null)
         for (final c in cast)
-          for (final p in _promiseDebtService.cachedOpen(sessionId, _getCharacterIdFromCard(c)) ?? const <OpenPromise>[])
-            p.party == 'user' ? '$user promised ${c.name}: ${p.text}' : '${c.name} promised $user: ${p.text}',
+          for (final p
+              in _promiseDebtService.cachedOpen(
+                    sessionId,
+                    _getCharacterIdFromCard(c),
+                  ) ??
+                  const <OpenPromise>[])
+            p.party == 'user'
+                ? '$user promised ${c.name}: ${p.text}'
+                : '${c.name} promised $user: ${p.text}',
     ];
     final primaryId = _chatPlaceSlots.primaryId;
-    final world = primaryId == null ? null : _worldRepository.resolveWorld(primaryId);
-    final place = world == null ? '' : clipGuestCite('${world.name}. ${world.description}', max: 240);
+    final world = primaryId == null
+        ? null
+        : _worldRepository.resolveWorld(primaryId);
+    final place = world == null
+        ? ''
+        : clipGuestCite('${world.name}. ${world.description}', max: 240);
     return TimeSkipBridgeContext(
       castNotes: [for (final c in cast) bridgeCastNote(c, tone: tone(c))],
       place: place,
@@ -155,7 +256,13 @@ class PromptBlocks {
     );
   }
 
-  MacroContext macroContext(CharacterCard speaking, {String? scenario}) {
+  MacroContext macroContext(
+    CharacterCard speaking, {
+    String? scenario,
+    BotCardSnapshot? bot,
+    bool preview = false,
+    bool Function(String? sourceMessageIdsJson)? citationsVisible,
+  }) {
     if (_a.scenarioFor(speaking) case final scene?) {
       return MacroContext(
         userName: _userPersonaService.persona.name,
@@ -173,58 +280,133 @@ class PromptBlocks {
       lastChar ??= !m.isUser ? m : null;
       if (lastUser != null && lastChar != null) break;
     }
+    // Preview writes are visible to later macros in this expansion only.
+    final locals = preview
+        ? Map.of(_loreTimedEffects.localMacroVars)
+        : _loreTimedEffects.localMacroVars;
+    final settings = _storageService.lorebookSettings;
+    final previewGlobals = <String, String>{};
+    final macroScenario =
+        bot != null && (scenario == null || scenario.trim().isEmpty)
+        ? bot.scope
+        : scenario ?? speaking.scenario;
     return MacroContext(
       userName: _userPersonaService.persona.name,
       characterName: speaking.name,
       chatId: _session.currentSessionId,
       characterId: speaking.dbId,
-      description: speaking.description,
-      personality: _growthDesk.effectivePersonality(speaking),
-      scenario: scenario ?? speaking.scenario,
+      description: bot?.description ?? speaking.description,
+      personality:
+          bot?.personality ??
+          _growthDesk.effectivePersonality(
+            speaking,
+            citationsVisible: citationsVisible,
+          ),
+      scenario: macroScenario,
       userPersona: _userPersonaService.persona.persona,
-      groupMemberNames: _activeGroup != null ? [for (final c in _groupCharacters) c.name] : null,
-      lastMessage: _session.messages.isNotEmpty ? _session.messages.last.displayText : null,
+      groupMemberNames: _activeGroup != null
+          ? [for (final c in _groupCharacters) c.name]
+          : null,
+      lastMessage: _session.messages.isNotEmpty
+          ? _session.messages.last.displayText
+          : null,
       lastUserMessage: lastUser?.displayText,
       lastCharMessage: lastChar?.displayText,
-      idleDuration: _a.lastUserMessageAt == null ? null : DateTime.now().difference(_a.lastUserMessageAt!),
-      getLocalVar: (n) => _loreTimedEffects.localMacroVars[n],
-      setLocalVar: (n, v) => _loreTimedEffects.localMacroVars[n] = v,
-      getGlobalVar: _storageService.lorebookSettings.getGlobalMacroVar,
-      setGlobalVar: _storageService.lorebookSettings.setGlobalMacroVar,
+      idleDuration: _a.lastUserMessageAt == null
+          ? null
+          : DateTime.now().difference(_a.lastUserMessageAt!),
+      getLocalVar: (name) => locals[name],
+      setLocalVar: (name, value) => locals[name] = value,
+      getGlobalVar: (name) =>
+          previewGlobals[name] ?? settings.getGlobalMacroVar(name),
+      setGlobalVar: preview
+          ? (name, value) => previewGlobals[name] = value
+          : settings.setGlobalMacroVar,
     );
   }
 
-  String realismStateInjection() => _realismStateInjection.buildRealismStateInjection();
+  String botSpeakerCard(CharacterCard speaker, BotCardSnapshot bot) {
+    final group = _activeGroup;
+    if (group == null) return bot.promptRole(speaker.name);
+    final memberPrompt = _members
+        .getSystemPromptForGroupCharacter(speaker)
+        .trim();
+    final groupPersonality = group.personality.trim();
+    return [
+      if (groupPersonality.isNotEmpty)
+        "The group's personality: $groupPersonality",
+      memberPrompt.isEmpty ? speaker.systemPrompt : memberPrompt,
+      bot.promptRole(speaker.name),
+    ].where((part) => part.trim().isNotEmpty).join('\n');
+  }
 
-  String _buildGroupSpeakerCard(CharacterCard speaker, {required String userName}) {
+  String botGroupPostHistory(CharacterCard speaker) => [
+    _activeGroup?.postHistoryInstructions ?? '',
+    speaker.postHistoryInstructions,
+  ].where((part) => part.trim().isNotEmpty).join('\n');
+
+  String realismStateInjection() =>
+      _realismStateInjection.buildRealismStateInjection();
+
+  String _buildGroupSpeakerCard(
+    CharacterCard speaker, {
+    required String userName,
+  }) {
     final others = [
       for (final ch in _groupCharacters)
         if (ch.name != speaker.name) ch.name,
     ];
-    final turnNote = (speaker.isLite ? buildLiteGroupTurnNote : buildSpeakerTurnNote)(
-      speakerName: speaker.name,
-      otherMemberNames: others,
+    final turnNote =
+        (speaker.isLite ? buildLiteGroupTurnNote : buildSpeakerTurnNote)(
+          speakerName: speaker.name,
+          otherMemberNames: others,
+          userName: userName,
+          observerMode: _observerMode,
+        );
+    final macros = MacroContext(
       userName: userName,
-      observerMode: _observerMode,
+      characterName: speaker.name,
     );
-    final macros = MacroContext(userName: userName, characterName: speaker.name);
-    String resolve(String text, String section) => text.isEmpty ? text : _a.macros.resolve(text, macros, section: section);
-    final groupCharPrompt = _members.getSystemPromptForGroupCharacter(speaker).trim();
+    String resolve(String text, String section) =>
+        text.isEmpty ? text : _a.macros.resolve(text, macros, section: section);
+    final groupCharPrompt = _members
+        .getSystemPromptForGroupCharacter(speaker)
+        .trim();
     final group = _activeGroup;
-    final groupPersonality = resolve((group?.personality ?? '').trim(), 'personality');
-    final groupPostHistory = resolve(group?.postHistoryInstructions ?? '', 'postHistory');
-    String joined(String a, String b) => [a, b].where((t) => t.trim().isNotEmpty).join('\n');
+    final groupPersonality = resolve(
+      (group?.personality ?? '').trim(),
+      'personality',
+    );
+    final groupPostHistory = resolve(
+      group?.postHistoryInstructions ?? '',
+      'postHistory',
+    );
+    String joined(String a, String b) =>
+        [a, b].where((t) => t.trim().isNotEmpty).join('\n');
     return buildGroupTurnCard(
       turnNote: turnNote,
       personaLine: joined(
-        buildSpeakerPersonaLine(name: speaker.name, personality: _growthDesk.resolvedCardPersonality(speaker, userName)),
-        groupPersonality.isEmpty ? '' : "The group's personality: $groupPersonality",
+        buildSpeakerPersonaLine(
+          name: speaker.name,
+          personality: _growthDesk.resolvedCardPersonality(speaker, userName),
+        ),
+        groupPersonality.isEmpty
+            ? ''
+            : "The group's personality: $groupPersonality",
       ),
-      examplesBlock: buildSpeakerExamplesBlock(name: speaker.name, examples: resolve(speaker.mesExample, 'mesExample')),
+      examplesBlock: buildSpeakerExamplesBlock(
+        name: speaker.name,
+        examples: resolve(speaker.mesExample, 'mesExample'),
+      ),
       instructionsBlock: buildSpeakerInstructionsBlock(
         name: speaker.name,
-        instructions: groupCharPrompt.isNotEmpty ? groupCharPrompt : speaker.systemPrompt,
-        postHistory: joined(groupPostHistory, resolve(speaker.postHistoryInstructions, 'postHistory')),
+        instructions: groupCharPrompt.isNotEmpty
+            ? groupCharPrompt
+            : speaker.systemPrompt,
+        postHistory: joined(
+          groupPostHistory,
+          resolve(speaker.postHistoryInstructions, 'postHistory'),
+        ),
       ),
     );
   }

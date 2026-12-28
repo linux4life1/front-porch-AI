@@ -2,13 +2,11 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Opt out of Flutter's experimental "merged platform/UI thread" (default ON
-	     in the 3.41.x engine). Left on, the app process launches but the window
-	     never presents on a Finder/dock (LaunchServices) launch — it only renders
-	     via `open`/`flutter run`. The stable separate-thread model renders
-	     reliably in all launch paths. -->
+	<!-- window_manager 0.7.x calls AppKit through FFI. Run Dart window
+	     operations on the platform thread so AppKit receives them on main.
+	     Recheck Finder and Dock launches when changing this setting. -->
 	<key>FLTEnableMergedPlatformUIThread</key>
-	<false/>
+	<true/>
 	<!-- Draw with Skia, not Impeller. Impeller's glyph texture on macOS comes
 	     out smeared or ghosted while the GPU is busy or memory is tight, which
 	     is every moment a local model is loaded and reading a prompt

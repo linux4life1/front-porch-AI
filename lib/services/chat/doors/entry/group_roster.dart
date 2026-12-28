@@ -67,6 +67,9 @@ class GroupRoster {
 
     final mid = await createGroupMember(_activeGroup!.id, character, asLite: asLite);
 
+    if (BotCardSnapshot.fromCard(character) case final bot?) {
+      _d.sessions().genSettings.groupBots[mid] = bot;
+    }
     if (ScenarioCardSnapshot.fromCard(character) case final scenario?) {
       _d.sessions().genSettings.groupScenarios[mid] = scenario;
     }

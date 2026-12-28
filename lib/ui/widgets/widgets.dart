@@ -63,6 +63,7 @@ export 'db_corruption_overlay.dart';
 export 'migration_overlay.dart';
 
 export 'expanded_editor_dialog.dart';
+export 'expandable_text_field.dart';
 export 'realism_progress_row.dart';
 export 'needs_bar.dart';
 export 'needs_clock_off_note.dart';

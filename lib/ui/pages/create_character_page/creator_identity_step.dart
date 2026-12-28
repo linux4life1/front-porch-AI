@@ -16,7 +16,16 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import '../../dialogs/create_voice_button.dart';
+
 import 'package:flutter/material.dart';
+
+import '../../dialogs/cast_voices.dart';
+import 'package:provider/provider.dart';
+import 'package:front_porch_ai/services/tts_service.dart';
+import 'package:front_porch_ai/ui/widgets/character_voice_picker.dart';
+import 'package:front_porch_ai/ui/widgets/zonos_accent_fields.dart';
+import 'package:front_porch_ai/ui/widgets/zonos_voice_import_button.dart';
 import 'package:front_porch_ai/ui/widgets/scenario_card_type_field.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
@@ -42,6 +51,39 @@ class CreatorIdentityStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Future<void> changeVoice({DesktopVoiceSelection? selection, String? voice}) async {
+      if (voice != null && draft.pendingVoiceRestored && draft.voiceForSave == null) {
+        draft.ttsVoice = voice;
+        onChanged();
+        return;
+      }
+      if (draft.changingVoice) {
+        selection?.discard();
+        return;
+      }
+      final previous = draft.pendingVoice;
+      if (previous != null) {
+        draft.changingVoice = true;
+        onChanged();
+        try {
+          if (!await confirmPendingVoiceRelease(context, previous)) {
+            selection?.discard();
+            return;
+          }
+        } finally {
+          draft.changingVoice = false;
+          if (context.mounted) onChanged();
+        }
+      }
+      if (!context.mounted || !identical(previous, draft.pendingVoice)) {
+        selection?.discard();
+        return;
+      }
+      draft.replacePendingVoice(selection, alreadyReleased: true);
+      if (voice != null) draft.ttsVoice = voice;
+      onChanged();
+    }
+
     return CreatorStepFrame(
       children: [
         const CreatorStepTitle('Character Identity'),
@@ -61,15 +103,88 @@ class CreatorIdentityStep extends StatelessWidget {
         ),
         const SizedBox(height: 24),
 
-        ScenarioCardTypeField(
-          scenario: draft.isScenario,
-          onChanged: (value) {
-            draft.isScenario = value;
+        ScenarioCardTypeField.all(
+          mode: draft.cardMode,
+          onModeChanged: (value) {
+            draft.cardMode = value;
             onChanged();
           },
         ),
         const SizedBox(height: 20),
 
+        if (context.watch<TtsService?>() case final tts?) ...[
+          const CreatorInputLabel('Text-to-speech voice', required: false),
+          const SizedBox(height: 8),
+          if (draft.voiceForSave == null)
+            CharacterVoicePicker(
+              value: draft.ttsVoice,
+              onChanged: (voice) => changeVoice(voice: voice),
+            ),
+          const SizedBox(height: 8),
+          if (draft.voiceForSave == null) ZonosVoiceImportButton(onVoiceSelected: (id) => changeVoice(voice: id)),
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: draft.nameController,
+            builder: (context, value, _) {
+              final name = value.text.trim().isEmpty ? 'New character' : value.text.trim();
+              return CreateVoiceButton(
+                pending: draft.voiceForSave,
+                recovered: draft.pendingVoiceRestored ? draft.pendingVoice : null,
+                accent: draft.zonosAccent,
+                characterName: value.text.trim(),
+                voiceFor: draft.isScenario ? '$name (Scenario facilitator)' : name,
+                saveAction: 'Create Character',
+                onSelected: (voice) => changeVoice(selection: voice),
+              );
+            },
+          ),
+          if (draft.pendingVoice case final pending?)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text('${pending.name} · ${draft.voiceForSave == null ? 'Recovered voice' : 'Pending save'}'),
+              subtitle: draft.pendingVoiceRestored
+                  ? const Text('Re-enter any unsaved card edits before saving.')
+                  : pending.undoLabel(draft.ttsVoice, 'Create Character'),
+              trailing: Wrap(
+                children: [
+                  if (draft.voiceForSave == null)
+                    TextButton(
+                      onPressed: () {
+                        draft.useRecoveredVoice = true;
+                        onChanged();
+                      },
+                      child: const Text('Use recovered voice'),
+                    ),
+                  TextButton(onPressed: () => changeVoice(), child: Text(draft.voiceForSave == null ? 'Discard' : 'Undo')),
+                ],
+              ),
+            ),
+          if (tts.supportsZonos || draft.zonosAccent != null)
+            ZonosAccentFields(
+              value: draft.zonosAccent,
+              voiceKey: draft.ttsVoice,
+              pendingVoice: draft.voiceForSave,
+              onChanged: (accent) {
+                draft.zonosAccent = accent;
+                onChanged();
+              },
+            ),
+          const SizedBox(height: 20),
+        ],
+        if (draft.isScenario)
+          CastEditorButton(
+            cast: draft.voiceCast,
+            opening: draft.firstMessageController,
+            name: draft.nameController,
+            setting: draft.scenarioController,
+            description: draft.descriptionController,
+            personality: draft.personalityController,
+            narrator: draft.ttsVoice,
+            accent: draft.zonosAccent,
+            onChanged: (value) {
+              draft.voiceCast = value;
+              onChanged();
+            },
+          ),
         const CreatorInputLabel('Tags', required: false),
         const SizedBox(height: 8),
         Wrap(

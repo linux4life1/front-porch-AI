@@ -14,17 +14,25 @@ import 'backporch_user.dart';
 
 const String kStoopWorldTypes = 'solo,group,world';
 
-bool stoopWorldClimateEnabled(Map<String, dynamic> envelope) => readWorldClimateEnabled(envelope) ?? true;
+bool stoopWorldClimateEnabled(Map<String, dynamic> envelope) =>
+    readWorldClimateEnabled(envelope) ?? true;
 
 class StoopCreatorRef {
   final String id;
   final String displayName;
 
   final String? verification;
-  const StoopCreatorRef({required this.id, required this.displayName, this.verification});
+  const StoopCreatorRef({
+    required this.id,
+    required this.displayName,
+    this.verification,
+  });
 
-  factory StoopCreatorRef.fromJson(Map<String, dynamic> j) =>
-      StoopCreatorRef(id: j['id'] as String? ?? '', displayName: j['displayName'] as String? ?? '', verification: stoopVerificationOf(j['verification']));
+  factory StoopCreatorRef.fromJson(Map<String, dynamic> j) => StoopCreatorRef(
+    id: j['id'] as String? ?? '',
+    displayName: j['displayName'] as String? ?? '',
+    verification: stoopVerificationOf(j['verification']),
+  );
 }
 
 class StoopCard {
@@ -49,6 +57,9 @@ class StoopCard {
 
   final int? tokenCount;
 
+  /// Server-derived card mode (bot / scenario); null or unknown = ordinary.
+  final String? cardMode;
+
   const StoopCard({
     required this.id,
     required this.name,
@@ -62,6 +73,7 @@ class StoopCard {
     this.originalCreator,
     required this.primaryAssetId,
     this.tokenCount,
+    this.cardMode,
     this.card = const {},
     this.climateEnabled,
   });
@@ -69,22 +81,24 @@ class StoopCard {
   bool get isGroup => type == 'GROUP';
   bool get isWorld => type == 'WORLD';
 
-  StoopCard withStats({required int score, required int downloadCount}) => StoopCard(
-    id: id,
-    name: name,
-    summary: summary,
-    type: type,
-    nsfw: nsfw,
-    score: score,
-    downloadCount: downloadCount,
-    modPick: modPick,
-    creator: creator,
-    originalCreator: originalCreator,
-    primaryAssetId: primaryAssetId,
-    tokenCount: tokenCount,
-    card: card,
-    climateEnabled: climateEnabled,
-  );
+  StoopCard withStats({required int score, required int downloadCount}) =>
+      StoopCard(
+        id: id,
+        name: name,
+        summary: summary,
+        type: type,
+        nsfw: nsfw,
+        score: score,
+        downloadCount: downloadCount,
+        modPick: modPick,
+        creator: creator,
+        originalCreator: originalCreator,
+        primaryAssetId: primaryAssetId,
+        tokenCount: tokenCount,
+        cardMode: cardMode,
+        card: card,
+        climateEnabled: climateEnabled,
+      );
 
   factory StoopCard.fromJson(Map<String, dynamic> j) => StoopCard(
     id: j['id'] as String? ?? '',
@@ -95,11 +109,19 @@ class StoopCard {
     score: (j['score'] as num?)?.toInt() ?? 0,
     downloadCount: (j['downloadCount'] as num?)?.toInt() ?? 0,
     modPick: j['modPick'] as bool? ?? false,
-    creator: j['creator'] is Map<String, dynamic> ? StoopCreatorRef.fromJson(j['creator'] as Map<String, dynamic>) : null,
-    originalCreator: (j['originalCreator'] as String?)?.trim().isNotEmpty == true ? (j['originalCreator'] as String).trim() : null,
+    creator: j['creator'] is Map<String, dynamic>
+        ? StoopCreatorRef.fromJson(j['creator'] as Map<String, dynamic>)
+        : null,
+    originalCreator:
+        (j['originalCreator'] as String?)?.trim().isNotEmpty == true
+        ? (j['originalCreator'] as String).trim()
+        : null,
     primaryAssetId: j['primaryAssetId'] as String?,
     tokenCount: (j['tokenCount'] as num?)?.toInt(),
-    card: j['card'] is Map ? Map<String, dynamic>.from(j['card'] as Map) : const {},
+    cardMode: j['cardMode'] as String?,
+    card: j['card'] is Map
+        ? Map<String, dynamic>.from(j['card'] as Map)
+        : const {},
     climateEnabled: readWorldClimateEnabled(j),
   );
 }
@@ -114,7 +136,11 @@ class StoopCardStats {
   final String cardId;
   final int score;
   final int downloadCount;
-  const StoopCardStats({required this.cardId, required this.score, required this.downloadCount});
+  const StoopCardStats({
+    required this.cardId,
+    required this.score,
+    required this.downloadCount,
+  });
 
   factory StoopCardStats.fromJson(Map<String, dynamic> j) => StoopCardStats(
     cardId: j['cardId'] as String? ?? '',
@@ -126,7 +152,10 @@ class StoopCardStats {
     var hit = false;
     for (var i = 0; i < cards.length; i++) {
       if (cards[i].id == cardId) {
-        cards[i] = cards[i].withStats(score: score, downloadCount: downloadCount);
+        cards[i] = cards[i].withStats(
+          score: score,
+          downloadCount: downloadCount,
+        );
         hit = true;
       }
     }
@@ -138,12 +167,18 @@ class StoopBrowsePage {
   final int total;
   final int page;
   final List<StoopCard> items;
-  const StoopBrowsePage({required this.total, required this.page, required this.items});
+  const StoopBrowsePage({
+    required this.total,
+    required this.page,
+    required this.items,
+  });
 
   factory StoopBrowsePage.fromJson(Map<String, dynamic> j) => StoopBrowsePage(
     total: (j['total'] as num?)?.toInt() ?? 0,
     page: (j['page'] as num?)?.toInt() ?? 0,
-    items: ((j['items'] as List?) ?? const []).map((e) => StoopCard.fromJson(e as Map<String, dynamic>)).toList(),
+    items: ((j['items'] as List?) ?? const [])
+        .map((e) => StoopCard.fromJson(e as Map<String, dynamic>))
+        .toList(),
   );
 }
 
@@ -158,6 +193,9 @@ class StoopCardDetail {
   final int version;
 
   final int? tokenCount;
+
+  /// Server-derived card mode (bot / scenario); null or unknown = ordinary.
+  final String? cardMode;
   final StoopCreatorRef? creator;
 
   final String? originalCreator;
@@ -182,6 +220,7 @@ class StoopCardDetail {
     required this.downloadCount,
     required this.version,
     this.tokenCount,
+    this.cardMode,
     required this.creator,
     this.originalCreator,
     required this.card,
@@ -205,8 +244,14 @@ class StoopCardDetail {
     downloadCount: (j['downloadCount'] as num?)?.toInt() ?? 0,
     version: (j['version'] as num?)?.toInt() ?? 1,
     tokenCount: (j['tokenCount'] as num?)?.toInt(),
-    creator: j['creator'] is Map<String, dynamic> ? StoopCreatorRef.fromJson(j['creator'] as Map<String, dynamic>) : null,
-    originalCreator: (j['originalCreator'] as String?)?.trim().isNotEmpty == true ? (j['originalCreator'] as String).trim() : null,
+    cardMode: j['cardMode'] as String?,
+    creator: j['creator'] is Map<String, dynamic>
+        ? StoopCreatorRef.fromJson(j['creator'] as Map<String, dynamic>)
+        : null,
+    originalCreator:
+        (j['originalCreator'] as String?)?.trim().isNotEmpty == true
+        ? (j['originalCreator'] as String).trim()
+        : null,
     card: (j['card'] as Map<String, dynamic>?) ?? const {},
     tags: ((j['tags'] as List?) ?? const []).map((e) => e.toString()).toList(),
     primaryAssetId: j['primaryAssetId'] as String?,

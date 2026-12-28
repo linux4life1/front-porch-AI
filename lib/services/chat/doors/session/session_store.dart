@@ -21,6 +21,7 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/avatar_gallery.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 
+import '../../../storage/settings/tts_settings.dart';
 import 'context_window.dart';
 import 'group_session_config.dart';
 import 'group_state_load.dart';
@@ -79,10 +80,15 @@ class SessionStore {
     final session = _d.session;
     if (session.activeGroup == null) {
       return ChatGenerationSettings(
+        soloBot: BotCardSnapshot.fromCard(session.activeCharacter),
         soloScenario: ScenarioCardSnapshot.fromCard(session.activeCharacter),
       );
     }
     return ChatGenerationSettings(
+      groupBots: {
+        for (final member in session.groupCharacters)
+          session.characterIdFor(member): ?BotCardSnapshot.fromCard(member),
+      },
       groupScenarios: {
         for (final member in session.groupCharacters)
           session.characterIdFor(member): ?ScenarioCardSnapshot.fromCard(
@@ -91,6 +97,10 @@ class SessionStore {
       },
     );
   }
+
+  TtsSettings get voiceSettings => _d.services.storage.ttsSettings;
+  ChatSessionState get voiceSession => _d.session;
+  void notifyCastChanged() => _d.notify();
 
   ScenarioCardSnapshot? scenarioFor(CharacterCard? speaker) {
     if (speaker == null) return null;
@@ -101,6 +111,15 @@ class SessionStore {
           : null;
     }
     return genSettings.groupScenarios[session.characterIdFor(speaker)];
+  }
+
+  BotCardSnapshot? botFor(CharacterCard? speaker) {
+    if (speaker == null) return null;
+    final session = _d.session;
+    if (session.activeGroup == null) {
+      return identical(session.activeCharacter, speaker) ? genSettings.soloBot : null;
+    }
+    return genSettings.groupBots[session.characterIdFor(speaker)];
   }
 
   ChatThemeOverrides themeOverrides = ChatThemeOverrides();
@@ -156,6 +175,8 @@ class SessionStore {
   }
 
   void setGenSettings(ChatGenerationSettings value) {
+    value.soloBot = genSettings.soloBot;
+    value.groupBots = Map.of(genSettings.groupBots);
     value.soloScenario = genSettings.soloScenario;
     value.groupScenarios = Map.of(genSettings.groupScenarios);
     genSettings = value;

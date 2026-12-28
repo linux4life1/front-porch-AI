@@ -96,6 +96,8 @@ class WebChatRoutes {
 
   Future<shelf.Response> _setChatLorebook(shelf.Request request) async {
     final body = await _json(request);
+    final stale = _staleSession(body);
+    if (stale != null) return stale;
     final ok = await _facade.setChatLorebook(body['entries']);
     if (!ok) return JsonResponse.error(409, 'No active chat session');
     return JsonResponse.ok({'ok': true});
@@ -107,11 +109,12 @@ class WebChatRoutes {
   }
 
   shelf.Response _participantRealism(shelf.Request request, String id) {
-    final realism = _facade.participantRealism(id);
-    if (realism == null) {
-      return JsonResponse.error(404, 'Participant not found');
-    }
-    return JsonResponse.ok(realism);
+    // `null` when the id is not in the current chat's cast. The page can still
+    // be showing the previous chat's cast for one poll while another client
+    // switches chats (the sidebar follows the speaker, so it re-reads the
+    // panel). That id has no panel to show here, which is an empty answer, not
+    // a failed request.
+    return JsonResponse.ok(_facade.participantRealism(id));
   }
 
   Future<shelf.Response> _sessions(shelf.Request request) async => JsonResponse.ok({
@@ -159,6 +162,8 @@ class WebChatRoutes {
 
   Future<shelf.Response> _send(shelf.Request request) async {
     final body = await _json(request);
+    final stale = _staleSession(body);
+    if (stale != null) return stale;
     final text = body['text']?.toString() ?? '';
     final image = decodeChatSendImage(body['imageBase64']);
     if (text.trim().isEmpty && image == null) {
@@ -197,6 +202,8 @@ class WebChatRoutes {
 
   Future<shelf.Response> _regenerate(shelf.Request request) async {
     final body = await _json(request);
+    final stale = _staleSession(body);
+    if (stale != null) return stale;
     final target = body['target'];
     if (target != null && target != 'mainCharacter') {
       return JsonResponse.badRequest('unknown regenerate target');
@@ -210,13 +217,18 @@ class WebChatRoutes {
     return JsonResponse.ok({'status': 'ok'});
   }
 
-  shelf.Response _continue(shelf.Request request) {
+  Future<shelf.Response> _continue(shelf.Request request) async {
+    final body = await _json(request);
+    final stale = _staleSession(body);
+    if (stale != null) return stale;
     _facade.continueGeneration();
     return JsonResponse.ok({'status': 'ok'});
   }
 
   Future<shelf.Response> _fork(shelf.Request request) async {
     final body = await _json(request);
+    final stale = _staleSession(body);
+    if (stale != null) return stale;
     final index = body['index'];
     if (index is! int) return JsonResponse.badRequest('index is required');
     final sessionId = await _facade.fork(index);
@@ -228,12 +240,16 @@ class WebChatRoutes {
 
   Future<shelf.Response> _impersonate(shelf.Request request) async {
     final body = await _json(request);
+    final stale = _staleSession(body);
+    if (stale != null) return stale;
     _facade.impersonate(body['prefix']?.toString() ?? '');
     return JsonResponse.ok({'status': 'ok'});
   }
 
   Future<shelf.Response> _swipe(shelf.Request request) async {
     final body = await _json(request);
+    final stale = _staleSession(body);
+    if (stale != null) return stale;
     final index = body['messageIndex'];
     final direction = body['direction'];
     if (index is! int || direction is! int) {
@@ -254,6 +270,8 @@ class WebChatRoutes {
 
   Future<shelf.Response> _selectVariant(shelf.Request request) async {
     final body = await _json(request);
+    final stale = _staleSession(body);
+    if (stale != null) return stale;
     final index = body['messageIndex'];
     final variantIndex = body['variantIndex'];
     if (index is! int || variantIndex is! int) {
@@ -265,6 +283,8 @@ class WebChatRoutes {
 
   Future<shelf.Response> _edit(shelf.Request request) async {
     final body = await _json(request);
+    final stale = _staleSession(body);
+    if (stale != null) return stale;
     final index = body['index'];
     final text = body['text']?.toString();
     if (index is! int || text == null) {
@@ -276,6 +296,8 @@ class WebChatRoutes {
 
   Future<shelf.Response> _delete(shelf.Request request) async {
     final body = await _json(request);
+    final stale = _staleSession(body);
+    if (stale != null) return stale;
     final index = body['index'];
     if (index is! int) return JsonResponse.badRequest('index is required');
     _facade.delete(index);
@@ -284,6 +306,8 @@ class WebChatRoutes {
 
   Future<shelf.Response> _imageReview(shelf.Request request) async {
     final body = await _json(request);
+    final stale = _staleSession(body);
+    if (stale != null) return stale;
     final prompt = body['prompt']?.toString().trim();
     _facade.resolveImageReview((prompt == null || prompt.isEmpty) ? null : prompt);
     return JsonResponse.ok({'status': 'ok'});
@@ -291,6 +315,8 @@ class WebChatRoutes {
 
   Future<shelf.Response> _insertImage(shelf.Request request) async {
     final body = await _json(request);
+    final stale = _staleSession(body);
+    if (stale != null) return stale;
     final filename = body['filename']?.toString();
     if (filename == null || filename.trim().isEmpty) {
       return JsonResponse.badRequest('filename is required');
@@ -303,6 +329,8 @@ class WebChatRoutes {
 
   Future<shelf.Response> _reprocessNeeds(shelf.Request request) async {
     final body = await _json(request);
+    final stale = _staleSession(body);
+    if (stale != null) return stale;
     final index = body['index'];
     final critique = body['critique']?.toString().trim() ?? '';
     if (index is! int) return JsonResponse.badRequest('index is required');
@@ -318,6 +346,8 @@ class WebChatRoutes {
 
   Future<shelf.Response> _reprocessFeelings(shelf.Request request) async {
     final body = await _json(request);
+    final stale = _staleSession(body);
+    if (stale != null) return stale;
     final index = body['index'];
     if (index is! int) return JsonResponse.badRequest('index is required');
     return switch (await _facade.reprocessFeelings(index)) {
@@ -333,6 +363,8 @@ class WebChatRoutes {
 
   Future<shelf.Response> _revertNeedsReprocess(shelf.Request request) async {
     final body = await _json(request);
+    final stale = _staleSession(body);
+    if (stale != null) return stale;
     final index = body['index'];
     if (index is! int) return JsonResponse.badRequest('index is required');
     final ok = await _facade.revertNeedsReprocess(index);
@@ -342,6 +374,8 @@ class WebChatRoutes {
 
   Future<shelf.Response> _authorNote(shelf.Request request) async {
     final body = await _json(request);
+    final stale = _staleSession(body);
+    if (stale != null) return stale;
     final note = body['authorNote']?.toString() ?? '';
     final strength = body['strength'] is int ? body['strength'] as int : null;
     final enabled = body['enabled'] is bool ? body['enabled'] as bool : null;
@@ -351,7 +385,10 @@ class WebChatRoutes {
 
   Future<shelf.Response> _setThemeOverrides(shelf.Request request) async {
     final body = await _json(request);
-    final ok = await _facade.setThemeOverrides(body);
+    final stale = _staleSession(body);
+    if (stale != null) return stale;
+    final overrides = Map<String, dynamic>.of(body)..remove('sessionId');
+    final ok = await _facade.setThemeOverrides(overrides);
     if (!ok) return JsonResponse.error(400, 'No active session');
     return JsonResponse.ok({'status': 'ok'});
   }
@@ -364,6 +401,17 @@ class WebChatRoutes {
       return JsonResponse.badRequest('sessionId or action is required');
     }
     return JsonResponse.ok({'status': 'ok', 'sessionId': sessionId});
+  }
+
+  shelf.Response? _staleSession(Map<String, dynamic> body) {
+    if (!body.containsKey('sessionId') || body['sessionId'] == null) {
+      return null;
+    }
+    final expected = body['sessionId'];
+    if (expected is! String || expected.isEmpty || expected != _facade.currentSessionId) {
+      return JsonResponse.error(409, 'Chat switched to another conversation. Reload and try again.', extra: const {'code': 'stale_session'});
+    }
+    return null;
   }
 
   Future<Map<String, dynamic>> _json(shelf.Request request) async {

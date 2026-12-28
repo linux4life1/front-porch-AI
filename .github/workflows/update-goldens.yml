@@ -3,7 +3,7 @@ name: Update Goldens
 # Manual-only helper for the rebuilt pixel golden system (recreated
 # 2026-12-06; the pre-#788 copy is in git history). Pixel goldens must be
 # regenerated on the EXACT runner image the `Widget Golden Tests` job in
-# ci.yml uses — ubuntu-24.04 + Flutter 3.47.7 — so the bytes match. The
+# ci.yml uses — ubuntu-24.04 + Flutter 3.50.3 — so the bytes match. The
 # pre-#788 baselines were authored on ubuntu-latest (which rolled to 26.04
 # on 2026-11-14) and every one of them was orphaned by the change; this
 # workflow's whole reason to pin 24.04 is to end that drift for good.
@@ -38,10 +38,15 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v7
 
+      - name: Install native window build dependencies
+        uses: ./.github/actions/linux-desktop-deps
+        with:
+          packages: pkg-config libgtk-3-dev libx11-dev libxi-dev
+
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.7'
+          flutter-version: '3.50.3'
           channel: 'stable'
           cache: true
 
@@ -127,7 +132,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.7'
+          flutter-version: '3.50.3'
           channel: 'stable'
           cache: true
 

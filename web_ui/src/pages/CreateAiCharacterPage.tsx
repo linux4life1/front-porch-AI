@@ -10,6 +10,9 @@
 // (?greetings=<id>, so a reload keeps it), and Save & Finish on the Review
 // step closes the creator at Home.
 
+import { usePendingVoice } from '../components/voiceMedia/voiceCreationApi';
+import { accentConflict, type ZonosAccent } from '../components/ZonosAccentFields';
+import { loadReviewDetail, saveFields } from '../components/aichargen/reviewApi';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { PersonaSeedNote, usePersonaSeed } from '../components/library/PersonaConvertDialogs';
@@ -80,6 +83,12 @@ export function CreateAiCharacterPage() {
   const realism = useRef<RealismStepHandle>(null);
   const profile = useRef<ProfileStepHandle>(null);
   const review = useRef<ReviewStepHandle>(null);
+  const pendingVoice = usePendingVoice(createdId ? `character:${createdId}` : undefined);
+  const [voiceOverride, setVoiceOverride] = useState<{ id: string; voice: string; expected: string } | null>(null);
+  const [accentEdit, setAccentEdit] = useState<{ id: string; value: ZonosAccent | null; baseline: ZonosAccent | null }>();
+  const [takeBaseline, setTakeBaseline] = useState<{ draft: string; expected: string }>();
+  const [conflict, setConflict] = useState<{ id: string; voice: string }>();
+  const [savingVoice, setSavingVoice] = useState(false);
   const [available, setAvailable] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [steps, setSteps] = useState<string[]>([]);
@@ -101,7 +110,8 @@ export function CreateAiCharacterPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [personaSeed]);
   const { prompt, leaveWithoutAsking } = useUnsavedChanges(
-    !createdId && !pending && JSON.stringify(form) !== JSON.stringify(withSeed(DEFAULT_FORM)),
+    (createdId != null && (voiceOverride?.id === createdId || accentEdit?.id === createdId)) ||
+    (pendingVoice.pending !== null && !pendingVoice.pending.restored) || (!createdId && !pending && JSON.stringify(form) !== JSON.stringify(withSeed(DEFAULT_FORM))),
   );
 
   useEffect(() => {
@@ -232,21 +242,67 @@ export function CreateAiCharacterPage() {
       setError(e instanceof ApiError ? e.message : 'The rest could not be started. Try again.');
     }
   };
-  const held = busy || writing;
+  const held = busy || writing || savingVoice || pendingVoice.busy;
 
   const toRealism = async () => {
     await greetings.current?.flush();
     setStep(REALISM);
   };
+  const manual = voiceOverride?.id === createdId ? voiceOverride : null;
+  const choice = pendingVoice.pending?.target === `character:${createdId}` ? pendingVoice.pending : null;
+  const finishButton = useRef<HTMLButtonElement>(null);
+  const resolveConflict = async (reapply: boolean | null) => {
+    if (!conflict || conflict.id !== createdId || savingVoice) return;
+    setSavingVoice(true);
+    try {
+      setConflict(undefined);
+      setError('');
+      if (reapply === null || (!reapply && choice && !await pendingVoice.select(null))) return;
+      review.current?.updateSavedVoice(conflict.voice);
+      setVoiceOverride(reapply && manual && !choice ? { ...manual, expected: conflict.voice } : null);
+      setTakeBaseline(reapply && choice ? { draft: choice.draft, expected: conflict.voice } : undefined);
+    } finally {
+      setSavingVoice(false);
+      requestAnimationFrame(() => finishButton.current?.focus());
+    }
+  };
   const saveAndFinish = async () => {
+    if (savingVoice || pendingVoice.isChanging()) return;
+    setSavingVoice(true);
+    let expected: string | undefined;
     try {
       await review.current?.flush();
-    } catch {
-      setError('Your last edit could not be saved. Try again.');
-      return;
+      if (createdId && (choice || manual || accentEdit?.id === createdId)) {
+        expected = choice
+          ? (takeBaseline?.draft === choice.draft ? takeBaseline.expected : review.current?.savedVoice() ?? '')
+          : manual?.expected;
+        await saveFields(createdId, {
+          ...(choice ? { voiceCreation: choice, expectedVoice: expected } : manual ? { ttsVoice: manual.voice, expectedVoice: expected } : {}),
+          ...(accentEdit?.id === createdId ? { zonosAccent: accentEdit.value, expectedAccent: accentEdit.baseline } : {}),
+        });
+      }
+      pendingVoice.select(null, true);
+      setStartedFrom(null);
+      leaveWithoutAsking();
+      navigate('/');
+    } catch (e) {
+      if (createdId && (expected !== undefined || accentEdit?.id === createdId)) {
+        const fresh = await loadReviewDetail(createdId).catch(() => null);
+        if (fresh && accentEdit?.id === createdId && accentConflict(accentEdit.baseline, accentEdit.value, fresh.zonosAccent)) {
+          review.current?.updateSavedAccent(fresh.zonosAccent);
+          setAccentEdit(undefined);
+          setError('The saved accent changed. Review it, then choose your accent again.');
+          return;
+        } else if (fresh && expected !== undefined && fresh.ttsVoice !== expected) {
+          setConflict({ id: createdId, voice: fresh.ttsVoice });
+          setError('');
+          return;
+        }
+      }
+      setError(e instanceof ApiError ? e.message : 'Your last edit could not be saved. Try again.');
+    } finally {
+      setSavingVoice(false);
     }
-    setStartedFrom(null);
-    navigate('/');
   };
   const savedStep = step === GREETINGS || step === REALISM || step === REVIEW;
 
@@ -255,7 +311,7 @@ export function CreateAiCharacterPage() {
       {prompt}
       <div className="cg-bar">
         <header className="page-head cg-head">
-          <button type="button" className="ghost cg-library" aria-label="Library" onClick={() => navigate('/')}>
+          <button type="button" className="ghost cg-library" aria-label="Library" disabled={savingVoice || pendingVoice.busy} onClick={() => navigate('/')}>
             <ArrowLeft />
             <span className="cg-library-label">Library</span>
           </button>
@@ -278,7 +334,7 @@ export function CreateAiCharacterPage() {
             <p className="muted">No LLM backend is ready — start or connect a model on the Models page first.</p>
           )}
 
-          <div className="wizard-body">
+          <div className="wizard-body" aria-busy={savingVoice} ref={(node) => { if (node) node.inert = savingVoice || pendingVoice.busy; }}>
             {step === 0 && (
               <div className="cg-config">
                 <div className="cg-intro">
@@ -408,12 +464,37 @@ export function CreateAiCharacterPage() {
             )}
 
             {step === REVIEW && createdId && (
-              <ReviewStep ref={review} characterId={createdId} onWritingChange={setWriting} />
+              <ReviewStep ref={review} characterId={createdId} onWritingChange={setWriting}
+                pendingVoice={choice}
+                accent={accentEdit?.id === createdId ? accentEdit.value : undefined}
+                onAccentChanged={(value) => setAccentEdit({ id: createdId, value,
+                  baseline: accentEdit?.id === createdId ? accentEdit.baseline : review.current?.savedAccent() ?? null })}
+                conflict={conflict?.id === createdId ? conflict.voice : undefined}
+                resolveConflict={resolveConflict}
+                onCreatedVoice={async (value) => {
+                  const expected = review.current?.savedVoice();
+                  if (await pendingVoice.select(value)) {
+                    setTakeBaseline(value && expected !== undefined ? { draft: value.draft, expected } : undefined);
+                    setConflict(undefined);
+                    setError('');
+                    return true;
+                  }
+                  return false;
+                }}
+                voiceOverride={manual?.voice}
+                onVoiceSelected={async (voice, expected) => {
+                  if (await pendingVoice.select(null)) {
+                    setVoiceOverride({ id: createdId, voice, expected });
+                    setTakeBaseline(undefined);
+                    setConflict(undefined);
+                    setError('');
+                  }
+                }} />
             )}
             {step === REVIEW && !createdId && (
               <p className="muted">Generate a character first; its review opens here.</p>
             )}
-            {step === REVIEW && error && <p className="error">{error}</p>}
+            {step === REVIEW && (pendingVoice.error || error) && <p className="error" role="alert">{pendingVoice.error || error}</p>}
           </div>
         </div>
       </div>
@@ -423,7 +504,7 @@ export function CreateAiCharacterPage() {
           <button
             type="button"
             className="cg-back"
-            disabled={savedStep ? writing : held}
+            disabled={savingVoice || pendingVoice.busy || (savedStep ? writing : held)}
             onClick={() => setStep(step - 1)}
           >
             <ArrowLeft />
@@ -433,8 +514,8 @@ export function CreateAiCharacterPage() {
         {step === REVIEW ? (
           <button
             type="button"
-            className="cg-next cg-save-check"
-            disabled={writing || !createdId}
+            ref={finishButton} className="cg-next cg-save-check"
+            disabled={held || !createdId}
             onClick={() => void saveAndFinish()}
           >
             <CheckIcon /> Save &amp; Finish

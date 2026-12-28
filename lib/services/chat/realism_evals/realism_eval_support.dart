@@ -27,6 +27,7 @@ import 'package:front_porch_ai/services/chat/pass_support.dart';
 import 'package:front_porch_ai/services/chat/realism_evals.dart';
 import 'package:front_porch_ai/services/chat/realism_evals/heat_apply.dart';
 import 'package:front_porch_ai/services/chat/realism_prompt_builder.dart';
+import 'package:front_porch_ai/services/chat/realism_snapshot.dart';
 import 'package:front_porch_ai/services/chat/realism_tools.dart';
 import 'package:front_porch_ai/services/chat/realism_verification.dart';
 import 'package:front_porch_ai/services/chat/today_line_tag.dart';
@@ -39,10 +40,16 @@ class RealismEvalSupport {
   Future<void> applyEmotionalResults(String text, {required bool applyArousal}) async {
     if (evals.isEvalCancelled()) return;
     final emotionMatch = RegExp(r'"emotion"\s*:\s*"([^"]+)"').firstMatch(text);
-    final intensityMatch = RegExp(r'"emotion_intensity"\s*:\s*"([^"]+)"').firstMatch(text);
+    final intensityMatch = RegExp(
+      r'"emotion_intensity"\s*:\s*"([^"]+)"',
+    ).firstMatch(text);
     if (emotionMatch != null) {
-      final causeMatch = RegExp(r'"emotion_cause"\s*:\s*"([^"]*)"').firstMatch(text);
-      final changeMatch = RegExp(r'"emotion_change"\s*:\s*"?([A-Za-z]+)"?').firstMatch(text);
+      final causeMatch = RegExp(
+        r'"emotion_cause"\s*:\s*"([^"]*)"',
+      ).firstMatch(text);
+      final changeMatch = RegExp(
+        r'"emotion_change"\s*:\s*"?([A-Za-z]+)"?',
+      ).firstMatch(text);
       final stored = MoodState(
         label: evals.getCharacterEmotion(),
         intensity: evals.getEmotionIntensity(),
@@ -251,6 +258,15 @@ class RealismEvalSupport {
 
     int trustDelta = 0;
     final trDelta = evals.extractJsonInt(text, 'trust_delta');
+    if (relDelta != null || trDelta != null) {
+      final pending = evals.getPendingRealismMetadata() ?? <String, dynamic>{};
+      pending.putIfAbsent(
+        kTrustPreJudge,
+        evals.relationshipService.captureTrustState,
+      );
+      evals.setPendingRealismMetadata(pending);
+      evals.relationshipService.noteJudgedTrustTurn();
+    }
     if (trDelta != null) {
       trustDelta = trDelta.clamp(kMinTrustDelta, kMaxTrustDelta);
       if (trustDelta != 0) {

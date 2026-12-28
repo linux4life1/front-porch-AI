@@ -22,7 +22,7 @@ import 'dart:ui' show AppExitResponse;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:window_manager/window_manager.dart';
+import 'package:window_manager/legacy.dart';
 
 import 'package:front_porch_ai/services/backup/pending_restore.dart';
 import 'package:front_porch_ai/ui/pages/backups/backup_restart.dart';

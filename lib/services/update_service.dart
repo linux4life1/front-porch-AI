@@ -160,13 +160,16 @@ class UpdateService extends ChangeNotifier {
 
     final client = http.Client();
     final apiBase = debugApiBaseOverride ?? 'https://api.github.com';
+    final wantPrerelease = isPreRelease;
+    final releasePath = wantPrerelease
+        ? 'releases?per_page=100'
+        : 'releases/latest';
     try {
+      // Stable checks fetch one release. Pre-releases still need the list to
+      // find the most recently published release for their channel.
       final response = await client
           .get(
-            Uri.parse(
-              '$apiBase/repos/$_repoOwner/$_repoName/releases'
-              '?per_page=100',
-            ),
+            Uri.parse('$apiBase/repos/$_repoOwner/$_repoName/$releasePath'),
             headers: {'Accept': 'application/vnd.github.v3+json'},
           )
           .timeout(const Duration(seconds: 15));
@@ -178,15 +181,20 @@ class UpdateService extends ChangeNotifier {
       }
 
       final decoded = jsonDecode(response.body);
-      if (decoded is! List) {
+      final List<dynamic> releases;
+      if (wantPrerelease && decoded is List) {
+        releases = decoded;
+      } else if (!wantPrerelease &&
+          decoded is Map<String, dynamic> &&
+          decoded['tag_name'] is String &&
+          (decoded['tag_name'] as String).isNotEmpty) {
+        releases = [decoded];
+      } else {
         debugPrint('Update check failed: unexpected response shape');
         _checkError = 'Unexpected response from GitHub';
         return false;
       }
-      final List<dynamic> allReleases = decoded;
-      if (allReleases.isEmpty) return false;
-
-      final targetRelease = selectTargetRelease(allReleases, isPreRelease);
+      final targetRelease = selectTargetRelease(releases, wantPrerelease);
       if (targetRelease == null) return false;
 
       final originalTag = (targetRelease['tag_name'] as String? ?? '');

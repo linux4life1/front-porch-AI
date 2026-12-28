@@ -26,7 +26,6 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/portrait_promotion.dart';
 import 'package:front_porch_ai/ui/dialogs/avatar_gallery/avatar_gallery_io.dart' show SpritePackResult, SpritePackTooLarge, decodeSpritePack;
 import 'package:front_porch_ai/utils/emotion_labels.dart';
-import 'package:front_porch_ai/utils/portrait_image_cache.dart';
 
 class CharacterAuthoringFacade {
   CharacterAuthoringFacade(this._repo, this._storage);
@@ -78,10 +77,7 @@ class CharacterAuthoringFacade {
   Future<bool> attachPortrait(String id, List<int> bytes) async {
     final card = await _repo.getCharacterCardById(id);
     if (card == null) return false;
-    final target = portraitWriteTarget(card: card, storage: _storage);
-    await target.writeAsBytes(bytes);
-    await evictPortraitImage(target);
-    await _repo.updateCharacter(card);
+    await _repo.replacePortrait(card, Uint8List.fromList(bytes));
     return true;
   }
 
@@ -107,22 +103,17 @@ class CharacterAuthoringFacade {
     } on SpritePackTooLarge {
       return (added: 0, unrecognized: 0, tooLarge: true);
     }
-    var added = 0;
-    for (final e in result.entries) {
-      await _repo.addAvatar(id, card.name, e.bytes, e.emotion);
-      added++;
+    if (result.entries.isNotEmpty) {
+      await _repo.batchMedia.addExpressionAvatars(id, card.name, result.entries.map((entry) => (bytes: entry.bytes, label: entry.emotion)));
+      if (!_storage.expressionSettings.expressionEnabled) await _storage.expressionSettings.setExpressionEnabled(true);
     }
-    if (added > 0 && !_storage.expressionSettings.expressionEnabled) {
-      await _storage.expressionSettings.setExpressionEnabled(true);
-    }
-    return (added: added, unrecognized: result.unrecognized, tooLarge: false);
+    return (added: result.entries.length, unrecognized: result.unrecognized, tooLarge: false);
   }
 
   Future<bool> deletePortrait(String id) async {
-    final card = await _repo.getCharacterCardById(id);
+    final card = await _repo.getActiveCharacterCardById(id, includeAvatars: true);
     if (card == null) return false;
-    card.avatarImages = await _repo.getAvatarImages(id);
-    if (!card.avatarImages!.any((a) => a.isLook)) return false;
+    if (card.avatarImages?.any((a) => a.isLook) != true) return false;
     await _repo.deletePortraitPromotingLook(card);
     return true;
   }
@@ -183,13 +174,12 @@ class CharacterAuthoringFacade {
   }
 
   Future<bool> setFavorite(String id, String? avatarId) async {
-    final card = await _repo.getCharacterCardById(id);
+    final card = await _repo.getActiveCharacterCardById(id, includeAvatars: true);
     if (card == null) return false;
     final clean = (avatarId == null || avatarId.trim().isEmpty) ? null : avatarId;
     final ext = card.frontPorchExtensions ?? FrontPorchExtensions();
     ext.favoriteAvatarId = clean;
     card.frontPorchExtensions = ext;
-    card.avatarImages = await _repo.getAvatarImages(id);
     if (clean != null && !hasUsablePortrait(card, _storage)) {
       AvatarImage? target;
       for (final a in card.avatarImages ?? const <AvatarImage>[]) {
@@ -201,7 +191,12 @@ class CharacterAuthoringFacade {
       if (target != null) {
         final file = target.resolveFile(_storage.characterBaseDir(card.name).path);
         if (file.existsSync()) {
-          await bootstrapPortraitIfMissing(card: card, storage: _storage, bytes: await file.readAsBytes(), updateCharacter: _repo.updateCharacter);
+          await bootstrapPortraitIfMissing(
+            card: card,
+            storage: _storage,
+            bytes: await file.readAsBytes(),
+            savePortrait: (card, pixels) => _repo.updateCharacter(card, portraitBytes: pixels),
+          );
           return true;
         }
       }

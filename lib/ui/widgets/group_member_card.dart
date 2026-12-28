@@ -124,9 +124,15 @@ class _GroupMemberCardState extends State<GroupMemberCard> {
     final longTermName = RelationshipService.longTermTierLabel(longTermTier);
     final bondColor = TierColors.tierColor(context, bondTier);
 
-    final trustTier = RelationshipService.bondTierFor(trust);
-    final trustName = RelationshipService.trustTierLabel(trustTier);
-    final trustColor = TierColors.tierColor(context, trustTier);
+    final relationship = chat.relationshipService;
+    final shortTrust = BondReads.shortTermTrustOf(relationship, trust);
+    final longTrust = BondReads.longTermTrustOf(
+      relationship,
+      relationship.longTermTrustForMember(
+        chat.characterIdFor(widget.character),
+      ),
+    );
+    final trustColor = TierColors.tierColor(context, shortTrust.tier);
 
     final lustOn = isRealism && chat.afterglowRunsFor(widget.character);
     final refractory = lustOn ? chat.getRefractoryForGroupCharacter(widget.character) : null;
@@ -184,8 +190,8 @@ class _GroupMemberCardState extends State<GroupMemberCard> {
       bondColor: bondColor,
       longTermTier: longTermTier,
       longTermName: longTermName,
-      trustTier: trustTier,
-      trustName: trustName,
+      shortTrust: shortTrust,
+      longTrust: longTrust,
       trustColor: trustColor,
       lustOn: lustOn,
       refractory: refractory,
@@ -207,8 +213,17 @@ class _GroupMemberCardState extends State<GroupMemberCard> {
                 : (widget.isNextSpeaker ? widget.avatarColor.withValues(alpha: 0.10) : Colors.transparent),
             borderRadius: BorderRadius.circular(10),
             border: widget.isNextSpeaker
-                ? Border.all(color: widget.avatarColor.withValues(alpha: 0.45), width: 1.2)
-                : (widget.isExpanded ? Border.all(color: AppColors.borderOf(context).withValues(alpha: 0.3)) : null),
+                ? Border.all(
+                    color: widget.avatarColor.withValues(alpha: 0.45),
+                    width: 1.2,
+                  )
+                : (widget.isExpanded
+                      ? Border.all(
+                          color: AppColors.borderOf(
+                            context,
+                          ).withValues(alpha: 0.3),
+                        )
+                      : null),
           ),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
@@ -284,7 +299,9 @@ class _GroupMemberCardState extends State<GroupMemberCard> {
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                                       decoration: BoxDecoration(
-                                        color: AppColors.porchHoneyOf(context).withValues(alpha: 0.15),
+                                        color: AppColors.porchHoneyOf(
+                                          context,
+                                        ).withValues(alpha: 0.15),
                                         borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: Text('🌱${widget.ringCount}', style: TextStyle(fontSize: 9, color: AppColors.porchHoneyOf(context))),
@@ -294,7 +311,9 @@ class _GroupMemberCardState extends State<GroupMemberCard> {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                                     decoration: BoxDecoration(
-                                      color: AppColors.porchAmberOf(context).withValues(alpha: 0.18),
+                                      color: AppColors.porchAmberOf(
+                                        context,
+                                      ).withValues(alpha: 0.18),
                                       borderRadius: BorderRadius.circular(4),
                                     ),
                                     child: Text(

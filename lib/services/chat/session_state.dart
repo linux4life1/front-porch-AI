@@ -29,6 +29,10 @@ class ChatSessionState {
 
   CharacterCard? activeCharacter;
 
+  /// The card whose turn is running, set by the turn engine for every mode
+  /// (group, 1:1 and a scene guest's turn). Null between turns.
+  CharacterCard? turnSpeaker;
+
   GroupTurnManager? groupManager;
 
   String? _currentSessionId;

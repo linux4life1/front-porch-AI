@@ -7,6 +7,7 @@
 // (lib/services/web/facade/group_create_draft.dart); member keys are library
 // character ids, which it maps to the new members.
 
+import type { ZonosAccent } from '../../components/ZonosAccentFields';
 import {
   INTENSITY_OPTIONS,
   realismFromDetail,
@@ -104,6 +105,7 @@ export interface GroupDraft {
   /** Library id → the Voice picked for that member: a voice id, or '' for
    *  the global voice. No entry keeps the card's own voice. */
   memberVoices: Record<string, string>;
+  memberAccents: Record<string, ZonosAccent | null>;
   /** Library id → that member's Starts Away pick (the Members step,
    *  docs/design/group-initial-presence.md). No entry keeps the card's own
    *  switch; a picked value lands in the member row for the creation seeder
@@ -240,6 +242,7 @@ export const EMPTY_DRAFT: GroupDraft = {
   relationships: {},
   memberPrompts: {},
   memberVoices: {},
+  memberAccents: {},
   memberStartsAway: {},
   groupLore: [],
   inheritCharacterLorebooks: false,
@@ -293,6 +296,9 @@ export function createBody(args: {
       memberIds
         .map((id) => [id, (d.memberPrompts[id] ?? '').trim()] as const)
         .filter(([, text]) => text !== ''),
+    ),
+    memberAccents: Object.fromEntries(
+      memberIds.filter((id) => id in d.memberAccents).map((id) => [id, d.memberAccents[id]]),
     ),
     memberVoices: Object.fromEntries(
       memberIds.filter((id) => id in d.memberVoices).map((id) => [id, d.memberVoices[id]]),

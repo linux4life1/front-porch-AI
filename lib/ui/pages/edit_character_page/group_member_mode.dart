@@ -36,6 +36,7 @@ class GroupMemberMode {
     required this.scene,
     required this.values,
     required this.saveValues,
+    this.stageValues,
     this.realismAllowed = true,
   });
 
@@ -47,6 +48,10 @@ class GroupMemberMode {
   final GroupMemberValues values;
 
   final Future<void> Function(GroupMemberValues values) saveValues;
+
+  // A live chat shares the card transaction. The group editor instead keeps
+  // the values in its own draft until the author saves the group.
+  final Future<VoidCallback> Function(GroupMemberValues values)? stageValues;
 
   final bool realismAllowed;
 }

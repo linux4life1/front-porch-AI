@@ -14,14 +14,22 @@
 // (Time & Day, Chaos Mode, Realism Verification, the Worlds tab). A 1:1
 // editor says when its character is also in groups.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { CastButton, type VoiceCast } from '../components/CastVoices';
+import { useCharacterVoices, type VoiceStatus } from '../components/voiceMedia/useCharacterVoices';
+import { CreateVoiceButton } from '../components/voiceMedia/CreateVoice';
+import { VoiceConflict } from '../components/voiceMedia/VoiceConflict';
+import { usePendingVoice } from '../components/voiceMedia/voiceCreationApi';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, ApiError } from '../api/client';
 import { AltGreetingsEditor } from '../components/AltGreetingsEditor';
+import {
+  botInstructionsHelp, botNewChatHelp, botOpeningHelp, botScopeHelp,
+} from '../components/BotCardTypeField';
 import { TagsField } from '../components/TagsField';
 import { CharacterStatsCard } from '../components/CharacterStatsCard';
 import { scenarioGroupScopeHelp, scenarioNewChatHelp, scenarioOpeningHelp, scenarioRulesHelp, scenarioSettingHelp, ScenarioCardTypeField, type CardType } from "../components/ScenarioCardTypeField";
-import { MacroField } from '../components/MacroField';
+import { ExpandableTextField } from '../components/ExpandableTextField';
 import { LoreEntriesEditor, type LoreEntry } from '../components/LoreEntriesEditor';
 import { IdentitySections, RealismFormSection } from '../components/realism/RealismFormSection';
 import { useAdultFlags } from '../components/realism/useAdultThemes';
@@ -53,6 +61,9 @@ interface RawLore {
 const CARD_TITLE_HINT = 'Optional: a full name, or what the card is about';
 const CARD_TITLE_HELP = 'Shown under the name in your library. Chats still use the name.';
 
+import { ZonosVoiceImport } from '../components/ZonosVoiceImport';
+import { accentConflict, ZonosAccentFields, type ZonosAccent } from '../components/ZonosAccentFields';
+
 interface CharDetail {
   id: string;
   name: string;
@@ -62,6 +73,9 @@ interface CharDetail {
   personality: string;
   scenario: string;
   cardType?: CardType;
+  keepBot?: boolean;
+  keepScenario?: boolean;
+  behaviorInstructions?: string;
   facilitationRules?: string;
   firstMessage: string;
   mesExample: string;
@@ -74,7 +88,9 @@ interface CharDetail {
   worlds?: { settingId: string | null; loreIds: string[]; legacyWorldCount?: number };
   lorebook?: { entries: RawLore[] } | null;
   realism?: Partial<RealismValues> | null;
+  voiceCast?: VoiceCast;
   ttsVoice?: string | null;
+  zonosAccent?: ZonosAccent | null;
   /** The member editor's group (its detail only). */
   groupName?: string;
   /** The group's shared scene, greyed in a member's Time & Day. */
@@ -91,12 +107,6 @@ interface CharDetail {
   realismAllowed?: boolean;
 }
 
-interface VoiceStatus {
-  ttsEnabled?: boolean;
-  globalVoice?: string;
-  voices?: { id: string; name: string; gender?: string }[];
-}
-
 const FIELDS: { key: keyof CharDetail; label: string; rows: number }[] = [
   { key: 'description', label: 'Description', rows: 5 },
   { key: 'personality', label: 'Personality', rows: 3 },
@@ -107,10 +117,67 @@ const FIELDS: { key: keyof CharDetail; label: string; rows: number }[] = [
   { key: 'postHistoryInstructions', label: 'Post-History Instructions', rows: 3 },
 ];
 
+const botLabels: Partial<Record<keyof CharDetail, string>> = {
+  description: 'Role',
+  scenario: 'Scope', firstMessage: 'Opening message', mesExample: 'Reply examples',
+};
+const scenarioLabels: Partial<Record<keyof CharDetail, string>> = {
+  description: 'Scene notes', personality: 'Narration style',
+  scenario: 'Setting', firstMessage: 'Opening message', mesExample: 'Reply examples',
+};
+
+function cardLabel(type: CardType, key: keyof CharDetail) {
+  const overrides = type === 'scenario' ? scenarioLabels : type === 'bot' ? botLabels : undefined;
+  return overrides?.[key] ?? FIELDS.find((field) => field.key === key)!.label;
+}
+
+function conversionHelp(from: CardType, to: CardType) {
+  if (from === 'unsupported' || to === 'unsupported') return '';
+  if (from === to) {
+    if (from === 'scenario') return scenarioNewChatHelp;
+    if (from === 'bot') return botNewChatHelp;
+    return 'Choose Bot or Scenario to convert this card for new chats. You can switch back here.';
+  }
+  const names = { character: 'Character', bot: 'Bot', scenario: 'Scenario' };
+  const shared = ['description', 'personality', 'scenario'] as const;
+  const changes = shared.flatMap((key) => {
+    const before = cardLabel(from, key);
+    const after = cardLabel(to, key);
+    return before === after ? [] : [`${before} → ${after}`];
+  });
+  return <>Save to convert {names[from]} to {names[to]} for new chats. Your text stays in place.<br />{changes.join(' · ')}</>;
+}
+
+// A voice decision authorizes only that voice. Send unrelated fields only
+// when edited, keeping each compound field together for the card patcher.
+function changedCardFields(detail: CharDetail, before: Record<string, unknown>, now: Record<string, unknown>) {
+  const keys = new Set(Object.keys(now).filter((key) => JSON.stringify(now[key]) !== JSON.stringify(before[key])));
+  for (const group of [['alternateGreetings', 'greetingSeeds'], ['cardType', 'keepInactiveRules', 'behaviorInstructions', 'facilitationRules', 'voiceCast']]) {
+    if (group.some((key) => keys.has(key))) group.forEach((key) => keys.add(key));
+  }
+  const source: Record<string, unknown> = { ...detail.realism, ...detail };
+  const expectedFields = Object.fromEntries([...keys].map((key) => [key, source[key] ?? null]));
+  // A greeting or a macro it expands can invalidate a correction made
+  // concurrently. Send the original cast for comparison without rewriting it.
+  if (detail.cardType === 'scenario') expectedFields.voiceCast = detail.voiceCast ?? null;
+  return { ...Object.fromEntries([...keys].map((key) => [key, now[key]])), expectedFields };
+}
+
 export function CharacterEditPage() {
+  const params = useParams<{ id: string; groupId: string; memberId: string }>();
+  const target = params.groupId !== undefined && params.memberId !== undefined
+    ? `member:${params.groupId}:${params.memberId}`
+    : `character:${params.id}`;
+  // Changing targets tears down the old editor and releases its voice draft.
+  return <CharacterEditor key={target} params={params} voiceTarget={target} />;
+}
+
+function CharacterEditor({ params, voiceTarget }: {
+  params: { id?: string; groupId?: string; memberId?: string };
+  voiceTarget: string;
+}) {
   const { adult: adultThemes, afterglow, planner } = useAdultFlags();
   const clockOn = usePassageOfTime();
-  const params = useParams<{ id: string; groupId: string; memberId: string }>();
   const member = params.groupId !== undefined && params.memberId !== undefined;
   const id = member ? params.memberId : params.id;
   const base = member
@@ -123,6 +190,7 @@ export function CharacterEditPage() {
     else navigate(-1);
   };
   const [c, setC] = useState<CharDetail | null>(null);
+  const [originalType, setOriginalType] = useState<CardType>('character');
   const [title, setTitle] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const [greetings, setGreetings] = useState<string[]>([]);
@@ -131,21 +199,69 @@ export function CharacterEditPage() {
   const [worldChoice, setWorldChoice] = useState<WorldChoice>(NO_WORLD);
   const [allWorlds, setAllWorlds] = useState<TreeWorld[]>([]);
   const [ttsVoice, setTtsVoice] = useState('');
+  const pendingVoice = usePendingVoice(voiceTarget);
+  const [fieldConflict, setFieldConflict] = useState<{ key: keyof CharDetail; saved: string | string[] }>();
+  const [conflict, setConflict] = useState<string>();
+  const saveButton = useRef<HTMLButtonElement>(null);
+  const [accent, setAccent] = useState<ZonosAccent | null | undefined>();
   const [tab, setTab] = useState<EditorTab>('Details');
   const [gv, setGv] = useState<GroupValues | null>(null);
   const [gvAsLoaded, setGvAsLoaded] = useState('null');
-  const [voiceStatus, setVoiceStatus] = useState<VoiceStatus | null>(null);
+  const { voiceStatus, setVoiceStatus, retryVoices, voiceNotice } = useCharacterVoices(base);
   const [saving, setSaving] = useState(false);
   const savingNow = useRef(false);
+  const editorMounted = useRef(false);
+  useLayoutEffect(() => {
+    editorMounted.current = true;
+    return () => { editorMounted.current = false; };
+  }, []);
   const [error, setError] = useState('');
+  const opened = useRef<CharDetail | null>(null);
+  // Clearing a staged take must not bring back an old full-card snapshot.
+  const guardedEdit = useRef(false);
+  useLayoutEffect(() => {
+    if (pendingVoice.pending || (c && (c.ttsVoice ?? '') !== ttsVoice)) guardedEdit.current = true;
+  }, [pendingVoice.pending, c, ttsVoice]);
+  const initialFields = useRef<Record<string, unknown> | null>(null);
+  const formFields = useMemo(() => {
+    if (!c || !rv) return null;
+    const paired = compactGreetingPairs(greetings, rv.greetingSeeds);
+    return {
+      name: c.name,
+      ...(member ? {} : { title: (c.title ?? '').trim() }),
+      description: c.description,
+      personality: c.personality,
+      scenario: c.scenario,
+      ...(c.cardType && c.cardType !== 'unsupported' ? {
+        cardType: c.cardType,
+        ...(c.cardType === 'scenario' && c.voiceCast ? { voiceCast: c.voiceCast } : {}),
+        keepInactiveRules: true,
+        behaviorInstructions: c.cardType === 'bot' || c.keepBot ? c.behaviorInstructions ?? '' : '',
+        facilitationRules: c.cardType === 'scenario' || c.keepScenario ? c.facilitationRules ?? '' : '',
+      } : {}),
+      firstMessage: c.firstMessage,
+      mesExample: c.mesExample,
+      systemPrompt: c.systemPrompt,
+      postHistoryInstructions: c.postHistoryInstructions,
+      tags,
+      alternateGreetings: paired.greetings,
+      ...(c.worlds ? { worlds: worldChoice } : {}),
+      lorebook: lore.filter((e) => e.key.trim() || e.content.trim()),
+      ...withBoonsBogiesWire(rv),
+      greetingSeeds: paired.seeds,
+    };
+  }, [c, member, tags, greetings, rv, worldChoice, lore]);
+  useLayoutEffect(() => {
+    initialFields.current ??= formFields;
+  }, [formFields]);
   const [loaded, setLoaded] = useState<string | null>(null);
   const editable =
-    c && rv ? JSON.stringify({ c, tags, greetings, lore, rv, worldChoice, ttsVoice, gv }) : null;
+    c && rv ? JSON.stringify({ c, tags, greetings, lore, rv, worldChoice, ttsVoice, accent, gv }) : null;
   useEffect(() => {
     if (loaded === null && editable !== null) setLoaded(editable);
   }, [loaded, editable]);
   const { prompt, leaveWithoutAsking } = useUnsavedChanges(
-    loaded !== null && editable !== loaded,
+    (pendingVoice.pending !== null && !pendingVoice.pending.restored) || (loaded !== null && editable !== loaded),
   );
 
   useEffect(() => {
@@ -153,7 +269,9 @@ export function CharacterEditPage() {
     api
       .get<CharDetail>(`${base}/detail`)
       .then((d) => {
-        setC(d);
+        opened.current = d;
+        setOriginalType(d.cardType ?? 'character');
+        setC({ ...d, keepBot: true, keepScenario: true });
         setTitle(d.name);
         setTags(d.tags ?? []);
         setGreetings(d.alternateGreetings ?? []);
@@ -162,6 +280,7 @@ export function CharacterEditPage() {
           loreIds: d.worlds?.loreIds ?? [],
         });
         setTtsVoice(d.ttsVoice ?? '');
+        setAccent(undefined);
         const g = parseGroupValues(d.groupValues);
         setGv(g);
         setGvAsLoaded(JSON.stringify(g));
@@ -183,10 +302,6 @@ export function CharacterEditPage() {
       .get<{ worlds: TreeWorld[] }>('/api/worlds')
       .then((r) => setAllWorlds(r.worlds ?? []))
       .catch(() => setAllWorlds([]));
-    api
-      .get<VoiceStatus>('/api/voice/status')
-      .then(setVoiceStatus)
-      .catch(() => setVoiceStatus(null));
   }, [id, base]);
 
   const tokenChars = useMemo(() => {
@@ -194,15 +309,26 @@ export function CharacterEditPage() {
     const fieldText =
       c.name.length + FIELDS.reduce((sum, f) => sum + ((c[f.key] as string) ?? '').length, 0);
     const greetingText = greetings.reduce((sum, g) => sum + g.length, 0);
-    const scenarioRules = c.cardType === 'scenario'
-      ? Array.from((c.facilitationRules ?? '').trim()).slice(0, 2000).join('').length
-      : 0;
-    return fieldText + greetingText + scenarioRules;
+    const rules = c.cardType === 'bot' ? c.behaviorInstructions : c.cardType === 'scenario' ? c.facilitationRules : '';
+    const guidanceLength = Array.from((rules ?? '').trim()).slice(0, 2000).join('').length;
+    return fieldText + greetingText + guidanceLength;
   }, [c, greetings]);
 
   if (error && !c) return <div className="page"><p className="error" role="alert">{error}</p></div>;
   if (!c || !rv) return <div className="centered"><div className="spinner" /></div>;
 
+  const keepOption = (key: 'keepBot' | 'keepScenario', label: string) => (
+    <label className="realism-toggle">
+      <span className="realism-toggle-text">
+        <span>{label}</span>
+        <small>{c[key]
+          ? 'Included in exports. Used only when you switch back.'
+          : 'Saving will remove these instructions from the card.'}</small>
+      </span>
+      <input type="checkbox" checked={c[key]}
+        onChange={(event) => setC({ ...c, [key]: event.target.checked })} />
+    </label>
+  );
   const setField = (key: keyof CharDetail, value: string) => setC({ ...c, [key]: value });
   const hiddenNote = !member
     ? undefined
@@ -214,45 +340,79 @@ export function CharacterEditPage() {
   const gvMoved = member && gv !== null && JSON.stringify(gv) !== gvAsLoaded;
   const patch = (p: Partial<RealismValues>) => setRv({ ...rv, ...p });
 
+  const voiceLabel = (key: string) => key ? voiceStatus?.characterVoices?.find((v) => v.id === key)?.name ?? key : 'Global voice';
+  const resolveConflict = async (reapply: boolean | null) => {
+    if (conflict === undefined) return;
+    setConflict(undefined);
+    try {
+      if (reapply === null || (!reapply && !await pendingVoice.select(null))) return;
+      guardedEdit.current = true;
+      setC((cur) => cur && { ...cur, ttsVoice: conflict });
+      if (!reapply || pendingVoice.pending) setTtsVoice(conflict);
+    } finally {
+      requestAnimationFrame(() => saveButton.current?.focus());
+    }
+  };
+
+  const resolveField = (reapply: boolean | null) => {
+    if (!fieldConflict) return;
+    const { key, saved } = fieldConflict;
+    setFieldConflict(undefined);
+    if (reapply !== null && opened.current && initialFields.current) {
+      guardedEdit.current = true;
+      opened.current = { ...opened.current, [key]: saved };
+      initialFields.current = { ...initialFields.current, [key]: saved };
+      if (!reapply) {
+        if (Array.isArray(saved)) setTags(saved);
+        else setField(key, saved);
+      }
+    }
+    requestAnimationFrame(() => saveButton.current?.focus());
+  };
+
   const save = async () => {
-    if (savingNow.current) return;
+    if (savingNow.current || pendingVoice.isChanging()) return;
     savingNow.current = true;
     setSaving(true);
     setError('');
     try {
+      const changingVoice = pendingVoice.pending !== null || ttsVoice !== (c.ttsVoice ?? '');
+      const before = initialFields.current;
+      const scenarioEdit = c.cardType === 'scenario' || opened.current?.cardType === 'scenario';
+      const fields = before && opened.current && (changingVoice || guardedEdit.current || accent !== undefined || scenarioEdit)
+        ? changedCardFields(opened.current, before, { ...formFields, ...(gvMoved ? {groupValues: gv} : {}) })
+        : formFields;
       await api.post(base, {
-        name: c.name,
-        ...(member ? {} : { title: (c.title ?? '').trim() }),
-        description: c.description,
-        personality: c.personality,
-        scenario: c.scenario,
-        ...(c.cardType && c.cardType !== 'unsupported' ? {
-          cardType: c.cardType,
-          facilitationRules: c.facilitationRules ?? '',
-        } : {}),
-        firstMessage: c.firstMessage,
-        mesExample: c.mesExample,
-        systemPrompt: c.systemPrompt,
-        postHistoryInstructions: c.postHistoryInstructions,
-        tags,
-        ...(() => {
-          const paired = compactGreetingPairs(greetings, rv.greetingSeeds);
-          return {
-            alternateGreetings: paired.greetings,
-            ...(c.worlds ? { worlds: worldChoice } : {}),
-            ttsVoice,
-            lorebook: lore.filter((e) => e.key.trim() || e.content.trim()),
-            ...withBoonsBogiesWire(rv),
-            greetingSeeds: paired.seeds,
-            ...(gvMoved ? { groupValues: gv } : {}),
-          };
-        })(),
+        ...fields,
+        ...(pendingVoice.pending
+          ? { voiceCreation: pendingVoice.pending, expectedVoice: c.ttsVoice ?? '' }
+          : changingVoice ? { ttsVoice, expectedVoice: c.ttsVoice ?? '' } : {}),
+        ...(accent !== undefined ? { zonosAccent: accent, expectedAccent: c.zonosAccent ?? null } : {}),
+        ...(gvMoved ? { groupValues: gv } : {}),
       });
+      if (!editorMounted.current) return;
+      void pendingVoice.select(null, true);
       setLoaded(editable);
       leaveWithoutAsking();
       leave();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Could not save');
+      if (!editorMounted.current) return;
+      const field = e instanceof ApiError ? e.payload.conflictField : null;
+      const fresh = field || pendingVoice.pending || accent !== undefined || ttsVoice !== (c.ttsVoice ?? '')
+        ? await api.get<CharDetail>(`${base}/detail`).catch(() => null) : null;
+      if (!editorMounted.current) return;
+      const key = typeof field === 'string' ? field as keyof CharDetail : null;
+      if (fresh && key && (key === 'name' || key === 'title' || FIELDS.some((f) => f.key === key))) {
+        setFieldConflict({ key, saved: String(fresh[key] ?? '') });
+      } else if (fresh && key === 'tags') {
+        setFieldConflict({ key, saved: fresh.tags ?? [] });
+      } else if (fresh && accent !== undefined && accentConflict(c.zonosAccent, accent, fresh.zonosAccent)) {
+        guardedEdit.current = true;
+        setC({ ...c, zonosAccent: fresh.zonosAccent });
+        setAccent(undefined);
+        setError('The saved accent changed. Review it, then choose your accent again.');
+      } else if (fresh && (pendingVoice.pending || ttsVoice !== (c.ttsVoice ?? '')) && (fresh.ttsVoice ?? '') !== (c.ttsVoice ?? '')) setConflict(fresh.ttsVoice ?? '');
+      else setError(e instanceof ApiError ? e.message : 'Could not save');
       savingNow.current = false;
       setSaving(false);
     }
@@ -306,35 +466,44 @@ export function CharacterEditPage() {
 
   const field = (key: keyof CharDetail) => {
     const f = FIELDS.find((x) => x.key === key)!;
-    const scenarioLabels: Partial<Record<keyof CharDetail, string>> = {
-      description: 'Scene notes', personality: 'Narration style',
-      scenario: 'Setting', firstMessage: 'Opening message', mesExample: 'Reply examples',
-    };
-    const label = (c.cardType === 'scenario' ? scenarioLabels[key] : undefined) ?? f.label;
+    const label = cardLabel(c.cardType ?? 'character', key);
+    const helpText = key === 'scenario'
+      ? (c.cardType === 'bot' ? botScopeHelp : c.cardType === 'scenario' ? scenarioSettingHelp : undefined)
+      : key === 'firstMessage'
+        ? (c.cardType === 'bot' ? botOpeningHelp : c.cardType === 'scenario' ? scenarioOpeningHelp : undefined)
+        : undefined;
     return (
-      <MacroField
+      <ExpandableTextField
         label={label}
         ariaLabel={label}
-        describedBy={c.cardType !== 'scenario' ? undefined : {
-          scenario: 'edit-scenario-setting-help',
-          firstMessage: 'edit-scenario-opening-help',
-        }[key as 'scenario' | 'firstMessage']}
+        describedBy={c.cardType === 'bot' || c.cardType === 'scenario' ? {
+          scenario: `edit-${c.cardType}-setting-help`,
+          firstMessage: `edit-${c.cardType}-opening-help`,
+        }[key as 'scenario' | 'firstMessage'] : undefined}
+        helpText={helpText}
         rows={f.rows}
         value={(c[f.key] as string) ?? ''}
         onChange={(val) => setField(f.key, val)}
+        highlighted
       />
     );
   };
 
   return (
-    <div className="page">
+    <div className="page" ref={(node) => { if (node) node.inert = saving || pendingVoice.busy; }}>
       {prompt}
+      {fieldConflict && <VoiceConflict field={FIELDS.find((f) => f.key === fieldConflict.key)?.label.toLowerCase() ?? fieldConflict.key}
+        saved={fieldConflict.saved} choice={fieldConflict.key === 'tags' ? tags : String(c[fieldConflict.key] ?? '')}
+        resolve={resolveField} />}
+      {conflict !== undefined && <VoiceConflict saved={voiceLabel(conflict)} choice={pendingVoice.pending?.name ?? voiceLabel(ttsVoice)}
+        resolve={resolveConflict} />}
       <div className="page-head editor-head">
         <h2>Edit {title || c.name}</h2>
         <div className="row-actions">
           <TokenBadge chars={tokenChars} />
-          <button className="ghost" onClick={leave}>Cancel</button>
-          <button className="primary" onClick={save} disabled={saving}
+          <button className="ghost" disabled={saving || pendingVoice.busy} onClick={leave}>Cancel</button>
+          <button className="primary" ref={saveButton} onClick={save} disabled={saving || pendingVoice.busy}
+            aria-busy={saving}
             aria-describedby={error ? 'character-save-error' : undefined}>
             {saving ? 'Saving…' : 'Save'}
           </button>
@@ -390,7 +559,11 @@ export function CharacterEditPage() {
           </label>
           <ScenarioCardTypeField value={c.cardType ?? 'character'}
             onChange={(value) => setField('cardType', value)} />
-          <p className="muted small">{scenarioNewChatHelp}</p>
+          {originalType !== 'unsupported' && <>
+            <p className="muted small" aria-live="polite">{conversionHelp(originalType, c.cardType ?? 'character')}</p>
+            {c.cardType !== 'bot' && c.behaviorInstructions?.trim() && keepOption('keepBot', 'Keep Bot instructions')}
+            {c.cardType !== 'scenario' && c.facilitationRules?.trim() && keepOption('keepScenario', 'Keep Scenario rules')}
+          </>}
           {member && <p className="muted small">{scenarioGroupScopeHelp}</p>}
           {!member && (
             <>
@@ -411,45 +584,72 @@ export function CharacterEditPage() {
               arrive without the user picking it (imported cards carry tts_voice).
               Desktop parity: visible AND clearable here. */}
           <h3 className="section-label">Voice</h3>
-          {voiceStatus === null || (voiceStatus.voices ?? []).length === 0 ? (
-            <p className="muted small">
-              Enable text-to-speech on the desktop app to assign this character a voice.
-            </p>
-          ) : (
+          {pendingVoice.error && <p role="alert">{pendingVoice.error}</p>}
+          {voiceNotice}
+          {!pendingVoice.pending && voiceStatus && (
             <>
               <select
                 className="voice-select"
+                aria-label="Text-to-speech voice"
                 value={ttsVoice}
-                onChange={(e) => setTtsVoice(e.target.value)}
+                onChange={async (e) => { const voice = e.target.value; if (await pendingVoice.select(null)) setTtsVoice(voice); }}
               >
                 <option value="">
                   Use the global voice
                   {voiceStatus.globalVoice
-                    ? ` (${(voiceStatus.voices ?? []).find((v) => v.id === voiceStatus.globalVoice)?.name ?? voiceStatus.globalVoice})`
+                    ? ` (${(voiceStatus.characterVoices ?? []).find((v) => v.id === voiceStatus.globalVoice)?.name ?? voiceStatus.globalVoice})`
                     : ' (none picked yet)'}
                 </option>
-                {ttsVoice && !(voiceStatus.voices ?? []).some((v) => v.id === ttsVoice) && (
-                  <option value={ttsVoice}>{ttsVoice} — not available on this engine</option>
+                {ttsVoice && !(voiceStatus.characterVoices ?? []).some((v) => v.id === ttsVoice) && (
+                  <option value={ttsVoice}>{ttsVoice.startsWith('zonos-ref-') ? 'Unavailable local voice' : ttsVoice + ' — not available on this engine'}</option>
                 )}
-                {(voiceStatus.voices ?? []).map((v) => (
+                {(voiceStatus.characterVoices ?? []).map((v) => (
                   <option key={v.id} value={v.id}>
                     {v.gender === 'Male' ? '♂ ' : v.gender === 'Female' ? '♀ ' : '⚬ '}
                     {v.name}
                   </option>
                 ))}
               </select>
-              <p className="muted small">
-                {ttsVoice
+              {!ttsVoice.startsWith('zonos-ref-') && <p className="muted small">
+                {ttsVoice && !voiceStatus.characterVoices?.some((v) => v.id === ttsVoice)
+                  ? 'Choose a voice on this engine or use the global voice.'
+                  : ttsVoice
                   ? 'This character speaks in their own voice — the Settings voice does not apply to them. Choose “Use the global voice” to follow Settings again.'
                   : 'Following the voice set in text-to-speech settings.'}
-              </p>
+              </p>}
             </>
           )}
 
+          {!pendingVoice.pending && voiceStatus?.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent && voiceStatus.canImportVoice &&
+            <ZonosVoiceImport<VoiceStatus> onImport={async (id, status) => {
+              if (await pendingVoice.select(null)) setTtsVoice(id);
+              setVoiceStatus(status);
+            }} />}
+          <CreateVoiceButton voiceStatus={voiceStatus} previous={ttsVoice} previousLabel={voiceLabel(ttsVoice)}
+            refresh={retryVoices} target={voiceTarget} accent={accent === undefined ? c.zonosAccent ?? null : accent}
+            pending={pendingVoice.pending} onChange={pendingVoice.select}
+            characterName={c.name} roleSuffix={member ? (c.groupName ? ' in ' + c.groupName : '') : c.cardType === 'scenario' ? ' (Scenario facilitator)' : ''} />
+          {(voiceStatus?.zonosSupported || c.zonosAccent || accent || pendingVoice.pending) &&
+            <ZonosAccentFields value={accent === undefined ? c.zonosAccent ?? null : accent} onChange={setAccent} voiceKey={ttsVoice} pendingVoice={pendingVoice.pending}
+              steeringReady={voiceStatus?.zonosSteeringReady}
+              previewAvailable={voiceStatus?.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent} />}
+
+          {c.cardType === 'scenario' && <CastButton card={c} accent={accent === undefined ? c.zonosAccent : accent} value={c.voiceCast} narrator={ttsVoice} text={c.firstMessage}
+            onChange={(voiceCast) => setC((cur) => cur && { ...cur, voiceCast })} />}
           <h3 className="section-label">Personality &amp; World</h3>
           {field('description')}
           {field('personality')}
           {field('scenario')}
+          {c.cardType === 'bot' && <>
+            <p id="edit-bot-setting-help" className="muted small">{botScopeHelp}</p>
+            <label>
+              Behavior instructions
+              <textarea rows={3} aria-describedby="edit-bot-rules-help" value={c.behaviorInstructions ?? ''}
+                placeholder="For example, ask one question at a time."
+                onChange={(event) => setField('behaviorInstructions', event.target.value)} />
+            </label>
+            <p id="edit-bot-rules-help" className="muted small">{botInstructionsHelp}</p>
+          </>}
           {c.cardType === 'scenario' && <>
             <p id="edit-scenario-setting-help" className="muted small">{scenarioSettingHelp}</p>
             <label>
@@ -516,9 +716,10 @@ export function CharacterEditPage() {
 
       {tab === 'Dialogue' && (
         <>
-          <h3 className="section-label">{c.cardType === 'scenario' ? 'Opening message' : 'First Message'}</h3>
+          <h3 className="section-label">{(c.cardType === 'scenario' || c.cardType === 'bot') ? 'Opening message' : 'First Message'}</h3>
           {field('firstMessage')}
           {c.cardType === 'scenario' && <p id="edit-scenario-opening-help" className="muted small">{scenarioOpeningHelp}</p>}
+          {c.cardType === 'bot' && <p id="edit-bot-opening-help" className="muted small">{botOpeningHelp}</p>}
           <AltGreetingsEditor
             showOpeningState={c.cardType !== 'scenario'}
             editorCopy
@@ -529,7 +730,7 @@ export function CharacterEditPage() {
             clockOn={clockOn}
             onSeedsChange={(seeds) => patch({ greetingSeeds: seeds })}
           />
-          <h3 className="section-label">{c.cardType === 'scenario' ? 'Reply examples' : 'Example Dialogue'}</h3>
+          <h3 className="section-label">{(c.cardType === 'scenario' || c.cardType === 'bot') ? 'Reply examples' : 'Example Dialogue'}</h3>
           {field('mesExample')}
         </>
       )}

@@ -19,6 +19,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'tts/zonos_model_pack.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
@@ -211,10 +213,7 @@ class StorageService extends ChangeNotifier {
     _prefs = await SharedPreferences.getInstance();
     final docsDir = await getApplicationDocumentsDirectory();
 
-    String? devOverride;
-    if (isPreRelease) {
-      devOverride = Platform.environment['FRONT_PORCH_AI_DATA_DIR'];
-    }
+    final devOverride = devDataRootOverride();
 
     final defaultRootName = isPreRelease ? 'FrontPorchAI-Beta' : 'FrontPorchAI';
     final defaultRoot = path.join(docsDir.path, defaultRootName);
@@ -238,6 +237,11 @@ class StorageService extends ChangeNotifier {
       }
     }
 
+    unawaited(
+      ZonosModelPack.reclaimDownloads(modelsDir).catchError((Object error) {
+        debugPrint('[Storage] Voice download cleanup deferred: $error');
+      }),
+    );
     _generationSettings.initializeBase(_prefs, notifyListeners);
     _backendSettings.initializeBase(_prefs, notifyListeners);
     _appearance.initializeBase(_prefs, notifyListeners);

@@ -31,29 +31,43 @@ extension ChatServiceSillyTavern on ChatService {
 
 extension ChatServiceChatPackage on ChatService {
   Future<Uint8List?> exportToFpchat() => chatPackager.exportToFpchat();
+
+  Future<String?> exportChatPlainText({String? platformLabel}) =>
+      chatPackager.exportPlainText(platformLabel: platformLabel);
+
+  Future<String?> exportChatHtml({String? platformLabel}) =>
+      chatPackager.exportHtml(platformLabel: platformLabel);
 }
 
 extension ChatServiceChatPackageImport on ChatService {
   Future<({bool fullRestore, String? warning})> importChatPackage(
     Uint8List bytes, {
-    Future<bool> Function(String packageName, String activeName)? onCharacterMismatch,
-  }) => chatImporter.importChatPackage(bytes, onCharacterMismatch: onCharacterMismatch);
+    Future<bool> Function(String packageName, String activeName)?
+    onCharacterMismatch,
+  }) => chatImporter.importChatPackage(
+    bytes,
+    onCharacterMismatch: onCharacterMismatch,
+  );
 
   @visibleForTesting
   Completer<void>? get testImportHold => chatImporter.testImportHold;
   @visibleForTesting
-  set testImportHold(Completer<void>? hold) => chatImporter.testImportHold = hold;
+  set testImportHold(Completer<void>? hold) =>
+      chatImporter.testImportHold = hold;
 
   @visibleForTesting
-  Map<String, dynamic> debugCaptureRealismStateForFpchat() => chatImporter.debugCaptureRealismState();
+  Map<String, dynamic> debugCaptureRealismStateForFpchat() =>
+      chatImporter.debugCaptureRealismState();
 }
 
 extension ChatServiceTransferTestHooks on ChatService {
   @visibleForTesting
-  Future<void> debugEnterSceneGuestSilent(CharacterCard guest) => chatImporter.debugEnterSceneGuestSilent(guest);
+  Future<void> debugEnterSceneGuestSilent(CharacterCard guest) =>
+      chatImporter.debugEnterSceneGuestSilent(guest);
 
   @visibleForTesting
-  void debugSeedTranscriptForFpchat(List<ChatMessage> msgs) => chatPackager.debugSeedTranscript(msgs);
+  void debugSeedTranscriptForFpchat(List<ChatMessage> msgs) =>
+      chatPackager.debugSeedTranscript(msgs);
 }
 
 extension ChatServiceEnhanceChats on ChatService {
@@ -61,11 +75,26 @@ extension ChatServiceEnhanceChats on ChatService {
 
   void endMovingChats() => chatPackager.endMovingChats();
 
-  Future<List<Uint8List>> exportChatPackagesOf(CharacterCard card) => chatPackager.exportChatPackagesOf(card);
+  Future<List<Uint8List>> exportChatPackagesOf(CharacterCard card) =>
+      chatPackager.exportChatPackagesOf(card);
 
-  Future<int> importChatPackagesOnto(CharacterCard card, List<Uint8List> packages, {void Function(int done, int total)? onProgress}) =>
-      chatPackager.importChatPackagesOnto(card, packages, onProgress: onProgress);
+  Future<int> importChatPackagesOnto(
+    CharacterCard card,
+    List<Uint8List> packages, {
+    void Function(int done, int total)? onProgress,
+  }) => chatPackager.importChatPackagesOnto(
+    card,
+    packages,
+    onProgress: onProgress,
+  );
 
-  Future<int> copyChatsForEnhance({required CharacterCard from, required CharacterCard to, void Function(int done, int total)? onProgress}) =>
-      chatPackager.copyChatsForEnhance(from: from, to: to, onProgress: onProgress);
+  Future<int> copyChatsForEnhance({
+    required CharacterCard from,
+    required CharacterCard to,
+    void Function(int done, int total)? onProgress,
+  }) => chatPackager.copyChatsForEnhance(
+    from: from,
+    to: to,
+    onProgress: onProgress,
+  );
 }

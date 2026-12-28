@@ -34,6 +34,39 @@ abstract final class GroupRealismKeys {
   static const shortTermDeltasSummary = 'shortTermDeltasSummary';
   static const turnsSinceDecayCheck = 'turnsSinceDecayCheck';
   static const trustRepairPending = 'trustRepairPending';
+
+  // v76 trust split: the eight slot keys mirroring the sessions columns.
+  static const longTermTrust = 'longTermTrust';
+  static const turnsSinceTrustCheck = 'turnsSinceTrustCheck';
+  static const turnsSinceTrustDecayCheck = 'turnsSinceTrustDecayCheck';
+  static const turnsSinceTrustChange = 'turnsSinceTrustChange';
+  static const trustCapLevel = 'trustCapLevel';
+  static const trustBreachLevel = 'trustBreachLevel';
+  static const turnsSinceTrustBreach = 'turnsSinceTrustBreach';
+  static const trustCapHostility = 'trustCapHostility';
+
+  static const trustRegisters = {
+    longTermTrust,
+    turnsSinceTrustCheck,
+    turnsSinceTrustDecayCheck,
+    turnsSinceTrustChange,
+    trustCapLevel,
+    trustBreachLevel,
+    turnsSinceTrustBreach,
+    trustCapHostility,
+  };
+
+  static const freshTrust = {
+    longTermTrust: 0,
+    turnsSinceTrustCheck: 0,
+    turnsSinceTrustDecayCheck: 0,
+    turnsSinceTrustChange: 0,
+    trustCapLevel: 0,
+    trustBreachLevel: 0,
+    turnsSinceTrustBreach: 999,
+    trustCapHostility: 0,
+  };
+
   static const arousal = 'arousal'; // historical: snapshots say arousalLevel
 
   static const heat = 'heat';
@@ -91,6 +124,7 @@ abstract final class GroupRealismKeys {
     shortTermDeltasSummary,
     turnsSinceDecayCheck,
     trustRepairPending,
+    ...trustRegisters,
     arousal,
     heat,
     nsfwCooldownEnabled,

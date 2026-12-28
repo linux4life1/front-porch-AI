@@ -16,8 +16,11 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'package:front_porch_ai/models/zonos_accent.dart';
+
 import 'dart:async';
 import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:front_porch_ai/services/services.dart';
@@ -63,7 +66,11 @@ class _CallOverlayState extends State<CallOverlay> with TickerProviderStateMixin
 
     stt.call.onTranscription = (text) async {
       if (_torndown) return;
-      final voiceKey = chat.activeCharacter?.ttsVoice;
+      // The call stream contains anonymous text. Only a solo conversation
+      // without guests has a reliably known speaker here.
+      final usesZonos = context.read<StorageService>().ttsSettings.ttsEngine == zonosEngineId;
+      final ambiguous = chat.isGroupMode || chat.sceneGuestCards.isNotEmpty;
+      final character = usesZonos && ambiguous ? null : chat.activeCharacter;
       final sentenceController = StreamController<String>();
       final sub = chat.sentenceStream.listen((sentence) {
         if (sentence == '__DONE__') {
@@ -71,7 +78,7 @@ class _CallOverlayState extends State<CallOverlay> with TickerProviderStateMixin
           return;
         }
         sentenceController.add(sentence);
-        if (stt.call.status == CallStatus.thinking) {
+        if (sentence.trim().isNotEmpty && stt.call.status == CallStatus.thinking) {
           stt.call.notifySpeaking();
         }
       });
@@ -79,7 +86,11 @@ class _CallOverlayState extends State<CallOverlay> with TickerProviderStateMixin
       chat.sendMessage(text);
 
       try {
-        await tts.speakStreaming(sentenceController.stream, voiceKey: voiceKey);
+        if (usesZonos) {
+          await tts.speakCharacterStreaming(sentenceController.stream, voiceKey: character?.ttsVoice, accent: character?.zonosAccent);
+        } else {
+          await tts.speakStreaming(sentenceController.stream, voiceKey: character?.ttsVoice);
+        }
       } finally {
         await sub.cancel();
         if (!sentenceController.isClosed) await sentenceController.close();

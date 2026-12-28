@@ -38,6 +38,7 @@ GroupMemberMode groupMemberModeOf(
   required CharacterCard member,
   required Iterable<CharacterCard> cast,
   required Future<void> Function(GroupMemberValues values) saveValues,
+  Future<VoidCallback> Function(GroupMemberValues values)? stageValues,
 }) {
   final mid = groupMemberStoreId(member);
   return GroupMemberMode(
@@ -50,6 +51,7 @@ GroupMemberMode groupMemberModeOf(
     scene: groupSceneOf(group),
     values: groupMemberValuesOf(group, mid),
     saveValues: saveValues,
+    stageValues: stageValues,
     realismAllowed: _realismAllowed(context),
   );
 }
@@ -58,14 +60,16 @@ GroupMemberMode? groupMemberModeOfChat(BuildContext context, ChatService chat, C
   final group = chat.activeGroup;
   if (group == null) return null;
   final mid = groupMemberStoreId(member);
+  final groups = context.read<GroupChatRepository>();
   return groupMemberModeOf(
     context,
     group: group,
     member: member,
     cast: chat.groupCharacters,
+    stageValues: (values) => groups.stageMemberValues(group, mid, values),
     saveValues: (values) async {
-      applyGroupMemberValues(group, mid, values);
-      await Provider.of<GroupChatRepository>(context, listen: false).save(group);
+      final publish = await groups.stageMemberValues(group, mid, values);
+      publish();
     },
   );
 }

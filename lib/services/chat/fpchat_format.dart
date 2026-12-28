@@ -7,6 +7,7 @@ import 'dart:convert';
 
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/group_memory.dart';
+import 'package:front_porch_ai/services/chat/group_realism_keys.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
 const String kFpchatFormatId = 'fpai_chat';
@@ -16,6 +17,16 @@ const String kFpchatExtension = 'fpchat';
 const int kFpchatFormatVersion = 1;
 
 const int kFpchatStampVersion = 2;
+
+const _presentationKey = 'front_porch_presentation';
+const _characterPresentation = 'character';
+
+String? _transcriptPresentation(ChatMessage message) {
+  if (message.isUser || message.isStatusBanner) return null;
+  if (message.isBotProse) return botPresentation;
+  if (message.isScenarioProse) return scenarioPresentation;
+  return _characterPresentation;
+}
 
 const Set<String> kFpchatRealismStateCoreKeys = {
   'affectionScore',
@@ -47,6 +58,7 @@ const Set<String> kFpchatRealismStateCoreKeys = {
   'cooldownTurnsTotal',
   'trustLevel',
   'pendingTrustRepair',
+  ...GroupRealismKeys.trustRegisters,
   'activeFixation',
   'fixationLifespan',
   'spatialStance',
@@ -71,7 +83,13 @@ FpchatPayloadKind detectFpchatPayload(Map<String, dynamic> root) {
   return FpchatPayloadKind.unknown;
 }
 
-Map<String, dynamic> laneAMessage(ChatMessage m) => {'name': m.sender, 'is_user': m.isUser, 'mes': m.text, 'send_date': DateTime.now().millisecondsSinceEpoch};
+Map<String, dynamic> laneAMessage(ChatMessage m) => {
+  'name': m.sender,
+  'is_user': m.isUser,
+  'mes': m.text,
+  'send_date': DateTime.now().millisecondsSinceEpoch,
+  _presentationKey: ?_transcriptPresentation(m),
+};
 
 String encodeSillyTavernJsonl(List<ChatMessage> messages, {String userName = 'User', String characterName = 'Character'}) {
   final buf = StringBuffer();
@@ -81,7 +99,13 @@ String encodeSillyTavernJsonl(List<ChatMessage> messages, {String userName = 'Us
     final m = messages[i];
     final cleanMes = stripThinkTags(m.text);
     final cleanSwipes = [for (final s in m.swipes) stripThinkTags(s)];
-    final line = <String, dynamic>{'name': m.sender, 'is_user': m.isUser, 'mes': cleanMes, 'send_date': created + i, 'extra': <String, dynamic>{}};
+    final line = <String, dynamic>{
+      'name': m.sender,
+      'is_user': m.isUser,
+      'mes': cleanMes,
+      'send_date': created + i,
+      'extra': <String, dynamic>{_presentationKey: ?_transcriptPresentation(m)},
+    };
     if (cleanSwipes.length > 1) {
       line['swipes'] = cleanSwipes;
       final idx = m.swipeIndex.clamp(0, cleanSwipes.length - 1);
@@ -128,11 +152,14 @@ Map<String, dynamic>? tryParseSillyTavernJsonl(String text) {
     final mes = (obj['mes'] ?? obj['message'] ?? '').toString();
     final name = (obj['name'] ?? obj['send_name'] ?? '').toString();
     final isUser = obj['is_user'] == true || obj['isUser'] == true || (obj['is_name'] == true && name.toLowerCase() == (userName ?? 'user').toLowerCase());
+    final extra = obj['extra'];
+    final presentation = obj[_presentationKey] ?? (extra is Map ? extra[_presentationKey] : null);
     final entry = <String, dynamic>{
       'name': name.isEmpty ? (isUser ? (userName ?? 'User') : (charName ?? 'Char')) : name,
       'is_user': isUser,
       'mes': mes,
       'send_date': ?obj['send_date'],
+      if ([botPresentation, scenarioPresentation, _characterPresentation].contains(presentation)) _presentationKey: presentation,
     };
     final swipes = obj['swipes'];
     if (swipes is List && swipes.isNotEmpty) {
@@ -153,7 +180,8 @@ Map<String, dynamic> messagesExtraEntry(int i, ChatMessage m) {
     'swipe_durations': List<int>.from(m.swipeDurations),
   };
   if (m.characterId != null) map['character_id'] = m.characterId;
-  Map<String, dynamic> portable(Map<String, dynamic> meta) => Map<String, dynamic>.from(meta)..remove(kMemoryPresentMeta);
+  if (m.isTranscriptOnly) map[kTranscriptOnlySpeakerKey] = true;
+  Map<String, dynamic> portable(Map<String, dynamic> meta) => Map<String, dynamic>.from(meta)..remove(kMemoryPresentMeta)..remove(kGroupAudienceMeta);
   if (m.metadata != null) {
     map['metadata'] = portable(m.metadata!);
   }
@@ -163,7 +191,11 @@ Map<String, dynamic> messagesExtraEntry(int i, ChatMessage m) {
   return map;
 }
 
-List<ChatMessage> messagesFromPackage({required List<dynamic> laneA, List<dynamic>? extras}) {
+List<ChatMessage> messagesFromPackage({
+  required List<dynamic> laneA,
+  List<dynamic>? extras,
+  String? fallbackBotName,
+}) {
   final byIndex = <int, Map<String, dynamic>>{};
   if (extras != null) {
     for (final e in extras) {
@@ -174,6 +206,7 @@ List<ChatMessage> messagesFromPackage({required List<dynamic> laneA, List<dynami
     }
   }
 
+  final fallbackSpeaker = fallbackBotName?.trim().toLowerCase();
   final out = <ChatMessage>[];
   for (var i = 0; i < laneA.length; i++) {
     final raw = laneA[i];
@@ -194,6 +227,7 @@ List<ChatMessage> messagesFromPackage({required List<dynamic> laneA, List<dynami
           sender: sender,
           isUser: isUser,
           characterId: extra['character_id'] as String? ?? a['character_id'] as String?,
+          isTranscriptOnly: extra[kTranscriptOnlySpeakerKey] == true,
           swipes: swipes,
           swipeIndex: (extra['swipe_index'] as num?)?.toInt() ?? 0,
           swipeDurations: durations,
@@ -202,16 +236,26 @@ List<ChatMessage> messagesFromPackage({required List<dynamic> laneA, List<dynami
         ),
       );
     } else {
+      final presentation = a[_presentationKey];
+      final botProse = !isUser &&
+          (presentation == botPresentation ||
+              (presentation == null &&
+                  fallbackSpeaker != null &&
+                  fallbackSpeaker.isNotEmpty &&
+                  sender != 'System' &&
+                  sender.trim().toLowerCase() == fallbackSpeaker));
+      final mode = botProse ? botPresentation : !isUser && presentation == scenarioPresentation ? scenarioPresentation : null;
+      final metadata = mode == null ? null : {'presentation': mode};
       final swipesRaw = a['swipes'];
       if (swipesRaw is List && swipesRaw.isNotEmpty) {
         final swipes = swipesRaw.map((e) => e.toString()).toList();
         final idx = ((a['swipe_id'] ?? a['swipe_index']) as num?)?.toInt() ?? 0;
         final safe = idx.clamp(0, swipes.length - 1);
         out.add(
-          ChatMessage(text: swipes[safe], sender: sender, isUser: isUser, swipes: swipes, swipeIndex: safe, swipeDurations: List<int>.filled(swipes.length, 0)),
+          ChatMessage(text: swipes[safe], sender: sender, isUser: isUser, swipes: swipes, swipeIndex: safe, swipeDurations: List<int>.filled(swipes.length, 0), metadata: metadata),
         );
       } else {
-        out.add(ChatMessage(text: text, sender: sender, isUser: isUser));
+        out.add(ChatMessage(text: text, sender: sender, isUser: isUser, metadata: metadata));
       }
     }
   }

@@ -9,6 +9,10 @@
 // per-entry editing. It saves as you type; Save & Finish flushes and applies
 // the lorebook keep list. The two rewrites stream over one socket owned here.
 
+import { useCharacterVoices, type VoiceStatus } from '../voiceMedia/useCharacterVoices';
+import { CreateVoiceButton } from '../voiceMedia/CreateVoice';
+import { ZonosVoiceImport } from '../ZonosVoiceImport';
+import type { PendingVoice } from '../voiceMedia/voiceCreationApi';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { ApiError } from '../../api/client';
 import { ChatSocket } from '../../api/ws';
@@ -29,9 +33,11 @@ import {
   type Review,
 } from './profileApi';
 import { NEW_CHATS_OFF_LINE, kitReviewLine } from '../realism/realismTypes';
+import { VoiceConflict } from '../voiceMedia/VoiceConflict';
+import { ZonosAccentFields, type ZonosAccent } from '../ZonosAccentFields';
 import { loadReviewDetail, saveFields, type ReviewDetail } from './reviewApi';
 
-export type ReviewStepHandle = { flush: () => Promise<void> };
+export type ReviewStepHandle = { flush: () => Promise<void>; savedVoice: () => string; savedAccent: () => ZonosAccent | null; updateSavedAccent: (value: ZonosAccent | null) => void; updateSavedVoice: (voice: string) => void };
 
 type Field = 'mesExample' | 'lorebook';
 type TextKey = 'description' | 'personality' | 'scenario' | 'firstMessage' | 'systemPrompt';
@@ -64,8 +70,17 @@ export const ReviewStep = forwardRef<
     /** True while a rewrite, a pending save or a rail action runs: the
      *  wizard's Back and Save & Finish wait for it. */
     onWritingChange?: (writing: boolean) => void;
+    pendingVoice: PendingVoice | null;
+    voiceOverride?: string;
+    accent?: ZonosAccent | null;
+    onAccentChanged: (accent: ZonosAccent | null) => void;
+    conflict?: string;
+    resolveConflict: (reapply: boolean | null) => void;
+    onCreatedVoice: (voice: PendingVoice | null) => Promise<boolean>;
+    onVoiceSelected: (voice: string, expected: string) => void;
   }
->(function ReviewStep({ characterId: id, onWritingChange }, ref) {
+>(function ReviewStep({ characterId: id, onWritingChange, pendingVoice, voiceOverride, accent, onAccentChanged, conflict, resolveConflict, onCreatedVoice, onVoiceSelected }, ref) {
+  const { voiceStatus, setVoiceStatus, retryVoices, voiceNotice } = useCharacterVoices(id);
   const [detail, setDetail] = useState<ReviewDetail | null>(null);
   const [review, setReview] = useState<Review | null>(null);
   const [writing, setWriting] = useState<{ field: Field; text: string } | null>(null);
@@ -287,7 +302,10 @@ export const ReviewStep = forwardRef<
     return () => socket.close();
   }, [id, refresh]);
 
-  useImperativeHandle(ref, () => ({ flush }), [flush]);
+  useImperativeHandle(ref, () => ({ flush, savedVoice: () => detailRef.current?.ttsVoice ?? '',
+    savedAccent: () => detailRef.current?.zonosAccent ?? null,
+    updateSavedAccent: (zonosAccent) => setDetail((d) => d && { ...d, zonosAccent }),
+    updateSavedVoice: (voice) => setDetail((d) => d && { ...d, ttsVoice: voice }) }), [flush]);
 
   const toggleKeep = (index: number, keep: boolean) => {
     setKept((cur) => {
@@ -325,6 +343,8 @@ export const ReviewStep = forwardRef<
   }
 
   const busy = writing !== null;
+  const steering = accent === undefined ? detail.zonosAccent : accent;
+  const label = (key: string) => key ? voiceStatus?.characterVoices?.find((v) => v.id === key)?.name ?? key : 'Global voice';
   const kitLine = kitReviewLine(detail.traitKit);
   const handEdited = review.lorebook.map((r) => r.handEdited);
   const loreEditing =
@@ -339,6 +359,30 @@ export const ReviewStep = forwardRef<
           description={detail.description}
           onBusyChange={setRailBusy}
         />
+        <section aria-label="Voice" className="cg-review-voice">
+          <h3>Voice</h3>
+          {voiceNotice}
+          {voiceStatus && !pendingVoice && <><label>Text-to-speech voice
+            <select value={voiceOverride ?? detail.ttsVoice} onChange={(event) => onVoiceSelected(event.target.value, detail.ttsVoice)}>
+              <option value="">Use the global voice</option>
+              {(voiceOverride ?? detail.ttsVoice) && !voiceStatus?.characterVoices?.some((voice) => voice.id === (voiceOverride ?? detail.ttsVoice)) &&
+                <option value={voiceOverride ?? detail.ttsVoice}>{(voiceOverride ?? detail.ttsVoice)?.startsWith('zonos-ref-') ? 'Unavailable local voice' : 'Voice unavailable on this engine'}</option>}
+              {voiceStatus?.characterVoices?.map((voice) => <option value={voice.id} key={voice.id}>{voice.name}</option>)}
+            </select>
+          </label>
+          {voiceStatus?.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent && voiceStatus.canImportVoice &&
+            <ZonosVoiceImport<VoiceStatus> onImport={(voice, status) => { setVoiceStatus(status); onVoiceSelected(voice, detail.ttsVoice); }} />}
+          </>}
+          <CreateVoiceButton voiceStatus={voiceStatus} characterName={detail.name} previous={voiceOverride ?? detail.ttsVoice} previousLabel={label(voiceOverride ?? detail.ttsVoice)}
+            refresh={retryVoices} target={`character:${id}`} accent={steering} pending={pendingVoice} onChange={onCreatedVoice}
+            saveAction="Save & Finish" />
+          {conflict !== undefined && <VoiceConflict saved={label(conflict)} choice={pendingVoice?.name ?? label(voiceOverride ?? '')}
+            saveAction="Save & Finish" resolve={resolveConflict} />}
+          {(voiceStatus?.zonosSupported || steering || pendingVoice) && <ZonosAccentFields value={steering} onChange={onAccentChanged}
+            voiceKey={voiceOverride ?? detail.ttsVoice} pendingVoice={pendingVoice}
+            steeringReady={voiceStatus?.zonosSteeringReady}
+            previewAvailable={voiceStatus?.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent} />}
+        </section>
         <h2 className="cg-r-name">{detail.name}</h2>
         {detail.tags.length > 0 && (
           <div className="cg-r-tags" aria-label="Tags">

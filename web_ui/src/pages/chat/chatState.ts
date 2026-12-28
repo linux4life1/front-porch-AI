@@ -35,6 +35,9 @@ export interface ChatState {
   realismEvalText?: string;
   isGroupMode?: boolean;
   groupId?: string | null;
+  /** The member speaking now, or whose reply landed last; the sidebar follows
+   *  it unless the user tapped a member. Absent from an older desktop. */
+  activeSpeakerId?: string | null;
   realism?: Realism;
   /** Appearance → Mood on the character, its Drama and the desktop's colours
    *  for it (theme/moodAtmosphere.ts). Absent from an older desktop. */

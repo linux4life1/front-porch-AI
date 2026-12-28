@@ -16,33 +16,77 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 
+import 'package:front_porch_ai/services/chat/scenario_opening.dart';
 import 'package:front_porch_ai/models/models.dart';
+import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 
+ZonosAccent? validateZonosAccent(Map<String, dynamic> fields) {
+  final raw = fields['zonosAccent'];
+  if (raw == null) return null;
+  final accent = decodeZonosAccent(raw);
+  if (accent == null) throw const FormatException('Unsupported ZONOS3 accent or strength');
+  return accent;
+}
+
 void applyCharacterFields(CharacterCard card, Map<String, dynamic> fields, {required bool needsSimDefault}) {
+  final accent = validateZonosAccent(fields);
+  if (fields.containsKey('zonosAccent')) {
+    if (fields.containsKey('expectedAccent')) {
+      final baseline = validateZonosAccent({'zonosAccent': fields['expectedAccent']});
+      if (baseline != card.zonosAccent && accent != card.zonosAccent) {
+        throw StateError('The saved accent changed. Review it, then choose your accent again.');
+      }
+    }
+  }
   String pick(String key, String current) => fields.containsKey(key) ? (fields[key]?.toString() ?? current) : current;
+  // A conflicting extension can reject the conversion. Check it before editing shared fields.
+  final type = fields['cardType'];
+  final selectedMode = switch (type) {
+    'bot' => CardMode.bot,
+    'scenario' => CardMode.scenario,
+    'character' => CardMode.character,
+    _ => null,
+  };
+  final mode = selectedMode ?? card.cardMode;
+  final keep = fields['keepInactiveRules'];
+  if (selectedMode != null && keep is bool) {
+    card.saveCardType(
+      mode,
+      behavior: pick('behaviorInstructions', card.editorRulesFor(CardMode.bot)),
+      facilitation: pick('facilitationRules', card.editorRulesFor(CardMode.scenario)),
+      keepInactiveRules: keep,
+    );
+  } else if (selectedMode != null || type == null) {
+    // Older clients send empty strings for fields they never showed.
+    final guidance = switch (mode) {
+      CardMode.bot => pick('behaviorInstructions', card.editorRulesFor(CardMode.bot)),
+      CardMode.scenario => pick('facilitationRules', card.editorRulesFor(CardMode.scenario)),
+      _ => '',
+    };
+    card.setCardMode(mode, guidance);
+  }
+  if (mode == CardMode.scenario && fields.containsKey('voiceCast')) {
+    final cast = ScenarioCast.parse(fields['voiceCast']);
+    if (!cast.empty || !card.voiceCast.empty) card.voiceCast = cast;
+  }
+  if (fields.containsKey('zonosAccent')) card.zonosAccent = accent;
   card.name = pick('name', card.name);
   card.title = pick('title', card.title).trim();
   card.description = pick('description', card.description);
   card.personality = pick('personality', card.personality);
   card.scenario = pick('scenario', card.scenario);
-  final type = fields['cardType'];
-  if (type == 'character' || type == 'scenario') {
-    card.setScenarioCard(
-      type == 'scenario',
-      pick('facilitationRules', card.facilitationRules),
-    );
-  } else if (type == null &&
-      card.isScenarioCard &&
-      fields['facilitationRules'] is String) {
-    card.setScenarioCard(true, fields['facilitationRules'] as String);
-  }
   card.firstMessage = pick('firstMessage', card.firstMessage);
+  if (mode == CardMode.scenario) {
+    final expected = fields['expectedFields'];
+    final previous = expected is Map ? ScenarioCast.read(expected['voiceCast']).opening : null;
+    pruneCastOpening(card, previous: previous);
+  }
   card.mesExample = pick('mesExample', card.mesExample);
   card.systemPrompt = pick('systemPrompt', card.systemPrompt);
   card.postHistoryInstructions = pick('postHistoryInstructions', card.postHistoryInstructions);
@@ -80,10 +124,12 @@ CharacterCard? newCharacterFromFields(Map<String, dynamic> fields) {
 
   List<String> asStrList(dynamic v) => v is List ? v.map((e) => e.toString()).toList() : const [];
 
+  final accent = validateZonosAccent(fields);
   final fpExt = frontPorchFromFields(fields);
 
   final card = CharacterCard(
     name: name,
+    ttsVoice: fields['ttsVoice'] is String && (fields['ttsVoice'] as String).isNotEmpty ? fields['ttsVoice'] as String : null,
     description: fields['description']?.toString() ?? '',
     personality: fields['personality']?.toString() ?? '',
     scenario: fields['scenario']?.toString() ?? '',
@@ -96,10 +142,16 @@ CharacterCard? newCharacterFromFields(Map<String, dynamic> fields) {
     lorebook: buildLorebookFromJson(fields['lorebook']),
     frontPorchExtensions: fpExt,
   );
-  if (fields['cardType'] == 'scenario') {
+  if (fields['cardType'] == 'bot') {
+    final rules = fields['behaviorInstructions'];
+    card.setBotCard(true, rules is String ? rules : '');
+  } else if (fields['cardType'] == 'scenario') {
     final rules = fields['facilitationRules'];
+    if (fields.containsKey('voiceCast')) card.voiceCast = ScenarioCast.parse(fields['voiceCast']);
+    pruneCastOpening(card);
     card.setScenarioCard(true, rules is String ? rules : '');
   }
+  if (accent != null) card.zonosAccent = accent;
   return card;
 }
 
@@ -116,13 +168,8 @@ Future<Map<String, dynamic>?> persistCharacterCard(
     final base = (card.name.isEmpty ? 'character' : card.name).replaceAll(RegExp(r'[^\w\s]'), '').replaceAll(' ', '_');
     final safeName = base.replaceAll('_', '').isEmpty ? 'character' : base;
     card.imagePath = p.join(charDir.path, '${safeName}_${DateTime.now().millisecondsSinceEpoch}.png');
-    String? sourceImagePath = portraitPath;
-    if (portraitBytes != null && portraitBytes.isNotEmpty) {
-      sourceImagePath = p.join(Directory.systemTemp.path, 'fpa_portrait_${DateTime.now().millisecondsSinceEpoch}.png');
-      await File(sourceImagePath).writeAsBytes(portraitBytes);
-    }
-    await V2CardService().saveCardAsPng(card, card.imagePath!, sourceImagePath);
-    await repo.addCharacter(card);
+    final pixels = portraitBytes == null || portraitBytes.isEmpty ? null : Uint8List.fromList(portraitBytes);
+    await repo.saveNewCharacter(card, portraitPath, portraitBytes: pixels);
     return {'id': card.dbId, 'name': card.name};
   } catch (_) {
     return null;

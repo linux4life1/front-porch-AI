@@ -16,6 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -38,7 +39,18 @@ class GroupChatCommitter {
   final StorageService storage;
   final db.AppDatabase database;
 
-  Future<GroupChat> commit(GroupWizardDraft d, String name) async {
+  Future<GroupChat> commit(GroupWizardDraft d, String name, TtsService tts) {
+    final members = d.members.toList();
+    final picks = {for (final source in members) source: memberVoiceFromPick(d.characterVoices, d.stableId(source), source)};
+    final changed = [
+      for (final source in members)
+        if (picks[source] != source.ttsVoice) picks[source],
+    ];
+    Future<GroupChat> save() => _commit(d, name, members, picks);
+    return changed.isEmpty ? save() : tts.voiceCreation.withAssignments(changed, save);
+  }
+
+  Future<GroupChat> _commit(GroupWizardDraft d, String name, List<CharacterCard> members, Map<CharacterCard, String?> picks) async {
     final charPrompts = <String, String>{};
     final memberIdMap = <String, String>{}; // source stableId → member mid
     final seeds = <String, Map<String, dynamic>>{};
@@ -51,7 +63,7 @@ class GroupChatCommitter {
 
     final groupId = 'group_${DateTime.now().millisecondsSinceEpoch}';
 
-    for (final source in d.members) {
+    for (final source in members) {
       final mid = const Uuid().v4();
       final avDir = Directory(p.join(storage.groupsDir.path, groupId, 'avatars'));
       await avDir.create(recursive: true);
@@ -67,6 +79,7 @@ class GroupChatCommitter {
       final seed = seeds[id] = groupMemberStartingSeed(source.frontPorchExtensions, d.memberRealismSeeds[id] ?? const {});
       final memberFp = groupMemberExtensions(source, seed, realismEnabled: d.realismEnabled, startsAway: d.characterStartsAway[id]);
 
+      final raw = groupZonosExtensions(source, id, d.characterAccents);
       await database.insertGroupMember(
         db.GroupMembersCompanion(
           id: Value(mid),
@@ -82,13 +95,13 @@ class GroupChatCommitter {
           alternateGreetings: Value(jsonEncode(source.alternateGreetings)),
           tags: Value(jsonEncode(source.tags)),
           avatarFilename: Value('$mid.png'),
-          ttsVoice: Value(memberVoiceFromPick(d.characterVoices, id, source)),
+          ttsVoice: Value(picks[source]),
           lorebook: Value(source.lorebook != null ? jsonEncode(source.lorebook!.toJson()) : null),
           worldNames: Value(jsonEncode(source.allWorldNames)),
           frontPorchExtensions: Value(
             memberFp != null ? jsonEncode(memberFp.toJson()) : (source.frontPorchExtensions != null ? jsonEncode(source.frontPorchExtensions!.toJson()) : null),
           ),
-          rawExtensions: Value(source.rawExtensions != null ? jsonEncode(source.rawExtensions!) : null),
+          rawExtensions: Value(raw == null ? null : jsonEncode(raw)),
           memberState: Value(GroupMember.encodeProvenance(originStableId: source.stableGroupId, originLibraryDbId: source.dbId)),
         ),
       );

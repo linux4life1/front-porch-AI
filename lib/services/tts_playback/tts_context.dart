@@ -25,15 +25,21 @@ import 'package:front_porch_ai/services/tts/sherpa_piper_engine.dart';
 import 'package:front_porch_ai/services/tts_engine.dart';
 import 'package:front_porch_ai/services/voice_manager.dart';
 
+import '../../models/zonos_accent.dart' show zonosEngineId;
+import '../tts/sherpa_kokoro_engine.dart';
+import '../tts/zonos_engine.dart';
 import 'tts_replay_cache.dart';
-import 'tts_text.dart';
+import 'speech_direction.dart';
+import 'speech_render.dart';
 import 'tts_wav_player.dart';
+import 'tts_text.dart';
 
 class TtsPlaybackState {
   TtsPlaybackState(this._notify);
 
   final void Function() _notify;
 
+  int epoch = 0;
   bool isSpeaking = false;
   bool isGenerating = false;
   String? currentMessageId;
@@ -44,22 +50,45 @@ class TtsPlaybackState {
 
   String? lastError;
 
+  Future<bool> downloadModel(TtsEngine Function() engine) async {
+    if (isDownloadingModel) return false; // already downloading
+    lastError = null;
+    isDownloadingModel = true;
+    modelDownloadProgress = 0.0;
+    _notify();
+
+    try {
+      return await engine().ensureModelReady(
+        onProgress: (p) {
+          modelDownloadProgress = p;
+          _notify();
+        },
+      );
+    } catch (e) {
+      lastError = e.toString();
+      print('TTS downloadModel error: $e');
+      return false;
+    } finally {
+      isDownloadingModel = false;
+      _notify();
+    }
+  }
+
   void notify() => _notify();
 }
 
 class TtsContext {
   TtsContext({
     required this.storage,
+    this.onLocalFallback,
     required this.voiceManager,
     required this.state,
     required this.player,
     required this.cache,
-    required SherpaPiperEngine piper,
-    required TtsEngine Function() activeEngine,
-    required Future<void> Function() stop,
-  }) : _piper = piper,
-       _activeEngine = activeEngine,
-       _stop = stop;
+    required this._piper,
+    required this._activeEngine,
+    required this._stop,
+  });
 
   final StorageService storage;
   final VoiceManager voiceManager;
@@ -74,8 +103,37 @@ class TtsContext {
 
   Future<void> stop() => _stop();
 
+  final void Function()? onLocalFallback;
+
+  // These playback paths serve non-ZONOS engines only. Never hand a
+  // host-local reference to an unrelated engine, even via a stale default.
+  String playbackVoice(String? assignment, {bool notify = true}) {
+    if (assignment != null && assignment.isNotEmpty) {
+      if (!assignment.startsWith('zonos-ref-')) return assignment;
+      if (notify) onLocalFallback?.call();
+    }
+    final fallback = storage.ttsSettings.ttsVoiceModel;
+    return fallback.startsWith('zonos-ref-') ? '' : fallback;
+  }
+
+  // Keep automatic cast allocation out of the narrator's inherited slot
+  // without turning a global preference into an explicit voice assignment.
+  String castNarrator(String? assignment) {
+    final settings = storage.ttsSettings;
+    if (settings.ttsEngine == zonosEngineId) {
+      return resolveZonosVoice(activeEngine.availableVoices, voiceKey: assignment, globalVoice: settings.ttsVoiceModel, accent: null).voice;
+    }
+    final voice = playbackVoice(assignment, notify: false);
+    if (settings.ttsEngine != 'kokoro' || SherpaKokoroEngine.speakerIds.containsKey(voice)) return voice;
+    if (voice.isEmpty) return SherpaKokoroEngine.defaultVoice;
+    final id = SherpaKokoroEngine.resolveSpeakerId(voice);
+    return SherpaKokoroEngine.speakerIds.entries.firstWhere((entry) => entry.value == id).key;
+  }
+
   bool get isPiperEngine => storage.ttsSettings.ttsEngine == 'piper';
 
+  final _emotion = LocalSpeechEmotion();
+  SpeechDirector director() => SpeechDirector(storage.ttsSettings, readEmotion: (text) => _emotion.read(storage.rootPath, text));
   String sanitize(String text) {
     final s = storage.ttsSettings;
     return sanitizeTtsText(text, replaceCurlyQuotes: s.ttsReplaceCurlyQuotes, ignoreAsterisks: s.ttsIgnoreAsterisks, narrateQuotedOnly: s.ttsNarrateQuotedOnly);

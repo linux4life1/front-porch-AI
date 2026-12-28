@@ -84,6 +84,7 @@ void main() {
     UpdateService.debugIsSupportedOverride = true;
     addTearDown(() => UpdateService.debugIsSupportedOverride = null);
 
+    isolateHostKeychain();
     app.main(const []);
     await pumpUntilFound(tester, find.byType(MainLayout));
     await tester.pump(const Duration(seconds: 2));

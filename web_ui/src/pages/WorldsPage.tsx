@@ -8,6 +8,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, ApiError } from '../api/client';
 import { ClimateSeasonEditor } from '../components/ClimateSeasonEditor';
+import { ExpandableTextField } from '../components/ExpandableTextField';
 import { ImportCharacterLoreButton } from '../components/ImportCharacterLoreButton';
 import { LoreEntriesEditor, type LoreEntry } from '../components/LoreEntriesEditor';
 import { StarterWorldsPicker } from '../components/StarterWorldsPicker';
@@ -1188,15 +1189,13 @@ export function WorldsPage() {
               )}
             </div>
           </div>
-          <label>
-            {wording.descriptionLabel}
-            <textarea
-              rows={3}
-              value={edit.description}
-              onChange={(e) => setEdit({ ...edit, description: e.target.value })}
-              placeholder={wording.descriptionHint}
-            />
-          </label>
+          <ExpandableTextField
+            label={wording.descriptionLabel}
+            rows={3}
+            value={edit.description}
+            onChange={(description) => setEdit({ ...edit, description })}
+            placeholder={wording.descriptionHint}
+          />
 
           {/* One flag, one control: with a parent, the inherit/own radios
               above own the climate decision (parity with desktop's

@@ -51,6 +51,7 @@ Future<CatalogRound> runCatalogRound({
   required WebSearchService search,
   WikiSearchService? wiki,
   String? backendIdentity,
+  bool bot = false,
   Future<UserToolHttpResult> Function(CatalogTool entry, Map<String, dynamic> arguments)? executeUserTool,
 }) async {
   final tools = catalog.toOpenAiTools();
@@ -119,13 +120,18 @@ Future<CatalogRound> runCatalogRound({
       break;
     }
 
-    final round = await _dispatchCall(call: call, entry: entry, search: search, wiki: wiki, executeUserTool: executeUserTool);
+    final round = await _dispatchCall(call: call, entry: entry, search: search, wiki: wiki,
+      bot: bot,
+      executeUserTool: executeUserTool);
     dispatchRounds++;
     final injection = round.injection;
     if (injection != null && injection.isNotEmpty) {
       injections.add(injection);
     }
-    if (round.searchReceipt != null) searchReceipt = round.searchReceipt;
+    final receipt = round.searchReceipt;
+    if (receipt != null && (receipt['source'] != 'wiki' || searchReceipt == null)) {
+      searchReceipt = receipt;
+    }
     if (round.wikiReceipt != null) wikiReceipt = round.wikiReceipt;
     if (round.toolReceipt != null) toolReceipt = round.toolReceipt;
 
@@ -154,16 +160,17 @@ Future<CatalogRound> _dispatchCall({
   required CatalogTool entry,
   required WebSearchService search,
   WikiSearchService? wiki,
+  required bool bot,
   Future<UserToolHttpResult> Function(CatalogTool entry, Map<String, dynamic> arguments)? executeUserTool,
 }) async {
   if (entry.source == ToolSource.inProcess && entry.name == kWebSearchToolName) {
-    return _dispatchSearch(call, search);
+    return _dispatchSearch(call, search, bot: bot);
   }
   if (entry.source == ToolSource.inProcess && entry.name == kWikiSearchToolName) {
-    return _dispatchWiki(call, wiki);
+    return _dispatchWiki(call, wiki, bot: bot);
   }
   if (entry.source == ToolSource.inProcess && entry.name == kWikiPageToolName) {
-    return _dispatchWikiPage(call, wiki);
+    return _dispatchWikiPage(call, wiki, bot: bot);
   }
   if (entry.source == ToolSource.userCard) {
     return _dispatchUserCard(call: call, entry: entry, executeUserTool: executeUserTool);
@@ -172,7 +179,9 @@ Future<CatalogRound> _dispatchCall({
   return const CatalogRound();
 }
 
-Future<CatalogRound> _dispatchWiki(LlmToolCall call, WikiSearchService? wiki) async {
+Future<CatalogRound> _dispatchWiki(LlmToolCall call, WikiSearchService? wiki, {
+  required bool bot,
+}) async {
   if (wiki == null || !wiki.isActive) {
     final query = WebSearchService.prepareQuery(call.arguments['query']?.toString() ?? '');
     return CatalogRound(
@@ -192,10 +201,12 @@ Future<CatalogRound> _dispatchWiki(LlmToolCall call, WikiSearchService? wiki) as
     final page = await wiki.getArticle(title, honorSendCap: false);
     if (page.ok) outcome = page;
   }
-  return _wikiRound(wiki, outcome);
+  return _wikiRound(wiki, outcome, bot: bot);
 }
 
-Future<CatalogRound> _dispatchWikiPage(LlmToolCall call, WikiSearchService? wiki) async {
+Future<CatalogRound> _dispatchWikiPage(LlmToolCall call, WikiSearchService? wiki, {
+  required bool bot,
+}) async {
   final title = WebSearchService.prepareQuery(call.arguments['title']?.toString() ?? call.arguments['page']?.toString() ?? '');
   if (wiki == null || !wiki.isActive) {
     return CatalogRound(
@@ -206,11 +217,15 @@ Future<CatalogRound> _dispatchWikiPage(LlmToolCall call, WikiSearchService? wiki
   }
   debugPrint('[Tools] dispatch in-process wiki_page title="$title"');
   final outcome = await wiki.getArticle(title);
-  return _wikiRound(wiki, outcome);
+  return _wikiRound(wiki, outcome, bot: bot);
 }
 
-CatalogRound _wikiRound(WikiSearchService wiki, WebSearchResult outcome) {
-  final injection = outcome.ok ? SearchInjection.wikiResultFragment(outcome.snippet) : SearchInjection.emptyResultFragment(outcome.query);
+CatalogRound _wikiRound(WikiSearchService wiki, WebSearchResult outcome, {
+  required bool bot,
+}) {
+  final injection = outcome.ok ? (bot
+            ? SearchInjection.botResultFragment(outcome.snippet, wiki: true)
+            : SearchInjection.wikiResultFragment(outcome.snippet)) : SearchInjection.emptyResultFragment(outcome.query);
   final base = parseWikiBaseUrl(wiki.getBaseUrl());
   final receipt = <String, dynamic>{
     'query': outcome.query,
@@ -238,11 +253,15 @@ String? firstWikiHitTitle(String snippet) {
   return title;
 }
 
-Future<CatalogRound> _dispatchSearch(LlmToolCall call, WebSearchService search) async {
+Future<CatalogRound> _dispatchSearch(LlmToolCall call, WebSearchService search, {
+  required bool bot,
+}) async {
   final query = WebSearchService.prepareQuery(call.arguments['query']?.toString() ?? '');
   debugPrint('[Tools] dispatch in-process web_search query="$query"');
   final outcome = await search.lookup(query);
-  final injection = outcome.ok ? SearchInjection.resultFragment(outcome.snippet) : SearchInjection.emptyResultFragment(outcome.query);
+  final injection = outcome.ok ? (bot
+            ? SearchInjection.botResultFragment(outcome.snippet)
+            : SearchInjection.resultFragment(outcome.snippet)) : SearchInjection.emptyResultFragment(outcome.query);
   return CatalogRound(
     injection: injection,
     searchReceipt: {'query': outcome.query, 'ok': outcome.ok, 'cached': outcome.fromCache},

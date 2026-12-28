@@ -24,7 +24,11 @@ import 'package:front_porch_ai/services/chat/pressure_roll.dart';
 
 typedef BogeyGauge = ({int pressure, int cooldown});
 
-typedef BogeyStaging = ({int? staged, List<BogeyGauge> after});
+typedef BogeyStaging = ({
+  int? staged,
+  List<BogeyGauge> after,
+  List<int> misses,
+});
 
 enum BogeyOutcome { faltered, held }
 
@@ -38,11 +42,21 @@ class BogeyRoll {
 
   static const int pressureCap = 100;
 
+  /// Consecutive replies the judge left uninvited before the flaw is staged
+  /// anyway. Eight quiet replies stay quiet; the ninth cannot vanish.
+  static const int kDueMisses = 9;
+
   static const int kMasterFalterRun = 3;
 
-  static int cooldownAfterStaging(Random random) => PressureRoll.cooldownAfterFire(min: cooldownMin, max: cooldownMax, random: random);
+  static int cooldownAfterStaging(Random random) =>
+      PressureRoll.cooldownAfterFire(
+        min: cooldownMin,
+        max: cooldownMax,
+        random: random,
+      );
 
-  static bool mayStageWorn({required bool quiet, required bool highStakes}) => !quiet || highStakes;
+  static bool mayStageWorn({required bool quiet, required bool highStakes}) =>
+      !quiet || highStakes;
 
   static BogeyStaging stage({
     required List<BogeyGauge> gauges,
@@ -50,6 +64,7 @@ class BogeyRoll {
     required List<bool> stageable,
     required List<int> chancePercents,
     required Random random,
+    List<int> misses = const [],
   }) {
     final invited = <int>[];
     for (var i = 0; i < gauges.length; i++) {
@@ -65,13 +80,72 @@ class BogeyRoll {
     final after = [
       for (var i = 0; i < gauges.length; i++)
         i == staged
-            ? (pressure: (gauges[i].pressure + heatPerBeat).clamp(0, pressureCap), cooldown: cooldownAfterStaging(random))
-            : (pressure: gauges[i].pressure, cooldown: gauges[i].cooldown > 0 ? gauges[i].cooldown - 1 : 0),
+            ? (
+                pressure: (gauges[i].pressure + heatPerBeat).clamp(
+                  0,
+                  pressureCap,
+                ),
+                cooldown: cooldownAfterStaging(random),
+              )
+            : (
+                pressure: gauges[i].pressure,
+                cooldown: gauges[i].cooldown > 0 ? gauges[i].cooldown - 1 : 0,
+              ),
     ];
-    return (staged: staged, after: after);
+    final kept = [
+      for (var i = 0; i < gauges.length; i++) i < misses.length ? misses[i] : 0,
+    ];
+    if (staged != null) {
+      kept[staged] = 0;
+      return (staged: staged, after: after, misses: kept);
+    }
+    // The judge named someone and the link, the cooldown, or the stakes
+    // held them. That is a decision, not a silence, so the due count waits.
+    if (hooked.any((h) => h)) {
+      return (staged: null, after: after, misses: kept);
+    }
+    final due = <int>[];
+    for (var i = 0; i < gauges.length; i++) {
+      final chance = i < chancePercents.length ? chancePercents[i] : 100;
+      final canAsk =
+          gauges[i].cooldown == 0 &&
+          i < stageable.length &&
+          stageable[i] &&
+          chance > 0;
+      if (!canAsk) continue;
+      final next = kept[i] + 1;
+      kept[i] = next;
+      if (next >= dueAfter(chance)) due.add(i);
+    }
+    final forced = pickStaged(due, gauges, random);
+    if (forced == null) return (staged: null, after: after, misses: kept);
+    kept[forced] = 0;
+    final fired = [
+      for (var i = 0; i < after.length; i++)
+        i == forced
+            ? (
+                pressure: (gauges[i].pressure + heatPerBeat).clamp(
+                  0,
+                  pressureCap,
+                ),
+                cooldown: cooldownAfterStaging(random),
+              )
+            : after[i],
+    ];
+    return (staged: forced, after: fired, misses: kept);
   }
 
-  static int? pickStaged(List<int> invited, List<BogeyGauge> gauges, Random random) {
+  static int dueAfter(int chancePercent) {
+    if (chancePercent <= 0) return 1 << 30;
+    if (chancePercent >= 100) return kDueMisses;
+    return (kDueMisses * 100 / chancePercent).ceil();
+  }
+
+  static int? pickStaged(
+    List<int> invited,
+    List<BogeyGauge> gauges,
+    Random random,
+  ) {
     var best = -1;
     var ties = 0;
     for (final i in invited) {
@@ -88,14 +162,27 @@ class BogeyRoll {
   }
 
   static List<GrowthRingData> rollable(List<GrowthRingData> activeRings) =>
-      activeRings.where((r) => r.category == BoonsBogies.kCategoryBogey && !r.retired).toList(growable: false);
+      activeRings
+          .where((r) => r.category == BoonsBogies.kCategoryBogey && !r.retired)
+          .toList(growable: false);
 
-  static int advanceForOutcome(int advanceCount, {required BogeyOutcome outcome, int holdSteps = 1}) =>
-      outcome == BogeyOutcome.faltered ? BoonsBogies.nextBogeyAdvance(advanceCount) : BoonsBogies.fadedBogeyAdvance(advanceCount, steps: holdSteps);
+  static int advanceForOutcome(
+    int advanceCount, {
+    required BogeyOutcome outcome,
+    int holdSteps = 1,
+  }) => outcome == BogeyOutcome.faltered
+      ? BoonsBogies.nextBogeyAdvance(advanceCount)
+      : BoonsBogies.fadedBogeyAdvance(advanceCount, steps: holdSteps);
 
-  static int pressureForOutcome(int pressure, BogeyOutcome outcome) => outcome == BogeyOutcome.held ? 0 : pressure;
+  static int pressureForOutcome(int pressure, BogeyOutcome outcome) =>
+      outcome == BogeyOutcome.held ? 0 : pressure;
 
-  static String injectionText(GrowthRingData ring, String charName, {String? hook, String? boon}) {
+  static String injectionText(
+    GrowthRingData ring,
+    String charName, {
+    String? hook,
+    String? boon,
+  }) {
     final situation = (hook ?? '').trim();
     final tool = (boon ?? '').trim();
     final flaw = ring.content.trim();

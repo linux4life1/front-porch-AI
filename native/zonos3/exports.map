@@ -1,0 +1,4 @@
+{
+    global: fpai_zonos3_*;
+    local: *;
+};

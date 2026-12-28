@@ -16,6 +16,9 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import '../../dialogs/desktop_voice_selection.dart';
+
+import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -31,9 +34,13 @@ class EditCharacterDraft {
   final StyledTextController descriptionController;
   final StyledTextController personalityController;
   final StyledTextController scenarioController;
+  final TextEditingController behaviorController;
   final TextEditingController facilitationController;
-  final bool unsupportedCardMode;
-  bool isScenario;
+  CardMode cardMode;
+  bool keepBot = true;
+  bool keepScenario = true;
+  bool get isBot => cardMode == CardMode.bot;
+  bool get isScenario => cardMode == CardMode.scenario;
   final StyledTextController firstMessageController;
   final StyledTextController mesExampleController;
   final StyledTextController systemPromptController;
@@ -51,7 +58,23 @@ class EditCharacterDraft {
   List<GreetingRealismSeed?> altGreetingSeeds = [];
   List<String> tags = [];
 
+  ScenarioCast voiceCast = const ScenarioCast();
   String ttsVoice = '';
+  late String initialVoice;
+  bool changingVoice = false;
+  bool touchedVoice = false;
+  DesktopVoiceSelection? pendingVoice;
+  bool pendingVoiceRestored = false;
+
+  void replacePendingVoice(DesktopVoiceSelection? selection, {bool restored = false, bool alreadyReleased = false}) {
+    touchedVoice = true;
+    if (!alreadyReleased) pendingVoice?.discard();
+    pendingVoice = selection;
+    pendingVoiceRestored = restored;
+  }
+
+  ZonosAccent? zonosAccent;
+  bool zonosAccentChanged = false;
   final tagController = TextEditingController();
 
   List<String> ambitions = const [];
@@ -119,12 +142,10 @@ class EditCharacterDraft {
   int needsBaselineComfort = 80;
 
   EditCharacterDraft(CharacterCard character, {required bool Function() porchLifeNeedsDefault, WorldRepository? worlds})
-    : isScenario = character.isScenarioCard,
-       unsupportedCardMode = character.hasUnsupportedCardMode,
-       facilitationController = TextEditingController(
-         text: character.facilitationRules,
-       ),
-       nameController = TextEditingController(text: character.name),
+    : cardMode = character.cardMode,
+      behaviorController = TextEditingController(text: character.editorRulesFor(CardMode.bot)),
+      facilitationController = TextEditingController(text: character.editorRulesFor(CardMode.scenario)),
+      nameController = TextEditingController(text: character.name),
       titleController = TextEditingController(text: character.title),
       descriptionController = StyledTextController(text: character.description, preset: StyledTextPreset.macros),
       personalityController = StyledTextController(text: character.personality, preset: StyledTextPreset.macros),
@@ -150,7 +171,10 @@ class EditCharacterDraft {
     altGreetingSeeds = alignGreetingSeeds(character.frontPorchExtensions?.greetingSeeds ?? const [], altGreetingControllers.length);
 
     tags = List.from(character.tags);
-    ttsVoice = character.ttsVoice ?? '';
+    voiceCast = character.voiceCast;
+    initialVoice = ttsVoice = character.ttsVoice ?? '';
+    zonosAccent = character.zonosAccent;
+    zonosAccentChanged = false;
 
     final ext = character.frontPorchExtensions;
     if (ext != null) {
@@ -165,6 +189,7 @@ class EditCharacterDraft {
       descriptionController,
       personalityController,
       scenarioController,
+      behaviorController,
       facilitationController,
       firstMessageController,
       mesExampleController,
@@ -178,14 +203,20 @@ class EditCharacterDraft {
     }
     updateTokenCount();
     _start = fingerprint();
+    _startWithoutDescription = fingerprint(includeDescription: false);
   }
 
   late final String _start;
+  late final String _startWithoutDescription;
 
   bool get isDirty => fingerprint() != _start;
+  bool get onlyDescriptionChanged => isDirty && fingerprint(includeDescription: false) == _startWithoutDescription;
 
-  String fingerprint() => jsonEncode([
-    isScenario,
+  String fingerprint({bool includeDescription = true}) => jsonEncode([
+    cardMode.name,
+    keepBot,
+    keepScenario,
+    behaviorController.text,
     facilitationController.text,
     for (final c in [
       nameController,
@@ -200,13 +231,16 @@ class EditCharacterDraft {
       postHistoryController,
       ...altGreetingControllers,
     ])
-      c.text,
+      if (includeDescription || !identical(c, descriptionController)) c.text,
     [for (final s in altGreetingSeeds) s?.toJson()],
     [for (final e in loreEntries) e.toJson()],
     worldChoice.settingId,
     worldChoice.loreIds,
     tags,
     ttsVoice,
+    voiceCast.toJson(),
+    if (pendingVoice?.choice case final choice?) [choice.draft, choice.take, choice.name] else null,
+    encodeZonosAccent(zonosAccent),
     ambitions,
     [for (final e in traitKit) e.toJson()],
     boonsBogiesChoice,
@@ -327,6 +361,9 @@ class EditCharacterDraft {
         mesExampleController.text.length +
         systemPromptController.text.length +
         postHistoryController.text.length;
+    if (isBot) {
+      totalChars += limitBotInstructions(behaviorController.text).length;
+    }
     if (isScenario) {
       totalChars += limitScenarioRules(facilitationController.text).length;
     }
@@ -359,11 +396,14 @@ class EditCharacterDraft {
   }
 
   void dispose() {
+    if (!pendingVoiceRestored) pendingVoice?.discard();
+    pendingVoice = null;
     nameController.dispose();
     titleController.dispose();
     descriptionController.dispose();
     personalityController.dispose();
     scenarioController.dispose();
+    behaviorController.dispose();
     facilitationController.dispose();
     firstMessageController.dispose();
     mesExampleController.dispose();

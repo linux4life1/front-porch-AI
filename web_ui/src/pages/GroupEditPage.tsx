@@ -14,7 +14,7 @@ import { CharacterStatsCard } from '../components/CharacterStatsCard';
 import { EditorTabs, type EditorTab } from '../components/EditorTabs';
 import { GreyedOut } from '../components/GreyedOut';
 import { LoreEntriesEditor, type LoreEntry } from '../components/LoreEntriesEditor';
-import { MacroField } from '../components/MacroField';
+import { ExpandableTextField } from '../components/ExpandableTextField';
 import { feelingWord, MemberNoteSwitch } from '../components/GroupMemberSection';
 import { CharacterWorldsSection } from '../components/groupSetting/CharacterWorldsSection';
 import { NO_WORLD, type WorldChoice } from '../components/groupSetting/groupWorldChoice';
@@ -145,11 +145,12 @@ export function GroupEditPage() {
   const field = (key: keyof GroupDetail) => {
     const f = TEXT.find((x) => x.key === key)!;
     return (
-      <MacroField
+      <ExpandableTextField
         label={f.label}
         rows={f.rows}
         value={(g[f.key] as string) ?? ''}
         onChange={(v) => set({ [f.key]: v } as Partial<GroupDetail>)}
+        highlighted
       />
     );
   };

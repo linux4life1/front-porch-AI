@@ -37,6 +37,11 @@ class RelationshipMilestones {
 
   static String textFor(TierCrossing c) {
     final rose = c.rose;
+    if (c.axis == 'long_term_trust') {
+      return rose
+          ? 'Long-term trust rose to ${c.newLabel} (was ${c.oldLabel}).'
+          : 'Long-term trust fell to ${c.newLabel} (was ${c.oldLabel}).';
+    }
     if (c.axis == 'trust') {
       if (c.oldLabel == c.newLabel) {
         return rose ? 'Trust edged upward (${c.newLabel}).' : 'Trust edged downward (${c.newLabel}).';
@@ -60,7 +65,7 @@ class RelationshipMilestones {
   }
 
   static String emotionFor(TierCrossing c) {
-    if (c.axis == 'trust') {
+    if (c.axis == 'trust' || c.axis == 'long_term_trust') {
       return c.rose ? 'relieved' : 'wary';
     }
     if (c.axis == 'long_term') {

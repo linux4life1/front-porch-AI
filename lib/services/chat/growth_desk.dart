@@ -90,13 +90,21 @@ class GrowthDesk {
 
   GrowthReview get growthReview => _growthReview;
 
-  List<GrowthRingData> growthRingsForOwner(String ownerId) => _growthStore.allRingsFor(_currentSessionId, ownerId);
+  List<GrowthRingData> growthRingsForOwner(String ownerId) =>
+      _growthStore.allRingsFor(_currentSessionId, ownerId);
 
-  int growthRingCountFor(CharacterCard card) => _growthStore.activeRingsFor(_currentSessionId, _getCharacterIdFromCard(card)).length;
+  int growthRingCountFor(CharacterCard card) => _growthStore
+      .activeRingsFor(_currentSessionId, _getCharacterIdFromCard(card))
+      .length;
 
-  bool hasLegacyGrowthBlobFor(String ownerId) => _growthStore.legacyBlobFor(_currentSessionId, ownerId) != null;
+  bool hasLegacyGrowthBlobFor(String ownerId) =>
+      _growthStore.legacyBlobFor(_currentSessionId, ownerId) != null;
 
-  Future<void> plantGrowthRingFor(String ownerId, String text, {String category = 'trait'}) async {
+  Future<void> plantGrowthRingFor(
+    String ownerId,
+    String text, {
+    String category = 'trait',
+  }) async {
     final sessionId = _currentSessionId;
     if (sessionId == null || text.trim().isEmpty) return;
     final normalized = normalizeGrowthCategory(category);
@@ -106,7 +114,9 @@ class GrowthDesk {
       characterId: ownerId,
       content: text.trim(),
       category: normalized,
-      strength: isBogey ? BoonsBogies.bogeyStrength(0) : GrowthPhysics.kDistillSeedStrength,
+      strength: isBogey
+          ? BoonsBogies.bogeyStrength(0)
+          : GrowthPhysics.kDistillSeedStrength,
       pinned: true,
       metadata: isBogey ? BoonsBogies.bogeyMetadata() : null,
     );
@@ -114,18 +124,33 @@ class GrowthDesk {
     notify();
   }
 
-  Future<void> editGrowthRing(GrowthRingData ring, {required String text, String? category}) async {
+  Future<void> editGrowthRing(
+    GrowthRingData ring, {
+    required String text,
+    String? category,
+  }) async {
     if (text.trim().isEmpty) return;
-    await _growthStore.reviseRing(ring, content: text.trim(), category: category == null ? null : normalizeGrowthCategory(category));
+    await _growthStore.reviseRing(
+      ring,
+      content: text.trim(),
+      category: category == null ? null : normalizeGrowthCategory(category),
+    );
     await refreshCache();
     notify();
   }
 
-  Future<void> setBogeyLink(String ownerId, String ringId, String? boonRingId) async {
+  Future<void> setBogeyLink(
+    String ownerId,
+    String ringId,
+    String? boonRingId,
+  ) async {
     final rings = growthRingsForOwner(ownerId);
     final bogey = rings.where((r) => r.id == ringId).firstOrNull;
     if (bogey == null || !BoonsBogies.isBogey(bogey)) return;
-    if (boonRingId != null && !rings.any((r) => r.id == boonRingId && !r.retired && BoonsBogies.isBoon(r))) {
+    if (boonRingId != null &&
+        !rings.any(
+          (r) => r.id == boonRingId && !r.retired && BoonsBogies.isBoon(r),
+        )) {
       return;
     }
     await _growthStore.bogeys.setLink(bogey, boonRingId);
@@ -166,7 +191,9 @@ class GrowthDesk {
     if (sessionId == null || db == null) return false;
     final milestones = _growthReview.getMilestones();
     if (milestones == null) return false;
-    final rows = await (db.select(db.growthRings)..where((g) => g.sessionId.equals(sessionId))).get();
+    final rows = await (db.select(
+      db.growthRings,
+    )..where((g) => g.sessionId.equals(sessionId))).get();
     for (final ring in rows) {
       if (ring.id != ringId || !BoonsBogies.isBogey(ring)) continue;
       await milestones.proposeOvercome(ring);
@@ -181,21 +208,34 @@ class GrowthDesk {
     final db = _growthStore.getDb();
     final milestones = _growthReview.getMilestones();
     if (sessionId == null || db == null || milestones == null) return false;
-    final rows = await (db.select(db.growthRings)..where((g) => g.sessionId.equals(sessionId))).get();
+    final rows = await (db.select(
+      db.growthRings,
+    )..where((g) => g.sessionId.equals(sessionId))).get();
     for (final ring in rows) {
       if (ring.id != ringId || !BoonsBogies.isBoon(ring)) continue;
-      await GrowthBbExpiry.offer(milestones, ring, reason: GrowthBbExpiry.request);
+      await GrowthBbExpiry.offer(
+        milestones,
+        ring,
+        reason: GrowthBbExpiry.request,
+      );
       notify();
       return true;
     }
     return false;
   }
 
-  Future<void> resetGrowthFor(String ownerId, {String caller = 'growth-reset'}) async {
+  Future<void> resetGrowthFor(
+    String ownerId, {
+    String caller = 'growth-reset',
+  }) async {
     final sessionId = _currentSessionId;
     if (sessionId == null) return;
     await _growthStore.deleteAllFor(sessionId, ownerId, caller: caller);
-    await _growthStore.discardLegacyBlob(sessionId, ownerId, isGroup: _activeGroup != null);
+    await _growthStore.discardLegacyBlob(
+      sessionId,
+      ownerId,
+      isGroup: _activeGroup != null,
+    );
     await refreshCache();
     notify();
     debugPrint('[Growth] Reset for owner $ownerId');
@@ -208,7 +248,10 @@ class GrowthDesk {
 
   void requestSalienceKick({Map<String, dynamic>? onlyIf}) {
     if (onlyIf != null && !JournalPhysics.metadataIsSalient(onlyIf)) return;
-    if (!_growthService.salienceKickGate.allow(sessionId: _currentSessionId, messageCount: _messages.length)) {
+    if (!_growthService.salienceKickGate.allow(
+      sessionId: _currentSessionId,
+      messageCount: _messages.length,
+    )) {
       debugPrint(
         '[Journal] salient kick suppressed — within '
         '$kSalienceKickMinGapMessages messages of the last one',
@@ -237,7 +280,9 @@ class GrowthDesk {
       if (_isGrowthPassRunning) return;
       final sid = _currentSessionId;
       if (sid == null) return;
-      final windowStart = _growthStore.cursorCachedFor(sid).clamp(0, _messages.length);
+      final windowStart = _growthStore
+          .cursorCachedFor(sid)
+          .clamp(0, _messages.length);
       var userMessagesSincePass = 0;
       for (var i = windowStart; i < _messages.length; i++) {
         if (_messages[i].isUser) userMessagesSincePass++;
@@ -279,14 +324,21 @@ class GrowthDesk {
         ids.add(_getCharacterIdFromCard(g));
       }
     }
-    await _growthStore.refresh(sessionId, charIds: ids, activeCharId: activeId, isGroup: isGroup);
+    await _growthStore.refresh(
+      sessionId,
+      charIds: ids,
+      activeCharId: activeId,
+      isGroup: isGroup,
+    );
     await _kits.settle(sessionId, cast, epoch);
   }
 
   late final GrowthKitSettler _kits = GrowthKitSettler(
     store: store,
     currentSessionId: currentSessionId,
-    castCards: () => _activeGroup != null ? _groupCharacters : [?_activeCharacter, ...sceneGuestCards()],
+    castCards: () => _activeGroup != null
+        ? _groupCharacters
+        : [?_activeCharacter, ...sceneGuestCards()],
     characterIdFor: characterIdFor,
     memorySettings: memorySettings,
     bbEnabledFor: bbEnabledFor,
@@ -301,7 +353,13 @@ class GrowthDesk {
   Future<void> declineGrowthKit() => _kits.decline();
   Future<void> offerGrowthKitAgain() => _kits.offerAgain();
 
-  String effectivePersonality(CharacterCard card) => _growthService.effectivePersonality(card);
+  String effectivePersonality(
+    CharacterCard card, {
+    bool Function(String? sourceMessageIdsJson)? citationsVisible,
+  }) => _growthService.effectivePersonality(
+    card,
+    citationsVisible: citationsVisible,
+  );
 
   String resolvedCardPersonality(CharacterCard card, String userName) {
     return _macroResolver.resolve(
@@ -311,9 +369,16 @@ class GrowthDesk {
     );
   }
 
-  String resolvedGrowthBlock(CharacterCard card, String userName) {
+  String resolvedGrowthBlock(
+    CharacterCard card,
+    String userName, {
+    bool Function(String? sourceMessageIdsJson)? citationsVisible,
+  }) {
     if (!_growthService.getGrowthEnabled()) return '';
-    final raw = _growthService.growthBlockFor(card);
+    final raw = _growthService.growthBlockFor(
+      card,
+      citationsVisible: citationsVisible,
+    );
     if (raw.isEmpty) return '';
     return _macroResolver.resolve(
       raw,

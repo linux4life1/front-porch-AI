@@ -20,7 +20,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:window_manager/window_manager.dart';
+import 'package:window_manager/legacy.dart';
 
 import 'package:front_porch_ai/main.dart' as app;
 import 'package:front_porch_ai/models/models.dart';
@@ -66,6 +66,7 @@ void main() {
       'remote_model_name': 'smoke-model',
     });
 
+    isolateHostKeychain();
     app.main(const []);
     await pumpUntilFound(tester, find.byType(MainLayout));
     try {
@@ -95,7 +96,10 @@ void main() {
       'Bletchport',
     );
     await tester.enterText(
-      find.widgetWithText(TextField, 'Description (place prose)').first,
+      find.descendant(
+        of: find.byKey(const Key('world-description')),
+        matching: find.byType(TextField),
+      ),
       'A harbour town; the fog keeps its own hours.',
     );
     // A new world names where its chats start (required); it is saved as
@@ -160,7 +164,10 @@ void main() {
       'The Lighthouse',
     );
     await tester.enterText(
-      find.widgetWithText(TextField, 'Description').first,
+      find.descendant(
+        of: find.byKey(const Key('world-description')),
+        matching: find.byType(TextField),
+      ),
       'Warm lamplight over cold rope and tar.',
     );
     await tester.pump(const Duration(milliseconds: 200));

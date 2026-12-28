@@ -12,6 +12,7 @@ import 'dart:convert';
 
 import 'package:front_porch_ai/models/character_card.dart';
 import 'package:front_porch_ai/models/greeting_realism_seed.dart';
+import 'package:front_porch_ai/services/chat/group_realism_keys.dart';
 import 'package:front_porch_ai/utils/character_id.dart';
 import 'package:front_porch_ai/utils/group_member_card_seed.dart';
 
@@ -69,6 +70,7 @@ GroupRealismBlobs buildGroupRealismBlobs({
 }
 
 Map<String, dynamic> defaultGroupMemberRealismSeed() => {
+  ...GroupRealismKeys.freshTrust,
   'affection': 35,
   'trust': 40,
   'emotion': 'neutral',

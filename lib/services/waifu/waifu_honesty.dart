@@ -101,7 +101,7 @@ String waifuModeLabel(WaifuMode mode) => switch (mode) {
 
 String waifuModeTooltip(WaifuMode mode) => switch (mode) {
   WaifuMode.plan => 'Plan: looks around and makes a plan. No edits, no commands.',
-  WaifuMode.build => 'Build: edits files and runs commands, asking you first.',
+  WaifuMode.build => 'Build: routine checks run automatically. Review saved permissions with /approvals.',
   WaifuMode.yolo =>
     'Yolo: edits and runs commands without asking. Refused commands stay '
         'refused.',

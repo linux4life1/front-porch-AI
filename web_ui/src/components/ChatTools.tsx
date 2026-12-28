@@ -93,8 +93,10 @@ export function ChatTools({
     apply(api.post<ToolsState>(`/api/chat/tools/toggle${q}`, { name, value, ...extra }));
   const pocketRemove = (section: string, index: number) =>
     apply(api.post<ToolsState>(`/api/chat/tools/pocket-remove${q}`, { section, index }));
-  const pocketAdd = (section: string, name: string, gift: boolean, correction = false) =>
-    apply(api.post<ToolsState>(`/api/chat/tools/pocket-add${q}`, { section, name, gift, correction }));
+  const pocketAdd = (section: string, name: string, gift: boolean, correction = false, ownerId?: string | null) => {
+    const at = ownerId ? `?participant=${encodeURIComponent(ownerId)}` : q;
+    return apply(api.post<ToolsState>(`/api/chat/tools/pocket-add${at}`, { section, name, gift, correction }));
+  };
 
   const { stored, locked, commit } = useSidebarOrder('tools');
   const visible = t
@@ -195,7 +197,7 @@ export function ChatTools({
             {grip(id)}
             <ChatToolsMemory
               t={t}
-              focusedId={focusedId}
+              focusedId={t.focusedId ?? focusedId}
               reloadKey={reloadKey}
               settings={settings}
             />

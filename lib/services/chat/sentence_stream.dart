@@ -16,7 +16,10 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-final RegExp _sentenceEndRe = RegExp(r'[.!?]\s|[.!?]$|\n');
+// Wait for whitespace after punctuation. A token can end midway through
+// a decimal, a quoted cue or an ellipsis.
+// TurnProgress.finishReplyStream and the stop path flush the final tail.
+final RegExp _sentenceEndRe = RegExp(r'[.!?]\s|\n');
 final RegExp _clauseEndRe = RegExp(r',\s|;\s|\s[—–-]\s');
 
 String drainCompleteSentences(String buffer, void Function(String) emit) {
@@ -26,12 +29,13 @@ String drainCompleteSentences(String buffer, void Function(String) emit) {
 
     if (_sentenceEndRe.hasMatch(buffer)) {
       final match = _sentenceEndRe.firstMatch(buffer)!;
-      final sentence = buffer.substring(0, match.end).trim();
+      final raw = buffer.substring(0, match.end);
+      final sentence = raw.trim();
       buffer = buffer.substring(match.end);
-      if (sentence.isNotEmpty) {
-        emit(sentence);
-        emitted = true;
-      }
+      // The previous token can already have emitted a clause or period.
+      // A standalone newline still starts a new line for voice directions.
+      emit(raw.endsWith('\n') ? '$sentence\n' : sentence);
+      emitted = true;
       continue;
     }
 

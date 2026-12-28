@@ -33,18 +33,3 @@ int waifuOpenCodePromptEstimate({required String systemPrompt, required String s
   final mcp = mcpToolCount < 0 ? 0 : mcpToolCount;
   return waifuEstimateTokens(systemPrompt) + waifuEstimateTokens(speech) + kWaifuOpenCodeNativeToolTokens + mcp * kWaifuMcpToolSchemaTokens;
 }
-
-bool waifuLooksLikeOmlxUrl(String url) {
-  final u = url.toLowerCase();
-  return u.contains('localhost:8000') || u.contains('127.0.0.1:8000');
-}
-
-int waifuResolveContextBudget({required int porchContextSize, required String? apiUrl}) {
-  final porch = porchContextSize < 1 ? kWaifuDefaultContextTokens : porchContextSize;
-  if (apiUrl != null && waifuLooksLikeOmlxUrl(apiUrl) && porch > 65536) {
-    return 40960;
-  }
-  return porch;
-}
-
-int waifuFillUsed({required int tokensUsed, required bool fromApi, required int estimated}) => fromApi && tokensUsed > 0 ? tokensUsed : estimated;

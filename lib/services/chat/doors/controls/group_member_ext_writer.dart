@@ -21,6 +21,7 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' as drift;
 
+import 'package:front_porch_ai/database/character_voice_receipts.dart';
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/doors/controls/controls_deps.dart';
@@ -53,15 +54,20 @@ class GroupMemberExtWriter {
         ext.ensureStableId();
         char.frontPorchExtensions = ext;
 
-        if (char.imagePath != null) {
-          final file = File(char.imagePath!);
-          if (await file.exists()) {
-            await v2Service.saveCardAsPng(char, char.imagePath!, char.imagePath!);
-          }
+        Future<void> savePng() async {
+          final path = char.imagePath;
+          if (path != null && await File(path).exists()) await v2Service.saveCardAsPng(char, path, path);
         }
 
-        if (char.dbId != null) {
-          await db.updateGroupMember(GroupMembersCompanion(id: drift.Value(char.dbId!), frontPorchExtensions: drift.Value(jsonEncode(ext.toJson()))));
+        final memberId = char.dbId;
+        if (memberId == null) {
+          await savePng();
+        } else {
+          await db.transaction(() async {
+            await db.checkCharacterVoiceActivation('member:$memberId', null, lockWriter: true);
+            await savePng();
+            await db.updateGroupMember(GroupMembersCompanion(id: drift.Value(memberId), frontPorchExtensions: drift.Value(jsonEncode(ext.toJson()))));
+          });
         }
       }
     }

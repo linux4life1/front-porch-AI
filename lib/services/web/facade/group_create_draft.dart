@@ -19,6 +19,8 @@
 import 'dart:convert';
 
 import 'package:front_porch_ai/models/models.dart';
+import 'package:front_porch_ai/models/zonos_accent.dart';
+import 'character/character_card_edits.dart';
 import 'package:front_porch_ai/services/chat/story_clock.dart';
 import 'package:front_porch_ai/services/web/facade/group_member_seed.dart';
 import 'package:front_porch_ai/utils/utils.dart';
@@ -34,6 +36,7 @@ class GroupCreateDraft {
       firstMessage = _text(body['firstMessage']),
       memberPrompts = _stringMap(body['memberPrompts']),
       memberVoices = {for (final e in _stringMap(body['memberVoices']).entries) e.key: e.value.trim()},
+      memberAccents = _accentPicks(body['memberAccents']),
       memberStartsAway = _boolMap(body['memberStartsAway']),
       groupLore = _lore(body['groupLore']),
       greetings = compactGreetingPairs(greetingSlotsFromRaw(body['alternateGreetings']), parseGreetingSeeds(body['greetingSeeds'])),
@@ -51,6 +54,13 @@ class GroupCreateDraft {
   final Map<String, String> memberPrompts;
 
   final Map<String, String> memberVoices;
+  final Map<String, ZonosAccent?> memberAccents;
+
+  static Map<String, ZonosAccent?> _accentPicks(Object? value) {
+    if (value == null) return {};
+    if (value is! Map<String, dynamic>) throw const FormatException('Invalid member accents');
+    return value.map((id, accent) => MapEntry(id, validateZonosAccent({'zonosAccent': accent})));
+  }
 
   final Map<String, bool> memberStartsAway;
   final List<LorebookEntry> groupLore;

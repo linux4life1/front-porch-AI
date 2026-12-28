@@ -15,6 +15,7 @@
 // for the OpenAI TTS API — the one engine whose endpoint is configurable, so
 // real WAV bytes can come back with no network and no model download.
 
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -23,6 +24,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/services/services.dart';
 
+import 'package:front_porch_ai/services/web/facade/voice_facade.dart';
+import 'package:front_porch_ai/services/web/routes/voice_routes.dart';
+import 'package:shelf/shelf.dart' as shelf;
+import 'package:shelf_router/shelf_router.dart';
+import '../../golden/support/fakes.dart' show FakeSttService;
 import '../../golden/support/fakes_storage.dart';
 
 /// Minimal 8-bit mono WAV with [samples] bytes of silence — enough for
@@ -94,13 +100,26 @@ void main() {
 
   late HttpServer api;
   late int requestCount;
+  final voices = <String>[];
+  var rejectPlayback = false;
 
   setUp(() async {
     requestCount = 0;
+    voices.clear();
+    rejectPlayback = false;
     api = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     api.listen((req) async {
       requestCount++;
-      await req.drain<void>();
+      final body =
+          jsonDecode(await utf8.decoder.bind(req).join())
+              as Map<String, dynamic>;
+      voices.add(body['voice'] as String);
+      // For routing checks, end the request before any platform player starts.
+      if (rejectPlayback) {
+        req.response.statusCode = HttpStatus.serviceUnavailable;
+        await req.response.close();
+        return;
+      }
       req.response
         ..statusCode = 200
         ..headers.contentType = ContentType('audio', 'wav')
@@ -117,6 +136,61 @@ void main() {
     addTearDown(tts.dispose);
     return tts;
   }
+
+  test('web speech warns only the caller about a local fallback', () async {
+    final storage = _TtsStorage('http://127.0.0.1:${api.port}/v1');
+    final tts = TtsService(storage, VoiceManager(storage));
+    addTearDown(tts.dispose);
+    final router = Router();
+    WebVoiceRoutes(VoiceFacade(tts, FakeSttService(), storage), router);
+    for (final key in ['zonos-ref-private', 'alloy']) {
+      final response = await router.call(
+        shelf.Request(
+          'POST',
+          Uri.parse('http://localhost/api/tts/speak'),
+          headers: {'content-type': 'application/json'},
+          body: jsonEncode({'text': 'The night is clear.', 'voiceKey': key}),
+        ),
+      );
+      expect(response.statusCode, 200);
+      final notice = response.headers['X-Voice-Warning'];
+      if (key == 'alloy') {
+        expect(notice, isNull);
+      } else {
+        expect(Uri.decodeComponent(notice!), contains('Alloy'));
+      }
+      expect(tts.takeVoiceNotice(), isNull);
+      expect(
+        await response.read().expand((chunk) => chunk).toList(),
+        isNotEmpty,
+      );
+    }
+    expect(voices, ['alloy', 'alloy']);
+    expect(tts.previousVoiceLabel('savannah'), 'Savannah');
+    expect(tts.previousVoiceLabel('wyatt'), 'Wyatt');
+  });
+
+  test(
+    'local assignments use the global cloud voice for files, streaming and direct speech',
+    () async {
+      final tts = makeTts();
+      const local = 'zonos-ref-private';
+      final file = await tts.generateAudioFile(
+        'The lantern flickers.',
+        voiceKey: local,
+      );
+      expect(file, isNotNull);
+      await file!.delete();
+      rejectPlayback = true;
+      await tts.speakStreaming(
+        Stream.value('A little brighter.'),
+        voiceKey: local,
+      );
+      await tts.speak('The night is clear.', voiceKey: local);
+      expect(voices, ['alloy', 'alloy', 'alloy']);
+      expect(tts.takeVoiceNotice(), contains('Alloy'));
+    },
+  );
 
   test(
     'a one-sentence line returns a file that still exists on disk',

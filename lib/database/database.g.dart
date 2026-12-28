@@ -1549,6 +1549,86 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("trust_repair_pending" IN (0, 1))'),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _longTermTrustScoreMeta = const VerificationMeta('longTermTrustScore');
+  @override
+  late final GeneratedColumn<int> longTermTrustScore = GeneratedColumn<int>(
+    'long_term_trust_score',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _turnsSinceTrustCheckMeta = const VerificationMeta('turnsSinceTrustCheck');
+  @override
+  late final GeneratedColumn<int> turnsSinceTrustCheck = GeneratedColumn<int>(
+    'turns_since_trust_check',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _turnsSinceTrustDecayCheckMeta = const VerificationMeta('turnsSinceTrustDecayCheck');
+  @override
+  late final GeneratedColumn<int> turnsSinceTrustDecayCheck = GeneratedColumn<int>(
+    'turns_since_trust_decay_check',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _turnsSinceTrustChangeMeta = const VerificationMeta('turnsSinceTrustChange');
+  @override
+  late final GeneratedColumn<int> turnsSinceTrustChange = GeneratedColumn<int>(
+    'turns_since_trust_change',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _trustCapLevelMeta = const VerificationMeta('trustCapLevel');
+  @override
+  late final GeneratedColumn<int> trustCapLevel = GeneratedColumn<int>(
+    'trust_cap_level',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _trustBreachLevelMeta = const VerificationMeta('trustBreachLevel');
+  @override
+  late final GeneratedColumn<int> trustBreachLevel = GeneratedColumn<int>(
+    'trust_breach_level',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _turnsSinceTrustBreachMeta = const VerificationMeta('turnsSinceTrustBreach');
+  @override
+  late final GeneratedColumn<int> turnsSinceTrustBreach = GeneratedColumn<int>(
+    'turns_since_trust_breach',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(999),
+  );
+  static const VerificationMeta _trustCapHostilityMeta = const VerificationMeta('trustCapHostility');
+  @override
+  late final GeneratedColumn<int> trustCapHostility = GeneratedColumn<int>(
+    'trust_cap_hostility',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _chaosModeEnabledMeta = const VerificationMeta('chaosModeEnabled');
   @override
   late final GeneratedColumn<bool> chaosModeEnabled = GeneratedColumn<bool>(
@@ -1831,6 +1911,14 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     spatialStance,
     withUser,
     trustRepairPending,
+    longTermTrustScore,
+    turnsSinceTrustCheck,
+    turnsSinceTrustDecayCheck,
+    turnsSinceTrustChange,
+    trustCapLevel,
+    trustBreachLevel,
+    turnsSinceTrustBreach,
+    trustCapHostility,
     chaosModeEnabled,
     chaosPressure,
     chaosNsfwEnabled,
@@ -2035,6 +2123,33 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     if (data.containsKey('trust_repair_pending')) {
       context.handle(_trustRepairPendingMeta, trustRepairPending.isAcceptableOrUnknown(data['trust_repair_pending']!, _trustRepairPendingMeta));
     }
+    if (data.containsKey('long_term_trust_score')) {
+      context.handle(_longTermTrustScoreMeta, longTermTrustScore.isAcceptableOrUnknown(data['long_term_trust_score']!, _longTermTrustScoreMeta));
+    }
+    if (data.containsKey('turns_since_trust_check')) {
+      context.handle(_turnsSinceTrustCheckMeta, turnsSinceTrustCheck.isAcceptableOrUnknown(data['turns_since_trust_check']!, _turnsSinceTrustCheckMeta));
+    }
+    if (data.containsKey('turns_since_trust_decay_check')) {
+      context.handle(
+        _turnsSinceTrustDecayCheckMeta,
+        turnsSinceTrustDecayCheck.isAcceptableOrUnknown(data['turns_since_trust_decay_check']!, _turnsSinceTrustDecayCheckMeta),
+      );
+    }
+    if (data.containsKey('turns_since_trust_change')) {
+      context.handle(_turnsSinceTrustChangeMeta, turnsSinceTrustChange.isAcceptableOrUnknown(data['turns_since_trust_change']!, _turnsSinceTrustChangeMeta));
+    }
+    if (data.containsKey('trust_cap_level')) {
+      context.handle(_trustCapLevelMeta, trustCapLevel.isAcceptableOrUnknown(data['trust_cap_level']!, _trustCapLevelMeta));
+    }
+    if (data.containsKey('trust_breach_level')) {
+      context.handle(_trustBreachLevelMeta, trustBreachLevel.isAcceptableOrUnknown(data['trust_breach_level']!, _trustBreachLevelMeta));
+    }
+    if (data.containsKey('turns_since_trust_breach')) {
+      context.handle(_turnsSinceTrustBreachMeta, turnsSinceTrustBreach.isAcceptableOrUnknown(data['turns_since_trust_breach']!, _turnsSinceTrustBreachMeta));
+    }
+    if (data.containsKey('trust_cap_hostility')) {
+      context.handle(_trustCapHostilityMeta, trustCapHostility.isAcceptableOrUnknown(data['trust_cap_hostility']!, _trustCapHostilityMeta));
+    }
     if (data.containsKey('chaos_mode_enabled')) {
       context.handle(_chaosModeEnabledMeta, chaosModeEnabled.isAcceptableOrUnknown(data['chaos_mode_enabled']!, _chaosModeEnabledMeta));
     }
@@ -2171,6 +2286,14 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
       spatialStance: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}spatial_stance'])!,
       withUser: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}with_user']),
       trustRepairPending: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}trust_repair_pending'])!,
+      longTermTrustScore: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}long_term_trust_score'])!,
+      turnsSinceTrustCheck: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}turns_since_trust_check'])!,
+      turnsSinceTrustDecayCheck: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}turns_since_trust_decay_check'])!,
+      turnsSinceTrustChange: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}turns_since_trust_change'])!,
+      trustCapLevel: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}trust_cap_level'])!,
+      trustBreachLevel: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}trust_breach_level'])!,
+      turnsSinceTrustBreach: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}turns_since_trust_breach'])!,
+      trustCapHostility: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}trust_cap_hostility'])!,
       chaosModeEnabled: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}chaos_mode_enabled'])!,
       chaosPressure: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}chaos_pressure'])!,
       chaosNsfwEnabled: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}chaos_nsfw_enabled'])!,
@@ -2215,7 +2338,6 @@ class Session extends DataClass implements Insertable<Session> {
   final bool authorNoteEnabled;
   final String? summary;
   final int? summaryLastIndex;
-
   final bool worldsInitialized;
   final String? parentSession;
   final int? forkIndex;
@@ -2240,42 +2362,39 @@ class Session extends DataClass implements Insertable<Session> {
   final String? storyStartDate;
   final bool nsfwCooldownEnabled;
   final bool passageOfTimeEnabled;
-
   final bool passageOfTimeGateMigrated;
   final int arousalLevel;
-
   final int heatLevel;
   final int cooldownTurnsRemaining;
   final int cooldownTurnsTotal;
-
   final int? refractoryMinutesRemaining;
   final int? refractoryMinutesTotal;
-
   final bool? refractoryOpened;
-
   final bool? refractorySoft;
-
   final String? refractoryPeaks;
-
   final int? refractoryTailMinutes;
   final int? refractoryTailTotal;
   final int trustLevel;
   final String activeFixation;
   final int fixationLifespan;
   final String spatialStance;
-
   final bool? withUser;
   final bool trustRepairPending;
+  final int longTermTrustScore;
+  final int turnsSinceTrustCheck;
+  final int turnsSinceTrustDecayCheck;
+  final int turnsSinceTrustChange;
+  final int trustCapLevel;
+  final int trustBreachLevel;
+  final int turnsSinceTrustBreach;
+  final int trustCapHostility;
   final bool chaosModeEnabled;
   final int chaosPressure;
   final bool chaosNsfwEnabled;
   final bool needsSimEnabled;
   final String? needsVector;
-
   final String? pockets;
-
   final bool? pocketsEnabled;
-
   final String? todayObjectiveId;
   final String evolvedPersonality;
   final String evolvedScenario;
@@ -2284,16 +2403,11 @@ class Session extends DataClass implements Insertable<Session> {
   final String groupEvolvedScenarios;
   final String? generationSettings;
   final String? userPersonaId;
-
   final String? selectedLookAvatarId;
-
   final String? themeOverrides;
   final String? contextBudgetJson;
-
   final String? composerDraft;
-
   final bool objectivesEnabled;
-
   final String groupRealismState;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -2351,6 +2465,14 @@ class Session extends DataClass implements Insertable<Session> {
     required this.spatialStance,
     this.withUser,
     required this.trustRepairPending,
+    required this.longTermTrustScore,
+    required this.turnsSinceTrustCheck,
+    required this.turnsSinceTrustDecayCheck,
+    required this.turnsSinceTrustChange,
+    required this.trustCapLevel,
+    required this.trustBreachLevel,
+    required this.turnsSinceTrustBreach,
+    required this.trustCapHostility,
     required this.chaosModeEnabled,
     required this.chaosPressure,
     required this.chaosNsfwEnabled,
@@ -2467,6 +2589,14 @@ class Session extends DataClass implements Insertable<Session> {
       map['with_user'] = Variable<bool>(withUser);
     }
     map['trust_repair_pending'] = Variable<bool>(trustRepairPending);
+    map['long_term_trust_score'] = Variable<int>(longTermTrustScore);
+    map['turns_since_trust_check'] = Variable<int>(turnsSinceTrustCheck);
+    map['turns_since_trust_decay_check'] = Variable<int>(turnsSinceTrustDecayCheck);
+    map['turns_since_trust_change'] = Variable<int>(turnsSinceTrustChange);
+    map['trust_cap_level'] = Variable<int>(trustCapLevel);
+    map['trust_breach_level'] = Variable<int>(trustBreachLevel);
+    map['turns_since_trust_breach'] = Variable<int>(turnsSinceTrustBreach);
+    map['trust_cap_hostility'] = Variable<int>(trustCapHostility);
     map['chaos_mode_enabled'] = Variable<bool>(chaosModeEnabled);
     map['chaos_pressure'] = Variable<int>(chaosPressure);
     map['chaos_nsfw_enabled'] = Variable<bool>(chaosNsfwEnabled);
@@ -2570,6 +2700,14 @@ class Session extends DataClass implements Insertable<Session> {
       spatialStance: Value(spatialStance),
       withUser: withUser == null && nullToAbsent ? const Value.absent() : Value(withUser),
       trustRepairPending: Value(trustRepairPending),
+      longTermTrustScore: Value(longTermTrustScore),
+      turnsSinceTrustCheck: Value(turnsSinceTrustCheck),
+      turnsSinceTrustDecayCheck: Value(turnsSinceTrustDecayCheck),
+      turnsSinceTrustChange: Value(turnsSinceTrustChange),
+      trustCapLevel: Value(trustCapLevel),
+      trustBreachLevel: Value(trustBreachLevel),
+      turnsSinceTrustBreach: Value(turnsSinceTrustBreach),
+      trustCapHostility: Value(trustCapHostility),
       chaosModeEnabled: Value(chaosModeEnabled),
       chaosPressure: Value(chaosPressure),
       chaosNsfwEnabled: Value(chaosNsfwEnabled),
@@ -2652,6 +2790,14 @@ class Session extends DataClass implements Insertable<Session> {
       spatialStance: serializer.fromJson<String>(json['spatialStance']),
       withUser: serializer.fromJson<bool?>(json['withUser']),
       trustRepairPending: serializer.fromJson<bool>(json['trustRepairPending']),
+      longTermTrustScore: serializer.fromJson<int>(json['longTermTrustScore']),
+      turnsSinceTrustCheck: serializer.fromJson<int>(json['turnsSinceTrustCheck']),
+      turnsSinceTrustDecayCheck: serializer.fromJson<int>(json['turnsSinceTrustDecayCheck']),
+      turnsSinceTrustChange: serializer.fromJson<int>(json['turnsSinceTrustChange']),
+      trustCapLevel: serializer.fromJson<int>(json['trustCapLevel']),
+      trustBreachLevel: serializer.fromJson<int>(json['trustBreachLevel']),
+      turnsSinceTrustBreach: serializer.fromJson<int>(json['turnsSinceTrustBreach']),
+      trustCapHostility: serializer.fromJson<int>(json['trustCapHostility']),
       chaosModeEnabled: serializer.fromJson<bool>(json['chaosModeEnabled']),
       chaosPressure: serializer.fromJson<int>(json['chaosPressure']),
       chaosNsfwEnabled: serializer.fromJson<bool>(json['chaosNsfwEnabled']),
@@ -2734,6 +2880,14 @@ class Session extends DataClass implements Insertable<Session> {
       'spatialStance': serializer.toJson<String>(spatialStance),
       'withUser': serializer.toJson<bool?>(withUser),
       'trustRepairPending': serializer.toJson<bool>(trustRepairPending),
+      'longTermTrustScore': serializer.toJson<int>(longTermTrustScore),
+      'turnsSinceTrustCheck': serializer.toJson<int>(turnsSinceTrustCheck),
+      'turnsSinceTrustDecayCheck': serializer.toJson<int>(turnsSinceTrustDecayCheck),
+      'turnsSinceTrustChange': serializer.toJson<int>(turnsSinceTrustChange),
+      'trustCapLevel': serializer.toJson<int>(trustCapLevel),
+      'trustBreachLevel': serializer.toJson<int>(trustBreachLevel),
+      'turnsSinceTrustBreach': serializer.toJson<int>(turnsSinceTrustBreach),
+      'trustCapHostility': serializer.toJson<int>(trustCapHostility),
       'chaosModeEnabled': serializer.toJson<bool>(chaosModeEnabled),
       'chaosPressure': serializer.toJson<int>(chaosPressure),
       'chaosNsfwEnabled': serializer.toJson<bool>(chaosNsfwEnabled),
@@ -2814,6 +2968,14 @@ class Session extends DataClass implements Insertable<Session> {
     String? spatialStance,
     Value<bool?> withUser = const Value.absent(),
     bool? trustRepairPending,
+    int? longTermTrustScore,
+    int? turnsSinceTrustCheck,
+    int? turnsSinceTrustDecayCheck,
+    int? turnsSinceTrustChange,
+    int? trustCapLevel,
+    int? trustBreachLevel,
+    int? turnsSinceTrustBreach,
+    int? trustCapHostility,
     bool? chaosModeEnabled,
     int? chaosPressure,
     bool? chaosNsfwEnabled,
@@ -2891,6 +3053,14 @@ class Session extends DataClass implements Insertable<Session> {
     spatialStance: spatialStance ?? this.spatialStance,
     withUser: withUser.present ? withUser.value : this.withUser,
     trustRepairPending: trustRepairPending ?? this.trustRepairPending,
+    longTermTrustScore: longTermTrustScore ?? this.longTermTrustScore,
+    turnsSinceTrustCheck: turnsSinceTrustCheck ?? this.turnsSinceTrustCheck,
+    turnsSinceTrustDecayCheck: turnsSinceTrustDecayCheck ?? this.turnsSinceTrustDecayCheck,
+    turnsSinceTrustChange: turnsSinceTrustChange ?? this.turnsSinceTrustChange,
+    trustCapLevel: trustCapLevel ?? this.trustCapLevel,
+    trustBreachLevel: trustBreachLevel ?? this.trustBreachLevel,
+    turnsSinceTrustBreach: turnsSinceTrustBreach ?? this.turnsSinceTrustBreach,
+    trustCapHostility: trustCapHostility ?? this.trustCapHostility,
     chaosModeEnabled: chaosModeEnabled ?? this.chaosModeEnabled,
     chaosPressure: chaosPressure ?? this.chaosPressure,
     chaosNsfwEnabled: chaosNsfwEnabled ?? this.chaosNsfwEnabled,
@@ -2970,6 +3140,14 @@ class Session extends DataClass implements Insertable<Session> {
       spatialStance: data.spatialStance.present ? data.spatialStance.value : this.spatialStance,
       withUser: data.withUser.present ? data.withUser.value : this.withUser,
       trustRepairPending: data.trustRepairPending.present ? data.trustRepairPending.value : this.trustRepairPending,
+      longTermTrustScore: data.longTermTrustScore.present ? data.longTermTrustScore.value : this.longTermTrustScore,
+      turnsSinceTrustCheck: data.turnsSinceTrustCheck.present ? data.turnsSinceTrustCheck.value : this.turnsSinceTrustCheck,
+      turnsSinceTrustDecayCheck: data.turnsSinceTrustDecayCheck.present ? data.turnsSinceTrustDecayCheck.value : this.turnsSinceTrustDecayCheck,
+      turnsSinceTrustChange: data.turnsSinceTrustChange.present ? data.turnsSinceTrustChange.value : this.turnsSinceTrustChange,
+      trustCapLevel: data.trustCapLevel.present ? data.trustCapLevel.value : this.trustCapLevel,
+      trustBreachLevel: data.trustBreachLevel.present ? data.trustBreachLevel.value : this.trustBreachLevel,
+      turnsSinceTrustBreach: data.turnsSinceTrustBreach.present ? data.turnsSinceTrustBreach.value : this.turnsSinceTrustBreach,
+      trustCapHostility: data.trustCapHostility.present ? data.trustCapHostility.value : this.trustCapHostility,
       chaosModeEnabled: data.chaosModeEnabled.present ? data.chaosModeEnabled.value : this.chaosModeEnabled,
       chaosPressure: data.chaosPressure.present ? data.chaosPressure.value : this.chaosPressure,
       chaosNsfwEnabled: data.chaosNsfwEnabled.present ? data.chaosNsfwEnabled.value : this.chaosNsfwEnabled,
@@ -3052,6 +3230,14 @@ class Session extends DataClass implements Insertable<Session> {
           ..write('spatialStance: $spatialStance, ')
           ..write('withUser: $withUser, ')
           ..write('trustRepairPending: $trustRepairPending, ')
+          ..write('longTermTrustScore: $longTermTrustScore, ')
+          ..write('turnsSinceTrustCheck: $turnsSinceTrustCheck, ')
+          ..write('turnsSinceTrustDecayCheck: $turnsSinceTrustDecayCheck, ')
+          ..write('turnsSinceTrustChange: $turnsSinceTrustChange, ')
+          ..write('trustCapLevel: $trustCapLevel, ')
+          ..write('trustBreachLevel: $trustBreachLevel, ')
+          ..write('turnsSinceTrustBreach: $turnsSinceTrustBreach, ')
+          ..write('trustCapHostility: $trustCapHostility, ')
           ..write('chaosModeEnabled: $chaosModeEnabled, ')
           ..write('chaosPressure: $chaosPressure, ')
           ..write('chaosNsfwEnabled: $chaosNsfwEnabled, ')
@@ -3134,6 +3320,14 @@ class Session extends DataClass implements Insertable<Session> {
     spatialStance,
     withUser,
     trustRepairPending,
+    longTermTrustScore,
+    turnsSinceTrustCheck,
+    turnsSinceTrustDecayCheck,
+    turnsSinceTrustChange,
+    trustCapLevel,
+    trustBreachLevel,
+    turnsSinceTrustBreach,
+    trustCapHostility,
     chaosModeEnabled,
     chaosPressure,
     chaosNsfwEnabled,
@@ -3215,6 +3409,14 @@ class Session extends DataClass implements Insertable<Session> {
           other.spatialStance == this.spatialStance &&
           other.withUser == this.withUser &&
           other.trustRepairPending == this.trustRepairPending &&
+          other.longTermTrustScore == this.longTermTrustScore &&
+          other.turnsSinceTrustCheck == this.turnsSinceTrustCheck &&
+          other.turnsSinceTrustDecayCheck == this.turnsSinceTrustDecayCheck &&
+          other.turnsSinceTrustChange == this.turnsSinceTrustChange &&
+          other.trustCapLevel == this.trustCapLevel &&
+          other.trustBreachLevel == this.trustBreachLevel &&
+          other.turnsSinceTrustBreach == this.turnsSinceTrustBreach &&
+          other.trustCapHostility == this.trustCapHostility &&
           other.chaosModeEnabled == this.chaosModeEnabled &&
           other.chaosPressure == this.chaosPressure &&
           other.chaosNsfwEnabled == this.chaosNsfwEnabled &&
@@ -3294,6 +3496,14 @@ class SessionsCompanion extends UpdateCompanion<Session> {
   final Value<String> spatialStance;
   final Value<bool?> withUser;
   final Value<bool> trustRepairPending;
+  final Value<int> longTermTrustScore;
+  final Value<int> turnsSinceTrustCheck;
+  final Value<int> turnsSinceTrustDecayCheck;
+  final Value<int> turnsSinceTrustChange;
+  final Value<int> trustCapLevel;
+  final Value<int> trustBreachLevel;
+  final Value<int> turnsSinceTrustBreach;
+  final Value<int> trustCapHostility;
   final Value<bool> chaosModeEnabled;
   final Value<int> chaosPressure;
   final Value<bool> chaosNsfwEnabled;
@@ -3372,6 +3582,14 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     this.spatialStance = const Value.absent(),
     this.withUser = const Value.absent(),
     this.trustRepairPending = const Value.absent(),
+    this.longTermTrustScore = const Value.absent(),
+    this.turnsSinceTrustCheck = const Value.absent(),
+    this.turnsSinceTrustDecayCheck = const Value.absent(),
+    this.turnsSinceTrustChange = const Value.absent(),
+    this.trustCapLevel = const Value.absent(),
+    this.trustBreachLevel = const Value.absent(),
+    this.turnsSinceTrustBreach = const Value.absent(),
+    this.trustCapHostility = const Value.absent(),
     this.chaosModeEnabled = const Value.absent(),
     this.chaosPressure = const Value.absent(),
     this.chaosNsfwEnabled = const Value.absent(),
@@ -3451,6 +3669,14 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     this.spatialStance = const Value.absent(),
     this.withUser = const Value.absent(),
     this.trustRepairPending = const Value.absent(),
+    this.longTermTrustScore = const Value.absent(),
+    this.turnsSinceTrustCheck = const Value.absent(),
+    this.turnsSinceTrustDecayCheck = const Value.absent(),
+    this.turnsSinceTrustChange = const Value.absent(),
+    this.trustCapLevel = const Value.absent(),
+    this.trustBreachLevel = const Value.absent(),
+    this.turnsSinceTrustBreach = const Value.absent(),
+    this.trustCapHostility = const Value.absent(),
     this.chaosModeEnabled = const Value.absent(),
     this.chaosPressure = const Value.absent(),
     this.chaosNsfwEnabled = const Value.absent(),
@@ -3530,6 +3756,14 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     Expression<String>? spatialStance,
     Expression<bool>? withUser,
     Expression<bool>? trustRepairPending,
+    Expression<int>? longTermTrustScore,
+    Expression<int>? turnsSinceTrustCheck,
+    Expression<int>? turnsSinceTrustDecayCheck,
+    Expression<int>? turnsSinceTrustChange,
+    Expression<int>? trustCapLevel,
+    Expression<int>? trustBreachLevel,
+    Expression<int>? turnsSinceTrustBreach,
+    Expression<int>? trustCapHostility,
     Expression<bool>? chaosModeEnabled,
     Expression<int>? chaosPressure,
     Expression<bool>? chaosNsfwEnabled,
@@ -3609,6 +3843,14 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       if (spatialStance != null) 'spatial_stance': spatialStance,
       if (withUser != null) 'with_user': withUser,
       if (trustRepairPending != null) 'trust_repair_pending': trustRepairPending,
+      if (longTermTrustScore != null) 'long_term_trust_score': longTermTrustScore,
+      if (turnsSinceTrustCheck != null) 'turns_since_trust_check': turnsSinceTrustCheck,
+      if (turnsSinceTrustDecayCheck != null) 'turns_since_trust_decay_check': turnsSinceTrustDecayCheck,
+      if (turnsSinceTrustChange != null) 'turns_since_trust_change': turnsSinceTrustChange,
+      if (trustCapLevel != null) 'trust_cap_level': trustCapLevel,
+      if (trustBreachLevel != null) 'trust_breach_level': trustBreachLevel,
+      if (turnsSinceTrustBreach != null) 'turns_since_trust_breach': turnsSinceTrustBreach,
+      if (trustCapHostility != null) 'trust_cap_hostility': trustCapHostility,
       if (chaosModeEnabled != null) 'chaos_mode_enabled': chaosModeEnabled,
       if (chaosPressure != null) 'chaos_pressure': chaosPressure,
       if (chaosNsfwEnabled != null) 'chaos_nsfw_enabled': chaosNsfwEnabled,
@@ -3690,6 +3932,14 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     Value<String>? spatialStance,
     Value<bool?>? withUser,
     Value<bool>? trustRepairPending,
+    Value<int>? longTermTrustScore,
+    Value<int>? turnsSinceTrustCheck,
+    Value<int>? turnsSinceTrustDecayCheck,
+    Value<int>? turnsSinceTrustChange,
+    Value<int>? trustCapLevel,
+    Value<int>? trustBreachLevel,
+    Value<int>? turnsSinceTrustBreach,
+    Value<int>? trustCapHostility,
     Value<bool>? chaosModeEnabled,
     Value<int>? chaosPressure,
     Value<bool>? chaosNsfwEnabled,
@@ -3769,6 +4019,14 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       spatialStance: spatialStance ?? this.spatialStance,
       withUser: withUser ?? this.withUser,
       trustRepairPending: trustRepairPending ?? this.trustRepairPending,
+      longTermTrustScore: longTermTrustScore ?? this.longTermTrustScore,
+      turnsSinceTrustCheck: turnsSinceTrustCheck ?? this.turnsSinceTrustCheck,
+      turnsSinceTrustDecayCheck: turnsSinceTrustDecayCheck ?? this.turnsSinceTrustDecayCheck,
+      turnsSinceTrustChange: turnsSinceTrustChange ?? this.turnsSinceTrustChange,
+      trustCapLevel: trustCapLevel ?? this.trustCapLevel,
+      trustBreachLevel: trustBreachLevel ?? this.trustBreachLevel,
+      turnsSinceTrustBreach: turnsSinceTrustBreach ?? this.turnsSinceTrustBreach,
+      trustCapHostility: trustCapHostility ?? this.trustCapHostility,
       chaosModeEnabled: chaosModeEnabled ?? this.chaosModeEnabled,
       chaosPressure: chaosPressure ?? this.chaosPressure,
       chaosNsfwEnabled: chaosNsfwEnabled ?? this.chaosNsfwEnabled,
@@ -3956,6 +4214,30 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     if (trustRepairPending.present) {
       map['trust_repair_pending'] = Variable<bool>(trustRepairPending.value);
     }
+    if (longTermTrustScore.present) {
+      map['long_term_trust_score'] = Variable<int>(longTermTrustScore.value);
+    }
+    if (turnsSinceTrustCheck.present) {
+      map['turns_since_trust_check'] = Variable<int>(turnsSinceTrustCheck.value);
+    }
+    if (turnsSinceTrustDecayCheck.present) {
+      map['turns_since_trust_decay_check'] = Variable<int>(turnsSinceTrustDecayCheck.value);
+    }
+    if (turnsSinceTrustChange.present) {
+      map['turns_since_trust_change'] = Variable<int>(turnsSinceTrustChange.value);
+    }
+    if (trustCapLevel.present) {
+      map['trust_cap_level'] = Variable<int>(trustCapLevel.value);
+    }
+    if (trustBreachLevel.present) {
+      map['trust_breach_level'] = Variable<int>(trustBreachLevel.value);
+    }
+    if (turnsSinceTrustBreach.present) {
+      map['turns_since_trust_breach'] = Variable<int>(turnsSinceTrustBreach.value);
+    }
+    if (trustCapHostility.present) {
+      map['trust_cap_hostility'] = Variable<int>(trustCapHostility.value);
+    }
     if (chaosModeEnabled.present) {
       map['chaos_mode_enabled'] = Variable<bool>(chaosModeEnabled.value);
     }
@@ -4089,6 +4371,14 @@ class SessionsCompanion extends UpdateCompanion<Session> {
           ..write('spatialStance: $spatialStance, ')
           ..write('withUser: $withUser, ')
           ..write('trustRepairPending: $trustRepairPending, ')
+          ..write('longTermTrustScore: $longTermTrustScore, ')
+          ..write('turnsSinceTrustCheck: $turnsSinceTrustCheck, ')
+          ..write('turnsSinceTrustDecayCheck: $turnsSinceTrustDecayCheck, ')
+          ..write('turnsSinceTrustChange: $turnsSinceTrustChange, ')
+          ..write('trustCapLevel: $trustCapLevel, ')
+          ..write('trustBreachLevel: $trustBreachLevel, ')
+          ..write('turnsSinceTrustBreach: $turnsSinceTrustBreach, ')
+          ..write('trustCapHostility: $trustCapHostility, ')
           ..write('chaosModeEnabled: $chaosModeEnabled, ')
           ..write('chaosPressure: $chaosPressure, ')
           ..write('chaosNsfwEnabled: $chaosNsfwEnabled, ')
@@ -5254,7 +5544,6 @@ class Group extends DataClass implements Insertable<Group> {
   final String firstMessage;
   final String scenario;
   final String systemPrompt;
-
   final String defaultMemberRealismState;
   final bool chaosModeEnabled;
   final bool chaosNsfwEnabled;
@@ -5262,11 +5551,8 @@ class Group extends DataClass implements Insertable<Group> {
   final String worldIds;
   final String? loreWorldIds;
   final bool inheritCharacterLorebooks;
-
   final String baselineRealismState;
-
   final String characterSystemPrompts;
-
   final String? stableId;
   final String personality;
   final String postHistoryInstructions;
@@ -5278,9 +5564,7 @@ class Group extends DataClass implements Insertable<Group> {
   final int realismVerificationStrictness;
   final int realismVerificationMaxReprocesses;
   final bool needsDirectorAuthority;
-
   final String characterAuthorNotes;
-
   final String? folderId;
   final DateTime updatedAt;
   final DateTime? deletedAt;
@@ -6570,7 +6854,6 @@ class Persona extends DataClass implements Insertable<Persona> {
   final String persona;
   final String learnedFacts;
   final String? avatarPath;
-
   final String? birthday;
   final bool isActive;
   final DateTime updatedAt;
@@ -7152,17 +7435,11 @@ class World extends DataClass implements Insertable<World> {
   final int formatVersion;
   final String? sourceId;
   final String? linkedCharacterId;
-
   final String? biomeId;
-
   final String? biomeJson;
-
   final bool injectDescription;
-
   final bool climateEnabled;
-
   final String? placeTraits;
-
   final String? parentWorldId;
   final DateTime updatedAt;
   final DateTime? deletedAt;
@@ -7761,7 +8038,6 @@ class ChatWorld extends DataClass implements Insertable<ChatWorld> {
   final String chatId;
   final String worldId;
   final int sortOrder;
-
   final bool isPrimary;
   final DateTime createdAt;
   const ChatWorld({required this.id, required this.chatId, required this.worldId, required this.sortOrder, required this.isPrimary, required this.createdAt});
@@ -8441,9 +8717,7 @@ class MessageEmbedding extends DataClass implements Insertable<MessageEmbedding>
   final Uint8List embedding;
   final int dimensions;
   final DateTime createdAt;
-
   final String memoryType;
-
   final String? metadata;
   const MessageEmbedding({
     required this.id,
@@ -9445,7 +9719,6 @@ class JournalMemoryData extends DataClass implements Insertable<JournalMemoryDat
   final String id;
   final String sessionId;
   final String characterId;
-
   final String? sourceMessageIds;
   final String content;
   final String category;
@@ -10279,23 +10552,16 @@ class GrowthRingData extends DataClass implements Insertable<GrowthRingData> {
   final double strength;
   final bool pinned;
   final bool retired;
-
   final String? sourceMessageIds;
   final DateTime createdAt;
   final DateTime lastReinforcedAt;
   final DateTime updatedAt;
   final String? metadata;
-
   final int advanceCount;
-
   final int bogeyPressure;
-
   final int bogeyCooldown;
-
   final String? bogeyPending;
-
   final bool bogeyDelivered;
-
   final bool masterDeclined;
   const GrowthRingData({
     required this.id,
@@ -10902,9 +11168,7 @@ class $GrowthStateTable extends GrowthState with TableInfo<$GrowthStateTable, Gr
 class GrowthStateData extends DataClass implements Insertable<GrowthStateData> {
   final String sessionId;
   final int cursor;
-
   final int kitSeedState;
-
   final String? kitSeen;
   const GrowthStateData({required this.sessionId, required this.cursor, required this.kitSeedState, this.kitSeen});
   @override
@@ -11223,15 +11487,11 @@ class GrowthMomentData extends DataClass implements Insertable<GrowthMomentData>
   final String id;
   final String sessionId;
   final String characterId;
-
   final String? ringId;
-
   final String kind;
-
   final String? tier;
   final DateTime createdAt;
   final bool seen;
-
   final String status;
   final String? payload;
   final int? shownAt;
@@ -11798,14 +12058,10 @@ class Objective extends DataClass implements Insertable<Objective> {
   final bool isPrimary;
   final int checkFrequency;
   final int injectionDepth;
-
   final String? servedAmbition;
   final DateTime createdAt;
-
   final String? origin;
-
   final String? status;
-
   final DateTime? endedAt;
   const Objective({
     required this.id,
@@ -13383,18 +13639,14 @@ class GroupMemberRow extends DataClass implements Insertable<GroupMemberRow> {
   final String postHistoryInstructions;
   final String alternateGreetings;
   final String tags;
-
   final String? avatarFilename;
   final String? ttsVoice;
   final String? lorebook;
   final String worldNames;
-
   final String? frontPorchExtensions;
   final String? rawExtensions;
-
   final String memberState;
   final DateTime updatedAt;
-
   final int createdAt;
   const GroupMemberRow({
     required this.id,

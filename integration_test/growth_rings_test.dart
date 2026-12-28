@@ -20,7 +20,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:window_manager/window_manager.dart';
+import 'package:window_manager/legacy.dart';
 
 import 'package:front_porch_ai/main.dart' as app;
 import 'package:front_porch_ai/models/models.dart';
@@ -70,6 +70,7 @@ void main() {
     });
 
     // ── Boot ────────────────────────────────────────────────────────────
+    isolateHostKeychain();
     app.main(const []);
     await pumpUntilFound(tester, find.byType(MainLayout));
     try {
@@ -114,10 +115,8 @@ void main() {
       matching: find.byType(Switch),
     );
     await d.waitForWidget(growthSwitch);
-    await tester.ensureVisible(growthSwitch.first);
-    await tester.pump(const Duration(milliseconds: 200));
-    await tester.tap(growthSwitch.first, warnIfMissed: false);
-    await d.waitFor(
+    await d.tapUntilTrue(
+      [growthSwitch],
       () => storage.memorySettings.characterEvolutionEnabled,
       () =>
           'the evolution toggle to stick '

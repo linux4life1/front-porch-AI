@@ -12,6 +12,7 @@ Characters are the heart of Front Porch AI. This guide covers everything about t
    - [Scenario cards](#scenario-cards)
 4. [What's Inside a Card](#whats-inside-a-card)
 5. [Editing & Managing Your Library](#editing--managing-your-library)
+   - [Changing a card’s type](#changing-a-cards-type)
 6. [Expression Images](#expression-images)
 7. [Group Cards — Sharing a Whole Cast](#group-cards--sharing-a-whole-cast)
 8. [Compatibility With Other Apps](#compatibility-with-other-apps)
@@ -113,10 +114,10 @@ The Realism step sets where the character *starts*: their initial bond and trust
 
 ## Scenario cards
 
-Choose **Scenario** under **Card type** in the manual creator or in **Edit Character → Details** when the card should run a situation without a primary character. Its name identifies the scene in the library and transcript. The narrator describes the world and speaks for incidental characters. You choose your own actions and dialogue.
+Choose **Scenario** under **Card type** in the manual creator or in **Edit Character → Details** when the card should run a situation without a primary character. Its name identifies the scene in the library and transcript. The narrator describes the world and speaks for incidental characters. Replies can address you directly and describe how NPCs interact with you.
 
 - **Setting** holds the starting premise. Leave it blank if the player should choose the setting during the chat.
-- **Facilitation rules** describes how to run a turn. For example, ask one setup question at a time, end a turn with choices, or keep the story open to any action the player proposes.
+- **Facilitation rules** describes how to run a turn. New Scenario cards start with editable guidance to leave the player’s actions and dialogue to them. For example, ask one setup question at a time, end a turn with choices, or keep the story open to any action the player proposes.
 - Use the existing opening, alternate greetings, and examples for different starting points, NPC exchanges or text-adventure controls. Dialogue and punctuation remain ordinary text in the Scenario's replies.
 - In a group, address the facilitator with an @mention or select them as the next speaker in player mode. The group can supply a shared Setting. Other cast members still speak for themselves.
 
@@ -124,6 +125,23 @@ Existing chats keep their original card type, setting, scene notes, narration st
 
 To adapt a public narrator or world card, choose its type explicitly in the editor and start a new chat. Its existing scenario text becomes Setting. A name, tag, or populated Scenario field on an ordinary card does not change its type. PNG and JSON exports carry the type in a Front Porch extension. Apps that ignore that extension can still read the standard card text.
 
+
+### Cast voices
+
+Use a single Scenario when you want several speakers in one reply. The Scenario voice reads the narration. In the manual creator or the card editor, open **Cast voices**, add a speaker and choose a voice. Enter aliases separated by commas. For example, a Captain can also answer to Cap. **Preview opening** plays the greeting with those choices when text-to-speech is on. Use **Assign speaker** below a line to correct it, then **Apply voices** and save the card.
+
+The reader looks for a name at the start of a line, as in `Cap: All aboard!`, or an English speech cue such as `“Last train,” calls Cap.` It recognizes straight and curly double quotes on one line. Mentioning someone in narration does nothing. If the speaker is unclear or a voice is missing, the narrator reads the line. You can replace an unavailable voice by expanding the speaker. The reader uses the active speech engine and your usual speech filters. Lines those filters silence do not take a voice from the pool.
+
+- **Assigned voices only** uses the cast and can reuse a uniquely named guest or group member. Leave the list empty for the usual single voice.
+- **Suggest new speakers** offers names on the reply. Add a speaker or expand an existing speaker to use the suggested name as an alias.
+- **Auto-assign existing voices** chooses an unused stock voice from the active engine for a new name. If none are free, the narrator reads the line. You can choose a personal recording in **Cast voices**. Automatic assignment never uses or creates personal recordings. There is room for 32 speakers.
+- **Narrator only** pauses voice switching without removing the cast.
+
+New chats copy the card’s choices. Open **Cast voices** on a Scenario message to preview the reply, change a speaker or correct a quote for that version of the reply. **Save for chat** leaves the original card, the group’s private copy and the story alone. **Reset cast and this reply** restores this chat’s starting cast and clears corrections on this version. A new version gets fresh choices. Continuing keeps unchanged quoted passages. Each alternate greeting keeps its own corrections. Choose **Automatic** to remove an assignment for one line. Editing a reply clears that version’s manual corrections. Stop ends the entire reading.
+
+**Create voice** opens the existing local voice designer. Audition a take and confirm **Save voice** to use one of 64 shared library slots. This is a separate save. Canceling the cast edit leaves the voice in the library. Live speech takes priority, so retry interrupted work when playback finishes. A shared card includes role names, aliases and local voice IDs. Recordings stay on the computer. A recipient can choose replacements. Manage voices lists saved casts that use a local recording. Replace it in each listed card, private member or chat before deleting it. If you reset a chat to a preset whose recording is missing, the narrator reads those lines.
+
+When someone needs independent turns, save the speaker, then choose **Invite guest** in chat and confirm. A uniquely matching library character takes a turn. Use **/join** to choose between matches or **/create** for a new guest, then **Promote** when you want a full member.
 
 ## What's Inside a Card
 
@@ -192,13 +210,36 @@ And across the whole library:
 
 - **Folders** — create, rename, nest into subfolders, and drag cards straight onto a folder to file them. **Group casts live in folders too**, exactly like characters. Deleting a folder asks whether you want *Delete Folder Only* (everything inside returns to the top level) or *Delete Folder + Characters* (permanent, and gated behind typing DELETE).
 - **Breadcrumbs** — the path across the top ("My Characters / Cast / Villains") is clickable, so you can jump to any level without tapping Back over and over.
-- **Multi-select** — the checkbox button turns on selection mode for moving or deleting a batch at once; characters and groups can be mixed in one selection.
-- **Search & sort** — search by name or tag, and choose how wide to cast the net: **This Folder Only**, **Folder & Subfolders**, or **All Characters**. Sort by **Name (A→Z)**, **Recent Activity**, **Import Date**, or **Messages Sent**.
+- **Multi-select** — use the checkbox button to select a mix of cards and groups. You can move them, change card types, export cards or delete the selection.
+- **Search & sort** — search by name or tag, and choose how wide to cast the net: **This Folder Only**, **Folder & Subfolders**, or **All Characters**. Sort by **Name (A→Z)**, **Recent Activity**, **Import Date**, **Messages Sent** or **Card type**. The last option lists Characters, Scenarios, Bots and unsupported cards in that order, alphabetically within each type.
+- **Filter by card type** — choose a type from **All types** beside the search box. The filter uses your search scope even with an empty search box. Choose **Everywhere** to include nested folders. Return to **All types** to see groups, which can contain a mix of types.
 - **Grid size** — a slider resizes the cards from compact to poster-sized.
 - **Refresh** — re-reads the library from disk, so cards written by an outside tool (like Character Card Forge) show up without restarting the app.
 - **Per-character chat colors** — each character can have their own bubble colors and font, set from **UI Settings** inside their chat. They're stored in the card, so they survive export and import. (A per-chat theme, if you've picked one, wins over them.)
 
 Your library is also mirrored in the companion web/mobile UI, folders and all.
+
+### Changing several cards at once
+
+1. In the library, choose **Multi-select** and pick cards or groups. **Select all** adds the current results to your selection. Changing the folder, search or type filter can hide items that are still selected.
+2. Choose **Change type**. Check the counts before you confirm. A selected group includes every member’s private copy. The original library cards change only if you select them too.
+3. Choose **Character**, **Scenario** or **Bot** and confirm. Start a new chat to use the new type. In a group, use Player mode and mention or select a Scenario member to have them speak.
+
+Each card keeps its own text, voice and type-specific instructions. **Exports include the saved instructions.** To remove them, edit that card individually. The summary shows how many changed, already matched or were skipped. If a card couldn’t be read or saved, the rest can still finish. You can retry the selection without rewriting cards that already match.
+
+### Changing a card’s type
+
+1. Open **Edit Character → Details**. Under **Identity**, choose **Character**, **Bot** or **Scenario** in **Card type**. Older cards start as Character.
+2. Review the existing text under its new labels. A Bot speaks directly to you. A Scenario runs a scene without a primary character. The editor keeps your wording, including greetings and examples, so you can adjust it for the new role.
+3. Choose **Save**, then start a new chat. Existing chats keep their original type. Editing a group member changes only that group's copy.
+
+| Character | Bot | Scenario |
+| --- | --- | --- |
+| Description | Role | Scene notes |
+| Personality | Personality | Narration style |
+| Scenario | Scope | Setting |
+
+To switch back, use the same menu. **Keep Bot instructions** and **Keep Scenario rules** let you reuse type-specific text later. Only the selected type uses its instructions. **Kept instructions are included in exported cards.** Uncheck either option before saving to remove that text. Each choice stays in effect as you try different types. The active type always saves its own instructions. Switching back restores the field labels and any kept instructions. Edits to shared text carry across types.
 
 ---
 

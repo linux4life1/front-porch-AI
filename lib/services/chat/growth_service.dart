@@ -44,7 +44,11 @@ int growthPassWindowStart(int cursor, int messageCount) {
   return start;
 }
 
-bool growthPassIsDue({required int userMessagesSincePass, required int interval, required bool kickPending}) {
+bool growthPassIsDue({
+  required int userMessagesSincePass,
+  required int interval,
+  required bool kickPending,
+}) {
   if (userMessagesSincePass <= 0) return false;
   return kickPending || userMessagesSincePass >= interval;
 }
@@ -74,7 +78,11 @@ class GrowthService {
   final String Function() getUserName;
 
   final String Function() getRecap;
-  final Future<List<JournalMemoryData>> Function(String sessionId, String characterId) getJournalCards;
+  final Future<List<JournalMemoryData>> Function(
+    String sessionId,
+    String characterId,
+  )
+  getJournalCards;
 
   final bool Function() getGrowthEnabled;
   final bool Function() getReviewFirst;
@@ -141,28 +149,59 @@ class GrowthService {
   final salienceKickGate = SalienceKickGate();
 
   String cardPersonality(CharacterCard card) {
-    return [if (card.description.isNotEmpty) card.description, if (card.personality.isNotEmpty) card.personality].join('\n');
+    return [
+      if (card.description.isNotEmpty) card.description,
+      if (card.personality.isNotEmpty) card.personality,
+    ].join('\n');
   }
 
-  String effectivePersonality(CharacterCard card) {
+  String effectivePersonality(
+    CharacterCard card, {
+    bool Function(String? sourceMessageIdsJson)? citationsVisible,
+  }) {
     final base = cardPersonality(card);
     if (!getGrowthEnabled()) return base;
-    return '$base${growthBlockFor(card)}';
+    return '$base${growthBlockFor(card, citationsVisible: citationsVisible)}';
   }
 
-  String growthBlockFor(CharacterCard card) {
+  String growthBlockFor(
+    CharacterCard card, {
+    bool Function(String? sourceMessageIdsJson)? citationsVisible,
+  }) {
     final charId = getCharacterIdFromCard(card);
     final session = getSessionId();
     final legacy = store.legacyBlobFor(session, charId);
-    return buildGrowthInjection(charName: card.name, activeRings: store.activeRingsFor(session, charId), legacyBlob: legacy == null ? '' : legacy.$1) +
-        bogeyNudgeFor(card);
+    return buildGrowthInjection(
+          charName: card.name,
+          activeRings: _visibleRings(session, charId, citationsVisible),
+          legacyBlob: legacy == null ? '' : legacy.$1,
+        ) +
+        bogeyNudgeFor(card, citationsVisible: citationsVisible);
   }
 
-  String bogeyNudgeFor(CharacterCard card) {
+  List<GrowthRingData> _visibleRings(
+    String? session,
+    String charId,
+    bool Function(String? sourceMessageIdsJson)? citationsVisible,
+  ) {
+    final rings = store.activeRingsFor(session, charId);
+    final gate = citationsVisible;
+    // Presence: a ring grown from a scene the speaker missed does not serve.
+    if (gate == null) return rings;
+    return [
+      for (final r in rings)
+        if (gate(r.sourceMessageIds)) r,
+    ];
+  }
+
+  String bogeyNudgeFor(
+    CharacterCard card, {
+    bool Function(String? sourceMessageIdsJson)? citationsVisible,
+  }) {
     final charId = getCharacterIdFromCard(card);
     final session = getSessionId();
     if (session == null) return '';
-    for (final r in store.activeRingsFor(session, charId)) {
+    for (final r in _visibleRings(session, charId, citationsVisible)) {
       if (r.category != 'bogey' || r.bogeyPending == null) continue;
       if (!r.bogeyDelivered) unawaited(store.bogeys.markDelivered(r));
       return '\n\n[SCENE NOTE — part of who ${card.name} is, showing in this '
@@ -178,7 +217,11 @@ class GrowthService {
     final session = getSessionId();
     final legacy = store.legacyBlobFor(session, charId);
     if (legacy != null && legacy.$1.isNotEmpty) return legacy.$1;
-    return GrowthPhysics.injectionSelection(store.activeRingsFor(session, charId)).map((r) => GrowthPhysics.injectionLine(r, charName: card.name)).join('\n');
+    return GrowthPhysics.injectionSelection(
+          store.activeRingsFor(session, charId),
+        )
+        .map((r) => GrowthPhysics.injectionLine(r, charName: card.name))
+        .join('\n');
   }
 
   Future<void> runGrowthPass({bool force = false}) async {
@@ -195,12 +238,18 @@ class GrowthService {
       await refreshCache();
 
       final messages = getMessages();
-      final freshFrom = growthPassWindowStart(await store.cursorFor(sessionToken), messages.length);
+      final freshFrom = growthPassWindowStart(
+        await store.cursorFor(sessionToken),
+        messages.length,
+      );
       final rewound = freshFrom >= messages.length;
       var start = freshFrom;
       if (rewound) {
         if (!force) return;
-        start = (messages.length - kForceWindowFallback).clamp(0, messages.length);
+        start = (messages.length - kForceWindowFallback).clamp(
+          0,
+          messages.length,
+        );
       }
       final window = messages.sublist(start);
       if (window.isEmpty) return;
@@ -224,12 +273,23 @@ class GrowthService {
         final ownerId = getCharacterIdFromCard(owner);
         if (ownerId.isEmpty) continue;
         final bbOn = getBbEnabledFor(ownerId);
-        final view = growthBbView(await store.ringsFor(sessionToken, ownerId), bbOn: bbOn);
+        final view = growthBbView(
+          await store.ringsFor(sessionToken, ownerId),
+          bbOn: bbOn,
+        );
         final active = view.shown;
         final legacy = store.legacyBlobFor(sessionToken, ownerId);
-        final legacyText = legacy == null ? '' : [if (legacy.$1.isNotEmpty) legacy.$1, if (legacy.$2.isNotEmpty) legacy.$2].join('\n\n');
+        final legacyText = legacy == null
+            ? ''
+            : [
+                if (legacy.$1.isNotEmpty) legacy.$1,
+                if (legacy.$2.isNotEmpty) legacy.$2,
+              ].join('\n\n');
 
-        final journalCards = (await getJournalCards(sessionToken, ownerId)).where(JournalPhysics.isHot).toList();
+        final journalCards = (await getJournalCards(
+          sessionToken,
+          ownerId,
+        )).where(JournalPhysics.isHot).toList();
 
         final reply = await _exchange.run(
           owner: owner,
@@ -266,7 +326,9 @@ class GrowthService {
           ownerName: owner.name,
           ops: resolved,
           boonsBogies: bbOn,
-          distilled: distillMode && resolved.any((op) => op.action == GrowthOpAction.add),
+          distilled:
+              distillMode &&
+              resolved.any((op) => op.action == GrowthOpAction.add),
         );
 
         if (!rewound) {
@@ -276,7 +338,13 @@ class GrowthService {
             ownerId,
             ops: proposals.ops,
             held: {...intervalHeld, ...view.frozenIds},
-            copes: resolveGrowthCopes(reply.copes, active, windowStart: start, windowLength: window.length, rewound: rewound),
+            copes: resolveGrowthCopes(
+              reply.copes,
+              active,
+              windowStart: start,
+              windowLength: window.length,
+              rewound: rewound,
+            ),
             milestones: review.getMilestones(),
           );
         }
@@ -285,7 +353,8 @@ class GrowthService {
         final ({int added, int reinforced, int revised, int retired}) wrote;
         if (reviewMode) {
           if (proposals.ops.isNotEmpty) parked.add(proposals);
-          int count(GrowthOpAction action) => proposals.ops.where((op) => op.action == action).length;
+          int count(GrowthOpAction action) =>
+              proposals.ops.where((op) => op.action == action).length;
           wrote = (
             added: count(GrowthOpAction.add),
             reinforced: count(GrowthOpAction.reinforce),
@@ -301,7 +370,9 @@ class GrowthService {
         final revN = wrote.revised;
         final retN = wrote.retired;
         final applied = addN + reinN + revN + retN;
-        final gap = !reviewMode && proposed != applied ? ' ($proposed proposed)' : '';
+        final gap = !reviewMode && proposed != applied
+            ? ' ($proposed proposed)'
+            : '';
         debugPrint(
           '[Growth] ✓ ${owner.name}: $applied op(s) '
           '(+$addN add, $reinN reinforce, $revN revise, $retN retire)'
@@ -314,7 +385,13 @@ class GrowthService {
 
       if (anySucceeded && getSessionId() == sessionToken) {
         if (reviewMode && parked.isNotEmpty) {
-          review.park(GrowthReviewBatch(sessionId: sessionToken, cursorTarget: cursorTarget, owners: parked));
+          review.park(
+            GrowthReviewBatch(
+              sessionId: sessionToken,
+              cursorTarget: cursorTarget,
+              owners: parked,
+            ),
+          );
         } else {
           await store.setCursor(sessionToken, cursorTarget);
         }

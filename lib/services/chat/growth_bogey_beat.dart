@@ -24,8 +24,16 @@ abstract final class BogeyBeat {
 
   static const int kWindow = 4;
 
-  static String prompt({required String charName, required List<String> flaws, required String recent, String? stagedFlaw, bool toolsMode = false}) {
-    final roster = [for (var i = 0; i < flaws.length; i++) '${i + 1}. ${flaws[i].trim()}'].join('\n');
+  static String prompt({
+    required String charName,
+    required List<String> flaws,
+    required String recent,
+    String? stagedFlaw,
+    bool toolsMode = false,
+  }) {
+    final roster = [
+      for (var i = 0; i < flaws.length; i++) '${i + 1}. ${flaws[i].trim()}',
+    ].join('\n');
     final beat = stagedFlaw == null
         ? ''
         : '"beat": the reply just written was asked to let '
@@ -37,17 +45,20 @@ abstract final class BogeyBeat {
         'Flaws on record:\n$roster\n\n'
         'Recent conversation:\n$recent\n\n'
         'Look at the LAST line from the other person and answer:\n'
-        '"hook": the number of the flaw that line\'s situation gives a real '
-        'chance to show — the place, the task, or the pressure of that exact '
-        'moment invites it. Name a flaw only when the situation is plainly '
-        'there; a flaw that is merely true of $charName is not invited. Use '
-        '"$kNone" when nothing fits.\n'
-        '"why": at most eight words naming that situation in plain words '
-        '("the narrow ledge above the moat"), or "$kNone" with no hook.\n'
+        '"hook": the number of the flaw that line gives a real chance to '
+        'show. A compliment invites a flaw about compliments. A test, a dare, '
+        'or an order invites a flaw about tests. An attempt still unfinished '
+        'invites a flaw about cutting in or making them do it again. A place '
+        'or a task invites a flaw about that place or task. Name the flaw '
+        'when that opening is in the line. Do not answer "$kNone" only '
+        'because the flaw is already who $charName is. Use "$kNone" only '
+        'when the line opens none of the flaws.\n'
+        '"why": at most eight words naming that opening, or "$kNone".\n'
         '$beat\n'
         '${toolsMode ? 'Report by calling the $kBogeyBeatToolName tool. Use '
-                  'ONLY the tool — no plain-text reply.' : 'Respond with ONLY valid JSON: {"hook": "$kNone", '
-                  '"why": "$kNone", "beat": "$kNone"}'}';
+                  'ONLY the tool — no plain-text reply.' : 'Respond with ONLY valid JSON. hook is a flaw '
+                  'number or "$kNone". why names the opening or "$kNone". '
+                  'beat is "faltered", "held", or "$kNone".'}';
   }
 
   static String parseSituation(String text) {

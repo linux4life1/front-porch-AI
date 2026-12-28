@@ -121,12 +121,17 @@ export function ImageGen({
       .finally(() => setBusy(false));
   };
 
-  const insertIntoChat = () => {
+  const insertIntoChat = async () => {
     if (!filename) return;
-    api
-      .post('/api/chat/insert-image', { filename, prompt })
-      .then(() => setInserted(true))
-      .catch((e) => onError(e instanceof ApiError ? e.message : 'Could not insert into chat'));
+    try {
+      // Image Studio has no transcript. Capture the active chat at insertion.
+      const { sessionId } = await api.get<{ sessionId?: string }>('/api/chat/state');
+      if (!sessionId) return onError('No active chat session');
+      await api.post('/api/chat/insert-image', { filename, prompt, sessionId });
+      setInserted(true);
+    } catch (e) {
+      onError(e instanceof ApiError ? e.message : 'Could not insert into chat');
+    }
   };
 
   const restore = (entry: RecentEntry) => {

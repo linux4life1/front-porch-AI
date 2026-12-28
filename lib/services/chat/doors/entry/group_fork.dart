@@ -131,19 +131,25 @@ class GroupFork {
 
     final hostMemberId = await _door.roster.createGroupMember(group.id, _session.activeCharacter!,
     );
-    final scenarioSettings = ChatGenerationSettings();
+    final cardSettings = ChatGenerationSettings();
     if (_store.genSettings.soloScenario case final hostScenario?) {
-      scenarioSettings.groupScenarios[hostMemberId] = hostScenario;
+      cardSettings.groupScenarios[hostMemberId] = hostScenario;
     }
     final arrivalIds = <String, String>{};
+    if (_store.genSettings.soloBot case final hostBot?) {
+      cardSettings.groupBots[hostMemberId] = hostBot;
+    }
     for (final c in orderedArrivals) {
       final key = _getCharacterIdFromCard(c);
       final asLite = liteArrivalKeys.contains(key) || (c.dbId != null && liteArrivalKeys.contains(c.dbId));
       final memberId = await _door.roster.createGroupMember(group.id, c, asLite: asLite,
       );
+      if (BotCardSnapshot.fromCard(c) case final arrivalBot?) {
+        cardSettings.groupBots[memberId] = arrivalBot;
+      }
       arrivalIds[key] = memberId;
       if (ScenarioCardSnapshot.fromCard(c) case final arrivalScenario?) {
-        scenarioSettings.groupScenarios[memberId] = arrivalScenario;
+        cardSettings.groupScenarios[memberId] = arrivalScenario;
       }
     }
 
@@ -152,7 +158,7 @@ class GroupFork {
     for (int i = 0; i < _session.messages.length; i++) {
       final m = _session.messages[i];
       String? charId = m.characterId;
-      if (m.isScenarioProse && (charId == null || charId == originalCharId)) {
+      if ((m.isBotProse || m.isScenarioProse) && (charId == null || charId == originalCharId)) {
         charId = hostMemberId;
       } else if (!m.isUser && charId == null) {
         charId = originalCharId;
@@ -167,7 +173,7 @@ class GroupFork {
           swipes: drift.Value(jsonEncode(m.swipes)),
           swipeIndex: drift.Value(m.swipeIndex),
           swipeDurations: drift.Value(jsonEncode(m.swipeDurations)),
-          metadata: drift.Value(m.metadata != null ? jsonEncode(m.metadata) : null),
+          metadata: drift.Value(m.persistedMetadata != null ? jsonEncode(m.persistedMetadata) : null),
           swipeMetadata: drift.Value(m.swipeMetadata.any((e) => e != null) ? jsonEncode(m.swipeMetadata) : null),
         ),
       );
@@ -177,7 +183,7 @@ class GroupFork {
       SessionsCompanion.insert(
         id: newSessionId,
         groupId: drift.Value(group.id),
-        generationSettings: drift.Value(scenarioSettings.toJsonString()),
+        generationSettings: drift.Value(cardSettings.toJsonString()),
         name: drift.Value(_store.sessionName),
         description: drift.Value(_store.sessionDescription),
         authorNote: drift.Value(_store.authorNote),
@@ -189,6 +195,25 @@ class GroupFork {
         userPersonaId: drift.Value(_s.personas.persona.id.isEmpty ? null : _s.personas.persona.id),
         forkIndex: drift.Value(_session.messages.length - 1),
         trustLevel: drift.Value(_relationshipService.trustLevel),
+        trustRepairPending: drift.Value(
+          _relationshipService.pendingTrustRepair,
+        ),
+        longTermTrustScore: drift.Value(_relationshipService.longTermTrust),
+        turnsSinceTrustCheck: drift.Value(
+          _relationshipService.turnsSinceTrustCheck,
+        ),
+        turnsSinceTrustDecayCheck: drift.Value(
+          _relationshipService.turnsSinceTrustDecayCheck,
+        ),
+        turnsSinceTrustChange: drift.Value(
+          _relationshipService.turnsSinceTrustChange,
+        ),
+        trustCapLevel: drift.Value(_relationshipService.trustCapLevel),
+        trustBreachLevel: drift.Value(_relationshipService.trustBreachLevel),
+        turnsSinceTrustBreach: drift.Value(
+          _relationshipService.turnsSinceTrustBreach,
+        ),
+        trustCapHostility: drift.Value(_relationshipService.trustCapHostility),
         activeFixation: drift.Value(_relationshipService.activeFixation),
         fixationLifespan: drift.Value(_relationshipService.fixationLifespan),
         spatialStance: drift.Value(_relationshipService.spatialStance),

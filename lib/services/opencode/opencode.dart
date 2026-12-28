@@ -27,4 +27,4 @@ export 'opencode_paths.dart';
 export 'opencode_pin.dart';
 export 'opencode_process.dart';
 export 'opencode_version.dart';
-export 'opencode_voice_plugin.dart';
+export 'opencode_history_plugin.dart';

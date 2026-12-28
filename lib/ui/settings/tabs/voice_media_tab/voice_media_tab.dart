@@ -21,3 +21,4 @@ export 'call_system_prompt_field.dart';
 export 'expression_section.dart';
 export 'stt_section.dart';
 export 'voice_call_settings.dart';
+export 'expressive_speech.dart';

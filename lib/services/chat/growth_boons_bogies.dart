@@ -21,7 +21,6 @@ import 'dart:convert';
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/character/trait_kit.dart';
 
-
 class BoonsBogies {
   BoonsBogies._(); // static namespace, never instantiated
 
@@ -64,12 +63,14 @@ class BoonsBogies {
     if (ring.masterDeclined || ring.retired) return false;
     if (isBogey(ring)) return ring.advanceCount >= kBogeyMasterFires - 1;
     if (!isBoon(ring)) return false;
-    return ring.advanceCount >= kBoonMasterPasses - 1 && (strengthAfter ?? ring.strength) >= kBoonMasterStrength;
+    return ring.advanceCount >= kBoonMasterPasses - 1 &&
+        (strengthAfter ?? ring.strength) >= kBoonMasterStrength;
   }
 
   static const int kBogeyMasterRearmBelow = 4;
 
-  static bool isBoon(GrowthRingData ring) => ring.category == 'skill' && kindOf(ring) == kKindBoon;
+  static bool isBoon(GrowthRingData ring) =>
+      ring.category == 'skill' && kindOf(ring) == kKindBoon;
 
   static bool isBogey(GrowthRingData ring) => ring.category == kCategoryBogey;
 
@@ -78,9 +79,11 @@ class BoonsBogies {
     return kind is String ? kind : null;
   }
 
-  static bool isBoonOrBogey(GrowthRingData ring) => isBoon(ring) || isBogey(ring);
+  static bool isBoonOrBogey(GrowthRingData ring) =>
+      isBoon(ring) || isBogey(ring);
 
-  static bool isKitSeeded(GrowthRingData ring) => bbOf(ring)[kSeededKey] == true;
+  static bool isKitSeeded(GrowthRingData ring) =>
+      bbOf(ring)[kSeededKey] == true;
 
   static double kitSeedStrength(String tier) => switch (tier) {
     'established' => 0.80,
@@ -112,10 +115,12 @@ class BoonsBogies {
       return 'novice';
     }
     if (isBoon(ring)) {
-      if (ring.advanceCount >= kBoonMasterPasses && ring.strength >= kBoonMasterStrength) {
+      if (ring.advanceCount >= kBoonMasterPasses &&
+          ring.strength >= kBoonMasterStrength) {
         return 'master';
       }
-      if (ring.advanceCount >= kBoonSkilledPasses && ring.strength >= kBoonSkilledStrength) {
+      if (ring.advanceCount >= kBoonSkilledPasses &&
+          ring.strength >= kBoonSkilledStrength) {
         return 'skilled';
       }
       return 'novice';
@@ -123,15 +128,23 @@ class BoonsBogies {
     return '';
   }
 
-  static String kindLabel(GrowthRingData ring) => isBogey(ring) ? 'Bogey' : 'Boon';
+  static String kindLabel(GrowthRingData ring) =>
+      isBogey(ring) ? 'Bogey' : 'Boon';
 
-  static int nextBoonAdvance(int current) => (current + 1).clamp(0, kBoonMasterPasses - 1);
+  static int nextBoonAdvance(int current) =>
+      (current + 1).clamp(0, kBoonMasterPasses - 1);
 
-  static int nextBogeyAdvance(int current) => (current + 1).clamp(0, kBogeyMasterFires - 1);
+  static int nextBogeyAdvance(int current) =>
+      (current + 1).clamp(0, kBogeyMasterFires - 1);
 
-  static int fadedBogeyAdvance(int current, {int steps = 1}) => (current - steps).clamp(0, 999);
+  static int fadedBogeyAdvance(int current, {int steps = 1}) =>
+      (current - steps).clamp(0, 999);
 
-  static double bogeyStrength(int advanceCount) => (kBogeyBaseStrength + kBogeyStrengthPerFire * advanceCount).clamp(kBogeyBaseStrength, kBogeyMaxStrength);
+  static double bogeyStrength(int advanceCount) =>
+      (kBogeyBaseStrength + kBogeyStrengthPerFire * advanceCount).clamp(
+        kBogeyBaseStrength,
+        kBogeyMaxStrength,
+      );
 
   static int falterRunOf(GrowthRingData ring) {
     final raw = bbOf(ring)[kFalterRunKey];
@@ -143,6 +156,36 @@ class BoonsBogies {
   static const String kFalterRunKey = 'falterRun';
 
   static const String kQuietKey = 'quiet';
+
+  static const String kMissesKey = 'misses';
+
+  static int missesOf(GrowthRingData ring) {
+    final raw = bbOf(ring)[kMissesKey];
+    if (raw is num) return raw.toInt() < 0 ? 0 : raw.toInt();
+    return 0;
+  }
+
+  /// A boon the story has actually used. A kit seed, and a boon nobody has
+  /// reinforced, have no receipt and the same created and reinforced stamps.
+  static bool storyHasUsed(GrowthRingData ring) {
+    if (ring.lastReinforcedAt.isAfter(ring.createdAt)) return true;
+    final raw = ring.sourceMessageIds;
+    return raw != null && raw.isNotEmpty && raw != '[]';
+  }
+
+  /// Seed strength for a kit boon the story has never used. Null when this
+  /// row is not that case, so a used boon keeps ordinary wear.
+  static double? unusedKitStrength(GrowthRingData ring) {
+    if (!isBoon(ring) || !isKitSeeded(ring) || storyHasUsed(ring)) return null;
+    final tier = switch (ring.advanceCount) {
+      0 => '',
+      kBoonSkilledPasses => 'developing',
+      _ when ring.advanceCount == kBoonMasterPasses - 1 => 'established',
+      _ => null,
+    };
+    if (tier == null) return null;
+    return kitSeedStrength(tier);
+  }
 
   static bool isQuietOf(GrowthRingData ring) => bbOf(ring)[kQuietKey] == true;
 
@@ -180,8 +223,15 @@ class BoonsBogies {
 
   static String metadataWithUndo(GrowthRingData ring, {int at = 0}) {
     final root = _decodeMap(ring.metadata);
-    final bb = Map<String, dynamic>.from(root[kBbKey] is Map ? root[kBbKey] as Map : const {});
-    bb[kUndoKey] = {'strength': ring.strength, 'advance': ring.advanceCount, 'text': ring.content, 'at': at};
+    final bb = Map<String, dynamic>.from(
+      root[kBbKey] is Map ? root[kBbKey] as Map : const {},
+    );
+    bb[kUndoKey] = {
+      'strength': ring.strength,
+      'advance': ring.advanceCount,
+      'text': ring.content,
+      'at': at,
+    };
     root[kBbKey] = bb;
     return jsonEncode(root);
   }
@@ -193,12 +243,19 @@ class BoonsBogies {
     final advance = raw['advance'];
     final text = raw['text'];
     if (strength is! num || advance is! num || text is! String) return null;
-    return BbUndo(strength: strength.toDouble(), advance: advance.toInt(), text: text, at: raw['at'] is num ? (raw['at'] as num).toInt() : 0);
+    return BbUndo(
+      strength: strength.toDouble(),
+      advance: advance.toInt(),
+      text: text,
+      at: raw['at'] is num ? (raw['at'] as num).toInt() : 0,
+    );
   }
 
   static String metadataWithoutUndo(GrowthRingData ring) {
     final root = _decodeMap(ring.metadata);
-    final bb = Map<String, dynamic>.from(root[kBbKey] is Map ? root[kBbKey] as Map : const {});
+    final bb = Map<String, dynamic>.from(
+      root[kBbKey] is Map ? root[kBbKey] as Map : const {},
+    );
     bb.remove(kUndoKey);
     root[kBbKey] = bb;
     return jsonEncode(root);
@@ -208,15 +265,22 @@ class BoonsBogies {
     kBbKey: {kKindKey: kKindBoon, if (seeded) kSeededKey: true},
   });
 
-  static String bogeyMetadata({bool seeded = false, String? linkedBoon}) => jsonEncode({
-    kBbKey: {kKindKey: kKindBogey, if (seeded) kSeededKey: true, kLinkedBoonKey: ?linkedBoon},
-  });
+  static String bogeyMetadata({bool seeded = false, String? linkedBoon}) =>
+      jsonEncode({
+        kBbKey: {
+          kKindKey: kKindBogey,
+          if (seeded) kSeededKey: true,
+          kLinkedBoonKey: ?linkedBoon,
+        },
+      });
 
   static Map<String, dynamic> _decodeMap(String? raw) {
     if (raw == null || raw.isEmpty) return <String, dynamic>{};
     try {
       final decoded = jsonDecode(raw);
-      return decoded is Map ? Map<String, dynamic>.from(decoded) : <String, dynamic>{};
+      return decoded is Map
+          ? Map<String, dynamic>.from(decoded)
+          : <String, dynamic>{};
     } catch (_) {
       return <String, dynamic>{};
     }
@@ -224,7 +288,12 @@ class BoonsBogies {
 }
 
 class BbUndo {
-  const BbUndo({required this.strength, required this.advance, required this.text, this.at = 0});
+  const BbUndo({
+    required this.strength,
+    required this.advance,
+    required this.text,
+    this.at = 0,
+  });
 
   final double strength;
   final int advance;

@@ -21,6 +21,7 @@ import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/prompt_deps.dart';
+import 'package:front_porch_ai/services/chat/doors/turn/speaker_history.dart';
 import 'package:front_porch_ai/services/kobold_service.dart';
 import 'package:front_porch_ai/services/llm_provider.dart';
 
@@ -42,6 +43,8 @@ class PromptHistory {
   final PromptDeps _d;
 
   final TokenCountMemo _tokenCountMemo = TokenCountMemo();
+  final Map<String, _HistoryAnchor> _speakerAnchors = {};
+  String? _speakerAnchorSession;
 
   ChatSessionState get _session => _d.session;
   LLMProvider? get _llmProvider => _d.services.llmProvider();
@@ -55,10 +58,26 @@ class PromptHistory {
 
   Iterable<String> _promptHistoryLines(Iterable<String> lines) => lines.where((l) => l.isNotEmpty);
 
+  // Reorder source indices with the same bridge permutation used for text.
+  List<({int index, String text})> _visibleLines(List<ChatMessage> messages, SpeakerHistory view) {
+    final order = bridgesAfterSkipLines(messages, [for (var i = 0; i < messages.length; i++) i.toString()]);
+    return [
+      for (final source in order)
+        if (view.isVisible(messages[int.parse(source)]) && formatHistoryLine(messages[int.parse(source)]).isNotEmpty)
+          (index: int.parse(source), text: formatHistoryLine(messages[int.parse(source)])),
+    ];
+  }
+
   ({String history, int droppedCount}) overflowContinuityHistory({
     List<ChatMessage>? transcript,
+    SpeakerHistory? speakerHistory,
   }) {
     final messages = transcript ?? _session.messages;
+    if (speakerHistory != null) {
+      final start = overflowHistoryStart(messages);
+      return (history: _visibleLines(messages, speakerHistory)
+          .where((line) => line.index >= start).map((line) => line.text).join('\n'), droppedCount: start);
+    }
     if (messages.isEmpty) return (history: '', droppedCount: 0);
     final start = overflowHistoryStart(messages);
     return (history: _promptHistoryLines(
@@ -75,7 +94,12 @@ class PromptHistory {
 
   String buildChatHistory({List<LoreDepthEntry> depthLore = const [],
     List<ChatMessage>? transcript,
+    SpeakerHistory? speakerHistory,
   }) {
+    if (speakerHistory != null) {
+      final lines = _visibleLines(transcript ?? _session.messages, speakerHistory);
+      return spliceDepthLore(lines.map((line) => line.text).toList(), depthLore).join('\n');
+    }
     final lines = _promptOrderedLines(transcript ?? _session.messages);
     if (lines.any((l) => _macroPattern.hasMatch(l))) {
       debugPrint('[MacroResolver] ⚠ Unresolved macro detected in chat history');
@@ -88,10 +112,16 @@ class PromptHistory {
     List<LoreDepthEntry> depthLore = const [],
     bool splitLatestTurn = false,
     List<ChatMessage>? transcript,
+    SpeakerHistory? speakerHistory,
   }) async {
     final messages = transcript ?? _session.messages;
     if (messages.isEmpty) {
       return (history: '', latestTurn: '', droppedCount: 0, tokenCount: 0);
+    }
+
+    if (speakerHistory != null) {
+      return _buildVisibleHistory(messages, speakerHistory, tokenBudget,
+        depthLore: depthLore, splitLatestTurn: splitLatestTurn);
     }
 
     final formatted = _promptOrderedLines(messages);
@@ -166,6 +196,71 @@ class PromptHistory {
     }
 
     return (history: history, latestTurn: spliced.tail.join('\n'), droppedCount: droppedCount, tokenCount: usedTokens);
+  }
+
+  Future<({String history, String latestTurn, int droppedCount, int tokenCount})>
+      _buildVisibleHistory(List<ChatMessage> messages, SpeakerHistory view, int budget, {
+    required List<LoreDepthEntry> depthLore,
+    required bool splitLatestTurn,
+  }) async {
+    final lines = _visibleLines(messages, view);
+    if (lines.isEmpty) {
+      return (history: '', latestTurn: '', droppedCount: 0, tokenCount: 0);
+    }
+    final tailStart = splitLatestTurn ? latestTurnStart(messages) : messages.length;
+    if (budget <= 0) {
+      return (history: lines.map((line) => line.text).join('\n'),
+        latestTurn: '', droppedCount: 0, tokenCount: 0);
+    }
+    var first = lines.length;
+    var tokens = 0;
+    for (var i = lines.length - 1; i >= 0; i--) {
+      final count = await _countTokens(lines[i].text);
+      if (tokens + count > budget && first < lines.length) break;
+      tokens += count;
+      first = i;
+    }
+
+    // A bridge can swap adjacent source positions. At a display boundary
+    // inside that pair, keep the later source position and drop the earlier.
+    var dropped = 0;
+    if (first > 0) {
+      dropped = lines.sublist(first).map((line) => line.index).reduce((a, b) => a < b ? a : b);
+      if (lines[first - 1].index > dropped) dropped = lines[first - 1].index;
+    }
+    if (_speakerAnchorSession != _session.currentSessionId) {
+      _speakerAnchors.clear();
+      _speakerAnchorSession = _session.currentSessionId;
+    }
+    final anchor = _speakerAnchors.putIfAbsent(view.speakerId, _HistoryAnchor.new);
+    if (anchor.budget == 0 || anchor.dropped >= messages.length) {
+      anchor.dropped = 0;
+      anchor.budget = budget;
+    } else if (budget > anchor.budget + (anchor.budget >> 2)) {
+      anchor.dropped = 0;
+      anchor.budget = budget;
+    } else if (budget > anchor.budget) {
+      anchor.budget = budget;
+    }
+    final effective = dropped > anchor.dropped ? dropped : anchor.dropped;
+    if (effective > 0) {
+      final quantized = ((effective + kHistoryTrimChunk - 1) ~/ kHistoryTrimChunk) * kHistoryTrimChunk;
+      final newest = lines.map((line) => line.index).reduce((a, b) => a > b ? a : b);
+      dropped = quantized < newest ? quantized : newest;
+      anchor.dropped = dropped;
+    }
+    final kept = lines.where((line) => line.index >= dropped).toList();
+    tokens = 0;
+    for (final line in kept) {
+      tokens += await _countTokens(line.text);
+    }
+    // Keep a swapped bridge and user line together in display order.
+    final tailIndex = splitLatestTurn ? kept.indexWhere((line) => line.index >= tailStart) : -1;
+    final tailCount = tailIndex < 0 ? 0 : kept.length - tailIndex;
+    final spliced = spliceDepthLoreSplit(kept.map((line) => line.text).toList(), depthLore, tailCount: tailCount);
+    var history = spliced.body.join('\n');
+    if (dropped > 0) history = '$kHistoryTruncatedMarker\n$history';
+    return (history: history, latestTurn: spliced.tail.join('\n'), droppedCount: dropped, tokenCount: tokens);
   }
 
   Future<int> _countTokens(String text) async {

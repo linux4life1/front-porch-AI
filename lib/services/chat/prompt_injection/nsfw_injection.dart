@@ -38,6 +38,8 @@ class NsfwInjection {
 
   final bool Function() getPcdActive;
 
+  final bool Function() getIsDirectorMode;
+
   NsfwInjection({
     required this.nsfwService,
     required this.getRealismEnabled,
@@ -48,11 +50,16 @@ class NsfwInjection {
     required this.getCharacterIdFromCard,
     this.getMutualOpening = _noMutualOpening,
     this.getPcdActive = _noMutualOpening,
+    this.getIsDirectorMode = _noMutualOpening,
   });
 
   String _speakerName() {
     if (getIsGroupNonObserverMode()) {
-      final card = getGroupCharacters().where((c) => getCharacterIdFromCard(c) == getCurrentSpeakerIdForRealism()).firstOrNull;
+      final card = getGroupCharacters()
+          .where(
+            (c) => getCharacterIdFromCard(c) == getCurrentSpeakerIdForRealism(),
+          )
+          .firstOrNull;
       return card?.name ?? 'the character';
     }
     return getActiveCharacter()?.name ?? 'the character';
@@ -62,26 +69,32 @@ class NsfwInjection {
     if (!getRealismEnabled() || !nsfwService.nsfwCooldownEnabled) return '';
 
     final name = _speakerName();
-    final lust = _lustLine(name);
-    final heat = nsfwService.heatOn ? HeatMeter.bodyLine(name, nsfwService.heatLevel) : '';
+    final directing = getIsDirectorMode();
+    final lust = _lustLine(name, directing: directing);
+    final heat = nsfwService.heatOn
+        ? HeatMeter.bodyLine(name, nsfwService.heatLevel)
+        : '';
     if (heat.isEmpty) return lust;
     return lust.isEmpty ? heat : '$lust $heat';
   }
 
-  String _lustLine(String name) {
+  String _lustLine(String name, {bool directing = false}) {
+    final someone = directing ? 'anyone' : '{{user}}';
     if (nsfwService.refractoryMinutesRemaining > 0) {
       final remaining = nsfwService.refractoryMinutesRemaining;
-      final total = nsfwService.refractoryMinutesTotal > 0 ? nsfwService.refractoryMinutesTotal : remaining;
+      final total = nsfwService.refractoryMinutesTotal > 0
+          ? nsfwService.refractoryMinutesTotal
+          : remaining;
       if (nsfwService.refractory.soft) {
         if (nsfwService.isOpeningAfterglowTurn) {
           if (getPcdActive()) {
             return 'Body: $name just climaxed — trembling and flushed, '
                 'oversensitive in the best way, buzzing rather than wrecked. '
                 'And under the warmth, a sudden grey drift — not sad about '
-                'anything, and nothing {{user}} did; closeness is still '
+                'anything, and nothing $someone did; closeness is still '
                 'wanted, and the grey passes through on its own.';
           }
-          if (getMutualOpening()) {
+          if (!directing && getMutualOpening()) {
             return 'Body: $name just climaxed — trembling and flushed, '
                 'oversensitive in the best way, buzzing rather than wrecked. '
                 '$name and {{user}} came undone together — the wind-down is '
@@ -104,12 +117,12 @@ class NsfwInjection {
           return 'Body: $name just climaxed — still trembling, flushed, '
               'oversensitive, blissfully wrecked, with other physical needs '
               'feeling far away. And under the warmth, a sudden grey drift '
-              '— not sad about anything, and nothing {{user}} did. A new '
+              '— not sad about anything, and nothing $someone did. A new '
               'advance still cannot be answered, and the drift makes even '
               'naming wanting closeness hard — let it pass through, it '
               'will.';
         }
-        if (getMutualOpening()) {
+        if (!directing && getMutualOpening()) {
           return 'Body: $name just climaxed — still trembling, flushed, '
               'oversensitive, blissfully wrecked, with other physical needs '
               'feeling far away. $name and {{user}} came undone together — '
@@ -118,11 +131,17 @@ class NsfwInjection {
               'yet: a shared breathless laugh, a hand held instead of '
               'pushed away, closeness without capacity.';
         }
-        return 'Body: $name just climaxed — still trembling, flushed, '
-            'oversensitive, blissfully wrecked, with other physical needs '
-            'feeling far away. If {{user}} starts something sexual again the '
-            'body simply cannot respond yet: a breathless laugh, a gently '
-            'pushed-away hand, or a pull into closeness that isn\'t sexual.';
+        return directing
+            ? 'Body: $name just climaxed — still trembling, flushed, '
+                  'oversensitive, blissfully wrecked, with other physical needs '
+                  'feeling far away. If the scene turns sexual again the '
+                  'body simply cannot respond yet: a breathless laugh, a gently '
+                  'pushed-away hand, or a pull into closeness that isn\'t sexual.'
+            : 'Body: $name just climaxed — still trembling, flushed, '
+                  'oversensitive, blissfully wrecked, with other physical needs '
+                  'feeling far away. If {{user}} starts something sexual again the '
+                  'body simply cannot respond yet: a breathless laugh, a gently '
+                  'pushed-away hand, or a pull into closeness that isn\'t sexual.';
       }
       final ratio = remaining / total;
       if (ratio > 0.33) {
@@ -133,11 +152,12 @@ class NsfwInjection {
       }
       return 'Body: $name is coming out of the afterglow — deeply satisfied '
           'still, but the body is waking back up; temptation is possible if '
-          '{{user}} plays it right, though nothing is being chased. '
+          '${directing ? 'the scene plays' : '{{user}} plays'} it right, though nothing is being chased. '
           '$_afterglowNeedsDrive';
     }
 
-    if (nsfwService.refractory.soft && nsfwService.refractoryPeaksLastHour > 0) {
+    if (nsfwService.refractory.soft &&
+        nsfwService.refractoryPeaksLastHour > 0) {
       return 'Body: $name is warm again — affectionate and open to more, '
           'easy to reach, but nothing is being chased yet; closeness still '
           'comes first.';
@@ -155,7 +175,8 @@ class NsfwInjection {
 
     if (a <= -60) {
       return 'Body: $name is physically repulsed right now — what has '
-          'happened has shut the body down completely toward {{user}}; any '
+          'happened has shut the body down completely toward '
+          '${directing ? 'the people in the scene' : '{{user}}'}; any '
           'advance gets recoiled from, rejected, or coldly deflected, and '
           'only genuine amends and time could change that.';
     }

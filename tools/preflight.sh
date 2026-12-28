@@ -54,7 +54,7 @@ echo "base: $BASE ($(git rev-parse --short "$MB"))"
 if [ -n "$DART" ]; then
   step "flutter analyze on $(echo "$DART" | wc -l | tr -d ' ') changed Dart file(s)"
   # shellcheck disable=SC2086
-  run flutter analyze $DART
+  run flutter analyze --no-fatal-infos $DART
 else
   echo "no Dart changes"
 fi

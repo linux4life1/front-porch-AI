@@ -41,6 +41,7 @@ class AvatarGenerationPanel extends StatefulWidget {
     this.card,
     this.existingPortraitPath,
     this.onBusyChanged,
+    this.serializePortraitWrite,
   });
 
   final Future<CharacterCard?> Function() ensureCardSaved;
@@ -52,6 +53,7 @@ class AvatarGenerationPanel extends StatefulWidget {
   final String? existingPortraitPath;
 
   final ValueChanged<bool>? onBusyChanged;
+  final Future<bool> Function(Future<bool> Function())? serializePortraitWrite;
 
   @override
   State<AvatarGenerationPanel> createState() => _AvatarGenerationPanelState();
@@ -73,6 +75,7 @@ class _AvatarGenerationPanelState extends State<AvatarGenerationPanel> {
     final storage = Provider.of<StorageService>(context, listen: false);
     _c = AvatarCreationController(
       ensureCardSaved: widget.ensureCardSaved,
+      serializePortraitWrite: widget.serializePortraitWrite,
       repository: Provider.of<CharacterRepository>(context, listen: false),
       storage: storage,
       imageGen: Provider.of<ImageGenService>(context, listen: false),

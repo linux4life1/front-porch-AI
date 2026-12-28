@@ -19,7 +19,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/ui/window_size_env.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:window_manager/window_manager.dart';
+import 'package:window_manager/legacy.dart';
 
 import 'main_window.dart';
 

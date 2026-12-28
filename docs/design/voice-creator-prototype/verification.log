@@ -1,0 +1,50 @@
+PASS desktop create stages and saves
+PASS desktop edit stages and saves
+PASS desktop review stages and saves
+PASS desktop scenario stages and saves
+PASS desktop member stages and saves
+PASS web create stages and saves
+PASS web edit stages and saves
+PASS web review stages and saves
+PASS web scenario stages and saves
+PASS web member stages and saves
+PASS two providers, take selection, Stop and initial voice
+PASS both unavailable leaves existing picker usable
+PASS independent missing model and install failure/retry
+PASS provider reason qwen-only
+PASS provider reason permission
+PASS missing renderer still plays sample, installs and keeps take
+PASS generation failure keeps auditioned prior take
+PASS generation cancel and late result on another private target
+PASS playback error retains selection and permits retry
+PASS save retry retains candidate, initial voice and user work
+PASS concurrent change reload-choice
+PASS concurrent change reapply
+PASS desktop duplicate display name preserves stable voice identity and prior choice
+PASS desktop committed gallery survives reassignment and remains available to another private member
+PASS desktop Qwen missing, explicit availability and install
+PASS desktop keyboard recovery when Generate becomes disabled on cancel
+PASS desktop keyboard recovery when Generate becomes disabled on complete
+PASS desktop preserves focused Take 1 through late generation
+PASS desktop non-owner plays sample with renderer missing
+PASS web duplicate display name preserves stable voice identity and prior choice
+PASS web committed gallery survives reassignment and remains available to another private member
+PASS web Qwen missing, explicit availability and install
+PASS web keyboard recovery when Generate becomes disabled on cancel
+PASS web keyboard recovery when Generate becomes disabled on complete
+PASS web preserves focused Take 1 through late generation
+PASS web non-owner plays sample with renderer missing
+PASS desktop 1440 shared host download across settings and creator
+PASS web 1440 shared host download across settings and creator
+PASS web 400 shared host download across settings and creator
+PASS renderer says Ready consistently before any take and moves focus to a useful control
+PASS layout and keyboard desktop-dark 1440×960 min text 7.36 min controls 3.66
+PASS layout and keyboard desktop-light 1440×900 min text 5.79 min controls 4.30
+PASS layout and keyboard web-wide-light 1440×900 min text 5.79 min controls 4.30
+PASS layout and keyboard web-wide-dark 1440×900 min text 7.36 min controls 3.66
+PASS layout and keyboard web-phone-dark 400×844 min text 7.36 min controls 3.66
+PASS layout and keyboard web-phone-light 400×844 min text 5.79 min controls 4.30
+PASS layout and keyboard web-320-dark 320×640 min text 7.36 min controls 3.66
+PASS layout and keyboard web-320-light 320×540 min text 5.79 min controls 4.30
+PASS WebKit 400 CSS px playback, Escape and focus return
+40 workflow cases, 8 Chromium layouts, 1 WebKit phone exercise

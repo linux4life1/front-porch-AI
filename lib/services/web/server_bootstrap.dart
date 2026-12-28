@@ -16,6 +16,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'routes/voice_creation_routes.dart';
+
 import 'package:shelf/shelf.dart' as shelf;
 import 'package:shelf_router/shelf_router.dart';
 
@@ -46,7 +48,14 @@ shelf.Handler buildWebHandler(WebServerDeps deps) {
   WebAuthRoutes(deps, router);
   if (deps.streamHub != null) StreamRoutes(deps, router);
   if (deps.characterFacade != null) {
-    WebCharacterRoutes(deps.characterFacade!, router, thumbnails: thumbnails, authoring: deps.characterAuthoringFacade, library: deps.characterLibraryFacade);
+    WebCharacterRoutes(
+      deps.characterFacade!,
+      router,
+      thumbnails: thumbnails,
+      voiceCreation: deps.voiceFacade?.voiceCreation,
+      authoring: deps.characterAuthoringFacade,
+      library: deps.characterLibraryFacade,
+    );
   }
   if (deps.characterAuthoringFacade != null) {
     WebCharacterAvatarRoutes(deps.characterAuthoringFacade!, router);
@@ -70,13 +79,17 @@ shelf.Handler buildWebHandler(WebServerDeps deps) {
     WebChatToolsRoutes(deps.chatToolsFacade!, router);
   }
   if (deps.groupFacade != null) {
-    WebGroupRoutes(deps.groupFacade!, router, thumbnails: thumbnails);
+    WebGroupRoutes(deps.groupFacade!, router, thumbnails: thumbnails, voiceCreation: deps.voiceFacade?.voiceCreation);
   }
   if (deps.settingsFacade != null) {
     WebSettingsRoutes(deps, router);
     WebSavedPromptRoutes(deps.storage, router);
     WebBackupRoutes(deps, router);
-    WebGenPresetRoutes(GenPresetsFacade(deps.storage), GenPresetChat(deps.storage, deps.chatFacade?.chat), router);
+    WebGenPresetRoutes(
+      GenPresetsFacade(deps.storage),
+      GenPresetChat(deps.storage, deps.chatFacade?.chat),
+      router,
+    );
   }
   if (deps.stoopFacade != null) WebStoopRoutes(deps.stoopFacade!, router);
   if (deps.worldFacade != null) WebWorldRoutes(deps.worldFacade!, router);
@@ -84,13 +97,25 @@ shelf.Handler buildWebHandler(WebServerDeps deps) {
     WebWorldFromWikiRoutes(deps.worldFromWikiFacade!, router);
   }
   if (deps.backendFacade != null || deps.imageFacade != null) {
-    WebBackendRoutes(deps, router, backend: deps.backendFacade, image: deps.imageFacade);
+    WebBackendRoutes(
+      deps,
+      router,
+      backend: deps.backendFacade,
+      image: deps.imageFacade,
+    );
   }
   if (deps.backendFacade != null) {
     WebSpeedTestRoutes(deps.backendFacade!, router);
-    XaiRoutes(router, auth: deps.auth, superGrok: deps.backendFacade!.superGrok);
+    XaiRoutes(
+      router,
+      auth: deps.auth,
+      superGrok: deps.backendFacade!.superGrok,
+    );
   }
-  if (deps.voiceFacade != null) WebVoiceRoutes(deps.voiceFacade!, router);
+  if (deps.voiceFacade case final voice?) {
+    WebVoiceRoutes(voice, router);
+    WebVoiceCreationRoutes(voice.voiceCreation, router);
+  }
   if (deps.storyFacade != null) {
     WebStoryStudioRoutes(deps.storyFacade!, router);
     WebStoryRoutes(deps.storyFacade!, router);

@@ -41,9 +41,49 @@ class RelationshipGroupSync {
     final ltT = _h.getGroupLongTermTier(charId, defaultValue: 0);
     _s.longTermTier = ltT != 0 ? ltT : RelationshipTiers.bondTierFor(_s.longTermScore);
 
+    _s.longTermTrust = _h.longTermTrustForMember(charId);
+    _s.turnsSinceTrustBreach = _h.getGroupTurnsSinceTrustBreach(charId);
     if (_h.getGroupCounter != null) {
-      _s.turnsSinceLongTermCheck = _h.getGroupCounter!(charId, 'turnsSinceLongTermCheck', defaultValue: 0);
-      _s.shortTermDeltasSummary = _h.getGroupCounter!(charId, 'shortTermDeltasSummary', defaultValue: 0);
+      _s.turnsSinceLongTermCheck = _h.getGroupCounter!(
+        charId,
+        'turnsSinceLongTermCheck',
+        defaultValue: 0,
+      );
+      _s.shortTermDeltasSummary = _h.getGroupCounter!(
+        charId,
+        'shortTermDeltasSummary',
+        defaultValue: 0,
+      );
+      _s.turnsSinceTrustCheck = _h.getGroupCounter!(
+        charId,
+        'turnsSinceTrustCheck',
+        defaultValue: 0,
+      );
+      _s.turnsSinceTrustDecayCheck = _h.getGroupCounter!(
+        charId,
+        'turnsSinceTrustDecayCheck',
+        defaultValue: 0,
+      );
+      _s.turnsSinceTrustChange = _h.getGroupCounter!(
+        charId,
+        'turnsSinceTrustChange',
+        defaultValue: 0,
+      );
+      _s.trustCapLevel = _h.getGroupCounter!(
+        charId,
+        'trustCapLevel',
+        defaultValue: 0,
+      );
+      _s.trustBreachLevel = _h.getGroupCounter!(
+        charId,
+        'trustBreachLevel',
+        defaultValue: 0,
+      );
+      _s.trustCapHostility = _h.getGroupCounter!(
+        charId,
+        'trustCapHostility',
+        defaultValue: 0,
+      );
     }
   }
 
@@ -60,9 +100,42 @@ class RelationshipGroupSync {
     _h.setGroupRelationshipTier(charId, _s.relationshipTier);
     _h.setGroupLongTermTier(charId, _s.longTermTier);
 
+    _h.setGroupLongTermTrust?.call(charId, _s.longTermTrust);
+
     if (_h.setGroupCounter != null) {
-      _h.setGroupCounter!(charId, 'turnsSinceLongTermCheck', _s.turnsSinceLongTermCheck);
-      _h.setGroupCounter!(charId, 'shortTermDeltasSummary', _s.shortTermDeltasSummary);
+      _h.setGroupCounter!(
+        charId,
+        'turnsSinceLongTermCheck',
+        _s.turnsSinceLongTermCheck,
+      );
+      _h.setGroupCounter!(
+        charId,
+        'shortTermDeltasSummary',
+        _s.shortTermDeltasSummary,
+      );
+      _h.setGroupCounter!(
+        charId,
+        'turnsSinceTrustCheck',
+        _s.turnsSinceTrustCheck,
+      );
+      _h.setGroupCounter!(
+        charId,
+        'turnsSinceTrustDecayCheck',
+        _s.turnsSinceTrustDecayCheck,
+      );
+      _h.setGroupCounter!(
+        charId,
+        'turnsSinceTrustChange',
+        _s.turnsSinceTrustChange,
+      );
+      _h.setGroupCounter!(charId, 'trustCapLevel', _s.trustCapLevel);
+      _h.setGroupCounter!(charId, 'trustBreachLevel', _s.trustBreachLevel);
+      _h.setGroupCounter!(
+        charId,
+        'turnsSinceTrustBreach',
+        _s.turnsSinceTrustBreach,
+      );
+      _h.setGroupCounter!(charId, 'trustCapHostility', _s.trustCapHostility);
     }
   }
 }

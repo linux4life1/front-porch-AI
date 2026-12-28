@@ -30,7 +30,7 @@ class WaifuModeChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final amber = AppColors.porchAmberOf(context);
+    final amber = AppColors.frostAccentOf(context);
     return Wrap(
       spacing: 8,
       runSpacing: 8,
@@ -41,7 +41,9 @@ class WaifuModeChips extends StatelessWidget {
             label: Text(waifuModeLabel(m)),
             tooltip: waifuModeTooltip(m),
             selected: mode == m,
-            onSelected: !enabled || mode == m ? null : (_) => onChanged(m),
+            onSelected: !enabled ? null : (_) => onChanged(m),
+            showCheckmark: false,
+            backgroundColor: AppColors.cardOf(context).withValues(alpha: .45),
             selectedColor: amber.withValues(alpha: 0.3),
           ),
       ],
@@ -58,7 +60,7 @@ class WaifuScopeChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final amber = AppColors.porchAmberOf(context);
+    final amber = AppColors.frostAccentOf(context);
     final pick = onChanged;
     return Wrap(
       spacing: 8,
@@ -70,7 +72,9 @@ class WaifuScopeChips extends StatelessWidget {
             label: Text(waifuPathModeTitle(scope)),
             tooltip: waifuPathModeBlurb(scope),
             selected: pathMode == scope,
-            onSelected: !enabled || pick == null || pathMode == scope ? null : (_) => pick(scope),
+            onSelected: !enabled || pick == null ? null : (_) => pick(scope),
+            showCheckmark: false,
+            backgroundColor: AppColors.cardOf(context).withValues(alpha: .45),
             selectedColor: amber.withValues(alpha: 0.3),
           ),
       ],

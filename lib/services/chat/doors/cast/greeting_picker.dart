@@ -23,7 +23,6 @@ import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat/doors/cast/cast_door.dart';
 import 'package:front_porch_ai/services/chat/doors/entry/group_start_seeds.dart';
 import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
-import 'package:front_porch_ai/services/macro_resolver.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/turn_engine.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/scenario_prompt.dart';
@@ -82,10 +81,10 @@ class GreetingPicker {
         setting: scenario.setting,
       );
     }
-    return _d.macros.resolve(
+    return _d.macros.resolveOpening(
       msg,
-      MacroContext(userName: _d.personas.persona.name, characterName: character.name),
-      section: 'firstMessage',
+      user: _d.personas.persona.name,
+      character: character.name,
     );
   }
 
@@ -115,7 +114,11 @@ class GreetingPicker {
     final today = StoryClock.todayAnchor();
     if (loaded != today) return _timeService.storyStartDateIso;
     if (StoryClock.dateOnly(_timeService.clock) != today) {
-      return StoryClock.serializeDate(StoryClock.dateOnly(_timeService.clock).subtract(Duration(days: _timeService.dayCount - 1)));
+      return StoryClock.serializeDate(
+        StoryClock.dateOnly(
+          _timeService.clock,
+        ).subtract(Duration(days: _timeService.dayCount - 1)),
+      );
     }
     return null;
   }
@@ -298,6 +301,8 @@ class GreetingPicker {
       slot.affection = resolved.shortTermBond;
       slot.longTermScore = resolved.longTermBond;
       slot.trust = resolved.trustLevel;
+      slot.trustRepairPending = false;
+      GroupRealismKeys.freshTrust.forEach(slot.setValue);
       slot.emotion = resolved.characterEmotion;
       slot.emotionIntensity = resolved.emotionIntensity;
       slot.emotionCause = '';

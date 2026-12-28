@@ -17,13 +17,20 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'dart:convert';
+import 'dart:io';
+
+import 'package:path/path.dart' as p;
 
 import 'package:drift/drift.dart' show Value, Variable;
 import 'package:flutter/foundation.dart' show debugPrint;
 
 import 'package:front_porch_ai/database/database.dart';
+import 'package:front_porch_ai/database/character_voice_receipts.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat_service.dart';
+
+import 'character_store/character_editor_write.dart';
+import 'v2_card_service.dart';
 
 bool isOpenGroupMember(ChatService chat, CharacterCard card) =>
     chat.isGroupMode && chat.groupCharacters.any((c) => identical(c, card) || (c.dbId != null && c.dbId == card.dbId));
@@ -101,7 +108,7 @@ Future<bool> groupMemberExtensionsUnreadable(AppDatabase db, String id) async {
   }
 }
 
-Future<void> saveGroupMemberCard(AppDatabase db, CharacterCard card) async {
+Future<void> saveGroupMemberCard(AppDatabase db, CharacterCard card, {bool preserveVoice = false, Map<String, dynamic>? expected}) async {
   final id = card.dbId;
   if (id == null || id.isEmpty) {
     throw ArgumentError.value(card.name, 'card', 'a group member is saved by its row id, and this card has none');
@@ -113,5 +120,34 @@ Future<void> saveGroupMemberCard(AppDatabase db, CharacterCard card) async {
     );
     card.frontPorchExtensions = null;
   }
-  await db.updateGroupMember(groupMemberCardColumns(card));
+  final save = CharacterVoiceSave.current;
+  final columns = groupMemberCardColumns(card);
+  await db.transaction(() async {
+    await db.checkCharacterVoiceActivation('member:$id', save?.operation, lockWriter: true);
+    final member = await (db.select(db.groupMembers)..where((row) => row.id.equals(id))).getSingleOrNull();
+    if (member == null) throw StateError('The group member being edited does not exist.');
+    if (expected != null && !sameCardValue(expected, GroupMember.fromRow(member).toCharacterCard(resolvedImagePath: '').toJson())) {
+      throw StateError('This group member changed during Save. Review the changes and try again.');
+    }
+    if (save == null) {
+      await db.updateGroupMember(preserveVoice ? columns.copyWith(ttsVoice: const Value.absent()) : columns);
+      return;
+    }
+    save.verifyPreviousVoice(member.ttsVoice);
+    await db.updateGroupMember(columns);
+    await save.record(db, id: id, name: card.name, assignedVoice: card.ttsVoice);
+  });
+}
+
+// The full-size avatar endpoint serves the file directly. Only touch the
+// group's own portrait, never a live card's potentially shared imagePath.
+Future<void> refreshGroupMemberPortrait(Directory groupsDir, GroupMemberRow row, CharacterCard card, {bool cardTypeOnly = false}) async {
+  final filename = row.avatarFilename;
+  final groupId = row.groupId;
+  if (filename == null || filename.isEmpty || p.basename(filename) != filename || p.basename(groupId) != groupId || groupId == '..') return;
+  final file = File(p.join(groupsDir.path, groupId, 'avatars', filename));
+  if (!await file.exists()) return;
+  final service = V2CardService();
+  final bytes = cardTypeOnly ? service.patchCardType(card, await file.readAsBytes(), allowPlainPortrait: true) : await service.memberPortrait(card, file);
+  await replaceCardFile(file, bytes);
 }

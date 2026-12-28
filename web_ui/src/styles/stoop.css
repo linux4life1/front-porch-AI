@@ -93,6 +93,9 @@
 .stoop-badge.world { border-color: var(--accent); color: var(--accent); }
 .stoop-badge.climate { border-color: var(--ok); color: var(--ok); }
 .stoop-badge.lore { color: var(--text); }
+.stoop-badge.assistant { border-color: var(--frost-accent); color: var(--frost-accent); }
+.stoop-badge.scenario { color: var(--text); }
+.stoop-mode-note { font-size: 12.5px; }
 
 .stoop-detail-head { display: flex; gap: 16px; align-items: flex-start; }
 /* Detail art is the whole picture at its own height (hub .hub-detail-img), not a 3:4 crop. */

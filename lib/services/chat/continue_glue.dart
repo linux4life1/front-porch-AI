@@ -16,17 +16,30 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-bool continueNeedsJoiningSpace(String text) => text.isNotEmpty && text.trimRight() == text;
+bool continueNeedsJoiningSpace(String text) =>
+    text.isNotEmpty && text.trimRight() == text;
 
-String padContinuePartial(String partial) => continueNeedsJoiningSpace(partial) ? '$partial ' : partial;
+String padContinuePartial(String partial) =>
+    continueNeedsJoiningSpace(partial) ? '$partial ' : partial;
 
-String glueContinueText(String prefix, String newPart, {
+bool startsWithContinuationPunctuation(String text) =>
+    text.isNotEmpty && ',.:;!?。！？、，；：”’»」』】）)]}…'.contains(text[0]);
+
+bool endsWithUnspacedSentence(String text) =>
+    text.isNotEmpty && '。！？'.contains(text[text.length - 1]);
+
+String glueContinueText(
+  String prefix,
+  String newPart, {
   bool attachLeadingPunctuation = false,
 }) {
   final right = newPart.trimLeft();
   if (prefix.isEmpty) return right.trimRight();
   if (right.isEmpty) return prefix.trimRight();
-  final attached = attachLeadingPunctuation && ',.:;!?'.contains(right[0]);
+  final attached =
+      attachLeadingPunctuation &&
+      (startsWithContinuationPunctuation(right) ||
+          (newPart == right && endsWithUnspacedSentence(prefix)));
   final needsSpace = continueNeedsJoiningSpace(prefix) && !attached;
   final joined = needsSpace ? '$prefix $right' : '$prefix$right';
   return joined.trimRight();

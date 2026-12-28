@@ -185,6 +185,11 @@ class SessionSeed {
       'summary': _store.summary,
       'summary_last_index': _store.summaryLastIndex,
       'affection_score': _relationshipService.affectionScore,
+      if (_store.genSettings.soloBot case final bot?) 'bot_card': bot.toJson(),
+      if (_store.genSettings.groupBots.isNotEmpty)
+        'group_bot_cards': _store.genSettings.groupBots.map(
+          (id, bot) => MapEntry(id, bot.toJson()),
+        ),
       if (_store.genSettings.soloScenario case final scenario?)
         'scenario_card': scenario.toJson(),
       if (_store.genSettings.groupScenarios.isNotEmpty)
@@ -193,6 +198,16 @@ class SessionSeed {
         ),
       'long_term_score': _relationshipService.longTermScore,
       'trust_level': _relationshipService.trustLevel,
+      'trust_repair_pending': _relationshipService.pendingTrustRepair,
+      'long_term_trust_score': _relationshipService.longTermTrust,
+      'turns_since_trust_check': _relationshipService.turnsSinceTrustCheck,
+      'turns_since_trust_decay_check':
+          _relationshipService.turnsSinceTrustDecayCheck,
+      'turns_since_trust_change': _relationshipService.turnsSinceTrustChange,
+      'trust_cap_level': _relationshipService.trustCapLevel,
+      'trust_breach_level': _relationshipService.trustBreachLevel,
+      'turns_since_trust_breach': _relationshipService.turnsSinceTrustBreach,
+      'trust_cap_hostility': _relationshipService.trustCapHostility,
       'relationship_tier': _relationshipService.relationshipTier,
       'long_term_tier': _relationshipService.longTermTier,
       'turns_since_long_term_check': _relationshipService.turnsSinceLongTermCheck,
@@ -230,10 +245,14 @@ class SessionSeed {
 
   Future<void> applyHead(Map<String, dynamic> head) async {
     if (_activeGroup == null) {
-      _store.genSettings.soloScenario = ScenarioCardSnapshot.fromJson(
-        head['scenario_card'],
-      );
+      _store.genSettings.soloScenario = ScenarioCardSnapshot.fromJson(head['scenario_card']);
+      _store.genSettings.soloBot = BotCardSnapshot.fromJson(head['bot_card']);
     } else {
+      final bots = readGroupBots(head['group_bot_cards']);
+      _store.genSettings.groupBots = {
+        for (final member in _session.groupCharacters)
+          _session.characterIdFor(member): ?bots[_session.characterIdFor(member)],
+      };
       final stored = readGroupScenarios(head['group_scenario_cards']);
       _store.genSettings.groupScenarios = {
         for (final member in _session.groupCharacters)
@@ -278,7 +297,7 @@ class SessionSeed {
     }
     if (state.isNotEmpty) {
       final synth = ChatMessage(text: '', sender: _session.activeCharacter?.name ?? '', isUser: false, metadata: {'realism_state': state});
-      _nsfwService.carry(() => _s.graph().restores.fromMessage(synth, restoreClock: false));
+      _nsfwService.carry(() => _s.graph().restores.fromMessage(synth, restoreParkedTrust: true));
     }
     _s.clockWriter().syncLoadedSlotClocks();
 
@@ -311,7 +330,25 @@ Map<String, dynamic> _headRealismState(Map<String, dynamic> head) => <String, dy
   if (head['affection_score'] != null) 'affectionScore': head['affection_score'],
   if (head['long_term_score'] != null) 'longTermScore': head['long_term_score'],
   if (head['trust_level'] != null) 'trustLevel': head['trust_level'],
-  if (head['relationship_tier'] != null) 'relationshipTier': head['relationship_tier'],
+  if (head['trust_repair_pending'] != null)
+    'pendingTrustRepair': head['trust_repair_pending'],
+  if (head['long_term_trust_score'] != null)
+    'longTermTrust': head['long_term_trust_score'],
+  if (head['turns_since_trust_check'] != null)
+    'turnsSinceTrustCheck': head['turns_since_trust_check'],
+  if (head['turns_since_trust_decay_check'] != null)
+    'turnsSinceTrustDecayCheck': head['turns_since_trust_decay_check'],
+  if (head['turns_since_trust_change'] != null)
+    'turnsSinceTrustChange': head['turns_since_trust_change'],
+  if (head['trust_cap_level'] != null) 'trustCapLevel': head['trust_cap_level'],
+  if (head['trust_breach_level'] != null)
+    'trustBreachLevel': head['trust_breach_level'],
+  if (head['turns_since_trust_breach'] != null)
+    'turnsSinceTrustBreach': head['turns_since_trust_breach'],
+  if (head['trust_cap_hostility'] != null)
+    'trustCapHostility': head['trust_cap_hostility'],
+  if (head['relationship_tier'] != null)
+    'relationshipTier': head['relationship_tier'],
   if (head['long_term_tier'] != null) 'longTermTier': head['long_term_tier'],
   if (head['turns_since_long_term_check'] != null) 'turnsSinceLongTermCheck': head['turns_since_long_term_check'],
   if (head['short_term_deltas_summary'] != null) 'shortTermDeltasSummary': head['short_term_deltas_summary'],

@@ -90,6 +90,7 @@ export function ObjectivesPanel({
   checking,
   enabled,
   query,
+  ownerId,
   apply,
   tally = '',
 }: {
@@ -98,6 +99,9 @@ export function ObjectivesPanel({
   checking: boolean;
   enabled: boolean;
   query: string;
+  /** The member the snapshot's objectives belong to. A half-typed task or goal
+   *  keeps this owner if the sidebar follows the speaker before Save. */
+  ownerId?: string | null;
   apply: (p: Promise<unknown>) => void;
   /** "3 landed · 1 let go" — the character's own goals in this chat. */
   tally?: string;
@@ -106,21 +110,33 @@ export function ObjectivesPanel({
   const [taskDraft, setTaskDraft] = useState('');
   const [nsfwTasks, setNsfwTasks] = useState(false);
   const [taskCount, setTaskCount] = useState(5);
+  const [pinnedGoal, setPinnedGoal] = useState<{ id: string } | null>(null);
+  const [pinnedTask, setPinnedTask] = useState<{ id: string; objectiveId: string } | null>(null);
 
   if (enabled === false) return null;
 
   const obj = primary;
   const q = query;
-  const postObjective = (body: Record<string, unknown>) =>
-    apply(api.post(`/api/chat/tools/objective${q}`, body));
-  const postTask = (body: Record<string, unknown>) =>
-    apply(api.post(`/api/chat/tools/task${q}`, body));
+  const at = (owner: string | null | undefined) =>
+    owner ? `?participant=${encodeURIComponent(owner)}` : q;
+  const postObjective = (body: Record<string, unknown>, owner?: string | null) =>
+    apply(api.post(`/api/chat/tools/objective${at(owner)}`, body));
+  const postTask = (body: Record<string, unknown>, owner?: string | null) =>
+    apply(api.post(`/api/chat/tools/task${at(owner)}`, body));
 
   const addManual = (id: string) => {
     const description = taskDraft.trim();
     if (!description) return;
-    postTask({ action: 'add', id, description });
+    const target = pinnedTask ?? { id: ownerId ?? '', objectiveId: id };
+    postTask({ action: 'add', id: target.objectiveId, description }, target.id);
     setTaskDraft('');
+    setPinnedTask(null);
+  };
+  const setGoalNow = () => {
+    const target = pinnedGoal ?? { id: ownerId ?? '' };
+    postObjective({ action: 'set', goal }, target.id);
+    setGoal('');
+    setPinnedGoal(null);
   };
 
   return (
@@ -198,7 +214,12 @@ export function ObjectivesPanel({
               <input
                 placeholder="Add a task manually…"
                 value={taskDraft}
-                onChange={(e) => setTaskDraft(e.target.value)}
+                onChange={(e) => {
+                  if (!taskDraft.trim() && e.target.value.trim()) {
+                    setPinnedTask({ id: ownerId ?? '', objectiveId: obj.id });
+                  }
+                  setTaskDraft(e.target.value);
+                }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') addManual(obj.id);
                 }}
@@ -213,15 +234,17 @@ export function ObjectivesPanel({
             <input
               placeholder="Set a goal for this character…"
               value={goal}
-              onChange={(e) => setGoal(e.target.value)}
+              onChange={(e) => {
+                if (!goal.trim() && e.target.value.trim()) {
+                  setPinnedGoal({ id: ownerId ?? '' });
+                }
+                setGoal(e.target.value);
+              }}
             />
             <button
               className="primary"
               disabled={!goal.trim()}
-              onClick={() => {
-                postObjective({ action: 'set', goal });
-                setGoal('');
-              }}
+              onClick={setGoalNow}
             >
               Set
             </button>

@@ -36,6 +36,7 @@ const List<String> _kJudgedRegisters = [
   'shortTermDeltasSummary',
   'trustLevel',
   'pendingTrustRepair',
+  ...GroupRealismKeys.trustRegisters,
   'activeFixation',
   'fixationLifespan',
   'characterEmotion',
@@ -52,6 +53,8 @@ const List<String> _kJudgedMetaKeys = [
   'arousal_delta',
   'arousal_reason',
   'heat_delta',
+  kTrustPreJudge,
+  kTrustPreRepair,
   'trust_repair_verdict',
   'trust_repair_recovery',
   'trust_repair_reason',
@@ -155,7 +158,12 @@ class Reprocessor {
     _s.objectives().activeObjectives = await _objectivesBeforeTurn(speaker, msg.activeMetadata?['objective_turn_ops']);
     final now = _s.graph().snapshot.capture();
     final nowCadence = _relationshipService.captureCadenceAndFeelings();
-    final nowTiers = {'bond': _relationshipService.relationshipTier, 'long_term': _relationshipService.longTermTier, 'trust': _relationshipService.trustTier};
+    final nowTiers = {
+      'bond': _relationshipService.relationshipTier,
+      'long_term': _relationshipService.longTermTier,
+      'trust': _relationshipService.trustTier,
+      'long_term_trust': _relationshipService.longTermTrustLevel,
+    };
 
     try {
       return await _rescoreFromSnapshot(

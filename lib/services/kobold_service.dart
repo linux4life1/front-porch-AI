@@ -48,7 +48,9 @@ part 'kobold_service_process.dart';
 part 'kobold_service_requests.dart';
 part 'kobold_service_speed.dart';
 
-class KoboldService extends ChangeNotifier with WidgetsBindingObserver implements LLMService {
+class KoboldService extends ChangeNotifier
+    with WidgetsBindingObserver
+    implements LLMService {
   final StorageService _storageService;
 
   final KoboldSystemRole _systemRole;
@@ -72,6 +74,9 @@ class KoboldService extends ChangeNotifier with WidgetsBindingObserver implement
   bool _modelReady = false;
   String? _loadedModelPath;
   String? _loadedKcppsPath;
+  String? _engineVersion;
+
+  String? get engineVersion => _engineVersion;
 
   int _loadGeneration = 0;
 
@@ -138,7 +143,8 @@ class KoboldService extends ChangeNotifier with WidgetsBindingObserver implement
   @override
   String get backendName => 'KoboldCPP';
 
-  KoboldService(this._storageService, {SystemRoleProbe? systemRoleProbe}) : _systemRole = KoboldSystemRole(probe: systemRoleProbe) {
+  KoboldService(this._storageService, {SystemRoleProbe? systemRoleProbe})
+    : _systemRole = KoboldSystemRole(probe: systemRoleProbe) {
     _purgeLogs();
     WidgetsBinding.instance.addObserver(this);
     reconnectIfAlive();
@@ -149,10 +155,14 @@ class KoboldService extends ChangeNotifier with WidgetsBindingObserver implement
     final client = http.Client();
     try {
       final uri = Uri.parse('$_baseUrl/api/extra/version');
-      final response = await client.get(uri).timeout(const Duration(seconds: 5));
+      final response = await client
+          .get(uri)
+          .timeout(const Duration(seconds: 5));
       if (response.statusCode == 200) {
         if (_process != null) {
-          debugPrint('[KoboldService] Reconnected to existing KoboldCPP instance.');
+          debugPrint(
+            '[KoboldService] Reconnected to existing KoboldCPP instance.',
+          );
           _isRunning = true;
           _markModelReady();
           await _syncVersionFromResponse(response);
@@ -166,8 +176,13 @@ class KoboldService extends ChangeNotifier with WidgetsBindingObserver implement
             );
             return;
           }
-          debugPrint('[KoboldService] Found orphaned KoboldCPP on $_baseUrl — killing it.');
-          await killOrphanedKoboldProcesses(_addLog, binDir: _storageService.binDir.path);
+          debugPrint(
+            '[KoboldService] Found orphaned KoboldCPP on $_baseUrl — killing it.',
+          );
+          await killOrphanedKoboldProcesses(
+            _addLog,
+            binDir: _storageService.binDir.path,
+          );
         }
       }
     } catch (_) {
@@ -196,7 +211,8 @@ class KoboldService extends ChangeNotifier with WidgetsBindingObserver implement
 
   KoboldToolCrashGuard get toolCrashGuard => _requests.toolCrashGuard;
 
-  String get toolConfigurationKey => '$_baseUrl|${_executablePath ?? ''}|${_residentKey ?? requestModel}';
+  String get toolConfigurationKey =>
+      '$_baseUrl|${_executablePath ?? ''}|${_residentKey ?? requestModel}';
 
   void setBaseUrl(String url) {
     final previousUrl = _baseUrl;
@@ -214,7 +230,9 @@ class KoboldService extends ChangeNotifier with WidgetsBindingObserver implement
     if (hasListeners) notifyListeners();
   }
 
-  File get _logFile => File(path.join(_storageService.rootPath!, 'characters', 'session_log.txt'));
+  File get _logFile => File(
+    path.join(_storageService.rootPath!, 'characters', 'session_log.txt'),
+  );
 
   void _purgeLogs() {
     try {
@@ -237,10 +255,14 @@ class KoboldService extends ChangeNotifier with WidgetsBindingObserver implement
   }
 
   @override
-  Future<LlmToolResponse?> generateWithTools(GenerationParams params, List<Map<String, dynamic>> tools) => _generateWithTools(params, tools);
+  Future<LlmToolResponse?> generateWithTools(
+    GenerationParams params,
+    List<Map<String, dynamic>> tools,
+  ) => _generateWithTools(params, tools);
 
   @override
-  Stream<String> generateStream(GenerationParams params) => _generateStream(params);
+  Stream<String> generateStream(GenerationParams params) =>
+      _generateStream(params);
 
   @override
   void abortGeneration() => _abortGeneration();
@@ -261,7 +283,12 @@ class KoboldService extends ChangeNotifier with WidgetsBindingObserver implement
     try {
       final client = http.Client();
       try {
-        await client.post(Uri.parse('$_baseUrl/api/extra/abort'), headers: {'Content-Type': 'application/json'}).timeout(const Duration(seconds: 30));
+        await client
+            .post(
+              Uri.parse('$_baseUrl/api/extra/abort'),
+              headers: {'Content-Type': 'application/json'},
+            )
+            .timeout(const Duration(seconds: 30));
       } finally {
         client.close();
       }
@@ -276,8 +303,11 @@ class KoboldService extends ChangeNotifier with WidgetsBindingObserver implement
     ensureServerIdle().catchError((_) {});
   }
 
-  Future<KoboldLaunchResult> launch(String executablePath, {String? pickedModel, int port = 5001}) =>
-      _launch(executablePath, pickedModel: pickedModel, port: port);
+  Future<KoboldLaunchResult> launch(
+    String executablePath, {
+    String? pickedModel,
+    int port = 5001,
+  }) => _launch(executablePath, pickedModel: pickedModel, port: port);
 
   Future<KoboldLaunchResult> startKobold(
     String executablePath,

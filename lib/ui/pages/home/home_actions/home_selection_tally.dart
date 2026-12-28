@@ -19,6 +19,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
+import 'package:front_porch_ai/models/card_mode.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/pages/home/library_selection.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
@@ -30,6 +31,7 @@ SelectionTally tallyHomeSelection(
   required String query,
   required SearchScope scope,
   required String sortMode,
+  CardMode? cardTypeFilter,
 }) {
   final repo = Provider.of<CharacterRepository>(context, listen: false);
   final groupRepo = Provider.of<GroupChatRepository>(context, listen: false);
@@ -41,6 +43,7 @@ SelectionTally tallyHomeSelection(
     query: query,
     scope: scope,
     sortMode: sortMode,
+    cardTypeFilter: cardTypeFilter,
   );
   return tallySelection(view, characterIds: selection.characterIds, groupIds: selection.groupIds, library: repo.characters, groupLibrary: groupRepo.groups);
 }

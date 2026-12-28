@@ -146,7 +146,7 @@ class CharacterLibraryFacade {
   }
 
   Future<({List<int> bytes, String filename})?> exportPng(String charId) async {
-    final card = await _resolve(charId);
+    final card = await _repo.getActiveCharacterCardById(charId, includeAvatars: true);
     if (card == null) return null;
     final cover = _repo.coverImageFileFor(card);
     final bytes = await V2CardService().encodeCharacterCardToPngBytes(card, cover?.path ?? card.imagePath);
@@ -154,7 +154,7 @@ class CharacterLibraryFacade {
   }
 
   Future<({String json, String filename})?> exportJson(String charId) async {
-    final card = await _resolve(charId);
+    final card = await _repo.getActiveCharacterCardById(charId);
     if (card == null) return null;
     final tmp = File(p.join(Directory.systemTemp.path, 'fpa_export_${DateTime.now().microsecondsSinceEpoch}.json'));
     try {

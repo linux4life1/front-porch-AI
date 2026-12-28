@@ -7,6 +7,7 @@
 // POST /api/groups (which duplicates each character into private group
 // members, as the desktop persist does) and opens the new group chat.
 
+import type { ZonosAccent } from '../components/ZonosAccentFields';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, ApiError } from '../api/client';
@@ -29,8 +30,7 @@ import type { TreeWorld } from './worlds/locations';
 import { useUnsavedChanges } from '../hooks/useUnsavedChanges';
 import { kitGroupLine } from '../components/realism/realismTypes';
 import { EMPTY_DRAFT, GROUP_STEPS, createBody, draftTouched, type GroupDraft } from './createGroup/groupDraft';
-import { MemberVoicePicks } from './createGroup/MemberVoicePicks';
-import { MemberStartsAwayPicks } from './createGroup/MemberStartsAwayPicks';
+import { GroupRosterPicks } from './createGroup/GroupRosterPicks';
 import { OpeningStep } from './createGroup/OpeningStep';
 import { RealismStep } from './createGroup/RealismStep';
 import { useMemberCardSeeds } from './createGroup/useMemberCardSeeds';
@@ -41,7 +41,7 @@ const REVIEW = GROUP_STEPS.length - 1;
 
 export function CreateGroupChatPage() {
   const navigate = useNavigate();
-  const [chars, setChars] = useState<(PickerChar & { worldNames?: string[] })[]>([]);
+  const [chars, setChars] = useState<(PickerChar & { worldNames?: string[]; zonosAccent?: ZonosAccent; ttsVoice?: string })[]>([]);
   const [worlds, setWorlds] = useState<TreeWorld[]>([]);
   const [climates, setClimates] = useState<{ id: string; displayName: string }[]>([]);
   const [clockOn, setClockOn] = useState(true);
@@ -65,7 +65,7 @@ export function CreateGroupChatPage() {
   );
 
   useEffect(() => {
-    api.get<PickerChar[]>('/api/characters?scope=allCharacters').then(setChars).catch(() => {});
+    api.get<(PickerChar & { zonosAccent?: ZonosAccent; ttsVoice?: string })[]>('/api/characters?scope=allCharacters').then(setChars).catch(() => {});
     api.get<{ folders: PickerFolder[] }>('/api/folders').then((r) => setFolders(r.folders)).catch(() => {});
     api
       .get<{ worlds?: TreeWorld[] }>('/api/worlds')
@@ -86,7 +86,10 @@ export function CreateGroupChatPage() {
   const set = (patch: Partial<GroupDraft>) => setDraft((d) => ({ ...d, ...patch }));
 
   const selectedChars = chars.filter((c) => selected.includes(c.id));
-  const members = selected.map((id) => ({ id, name: chars.find((c) => c.id === id)?.name ?? '' }));
+  const members = selected.map((id) => {
+    const card = chars.find((c) => c.id === id);
+    return { id, name: card?.name ?? '', zonosAccent: card?.zonosAccent, ttsVoice: card?.ttsVoice };
+  });
   const name = typedName ?? defaultGroupName(members.map((m) => m.name));
   const canAdvance = step !== 0 || selected.length >= 2;
   const canCreate = selected.length >= 2 && name.trim().length > 0;
@@ -136,6 +139,16 @@ export function CreateGroupChatPage() {
               selected={selected}
               onToggle={toggle}
             />
+            <GroupRosterPicks
+              members={members}
+              voices={draft.memberVoices}
+              accents={draft.memberAccents}
+              startsAway={draft.memberStartsAway}
+              cardStartsAway={cards.startsAway}
+              setVoices={(memberVoices) => set({ memberVoices })}
+              setAccents={(memberAccents) => set({ memberAccents })}
+              setStartsAway={(memberStartsAway) => set({ memberStartsAway })}
+            />
           </div>
         )}
 
@@ -178,17 +191,6 @@ export function CreateGroupChatPage() {
                 {selectedChars.map((c) => <span key={c.id} className="cg-chip on">{c.name}</span>)}
               </div>
             </div>
-            <MemberVoicePicks
-              members={members}
-              voices={draft.memberVoices}
-              set={(memberVoices) => set({ memberVoices })}
-            />
-            <MemberStartsAwayPicks
-              members={members}
-              cardStartsAway={cards.startsAway}
-              picks={draft.memberStartsAway}
-              set={(memberStartsAway) => set({ memberStartsAway })}
-            />
           </div>
         )}
 

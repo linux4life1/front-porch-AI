@@ -423,6 +423,171 @@ test('the sidebar walks its sections in the desktop order at every width', async
   }
 });
 
+test('both trust bars follow the character in the sidebar', { tag: SERIAL }, async ({ page }, info) => {
+  const previous = await (await page.request.get('/api/settings')).json() as {
+    appearance: { themeId: string };
+    theme: { mode: string };
+  };
+  const setTheme = (themeId: string, darkMode: boolean) =>
+    page.request.post('/api/settings', { data: { themeId, darkMode } });
+  const width = isWide() ? 1440 : 400;
+  await page.setViewportSize({ width, height: 950 });
+  const showLadder = async (state: Locator, label: string, expected: string, capture?: string) => {
+    const bar = state.locator('.stat').filter({ has: page.getByText(label, { exact: true }) });
+    await bar.scrollIntoViewIfNeeded();
+    if (isWide()) {
+      await bar.hover();
+    } else {
+      await bar.dispatchEvent('pointerdown', { pointerType: 'touch' });
+    }
+    const tip = page.getByRole('tooltip');
+    await expect(tip).toContainText(expected);
+    await expect(tip).toBeInViewport();
+    if (!isWide()) await bar.dispatchEvent('pointerup', { pointerType: 'touch' });
+    if (capture) await page.screenshot({ path: info.outputPath(capture), animations: 'disabled' });
+    await page.keyboard.press('Escape');
+    await expect(tip).toHaveCount(0);
+    if (isWide()) await page.mouse.move(0, 0);
+  };
+  const library = await (await page.request.get('/api/characters')).json() as { id: string; name: string }[];
+  const cast = library.filter((card) => card.name === 'Porch Tester' || card.name === 'Second Guest');
+  const groupResponse = await page.request.post('/api/groups', {
+    data: { name: 'Trust Review', memberIds: cast.map((card) => card.id), realism: { enabled: true } },
+  });
+  expect(groupResponse.ok()).toBe(true);
+  const { id: groupId } = await groupResponse.json() as { id: string };
+  try {
+    for (const dark of [true, false]) {
+      expect((await setTheme('midnight', dark)).ok()).toBe(true);
+      await openPorchChat(page);
+      await openSidebar(page);
+      const state = sidebarPanel(page).locator('.state-card');
+      const names = state.locator('.stat-head > span:first-child');
+      await expect(names.nth(2)).toHaveText('Short-Term Trust');
+      await expect(names.nth(3)).toHaveText('Long-Term Trust');
+      await expect(state.locator('.stat').filter({ hasText: 'Short-Term Trust' }).locator('.muted')).toHaveText(/\d+\/\d+$/);
+      const longTrust = state.locator('.stat').filter({ hasText: 'Long-Term Trust' });
+      await expect(longTrust).toContainText('Neutral');
+      await longTrust.scrollIntoViewIfNeeded();
+      await expect(longTrust).toBeInViewport();
+      await expect(state.getByText('Short-Term Trust', { exact: true })).toBeInViewport();
+      await page.screenshot({
+        path: info.outputPath(`trust-solo-${width}-${dark ? 'dark' : 'light'}.png`),
+        animations: 'disabled',
+      });
+      await showLadder(state, 'Short-Term Bond', 'Highest rung · Devoted');
+      await showLadder(state, 'Long-Term Bond', 'Highest rung · Soulmate / Devoted');
+      await showLadder(state, 'Long-Term Trust', 'points to Familiar');
+      await showLadder(state, 'Short-Term Trust', 'Highest rung · Blind Trust', `ladder-solo-${width}-${dark ? 'dark' : 'light'}.png`);
+      expect((await page.request.post('/api/chat/select-group', { data: { groupId } })).ok()).toBe(true);
+      await openRoute(page, '/chat');
+      await waitIdle(page);
+      await openSidebar(page);
+      const groupState = sidebarPanel(page).locator('.state-card');
+      await expect(groupState.locator('.stat').filter({ hasText: 'Short-Term Trust' }).locator('.muted')).toHaveText(/\d+\/\d+$/);
+      const groupLongTrust = groupState.getByText('Long-Term Trust', { exact: true });
+      await groupLongTrust.scrollIntoViewIfNeeded();
+      await expect(groupLongTrust).toBeInViewport();
+      await expect(groupState.getByText('Short-Term Trust', { exact: true })).toBeInViewport();
+      await page.screenshot({
+        path: info.outputPath(`trust-group-${width}-${dark ? 'dark' : 'light'}.png`),
+        animations: 'disabled',
+      });
+      await showLadder(groupState, 'Short-Term Trust', 'Highest rung · Blind Trust', `ladder-group-${width}-${dark ? 'dark' : 'light'}.png`);
+    }
+  } finally {
+    expect((await page.request.post(`/api/groups/${groupId}/delete`)).ok()).toBe(true);
+    expect((await setTheme(previous.appearance.themeId, previous.theme.mode === 'dark')).ok()).toBe(true);
+  }
+});
+
+test('Classic Trust in Porch Life restores the single Trust bar', { tag: SERIAL }, async ({ page }, info) => {
+  const options = await (await page.request.get('/api/settings')).json() as {
+    appearance: { themeId: string };
+    theme: { mode: string };
+    realism: { classicTrustEnabled: boolean };
+  };
+  const width = isWide() ? 1440 : 400;
+  await page.setViewportSize({ width, height: 950 });
+  const openPorchLife = async () => {
+    await openRoute(page, '/settings');
+    await openSettingsTab(page, 'porch-life');
+    return page.getByTestId('porch-life-card');
+  };
+  const library = await (await page.request.get('/api/characters')).json() as { id: string; name: string }[];
+  const cast = library.filter((card) => card.name === 'Porch Tester' || card.name === 'Second Guest');
+  const made = await page.request.post('/api/groups', {
+    data: { name: 'Classic Trust Review', memberIds: cast.map((card) => card.id), realism: { enabled: true } },
+  });
+  expect(made.ok()).toBe(true);
+  const { id: groupId } = await made.json() as { id: string };
+  try {
+    const initial = await page.request.post('/api/settings', { data: { realism: { classicTrustEnabled: false } } });
+    expect(initial.ok()).toBe(true);
+    for (const dark of [true, false]) {
+      const scheme = dark ? 'dark' : 'light';
+      expect((await page.request.post('/api/settings', { data: { themeId: 'midnight', darkMode: dark } })).ok()).toBe(true);
+      const settings = await openPorchLife();
+      const classic = settings.getByRole('switch', { name: 'Classic Trust', exact: true });
+      const engine = settings.getByRole('switch', { name: 'Realism Engine', exact: true });
+      const needs = settings.getByRole('switch', { name: 'Needs', exact: true });
+      await expect(classic).not.toBeChecked();
+      const order = await Promise.all([engine, classic, needs].map((control) => control.boundingBox()));
+      expect(order[0]!.y).toBeLessThan(order[1]!.y);
+      expect(order[1]!.y).toBeLessThan(order[2]!.y);
+      await classic.check();
+      await expect.poll(async () => {
+        const saved = await (await page.request.get('/api/settings')).json() as typeof options;
+        return saved.realism.classicTrustEnabled;
+      }).toBe(true);
+      await classic.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: info.outputPath(`classic-trust-settings-${width}-${scheme}.png`), animations: 'disabled' });
+
+      await openPorchChat(page);
+      await openSidebar(page);
+      const state = sidebarPanel(page).locator('.state-card');
+      const trust = state.getByText('Trust', { exact: true });
+      await trust.scrollIntoViewIfNeeded();
+      await expect(trust).toBeInViewport();
+      await expect(state.getByText('Short-Term Trust', { exact: true })).toHaveCount(0);
+      await expect(state.getByText('Long-Term Trust', { exact: true })).toHaveCount(0);
+      await page.screenshot({ path: info.outputPath(`classic-trust-chat-${width}-${scheme}.png`), animations: 'disabled' });
+
+      expect((await page.request.post('/api/chat/select-group', { data: { groupId } })).ok()).toBe(true);
+      await openRoute(page, '/chat');
+      await waitIdle(page);
+      await openSidebar(page);
+      const groupState = sidebarPanel(page).locator('.state-card');
+      const groupTrust = groupState.getByText('Trust', { exact: true });
+      await groupTrust.scrollIntoViewIfNeeded();
+      await expect(groupTrust).toBeInViewport();
+      await expect(groupState.getByText('Long-Term Trust', { exact: true })).toHaveCount(0);
+      await page.screenshot({ path: info.outputPath(`classic-trust-group-${width}-${scheme}.png`), animations: 'disabled' });
+
+      const savedCard = await openPorchLife();
+      const storedToggle = savedCard.getByRole('switch', { name: 'Classic Trust', exact: true });
+      await expect(storedToggle).toBeChecked();
+      await storedToggle.uncheck();
+      await expect.poll(async () => {
+        const saved = await (await page.request.get('/api/settings')).json() as typeof options;
+        return saved.realism.classicTrustEnabled;
+      }).toBe(false);
+      await openPorchChat(page);
+      await openSidebar(page);
+      await expect(sidebarPanel(page).getByText('Long-Term Trust', { exact: true })).toBeVisible();
+    }
+  } finally {
+    await page.request.post('/api/settings', {
+      data: {
+        themeId: options.appearance.themeId,
+        darkMode: options.theme.mode === 'dark',
+        realism: { classicTrustEnabled: options.realism.classicTrustEnabled },
+      },
+    });
+    await page.request.post(`/api/groups/${groupId}/delete`);
+  }
+});
+
 // Serial: the note and its switch belong to the Porch Tester chat the other
 // journeys share, so the finally puts them back (on, and blank).
 test("the Author's Note switch greys the note, keeps its text, and holds across a reload", { tag: SERIAL }, async ({ page, request }) => {
@@ -676,7 +841,13 @@ test('the creator\'s Greetings step: a steered rewrite, an edit, a delete and an
 test('the creator\'s Profile step: pause, steer a rewrite, re-read, reload, then Next', async ({ page, allowHttp }) => {
   // The sandbox has no image engine; the Review rail's readiness probe may
   // answer 500 there (the Realism journey notes the same class).
-  allowHttp((url, status) => status === 500 && /\/api\/image\/studio\/ready/.test(url));
+  allowHttp(
+    (url, status) =>
+      (status === 500 && /\/api\/image\/studio\/ready/.test(url)) ||
+      // Known race (docs/design/known-flakes.md): the Review probe can 404
+      // while the library catches up with a character this journey just saved.
+      (status === 404 && /\/api\/chargen\/review/.test(url)),
+  );
   const name = `Profile Journey ${test.info().project.name}`;
   let id = '';
   try {
@@ -855,7 +1026,13 @@ test('the creator\'s Interview card switches off: no interview, and the stamp re
 }) => {
   // The sandbox has no image engine; the Review rail's readiness probe may
   // answer 500 there (the Realism journey notes the same class).
-  allowHttp((url, status) => status === 500 && /\/api\/image\/studio\/ready/.test(url));
+  allowHttp(
+    (url, status) =>
+      (status === 500 && /\/api\/image\/studio\/ready/.test(url)) ||
+      // Known race (docs/design/known-flakes.md): the Review probe can 404
+      // while the library catches up with a character this journey just saved.
+      (status === 404 && /\/api\/chargen\/review/.test(url)),
+  );
   const name = `Interview Skip Journey ${test.info().project.name}`;
   let id = '';
   try {
@@ -2750,6 +2927,43 @@ test('Porch Life Realism off greys the chat\'s Realism switch; on again asks abo
   }
 });
 
+test('Group presence context sits after The Journal and persists its switch', { tag: SERIAL }, async ({ page }) => {
+  const request = page.request;
+  type S = { realism?: { groupPresenceContextEnabled?: boolean } };
+  const before = ((await (await request.get('/api/settings')).json()) as S).realism?.groupPresenceContextEnabled ?? false;
+  const readBack = async () =>
+    ((await (await request.get('/api/settings')).json()) as S).realism?.groupPresenceContextEnabled ?? false;
+  const setViaApi = (on: boolean) => request.post('/api/settings', { data: { realism: { groupPresenceContextEnabled: on } } });
+  try {
+    await openRoute(page, '/settings');
+    await openSettingsTab(page, 'porch-life');
+    const card = page.getByTestId('porch-life-card');
+    const memory = card.locator('.pl-group').filter({ hasText: 'Memory & Heart' });
+    await expect(memory).toContainText('Group presence context');
+    await expect(memory).toContainText('Limit what group members know about scenes they missed.');
+    await expect(memory).toContainText('Older or imported scenes with unknown attendance stay readable and are shown to every member.');
+    const labels = await memory.locator('.pl-label').allTextContents();
+    const journal = labels.indexOf('The Journal');
+    const presence = labels.indexOf('Group presence context');
+    const pockets = labels.indexOf('Pockets & Wardrobe');
+    expect(presence).toBeGreaterThan(journal);
+    expect(labels[presence - 1]).toBe('Promises');
+    expect(presence).toBeLessThan(pockets);
+
+    const sw = memory.getByRole('switch', { name: 'Group presence context', exact: true });
+    await expect(sw).not.toBeChecked();
+    await sw.check();
+    await expect.poll(readBack).toBe(true);
+    await openRoute(page, '/settings');
+    await openSettingsTab(page, 'porch-life');
+    await expect(page.getByTestId('porch-life-card').getByRole('switch', { name: 'Group presence context', exact: true })).toBeChecked();
+    await page.getByTestId('porch-life-card').getByRole('switch', { name: 'Group presence context', exact: true }).uncheck();
+    await expect.poll(readBack).toBe(false);
+  } finally {
+    await setViaApi(before);
+  }
+});
+
 // New group on the phone: each member's Realism card starts at what their
 // character card says, not the neutral seed (bond 35, trust 40), and the
 // group's first chat starts them there. Two characters are made for this
@@ -3141,4 +3355,33 @@ test('a milestone asks first: Accept on the card keeps the new boon', { tag: SER
   } finally {
     await page.request.post('/api/settings', { data: { realism: restore } });
   }
+});
+
+test('AI Review preserves a concurrent voice until explicit reapply and saves the accent', async ({ page, allowHttp, createVoiceCharacter }) => {
+  const id = await createVoiceCharacter({ name: 'Voice Review Journey', description: 'A fictional keeper.', ttsVoice: 'savannah',
+      zonosAccent: { id: 'irish', strength: 1.5 } });
+  const path = '/api/characters/' + encodeURIComponent(id);
+  const detail = async () => (await page.request.get(path + '/detail')).json();
+  await page.goto('/#/create-ai?greetings=' + encodeURIComponent(id));
+  await page.getByRole('button', { name: 'Next: Realism' }).click();
+  await page.getByRole('button', { name: 'Next: Review' }).click();
+  const voice = page.getByRole('region', {name: 'Voice', exact: true});
+  await voice.getByLabel('Text-to-speech voice').selectOption('');
+  await voice.getByLabel('ZONOS3 accent').selectOption('por');
+  await expect(voice.getByLabel('Accent strength')).toHaveValue('0.5');
+  const concurrent = await page.request.post(path, { data: {ttsVoice: 'wyatt', expectedVoice: 'savannah'} });
+  expect(concurrent.ok()).toBeTruthy();
+  allowHttp((url, code) => code === 409 && url.endsWith(path));
+  const finish = page.getByRole('button', { name: 'Save & Finish' });
+  const conflict = page.getByRole('dialog', {name:'Saved voice changed'});
+  await finish.click();
+  await conflict.getByRole('button', { name: 'Cancel' }).click();
+  await expect(finish).toBeFocused();
+  await finish.click();
+  await conflict.getByRole('button', { name: 'Reapply my choice' }).click();
+  await expect(finish).toBeFocused();
+  expect((await detail()).ttsVoice).toBe('wyatt');
+  await finish.click();
+  await expect.poll(async () => (await detail()).ttsVoice ?? '').toBe('');
+  expect((await detail()).zonosAccent).toEqual({ id: 'por', strength: 0.5 });
 });

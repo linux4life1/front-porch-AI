@@ -51,7 +51,13 @@ class HeatMeter {
     return 1.5;
   }
 
-  static int next({required int heat, required HeatContact contact, required int lust, required int lustDelta, required bool hardLock}) {
+  static int next({
+    required int heat,
+    required HeatContact contact,
+    required int lust,
+    required int lustDelta,
+    required bool hardLock,
+  }) {
     if (contact == HeatContact.none) {
       final half = heat ~/ 2;
       return half < 5 ? 0 : half;
@@ -61,7 +67,8 @@ class HeatMeter {
     return (heat + gain).clamp(0, maxHeat);
   }
 
-  static int afterClimax({required int heat, required bool soft}) => soft ? (heat < softAfterClimax ? heat : softAfterClimax) : 0;
+  static int afterClimax({required int heat, required bool soft}) =>
+      soft ? (heat < softAfterClimax ? heat : softAfterClimax) : 0;
 
   static String tierName(int heat) {
     if (heat <= 0) return 'Cool';
@@ -72,15 +79,18 @@ class HeatMeter {
     return 'On the edge';
   }
 
-  static String contactRubric(String charName, String userName) =>
-      '- "contact": the sexual contact $userName\'s message brings to '
+  static String contactRubric(
+    String charName,
+    String userName, {
+    bool offStage = false,
+  }) =>
+      '- "contact": the sexual contact ${offStage ? 'the scene brings' : '$userName\'s message brings'} to '
       '$charName THIS turn — exactly one of "none", "teasing", "intimate", '
       '"intense". none: no sexual touch (talk, flirting, a look, a hug, food, '
       'work). teasing: light sexual touch — kissing with intent, wandering '
       'hands, touching through clothes. intimate: direct sexual contact. '
       'intense: sustained, explicit stimulation.\n'
-      '  Judge only what physically happens to $charName, not how much '
-      '$charName wants it — that is arousal_delta.\n';
+      '${offStage ? '  Judge only what physically happens to $charName in the scene or the stage directions, not how much $charName wants it — that is arousal_delta.\n' : '  Judge only what physically happens to $charName, not how much $charName wants it — that is arousal_delta.\n'}';
 
   static String bodyLine(String name, int heat) {
     if (heat <= 0) return '';

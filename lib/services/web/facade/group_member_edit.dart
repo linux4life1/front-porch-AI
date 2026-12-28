@@ -16,6 +16,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'package:front_porch_ai/models/zonos_accent.dart';
+
 import 'dart:convert';
 
 import 'package:front_porch_ai/database/database.dart';
@@ -36,14 +38,12 @@ class GroupMemberEdit {
 
   Future<CharacterCard?> _card(String groupId, String memberId) async {
     final chat = _chat;
-    if (chat != null && chat.isGroupMode && chat.activeGroup?.id == groupId) {
-      for (final c in chat.groupCharacters) {
-        if (c.dbId == memberId) return c;
-      }
-    }
+    final image = chat != null && chat.isGroupMode && chat.activeGroup?.id == groupId
+        ? chat.groupCharacters.where((card) => card.dbId == memberId).firstOrNull?.imagePath
+        : null;
     for (final row in await _db.getGroupMembers(groupId)) {
       if (row.id == memberId) {
-        return GroupMember.fromRow(row).toCharacterCard(resolvedImagePath: '');
+        return GroupMember.fromRow(row).toCharacterCard(resolvedImagePath: image ?? '');
       }
     }
     return null;
@@ -62,6 +62,10 @@ class GroupMemberEdit {
   Future<Map<String, dynamic>?> detail(String groupId, String memberId) async {
     final c = await _card(groupId, memberId);
     if (c == null) return null;
+    return _detailFor(groupId, memberId, c);
+  }
+
+  Future<Map<String, dynamic>> _detailFor(String groupId, String memberId, CharacterCard c) async {
     final group = await _db.getGroupById(groupId);
     final definition = _definition(groupId);
     final ext = c.frontPorchExtensions;
@@ -75,7 +79,9 @@ class GroupMemberEdit {
       'personality': c.personality,
       'scenario': c.scenario,
       'cardType': c.cardTypeLabel,
-      'facilitationRules': c.facilitationRules,
+      'behaviorInstructions': c.editorRulesFor(CardMode.bot),
+      'voiceCast': c.voiceCast.toJson(),
+      'facilitationRules': c.editorRulesFor(CardMode.scenario),
       'firstMessage': c.firstMessage,
       'mesExample': c.mesExample,
       'systemPrompt': c.systemPrompt,
@@ -86,6 +92,7 @@ class GroupMemberEdit {
       'worlds': ?characterWorldsJson(c, _worlds),
       'lorebook': normalizeLorebookJson(c.lorebook == null ? null : jsonEncode(c.lorebook!.toJson())),
       'ttsVoice': c.ttsVoice,
+      'zonosAccent': encodeZonosAccent(c.zonosAccent),
       'realism': ext != null ? frontPorchToJson(ext, needsSimWhenSilent: _storage.realismSettings.needsSimDefault) : null,
       'narrativePerspective': voice.perspective,
       'narrativeTense': voice.tense,
@@ -111,28 +118,45 @@ class GroupMemberEdit {
     };
   }
 
-  Future<bool> update(String groupId, String memberId, Map<String, dynamic> fields) async {
+  Future<bool> update(String groupId, String memberId, Map<String, dynamic> fields, {Future<void> Function(Map<String, dynamic>)? verify}) async {
     final c = await _card(groupId, memberId);
     if (c == null) return false;
+    final before = c.toJson();
+    if (verify != null) await verify(await _detailFor(groupId, memberId, c));
     final afterglowBefore = c.frontPorchExtensions?.afterglowEnabled ?? true;
     final kitBefore = [...?c.frontPorchExtensions?.traitKit];
     applyCharacterFields(c, fields, needsSimDefault: _storage.realismSettings.needsSimDefault);
     applyCharacterWorlds(c, fields['worlds'], _worlds);
-    await saveGroupMemberCard(_db, c);
+    final preserveVoice = !fields.containsKey('ttsVoice');
+    final publishValues = await _db.transaction(() async {
+      await saveGroupMemberCard(_db, c, preserveVoice: preserveVoice, expected: before);
+      final publish = await _saveGroupValues(groupId, memberId, fields['groupValues']);
+      if (fields.containsKey('cardType')) {
+        final row = await GroupRosterEditor(db: _db, groupsDir: _storage.groupsDir).rowOf(groupId, memberId);
+        if (row != null) await refreshGroupMemberPortrait(_storage.groupsDir, row, c);
+      }
+      return publish;
+    });
+    publishValues?.call();
     final chat = _chat;
     if (chat != null && isOpenGroupMember(chat, c)) {
+      if (preserveVoice) {
+        final stored = (await _db.getGroupMembers(groupId)).where((row) => row.id == memberId).firstOrNull;
+        if (stored == null) return false;
+        c.ttsVoice = stored.ttsVoice;
+      }
       chat.refreshActiveCharacterCard(c);
       await settleMemberAfterglow(chat, c, afterglowBefore);
     }
     await spreadNewKitEntries(chat, c, kitBefore, groupMemberId: memberId);
-    await _saveGroupValues(groupId, memberId, fields['groupValues']);
     return true;
   }
 
-  Future<void> _saveGroupValues(String groupId, String memberId, Object? json) async {
+  Future<void Function()?> _saveGroupValues(String groupId, String memberId, Object? json) async {
     final groups = _groups;
     final g = _definition(groupId);
-    if (json is! Map || groups == null || g == null) return;
+    if (json is! Map || json.isEmpty) return null;
+    if (groups == null || g == null) throw StateError('This group is no longer available.');
     final now = groupMemberValuesOf(g, memberId);
     final feelings = <String, int>{...now.feelings};
     if (json['feelings'] is Map) {
@@ -147,8 +171,7 @@ class GroupMemberEdit {
       noteEnabled: json['noteEnabled'] is bool ? json['noteEnabled'] as bool : now.noteEnabled,
       feelings: feelings,
     );
-    if (next == now) return;
-    applyGroupMemberValues(g, memberId, next);
-    await groups.save(g);
+    if (next == now) return null;
+    return groups.stageMemberValues(g, memberId, next);
   }
 }

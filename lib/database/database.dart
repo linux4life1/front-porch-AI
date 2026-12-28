@@ -28,7 +28,11 @@ import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 import 'package:front_porch_ai/app_version.dart';
+import 'package:front_porch_ai/services/storage/storage.dart' show devDataRootOverride, resolveAppDataRoot;
 import 'package:front_porch_ai/database/growth_tombstones.dart';
+import 'package:front_porch_ai/database/character_voice_receipts.dart'
+    show CharacterVoiceReceipts, CharacterVoiceSave, createCharacterVoiceActivations, createCharacterVoiceCreateIntents, createCharacterVoiceReceipts;
+import 'package:front_porch_ai/database/character_image_revision_receipts.dart' show createCharacterImageRevisionReceipts;
 import 'package:front_porch_ai/database/schema_repair_columns.dart';
 import 'package:front_porch_ai/services/group_seed_migration.dart';
 import 'package:front_porch_ai/database/session_gen_overrides_heal.dart';
@@ -111,7 +115,12 @@ class AppDatabase extends _$AppDatabase {
     final rootPathKey = isPreRelease ? 'root_path_beta' : 'root_path';
     final rootPath = prefs.getString(rootPathKey);
     final defaultRootName = isPreRelease ? 'FrontPorchAI-Beta' : 'FrontPorchAI';
-    final basePath = rootPath ?? p.join((await getApplicationDocumentsDirectory()).path, defaultRootName);
+    final basePath = resolveAppDataRoot(
+      override: devDataRootOverride(),
+      prefRoot: rootPath,
+      docsDir: (await getApplicationDocumentsDirectory()).path,
+      defaultRootName: defaultRootName,
+    );
     final dbDir = p.join(basePath, 'KoboldManager');
     _dbDir = dbDir;
 
@@ -175,7 +184,8 @@ class AppDatabase extends _$AppDatabase {
     return id;
   }
 
-  factory AppDatabase.forTesting({bool sameIsolate = false}) {
+  factory AppDatabase.forTesting({bool sameIsolate = false, QueryExecutor? executor}) {
+    if (executor != null) return AppDatabase._internal(executor);
     if (sameIsolate) {
       return AppDatabase._internal(NativeDatabase.memory());
     }
@@ -189,7 +199,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 75;
+  int get schemaVersion => 80;
 
   @override
   MigrationStrategy get migration =>

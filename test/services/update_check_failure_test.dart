@@ -33,6 +33,7 @@ void main() {
   late HttpServer server;
   late int status;
   late String body;
+  late Uri requestedUri;
 
   setUp(() async {
     // flutter_test answers every request with a canned 400; this suite needs
@@ -42,6 +43,7 @@ void main() {
     body = '[]';
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     server.listen((request) {
+      requestedUri = request.uri;
       request.response
         ..statusCode = status
         ..write(body)
@@ -76,7 +78,7 @@ void main() {
     expect(service.checkError, isNotNull);
   });
 
-  test('an error object instead of a release list is a failed check', () async {
+  test('an error object instead of a release is a failed check', () async {
     body = jsonEncode({'message': 'Server Error'});
     final service = UpdateService();
 
@@ -91,8 +93,21 @@ void main() {
     expect(service.checkError, isNotNull);
 
     status = 200;
-    body = '[]';
+    body = jsonEncode({
+      'tag_name': 'v0.0.0',
+      'assets': [
+        for (final name in [
+          'Front_Porch_AI-Linux.AppImage',
+          'Front_Porch_AI.pkg',
+          'Front_Porch_AI_Setup.exe',
+        ])
+          {'name': name, 'browser_download_url': 'https://example.com/$name'},
+      ],
+    });
     expect(await service.checkForUpdate(), isFalse);
     expect(service.checkError, isNull);
+    expect(service.latestVersion, '0.0.0');
+    expect(requestedUri.path, '/repos/linux4life1/front-porch-AI/releases/latest');
+    expect(requestedUri.hasQuery, isFalse);
   });
 }

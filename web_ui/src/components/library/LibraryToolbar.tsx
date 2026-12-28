@@ -5,6 +5,7 @@
 // and the bulk-selection bar. Presentational — every action is a callback.
 
 import type { MouseEvent } from 'react';
+import type { CardType } from '../ScenarioCardTypeField';
 import type { SearchScope } from '../../hooks/useLibrary';
 import { HomeModeToggle } from '../HomeModeToggle';
 
@@ -13,6 +14,8 @@ export function LibraryToolbar({
   setSearch,
   sort,
   setSort,
+  cardTypeFilter,
+  setCardTypeFilter,
   scope,
   setScope,
   searching,
@@ -28,6 +31,8 @@ export function LibraryToolbar({
 }: {
   search: string;
   setSearch: (v: string) => void;
+  cardTypeFilter: CardType | '';
+  setCardTypeFilter: (v: CardType | '') => void;
   sort: string;
   setSort: (v: string) => void;
   scope: SearchScope;
@@ -55,6 +60,18 @@ export function LibraryToolbar({
       />
       <select
         className="sort-select"
+        value={cardTypeFilter}
+        onChange={e => setCardTypeFilter(e.target.value as CardType | '')}
+        aria-label="Filter by card type"
+      >
+        <option value="">All types</option>
+        <option value="character">Character</option>
+        <option value="scenario">Scenario</option>
+        <option value="bot">Bot</option>
+        <option value="unsupported">Unsupported</option>
+      </select>
+      <select
+        className="sort-select"
         value={sort}
         onChange={(e) => setSort(e.target.value)}
         aria-label="Sort characters"
@@ -63,6 +80,7 @@ export function LibraryToolbar({
         <option value="recent">Recent</option>
         <option value="messages">Most messages</option>
         <option value="importDate">Import date</option>
+        <option value="cardType">Card type</option>
       </select>
       {searching && (
         <select
@@ -127,20 +145,26 @@ export function LibraryToolbar({
 
 export function SelectionBar({
   count,
+  hiddenCount = 0,
   organizing = false,
+  selectionPending,
   onSelectAll,
   onSelectNone,
   onMove,
+  onChangeType,
   onExport,
   exporting = false,
   onDelete,
   onCancel,
 }: {
   count: number;
+  hiddenCount?: number;
   organizing?: boolean;
+  selectionPending: boolean;
   onSelectAll: () => void;
   onSelectNone: () => void;
   onMove: () => void;
+  onChangeType: () => void;
   /** Save the selection as a .porch (one) or .porchpack (two or more). */
   onExport?: () => void;
   exporting?: boolean;
@@ -152,10 +176,13 @@ export function SelectionBar({
       <button className="icon-btn" title="Cancel selection" aria-label="Cancel selection" onClick={onCancel}>
         ✕
       </button>
-      <span className="sel-count" data-organizing={organizing || undefined}>
-        {count} selected
+      <span className="sel-summary">
+        <span className="sel-count" data-organizing={organizing || undefined}>
+          {count} selected
+        </span>
+        {hiddenCount > 0 && <span className="sel-hidden"> ({hiddenCount} hidden)</span>}
       </span>
-      <button className="link-btn" onClick={onSelectAll}>
+      <button className="link-btn" disabled={selectionPending} onClick={onSelectAll}>
         Select all
       </button>
       <button className="link-btn" disabled={count === 0} onClick={onSelectNone}>
@@ -165,6 +192,11 @@ export function SelectionBar({
         <button className="ghost small" disabled={count === 0} onClick={onMove}>
           📁 Move to folder
         </button>
+        {!organizing && (
+          <button className="ghost small" disabled={count === 0 || exporting || selectionPending} aria-label="Change type" onClick={onChangeType}>
+            ⇄ Change type
+          </button>
+        )}
         {onExport && (
           <button className="ghost small" disabled={count === 0 || exporting} onClick={onExport}>
             {exporting ? 'Exporting…' : '⬇ Export'}

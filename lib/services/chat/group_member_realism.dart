@@ -96,6 +96,34 @@ class GroupMemberRealism {
   bool? get trustRepairPending => _bool(GroupRealismKeys.trustRepairPending);
   set trustRepairPending(bool? v) => _data[GroupRealismKeys.trustRepairPending] = v;
 
+  // v76 trust split slot fields. Nullable getters: a pre-upgrade member has
+  // no key, and readers fall back through the single accessors (seed from
+  // slot trust, 999 for the breach clock) rather than through these.
+  int? get longTermTrust => _int(GroupRealismKeys.longTermTrust);
+  set longTermTrust(int? v) => _data[GroupRealismKeys.longTermTrust] = v;
+  int? get turnsSinceTrustCheck => _int(GroupRealismKeys.turnsSinceTrustCheck);
+  set turnsSinceTrustCheck(int? v) =>
+      _data[GroupRealismKeys.turnsSinceTrustCheck] = v;
+  int? get turnsSinceTrustDecayCheck =>
+      _int(GroupRealismKeys.turnsSinceTrustDecayCheck);
+  set turnsSinceTrustDecayCheck(int? v) =>
+      _data[GroupRealismKeys.turnsSinceTrustDecayCheck] = v;
+  int? get turnsSinceTrustChange =>
+      _int(GroupRealismKeys.turnsSinceTrustChange);
+  set turnsSinceTrustChange(int? v) =>
+      _data[GroupRealismKeys.turnsSinceTrustChange] = v;
+  int? get trustCapLevel => _int(GroupRealismKeys.trustCapLevel);
+  set trustCapLevel(int? v) => _data[GroupRealismKeys.trustCapLevel] = v;
+  int? get trustBreachLevel => _int(GroupRealismKeys.trustBreachLevel);
+  set trustBreachLevel(int? v) => _data[GroupRealismKeys.trustBreachLevel] = v;
+  int? get turnsSinceTrustBreach =>
+      _int(GroupRealismKeys.turnsSinceTrustBreach);
+  set turnsSinceTrustBreach(int? v) =>
+      _data[GroupRealismKeys.turnsSinceTrustBreach] = v;
+  int? get trustCapHostility => _int(GroupRealismKeys.trustCapHostility);
+  set trustCapHostility(int? v) =>
+      _data[GroupRealismKeys.trustCapHostility] = v;
+
   int? get arousal => _int(GroupRealismKeys.arousal);
   set arousal(int? v) => _data[GroupRealismKeys.arousal] = v;
   int? get heat => _int(GroupRealismKeys.heat);

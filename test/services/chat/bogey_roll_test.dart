@@ -81,15 +81,14 @@ GrowthRingData _ring({
   masterDeclined: false,
 );
 
-GrowthRingData _bogey(String id, {int pressure = 0, int cooldown = 0}) =>
-    _ring(
-      id: id,
-      category: BoonsBogies.kCategoryBogey,
-      content: 'Loud footsteps',
-      metadata: BoonsBogies.bogeyMetadata(),
-      pressure: pressure,
-      cooldown: cooldown,
-    );
+GrowthRingData _bogey(String id, {int pressure = 0, int cooldown = 0}) => _ring(
+  id: id,
+  category: BoonsBogies.kCategoryBogey,
+  content: 'Loud footsteps',
+  metadata: BoonsBogies.bogeyMetadata(),
+  pressure: pressure,
+  cooldown: cooldown,
+);
 
 void main() {
   group('staging: the story decides when a flaw surfaces', () {
@@ -180,14 +179,57 @@ void main() {
       expect(BogeyRoll.mayStageWorn(quiet: true, highStakes: false), isFalse);
       expect(BogeyRoll.mayStageWorn(quiet: true, highStakes: true), isTrue);
     });
+
+    test('a judge that never names a flaw still stages it once it is due', () {
+      final early = BogeyRoll.stage(
+        gauges: [(pressure: 0, cooldown: 0)],
+        hooked: [false],
+        stageable: [true],
+        chancePercents: [100],
+        misses: [BogeyRoll.kDueMisses - 2],
+        random: Random(1),
+      );
+      expect(early.staged, isNull);
+      expect(early.misses.single, BogeyRoll.kDueMisses - 1);
+      expect(early.after.single.pressure, 0);
+
+      final due = BogeyRoll.stage(
+        gauges: [(pressure: 0, cooldown: 0)],
+        hooked: [false],
+        stageable: [true],
+        chancePercents: [100],
+        misses: [BogeyRoll.kDueMisses - 1],
+        random: Random(1),
+      );
+      expect(due.staged, 0);
+      expect(due.misses.single, 0);
+      expect(due.after.single.pressure, BogeyRoll.heatPerBeat);
+      expect(
+        due.after.single.cooldown,
+        inInclusiveRange(BogeyRoll.cooldownMin, BogeyRoll.cooldownMax),
+      );
+    });
+
+    test(
+      'a boon that fully holds a flaw keeps it off the page when it is due',
+      () {
+        final s = BogeyRoll.stage(
+          gauges: [(pressure: 0, cooldown: 0)],
+          hooked: [false],
+          stageable: [true],
+          chancePercents: [0],
+          misses: [100],
+          random: Random(1),
+        );
+        expect(s.staged, isNull);
+        expect(s.misses.single, 100);
+      },
+    );
   });
 
   group('the reply decides whether it cost anything', () {
     test('a falter steps the ladder and stops one below Master', () {
-      expect(
-        BogeyRoll.advanceForOutcome(0, outcome: BogeyOutcome.faltered),
-        1,
-      );
+      expect(BogeyRoll.advanceForOutcome(0, outcome: BogeyOutcome.faltered), 1);
       expect(
         BogeyRoll.advanceForOutcome(10, outcome: BogeyOutcome.faltered),
         11,
@@ -270,39 +312,48 @@ void main() {
       expect(BogeyBeat.parseSituation('{}'), isEmpty);
     });
 
-    test('an outcome is only faltered or held; anything else holds the tally',
-        () {
-      expect(BogeyBeat.parseOutcome('{"beat":"faltered"}'), BogeyOutcome.faltered);
-      expect(BogeyBeat.parseOutcome('{"beat":"held"}'), BogeyOutcome.held);
-      expect(BogeyBeat.parseOutcome('{"beat":"none"}'), isNull);
-      expect(
-        BogeyBeat.parseOutcome('{"beat":"a flagstone clatters underfoot"}'),
-        isNull,
-      );
-      expect(BogeyBeat.parseOutcome('{}'), isNull);
-    });
-  });
-
-  test('the prompt numbers the roster and asks for the tool on the tools arm',
+    test(
+      'an outcome is only faltered or held; anything else holds the tally',
       () {
-    final textArm = BogeyBeat.prompt(
-      charName: 'Kage',
-      flaws: ['Loud footsteps', 'Cannot lie to authority'],
-      recent: 'User: we cross the bridge.',
+        expect(
+          BogeyBeat.parseOutcome('{"beat":"faltered"}'),
+          BogeyOutcome.faltered,
+        );
+        expect(BogeyBeat.parseOutcome('{"beat":"held"}'), BogeyOutcome.held);
+        expect(BogeyBeat.parseOutcome('{"beat":"none"}'), isNull);
+        expect(
+          BogeyBeat.parseOutcome('{"beat":"a flagstone clatters underfoot"}'),
+          isNull,
+        );
+        expect(BogeyBeat.parseOutcome('{}'), isNull);
+      },
     );
-    expect(textArm, contains('1. Loud footsteps'));
-    expect(textArm, contains('2. Cannot lie to authority'));
-    expect(textArm, contains('ONLY valid JSON'));
-
-    final toolsArm = BogeyBeat.prompt(
-      charName: 'Kage',
-      flaws: ['Loud footsteps'],
-      recent: 'User: we cross the bridge.',
-      toolsMode: true,
-    );
-    expect(toolsArm, contains(kBogeyBeatToolName));
-    expect(toolsArm, contains('ONLY the tool'));
   });
+
+  test(
+    'the prompt numbers the roster and asks for the tool on the tools arm',
+    () {
+      final textArm = BogeyBeat.prompt(
+        charName: 'Kage',
+        flaws: ['Loud footsteps', 'Cannot lie to authority'],
+        recent: 'User: we cross the bridge.',
+      );
+      expect(textArm, contains('1. Loud footsteps'));
+      expect(textArm, contains('2. Cannot lie to authority'));
+      expect(textArm, contains('ONLY valid JSON'));
+      expect(textArm, contains('A compliment invites'));
+      expect(textArm, isNot(contains('{"hook": "none"')));
+
+      final toolsArm = BogeyBeat.prompt(
+        charName: 'Kage',
+        flaws: ['Loud footsteps'],
+        recent: 'User: we cross the bridge.',
+        toolsMode: true,
+      );
+      expect(toolsArm, contains(kBogeyBeatToolName));
+      expect(toolsArm, contains('ONLY the tool'));
+    },
+  );
 
   group('bogey staging in a real turn (fake backend, Realism on)', () {
     late AppDatabase db;
@@ -327,10 +378,15 @@ void main() {
         replyPieces: ['She leans on the porch rail.'],
       );
       storage = StorageService();
-      chat = buildTestChatService(db, storage, repository: CharacterRepository(db, storage), llm: OpenRouterService(
-              apiUrl: '${backend.baseUrl}/v1',
-              modelName: 'smoke-model',
-            ));
+      chat = buildTestChatService(
+        db,
+        storage,
+        repository: CharacterRepository(db, storage),
+        llm: OpenRouterService(
+          apiUrl: '${backend.baseUrl}/v1',
+          modelName: 'smoke-model',
+        ),
+      );
       await storage.initialized;
       await storage.memorySettings.setCharacterEvolutionEnabled(true);
       await storage.memorySettings.setBoonsBogiesEnabled(true);

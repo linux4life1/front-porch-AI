@@ -22,7 +22,7 @@ class CharacterImporter {
     required StorageService storage,
     required List<CharacterCard> Function() characters,
     required CharacterCard? Function(String? stableId) findByStableId,
-    required Future<void> Function(CharacterCard card) updateCharacter,
+    required Future<void> Function(CharacterCard card, String? portraitSource) updateCharacter,
     required Future<void> Function(String characterId) clearGalleryLooks,
     required void Function(CharacterCard card) addToLibrary,
   }) : _db = db,
@@ -37,7 +37,7 @@ class CharacterImporter {
   final StorageService _storage;
   final List<CharacterCard> Function() _characters;
   final CharacterCard? Function(String? stableId) _findByStableId;
-  final Future<void> Function(CharacterCard card) _updateCharacter;
+  final Future<void> Function(CharacterCard card, String? portraitSource) _updateCharacter;
   final Future<void> Function(String characterId) _clearGalleryLooks;
   final void Function(CharacterCard card) _addToLibrary;
 
@@ -86,60 +86,25 @@ class CharacterImporter {
     }
     card.frontPorchExtensions!.ensureStableId();
 
-    String destPath;
-    if (target != null && target.imagePath != null) {
-      destPath = target.imagePath!;
-    } else if (sourceFileForCopy != null) {
-      destPath = '${charDir.path}/${safeName}_${DateTime.now().millisecondsSinceEpoch}.png';
-    } else if (card.imagePath != null) {
-      destPath = '${charDir.path}/${safeName}_${DateTime.now().millisecondsSinceEpoch}.png';
-    } else {
-      destPath = '${charDir.path}/${safeName}_${DateTime.now().millisecondsSinceEpoch}.png';
+    final destPath = target?.imagePath ?? '${charDir.path}/${safeName}_${DateTime.now().millisecondsSinceEpoch}.png';
+    final sourcePathForEmbed = sourceFileForCopy?.path ?? card.imagePath;
+    card.imagePath = destPath;
+    if (target != null) {
+      card.dbId = target.dbId;
+      await _updateCharacter(card, sourcePathForEmbed);
+      await _clearGalleryLooks(card.dbId!);
+      return card;
     }
 
-    final v2Service = V2CardService();
-    final sourcePathForEmbed = sourceFileForCopy?.path ?? card.imagePath;
-    await v2Service.saveCardAsPng(card, destPath, sourcePathForEmbed);
+    await V2CardService().saveCardAsPng(card, destPath, sourcePathForEmbed);
 
     final destFile = File(destPath);
     if (!destFile.existsSync() || destFile.lengthSync() == 0) {
       debugPrint('[Import] Written file missing or empty: $destPath');
     }
 
-    card.imagePath = destPath;
-
-    final dbImagePath = card.imagePath != null ? toBasename(card.imagePath!) : null;
-
-    if (target != null) {
-      if (target.imagePath != null) {
-        final oldBase = toBasename(target.imagePath!);
-        final newBase = toBasename(destPath);
-        if (oldBase != newBase) {
-          try {
-            final oldFile = File(target.imagePath!);
-            if (await oldFile.exists()) {
-              await oldFile.delete();
-              debugPrint(
-                '[Import] Deleted previous PNG for matched identity '
-                '${card.name} (old=$oldBase)',
-              );
-            }
-          } catch (e) {
-            debugPrint('[Import] Could not delete previous PNG on reimport: $e');
-          }
-        }
-      }
-      card.dbId = target.dbId;
-      await _clearGalleryLooks(card.dbId!);
-
-      await _updateCharacter(card);
-    } else {
-      final dbId = await _db().insertCharacterReturningId(characterCompanion(card, dbImagePath: dbImagePath));
-      card.dbId = dbId;
-
-      _addToLibrary(card);
-    }
-
+    card.dbId = await _db().insertCharacterReturningId(characterCompanion(card, dbImagePath: toBasename(destPath)));
+    _addToLibrary(card);
     return card;
   }
 

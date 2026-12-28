@@ -77,8 +77,14 @@ class TurnPlan {
         t.scenarioContinueTarget = (
           reply: reply,
           text: reply.text,
+          visible: reply.displayText,
           revision: reply.editRevision,
         );
+      } else if (t.speaksAsBot) {
+        t.suffix =
+            '\n[Continue the exact reply below in the Bot’s voice. '
+            'Add only the continuation, without a speaker label.]\n'
+            '${padContinuePartial(partial)}';
       } else if (_activeGroup != null) {
         final speaker = t.speakingCharacter.name;
         t.suffix =
@@ -102,8 +108,13 @@ class TurnPlan {
     }
 
     final scene = t.scenarioCard;
-    final macroCtx = scene == null
-        ? _a.blocks.macroContext(t.speakingCharacter, scenario: t.scenario)
+    var macroCtx = scene == null
+        ? _a.blocks.macroContext(
+            t.speakingCharacter,
+            scenario: _activeGroup == null && t.speaksAsBot ? null : t.scenario,
+            bot: t.botCard,
+            citationsVisible: t.speakerHistory?.citationsVisible,
+          )
         : null;
     final rawSetting = t.scenario;
     String resolve(String text, {required String section}) => scene == null
@@ -129,8 +140,13 @@ class TurnPlan {
     t.loreExBottom = loreMacro(t.loreExBottom);
     t.loreDepth = [for (final d in t.loreDepth) LoreDepthEntry(depth: d.depth, role: d.role, content: loreMacro(d.content))];
     final loreDepthJoined = t.loreDepth.map((d) => d.content).join('\n');
+    final hasSharedBotSetting = t.speaksAsBot && t.scenario.trim().isNotEmpty;
     t.scenario = resolve(t.scenario, section: 'scenario');
-    if ((scene != null || _activeGroup == null) && t.mesExampleBlock.isNotEmpty) {
+    if (t.speaksAsBot) {
+      if (hasSharedBotSetting) macroCtx = macroCtx!.withScenario(t.scenario.trim());
+      t.speakerCardBlock = resolve(t.speakerCardBlock, section: 'speaker');
+    }
+    if ((scene != null || _activeGroup == null || t.speaksAsBot) && t.mesExampleBlock.isNotEmpty) {
       t.mesExampleBlock = resolve(t.mesExampleBlock, section: 'mesExample');
     }
     if (t.postHistoryBlock.isNotEmpty) {
@@ -144,6 +160,7 @@ class TurnPlan {
       final history = t.scenarioContinueHistory;
       t.history = _transcript.buildChatHistory(depthLore: t.loreDepth,
         transcript: history,
+        speakerHistory: t.speakerHistory,
       );
 
       final liteTurn = _isLiteTurn(t);
@@ -205,7 +222,7 @@ class TurnPlan {
       final generationReserve = _sessionGenSettings.resolveMaxLength(_storageService) + 50; // +50 safety margin
       if (t.facilitatesScenario && (history ?? _session.messages).isNotEmpty) {
         final latest = _transcript
-            .overflowContinuityHistory(transcript: history)
+            .overflowContinuityHistory(transcript: history, speakerHistory: t.speakerHistory)
             .history;
         final latestTokens = await _transcript.countTokens(latest);
         final fixedLimit = contextBudget - generationReserve - latestTokens;
@@ -237,7 +254,7 @@ class TurnPlan {
 
       if (t.historyBudget > 0) {
         final result = await _transcript.buildChatHistoryWithBudget(t.historyBudget, depthLore: t.loreDepth, splitLatestTurn: true,
-          transcript: history);
+          transcript: history, speakerHistory: t.speakerHistory);
         t.history = result.history;
         t.latestTurn = result.latestTurn;
         t.droppedMessages = result.droppedCount;
@@ -252,6 +269,7 @@ class TurnPlan {
       if (t.historyBudget <= 0 && (history ?? _session.messages).isNotEmpty) {
         final overflow = _transcript.overflowContinuityHistory(
           transcript: history,
+          speakerHistory: t.speakerHistory,
         );
         t.history = '';
         t.latestTurn = overflow.history;

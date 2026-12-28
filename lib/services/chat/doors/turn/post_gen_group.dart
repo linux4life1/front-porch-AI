@@ -63,6 +63,12 @@ class PostGenGroup {
     if (scoredReply.trim().isEmpty) return;
     if (!_realismEnabled) return;
     if (_p.postGenAbortRequested) return;
+    // An AFK montage is a solitary slice of the member's day; its cue tells
+    // the model not to mention the user. The glance would judge that as
+    // "not with the user" and flip the speaker Away after their own idle
+    // turn. AFK never moves the scene, so it must not move presence (or
+    // count as a present scene turn for the away pulse).
+    if (t.autonomous) return;
 
     CharacterCard? lentTo;
     final sid = _getCharacterIdFromCard(t.speakingCharacter);

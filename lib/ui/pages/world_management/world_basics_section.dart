@@ -21,6 +21,7 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/dialogs/avatar_gallery/avatar_gallery_io.dart';
 import 'package:front_porch_ai/ui/pages/worlds/worlds.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
+import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/world_cover.dart';
 import 'world_climate_section.dart';
 import 'world_dialog_wording.dart';
@@ -52,20 +53,32 @@ class WorldBasicsSection extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(pad),
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerOf(context).withValues(alpha: AppColors.isLight(context) ? 0.6 : 0.3),
+        color: AppColors.surfaceContainerOf(
+          context,
+        ).withValues(alpha: AppColors.isLight(context) ? 0.6 : 0.3),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.borderOf(context).withValues(alpha: 0.2)),
+        border: Border.all(
+          color: AppColors.borderOf(context).withValues(alpha: 0.2),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(Icons.info_outline, size: 18, color: AppColors.formAccentOf(context)),
+              Icon(
+                Icons.info_outline,
+                size: 18,
+                color: AppColors.formAccentOf(context),
+              ),
               const SizedBox(width: 8),
               Text(
                 'Basic Information',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary(context),
+                ),
               ),
             ],
           ),
@@ -75,7 +88,11 @@ class WorldBasicsSection extends StatelessWidget {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(10),
-                child: SizedBox(width: thumb, height: thumb, child: _coverThumb(context, draft.coverImage)),
+                child: SizedBox(
+                  width: thumb,
+                  height: thumb,
+                  child: _coverThumb(context, draft.coverImage),
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -84,12 +101,19 @@ class WorldBasicsSection extends StatelessWidget {
                   children: [
                     Text(
                       'Cover image',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary(context)),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textSecondary(context),
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'Shown on the Worlds grid and packed into .fpworld. Required to share on the Stoop.',
-                      style: TextStyle(fontSize: 10.5, color: AppColors.textTertiary(context)),
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: AppColors.textTertiary(context),
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Wrap(
@@ -99,12 +123,19 @@ class WorldBasicsSection extends StatelessWidget {
                           onPressed: () async {
                             final bytes = await pickImageBytes(pickerContext);
                             if (bytes == null) return;
-                            final encoded = await compute(encodeWorldCoverDataUrl, bytes);
+                            final encoded = await compute(
+                              encodeWorldCoverDataUrl,
+                              bytes,
+                            );
                             if (encoded == null) {
                               if (pageContext.mounted) {
-                                ScaffoldMessenger.of(
-                                  pageContext,
-                                ).showSnackBar(const SnackBar(content: Text('Could not use that image (unsupported or too large).')));
+                                ScaffoldMessenger.of(pageContext).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Could not use that image (unsupported or too large).',
+                                    ),
+                                  ),
+                                );
                               }
                               return;
                             }
@@ -112,12 +143,21 @@ class WorldBasicsSection extends StatelessWidget {
                           },
                           icon: const Icon(Icons.image_outlined, size: 16),
                           label: const Text('Choose…'),
-                          style: TextButton.styleFrom(foregroundColor: AppColors.formAccentOf(context)),
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.formAccentOf(context),
+                          ),
                         ),
-                        if (draft.coverImage != null && draft.coverImage!.isNotEmpty)
+                        if (draft.coverImage != null &&
+                            draft.coverImage!.isNotEmpty)
                           TextButton(
-                            onPressed: () => setDialogState(() => draft.coverImage = null),
-                            child: Text('Remove', style: TextStyle(color: AppColors.textTertiary(context))),
+                            onPressed: () =>
+                                setDialogState(() => draft.coverImage = null),
+                            child: Text(
+                              'Remove',
+                              style: TextStyle(
+                                color: AppColors.textTertiary(context),
+                              ),
+                            ),
                           ),
                       ],
                     ),
@@ -153,37 +193,22 @@ class WorldBasicsSection extends StatelessWidget {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: AppColors.formAccentOf(context), width: 1.5),
+                borderSide: BorderSide(
+                  color: AppColors.formAccentOf(context),
+                  width: 1.5,
+                ),
               ),
               contentPadding: const EdgeInsets.all(16),
             ),
           ),
           SizedBox(height: gap),
-          TextField(
+          ExpandableTextField(
+            // Stable hook for the World smoke suites that type into this field.
+            key: const Key('world-description'),
             controller: draft.descController,
-            style: TextStyle(color: AppColors.textPrimary(context)),
+            label: wording.descriptionLabel,
+            hint: wording.descriptionHint,
             maxLines: compact ? 2 : 3,
-            decoration: InputDecoration(
-              labelText: wording.descriptionLabel,
-              labelStyle: TextStyle(color: AppColors.textSecondary(context)),
-              hintText: wording.descriptionHint,
-              hintStyle: TextStyle(color: AppColors.textTertiary(context)),
-              filled: true,
-              fillColor: AppColors.surfaceContainerOf(context),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: AppColors.borderOf(context)),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: AppColors.borderOf(context)),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: AppColors.formAccentOf(context), width: 1.5),
-              ),
-              contentPadding: EdgeInsets.all(compact ? 12 : 16),
-            ),
           ),
           SizedBox(height: gap),
           if (draft.parentWorldId == null)
@@ -194,11 +219,20 @@ class WorldBasicsSection extends StatelessWidget {
               value: draft.climateEnabled,
               onChanged: (v) => setDialogState(() => draft.climateEnabled = v),
             ),
-          if (draft.parentWorldId == null && !draft.climateEnabled && wording.pausedPlacesTitle != null) ...[
+          if (draft.parentWorldId == null &&
+              !draft.climateEnabled &&
+              wording.pausedPlacesTitle != null) ...[
             const SizedBox(height: 8),
-            WorldWeatherNote(key: const Key('world-paused-places-note'), title: wording.pausedPlacesTitle!, body: wording.pausedPlacesBody),
+            WorldWeatherNote(
+              key: const Key('world-paused-places-note'),
+              title: wording.pausedPlacesTitle!,
+              body: wording.pausedPlacesBody,
+            ),
           ],
-          if (draft.climateEnabled && !wording.isPlace) ...[const SizedBox(height: 8), WorldClimateSection(draft: draft, setDialogState: setDialogState)],
+          if (draft.climateEnabled && !wording.isPlace) ...[
+            const SizedBox(height: 8),
+            WorldClimateSection(draft: draft, setDialogState: setDialogState),
+          ],
           const SizedBox(height: 12),
           _draftSwitch(
             context,
@@ -223,7 +257,13 @@ class WorldBasicsSection extends StatelessWidget {
     );
   }
 
-  Widget _draftSwitch(BuildContext context, {required String title, required String subtitle, required bool value, required ValueChanged<bool> onChanged}) {
+  Widget _draftSwitch(
+    BuildContext context, {
+    required String title,
+    required String subtitle,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -231,13 +271,29 @@ class WorldBasicsSection extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: TextStyle(color: AppColors.textPrimary(context), fontSize: 13)),
+              Text(
+                title,
+                style: TextStyle(
+                  color: AppColors.textPrimary(context),
+                  fontSize: 13,
+                ),
+              ),
               const SizedBox(height: 2),
-              Text(subtitle, style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
+              Text(
+                subtitle,
+                style: TextStyle(
+                  color: AppColors.textTertiary(context),
+                  fontSize: 11,
+                ),
+              ),
             ],
           ),
         ),
-        Switch(value: value, activeThumbColor: AppColors.formAccentOf(context), onChanged: onChanged),
+        Switch(
+          value: value,
+          activeThumbColor: AppColors.formAccentOf(context),
+          onChanged: onChanged,
+        ),
       ],
     );
   }
@@ -245,7 +301,11 @@ class WorldBasicsSection extends StatelessWidget {
   Widget _coverThumb(BuildContext context, String? coverImage) {
     final bytes = decodeWorldCoverBytes(coverImage);
     if (bytes != null) {
-      return Image.memory(bytes, fit: BoxFit.cover, errorBuilder: (_, _, _) => _coverPlaceholder(context));
+      return Image.memory(
+        bytes,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => _coverPlaceholder(context),
+      );
     }
     return _coverPlaceholder(context);
   }
@@ -253,7 +313,11 @@ class WorldBasicsSection extends StatelessWidget {
   Widget _coverPlaceholder(BuildContext context) {
     return ColoredBox(
       color: AppColors.formAccentOf(context).withValues(alpha: 0.12),
-      child: Icon(Icons.public, color: AppColors.formAccentOf(context).withValues(alpha: 0.7), size: 28),
+      child: Icon(
+        Icons.public,
+        color: AppColors.formAccentOf(context).withValues(alpha: 0.7),
+        size: 28,
+      ),
     );
   }
 }

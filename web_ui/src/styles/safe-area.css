@@ -42,6 +42,7 @@ html {
 .chat-place-attach-modal,
 .wsg-dialog-backdrop,
 .s-backdrop,
+.expanded-field-backdrop,
 .cg-scope .cg-sheet-scrim {
   border-style: solid;
   border-color: transparent;

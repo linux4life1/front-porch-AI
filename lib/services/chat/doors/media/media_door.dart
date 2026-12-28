@@ -251,12 +251,22 @@ class MediaDoor extends ChangeNotifier {
     _setStatus(message, isError: true);
   }
 
-  Future<ForcedLookupOutcome?> runForcedLookup({String? webQuery, String? wikiQuery}) async {
+  Future<ForcedLookupOutcome?> runForcedLookup({
+    String? webQuery,
+    String? wikiQuery,
+    bool bot = false,
+  }) async {
     if ((webQuery == null || webQuery.isEmpty) && (wikiQuery == null || wikiQuery.isEmpty)) {
       return null;
     }
     beginUserSend();
-    return runForcedLookups(web: webSearchService, wiki: wikiSearchService, webQuery: webQuery, wikiQuery: wikiQuery);
+    return runForcedLookups(
+      web: webSearchService,
+      wiki: wikiSearchService,
+      webQuery: webQuery,
+      wikiQuery: wikiQuery,
+      bot: bot,
+    );
   }
 
   Future<void> setWikiBaseUrl(String url) async {

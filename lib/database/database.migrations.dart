@@ -11,6 +11,10 @@ part of 'database.dart';
 extension _AppDatabaseMigrationLadder on AppDatabase {
   Future<void> _onCreateMigration(Migrator m) async {
     await m.createAll();
+    await customStatement(createCharacterVoiceReceipts);
+    await customStatement(createCharacterVoiceActivations);
+    await customStatement(createCharacterVoiceCreateIntents);
+    await customStatement(createCharacterImageRevisionReceipts);
     await _ensureMessageSessionIndex();
     await ensureGrowthTombstoneSchema(ringsAreCurrentShape: true);
     await customInsert(
@@ -21,6 +25,9 @@ extension _AppDatabaseMigrationLadder on AppDatabase {
   }
 
   Future<void> _onUpgradeMigration(Migrator m, int from, int to) async {
+    // Earlier migrations (including v67) call the live group-member writer.
+    // Its activation guard needs this independent table before any upgrade writes.
+    if (from < 79) await customStatement(createCharacterVoiceActivations);
     await _upgradeThroughV26(m, from, to);
     await _upgradeV27toV39(m, from, to);
     await _upgradeFromV40(m, from, to);
@@ -28,21 +35,18 @@ extension _AppDatabaseMigrationLadder on AppDatabase {
     if (from < 69) {
       try {
         await customStatement('ALTER TABLE growth_state ADD COLUMN kit_seed_state INTEGER NOT NULL DEFAULT 0');
-      } catch (_) {
-      }
+      } catch (_) {}
     }
     if (from < 70) {
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN bb_enabled INTEGER NOT NULL DEFAULT 1');
-      } catch (_) {
-      }
+      } catch (_) {}
     }
     if (from < 68) {
       for (final c in kGrowthBogeyColumnsV68) {
         try {
           await customStatement('ALTER TABLE growth_rings ADD COLUMN $c');
-        } catch (_) {
-        }
+        } catch (_) {}
       }
       try {
         await customStatement(
@@ -66,8 +70,7 @@ extension _AppDatabaseMigrationLadder on AppDatabase {
       for (final c in kGrowthMomentColumnsV71) {
         try {
           await customStatement('ALTER TABLE growth_moments ADD COLUMN $c');
-        } catch (_) {
-        }
+        } catch (_) {}
       }
     }
     if (from < 72) {
@@ -100,5 +103,31 @@ extension _AppDatabaseMigrationLadder on AppDatabase {
     if (from < 75) {
       await ensureGrowthTombstoneSchema();
     }
+    if (from < 76) {
+      // Trust split: eight additive sessions columns. The long-term seed runs
+      // only when THIS pass added the column, so a downgrade/re-upgrade never
+      // reseeds edited values.
+      var ltAdded = false;
+      for (final def in kTrustSplitColumnsV76) {
+        final colName = def.split(' ').first;
+        try {
+          await customStatement('ALTER TABLE sessions ADD COLUMN $def');
+          if (colName == 'long_term_trust_score') ltAdded = true;
+        } catch (e) {
+          debugPrint('[DB] v76 $colName: $e (repair re-checks)');
+        }
+      }
+      if (ltAdded) {
+        try {
+          await customStatement('UPDATE sessions SET long_term_trust_score = MAX(-99, MIN(99, trust_level))');
+          debugPrint('[DB] v76: seeded long_term_trust_score from trust_level (once)');
+        } catch (e) {
+          debugPrint('[DB] v76 seed: $e');
+        }
+      }
+    }
+    if (from < 77) await customStatement(createCharacterVoiceReceipts);
+    if (from < 78) await customStatement(createCharacterImageRevisionReceipts);
+    if (from < 80) await customStatement(createCharacterVoiceCreateIntents);
   }
 }

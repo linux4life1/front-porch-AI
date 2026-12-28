@@ -86,7 +86,9 @@ void main() {
     final promotedId = await promoteLookOverPortrait(
       card: card,
       storage: storage,
-      updateCharacter: (_) async {},
+      savePortrait: (card, pixels) async {
+        await portraitWriteTarget(card: card, storage: storage).writeAsBytes(pixels);
+      },
       removeAvatar: (_, id) async => removed.add(id),
       addLook: (_, _, bytes) async {
         demoted = bytes;
@@ -134,7 +136,9 @@ void main() {
     await promoteLookOverPortrait(
       card: card,
       storage: storage,
-      updateCharacter: (_) async {},
+      savePortrait: (card, pixels) async {
+        await portraitWriteTarget(card: card, storage: storage).writeAsBytes(pixels);
+      },
       removeAvatar: (_, _) async {},
       addLook: (_, _, _) async {
         addLookCalls++;

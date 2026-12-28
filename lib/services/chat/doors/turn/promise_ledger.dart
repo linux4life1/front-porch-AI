@@ -39,22 +39,15 @@ class PromiseLedger {
   UserPersonaService get _userPersonaService => _d.services.personas;
   String _getCharacterIdFromCard(CharacterCard card) => _session.characterIdFor(card);
 
-  GroupChat? get _activeGroup => _session.activeGroup;
-  List<CharacterCard> get _groupCharacters => _session.groupCharacters;
-  GroupRealismStore get _groupStore => _g.groups;
   SessionHistoryWindow get _history => _sessions.history;
   PromiseDebtService get _promiseDebtService => _g.promiseDebt;
-  RealismDance get _realismDance => _g.dance;
-  Future<void> _saveChat({bool replaceAll = false}) => _sessions.save(replaceAll: replaceAll);
   TimeService get _timeService => _g.time;
 
   Future<bool> resolvePromiseManually({required String characterId, required String cardId, required bool kept}) async {
     final sessionId = _session.currentSessionId;
     if (sessionId == null) return false;
     if (_e.isTurnBusy) return false;
-    final isGroupMember = _activeGroup != null && _groupCharacters.any((c) => _getCharacterIdFromCard(c) == characterId);
-    if (isGroupMember) _realismDance.loadIntoScalars(characterId);
-    final ok = await _promiseDebtService.resolveManually(
+    return _promiseDebtService.resolveManually(
       sessionId: sessionId,
       characterId: characterId,
       cardId: cardId,
@@ -62,24 +55,15 @@ class PromiseLedger {
       storyDay: _timeService.dayCount,
       storyClock: _timeService.storyClockIso,
     );
-    if (isGroupMember) _realismDance.saveScalarsIntoGroup(characterId);
-    if (ok) await _saveChat();
-    return ok;
   }
 
-  void maybeRunPromiseDebtPass() {
+  void maybeRunPromiseDebtPass(CharacterCard speaker) {
     if (!_storageService.realismSettings.promiseLedgerEnabled) return;
     if (!_storageService.memorySettings.journalEnabled) return;
     final sessionId = _session.currentSessionId;
     if (sessionId == null) return;
-    final charId = _groupStore.currentSpeakerId();
+    final charId = _getCharacterIdFromCard(speaker);
     if (charId.isEmpty) return;
-
-    String characterName = _session.activeCharacter?.name ?? 'the character';
-    if (_activeGroup != null) {
-      final card = _groupCharacters.where((c) => _getCharacterIdFromCard(c) == charId).firstOrNull;
-      if (card != null) characterName = card.name;
-    }
 
     final recent = recentExchange(_session.messages, take: 6);
     if (recent.trim().isEmpty) return;
@@ -88,7 +72,7 @@ class PromiseLedger {
       _promiseDebtService.evaluateTurn(
         sessionId: sessionId,
         characterId: charId,
-        characterName: characterName,
+        characterName: speaker.name,
         userName: _userPersonaService.persona.name,
         recentExchange: recent,
         receiptPosition: persistTipCite(base: _history.basePosition, length: _session.messages.length).firstOrNull,

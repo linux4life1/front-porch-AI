@@ -1,0 +1,125 @@
+diff --git a/include/audiocpp.h b/include/audiocpp.h
+index d2b4538..d0ffe22 100644
+--- a/include/audiocpp.h
++++ b/include/audiocpp.h
+@@ -303,6 +303,12 @@ AUDIOCPP_API audiocpp_status audiocpp_session_run(audiocpp_session * session,
+ AUDIOCPP_API audiocpp_request * audiocpp_request_create(void);
+ AUDIOCPP_API void               audiocpp_request_free(audiocpp_request * request);
+
++/* Optional cooperative cancellation. The ZONOS3 worker invokes check on
++ * the generating thread. user_data must outlive the running request. */
++typedef int (*audiocpp_cancel_check)(void * user_data);
++AUDIOCPP_API audiocpp_status audiocpp_request_set_cancel_check(
++    audiocpp_request * request, audiocpp_cancel_check check, void * user_data);
++
+ /* language may be NULL. A non-empty language is ALSO written to the request's
+  * "language" option, because that is what audiocpp_cli's --language does and
+  * some families read only the option. A later audiocpp_request_set_option with
+diff --git a/include/engine/framework/runtime/session.h b/include/engine/framework/runtime/session.h
+index f60da91..b1930ab 100644
+--- a/include/engine/framework/runtime/session.h
++++ b/include/engine/framework/runtime/session.h
+@@ -168,6 +168,7 @@ struct TaskRequest {
+     std::optional<AudioBuffer> audio_input = std::nullopt;
+     std::optional<VoiceCondition> voice = std::nullopt;
+     std::vector<VoiceArtifact> input_artifacts;
++    std::function<bool()> cancellation_requested;
+     std::unordered_map<std::string, std::string> options;
+     /// List-valued options, kept apart from the single-valued ones so a family
+     /// reading either cannot silently see the other half-formed. The `*_list`
+diff --git a/src/capi/audiocpp.cpp b/src/capi/audiocpp.cpp
+index 8e8f3bb..44e8c8a 100644
+--- a/src/capi/audiocpp.cpp
++++ b/src/capi/audiocpp.cpp
+@@ -774,6 +774,16 @@ audiocpp_status audiocpp_session_run(audiocpp_session * session,
+ /* Request                                                             */
+ /* ------------------------------------------------------------------ */
+
++audiocpp_status audiocpp_request_set_cancel_check(
++    audiocpp_request * request, audiocpp_cancel_check check, void * user_data) {
++    if (request == nullptr) return fail(AUDIOCPP_ERR_INVALID_ARGUMENT, "request must be non-null");
++    return guard([&] {
++        if (check == nullptr) request->request.cancellation_requested = {};
++        else request->request.cancellation_requested = [check, user_data] { return check(user_data) != 0; };
++        return AUDIOCPP_OK;
++    });
++}
++
+ audiocpp_request * audiocpp_request_create(void) {
+     try {
+         return new audiocpp_request();
+diff --git a/src/community_models/zonos3/session.cpp b/src/community_models/zonos3/session.cpp
+index 1ed0660..03359dc 100644
+--- a/src/community_models/zonos3/session.cpp
++++ b/src/community_models/zonos3/session.cpp
+@@ -253,6 +253,12 @@ runtime::TaskResult Zonos3Session::synthesize(const runtime::TaskRequest & reque
+                 "zonos3 has no style controls; use the loudness, fmax and speaking_rate_bps request options");
+         }
+     }
++    const auto check_cancelled = [&] {
++        if (request.cancellation_requested && request.cancellation_requested()) {
++            throw std::runtime_error("zonos3 request cancelled");
++        }
++    };
++    check_cancelled();
+     const std::string language = zonos3_language(runtime::find_option(options, {"language"}).value_or("en_us"));
+     const bool normalize = bool_option(options, "text_normalization", true);
+     Zonos3SamplingOptions sampling;
+@@ -284,7 +290,13 @@ runtime::TaskResult Zonos3Session::synthesize(const runtime::TaskRequest & reque
+         throw runtime::InvalidRequestError(
+             "zonos3 has no built-in voices; pass --voice-ref, speaker_embedding_file or reference_codes_file");
+     }
+-    const int sources = static_cast<int>(embedding_file.has_value()) + static_cast<int>(codes_file.has_value()) +
++    const runtime::VoiceArtifact * embedding_artifact = nullptr;
++    for (const auto & artifact : request.input_artifacts) {
++        if (artifact.kind != runtime::ArtifactKind::SpeakerEmbedding || artifact.id != "zonos3_embedding_f32") continue;
++        if (embedding_artifact != nullptr) throw runtime::InvalidRequestError("duplicate ZONOS3 embedding");
++        embedding_artifact = &artifact;
++    }
++    const int sources = static_cast<int>(embedding_artifact != nullptr) + static_cast<int>(embedding_file.has_value()) + static_cast<int>(codes_file.has_value()) +
+         static_cast<int>(has_audio);
+     if (sources > 1) {
+         throw runtime::InvalidRequestError(
+@@ -299,7 +311,17 @@ runtime::TaskResult Zonos3Session::synthesize(const runtime::TaskRequest & reque
+     std::optional<runtime::VoiceArtifact> voice_artifact;
+     const std::unordered_map<std::string, std::string> npy_meta{
+         {"family", "zonos3"}, {"mime", "application/x-npy"}, {"extension", ".npy"}};
+-    if (embedding_file) {
++    if (embedding_artifact != nullptr) {
++        constexpr size_t embedding_dim = 192;
++        if (embedding_artifact->payload.size() != embedding_dim * sizeof(float)) {
++            throw runtime::InvalidRequestError("ZONOS3 embedding must contain 192 float32 values");
++        }
++        voice.embedding.resize(embedding_dim);
++        std::memcpy(voice.embedding.data(), embedding_artifact->payload.data(), embedding_artifact->payload.size());
++        for (float value : voice.embedding) {
++            if (!std::isfinite(value)) throw runtime::InvalidRequestError("non-finite ZONOS3 speaker embedding");
++        }
++    } else if (embedding_file) {
+         voice.embedding = read_speaker_embedding_npy(*embedding_file);
+     } else if (codes_file) {
+         voice.codes = read_reference_codes_npy(*codes_file, kZonos3ReferenceMaxFrames);
+@@ -312,6 +334,7 @@ runtime::TaskResult Zonos3Session::synthesize(const runtime::TaskRequest & reque
+             : runtime::make_voice_artifact(runtime::ArtifactKind::SpeakerEmbedding, "zonos3_speaker_embedding",
+                                            speaker_embedding_npy(voice.embedding), npy_meta);
+     }
++    check_cancelled();
+     if (encode_only) {
+         runtime::TaskResult result;
+         result.output_artifacts.push_back(std::move(*voice_artifact));
+@@ -425,6 +448,7 @@ runtime::TaskResult Zonos3Session::synthesize(const runtime::TaskRequest & reque
+         };
+         const auto codes = generate_codes(hp, *backbone_, prompt, twin ? &*twin : nullptr, guidance_scale, max_tokens,
+             chunk_sampling, [&](const int32_t * row, int eos_frame) {
++                check_cancelled();
+                 stream.insert(stream.end(), row, row + kZonos3Codebooks);
+                 const int rows = static_cast<int>(stream.size() / kZonos3Codebooks);
+                 int ready = rows - (kZonos3Codebooks - 1);
+@@ -455,6 +479,7 @@ runtime::TaskResult Zonos3Session::synthesize(const runtime::TaskRequest & reque
+         ++produced_chunks;
+         runtime::append_audio_buffer(merged, chunk_audio);
+     }
++    check_cancelled();
+     if (produced_chunks == 0) throw std::runtime_error("zonos3 produced no audio");
+     runtime::TaskResult result;
+     result.audio_output = std::move(merged);

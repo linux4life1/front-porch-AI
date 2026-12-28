@@ -26,6 +26,7 @@ import 'package:front_porch_ai/services/kokoro_engine.dart';
 import 'package:front_porch_ai/services/ordered_audio_collector.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
+import 'speech_render.dart';
 import 'tts_context.dart';
 import 'tts_text.dart';
 
@@ -38,28 +39,31 @@ class TtsSpeaker {
 
   int _ticket = 0;
 
-  Future<void> speak(String text, {String? voiceKey, String? messageId}) async {
+  Future<void> speak(String text, {String? voiceKey, String? messageId, bool Function()? owned}) async {
     if (!_c.storage.ttsSettings.ttsEnabled) {
       print('TTS: disabled, skipping');
       return;
     }
 
     _c.state.lastError = null;
-    await _c.stop();
+    final stopping = owned == null ? _c.stop() : null;
+    final epoch = _c.state.epoch;
+    await stopping;
+    if (_c.state.epoch != epoch || owned?.call() == false) return;
 
     final myTicket = _ticket + 1;
     _ticket = myTicket;
-    bool stillMine() => _ticket == myTicket;
+    bool stillMine() => _ticket == myTicket && _c.state.epoch == epoch && owned?.call() != false;
     bool mine() => _c.state.isSpeaking && stillMine();
 
-    var voice = (voiceKey != null && voiceKey.isNotEmpty) ? voiceKey : _c.storage.ttsSettings.ttsVoiceModel;
+    var voice = _c.playbackVoice(voiceKey);
     if (voice.isEmpty) {
       print('TTS: no voice configured');
       _c.state.lastError = 'Pick a voice in Settings → Text-to-Speech first.';
       _c.state.notify();
       return;
     }
-    if (voiceKey != null && voiceKey.isNotEmpty && voiceKey != _c.storage.ttsSettings.ttsVoiceModel) {
+    if (voiceKey != null && voiceKey == voice && voiceKey != _c.storage.ttsSettings.ttsVoiceModel) {
       print(
         'TTS: using this character\'s assigned voice "$voiceKey" instead of '
         'the global voice "${_c.storage.ttsSettings.ttsVoiceModel}".',
@@ -72,11 +76,14 @@ class TtsSpeaker {
         'Falling back to global Piper voice. (This usually means a character '
         'was assigned a Kokoro voice while Piper was selected.)',
       );
-      voice = _c.storage.ttsSettings.ttsVoiceModel;
+      voice = _c.playbackVoice(null);
       if (voice.isEmpty) return;
     }
 
-    final sanitized = _c.sanitize(text);
+    if (!stillMine()) return;
+    final plan = await _c.director().prepare(text, current: stillMine);
+    if (!stillMine()) return;
+    final sanitized = plan.spoken;
     if (sanitized.trim().isEmpty) {
       print('TTS: text empty after sanitization');
       return;
@@ -84,7 +91,7 @@ class TtsSpeaker {
 
     final speed = _c.storage.ttsSettings.ttsSpeechRate;
 
-    final textHash = sanitized.hashCode;
+    final textHash = plan.replayKey(_c.storage.ttsSettings);
     final cached = _c.cache.hit(messageId: messageId, textHash: textHash, voice: voice, engine: _c.storage.ttsSettings.ttsEngine, speed: speed);
     if (cached != null) {
       print('TTS: cache hit for message $messageId');
@@ -106,9 +113,7 @@ class TtsSpeaker {
       return;
     }
 
-    if (messageId != _c.cache.messageId) {
-      _c.cache.clear();
-    }
+    _c.cache.clear();
 
     print('TTS: engine=${_c.storage.ttsSettings.ttsEngine}, voice=$voice, text="${sanitized.substring(0, sanitized.length.clamp(0, 60))}..."');
     _c.state.isSpeaking = true;
@@ -230,16 +235,16 @@ class TtsSpeaker {
               cleanupTtsFiles([finalAudio]);
               return;
             }
-            _c.cache.store(
+            await _c.cache.store(
               finalAudio,
               messageId: messageId,
-              textHash: sanitized.hashCode,
+              textHash: textHash,
               voice: voice,
               engine: _c.storage.ttsSettings.ttsEngine,
               speed: speed,
             );
 
-            await _c.player.play(finalAudio);
+            if (mine()) await _c.player.play(finalAudio);
           }
         } else {
           _c.state.generationProgress = 0.0;
@@ -249,7 +254,7 @@ class TtsSpeaker {
         return; // finally block will reset speaking state
       }
 
-      final sentences = splitTtsSentences(sanitized);
+      final sentences = plan.requests;
       final wavFiles = <File?>[]; // Filled via OrderedAudioCollector for Kokoro
 
       if (_c.storage.ttsSettings.ttsEngine == 'elevenlabs') {
@@ -284,7 +289,7 @@ class TtsSpeaker {
           final futures = <Future<File?>>[];
 
           for (int i = batchStart; i < batchEnd; i++) {
-            futures.add(engine.generateAudio(sentences[i], voice, speed));
+            futures.add(renderLine(engine, sentences[i], voice, speed));
           }
 
           final results = await Future.wait(futures);
@@ -335,8 +340,10 @@ class TtsSpeaker {
       }
 
       if (audioFile != null && mine()) {
-        _c.cache.store(audioFile, messageId: messageId, textHash: sanitized.hashCode, voice: voice, engine: _c.storage.ttsSettings.ttsEngine, speed: speed);
-        await _c.player.play(audioFile);
+        await _c.cache.store(audioFile, messageId: messageId, textHash: textHash, voice: voice, engine: _c.storage.ttsSettings.ttsEngine, speed: speed);
+        if (mine()) await _c.player.play(audioFile);
+      } else if (audioFile != null) {
+        cleanupTtsFiles([audioFile]);
       }
     } on ElevenLabsApiException catch (e) {
       print('TTS ElevenLabs error: $e');

@@ -10,7 +10,7 @@
 const SORT_KEY = 'fpai.lib.sort';
 const SCOPE_KEY = 'fpai.lib.scope';
 
-export const LIBRARY_SORTS = ['name', 'recent', 'messages', 'importDate'] as const;
+export const LIBRARY_SORTS = ['name', 'recent', 'messages', 'importDate', 'cardType'] as const;
 export type LibrarySort = (typeof LIBRARY_SORTS)[number];
 
 export const LIBRARY_SCOPES = ['currentFolder', 'folderRecursive', 'allCharacters'] as const;
