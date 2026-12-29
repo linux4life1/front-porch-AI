@@ -57,12 +57,14 @@ class AquaChrome {
   /// Pearl-blue wallpaper wash, original geometry; no city or authentic OS asset.
   static LinearGradient skyGradient(AppPalette p, Brightness mode) {
     final dark = mode == Brightness.dark;
+    // The chat ambient layers can paint over this same canvas. Bound the
+    // graphite wash so bright fog still leaves the primary ink readable.
     return LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
       stops: const [0, .20, .65, 1], colors: [
-        _mix(p.background, p.card, dark ? .25 : .65),
+        _mix(p.background, p.card, dark ? .14 : .65),
         p.background,
-        _safeMix(p, p.background, p.amber, dark ? .12 : .10),
-        _safeMix(p, p.background, p.amber, dark ? .18 : .16),
+        _safeMix(p, p.background, p.amber, dark ? .03 : .10),
+        _safeMix(p, p.background, p.amber, dark ? .045 : .16),
       ]);
   }
 
