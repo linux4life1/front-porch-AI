@@ -63,11 +63,11 @@ ancestry stays connected and the **next** promotion has a clean merge base.
       README is edited to add it). The images themselves are ordinary files that ride in from Rawhide, so retake them on
       Rawhide when the UI they show has visibly changed. Use demo characters only,
       never a real chat or user data.
-- [ ] **Website refresh prepared**: `frontporchai.app` is the `docs/` folder
-      (`docs/index.html`, `docs/CNAME`), published by the manual **Deploy GitHub
-      Pages** workflow (`pages.yml`, dispatch only). Update the page's feature text
-      and screenshots on Rawhide so they ride the promotion, then dispatch
-      `pages.yml` on `main` once the release is live, not before.
+- [ ] **Website release details prepared**: the live
+      `frontporchai.app` homepage fetches the current published release and
+      stable changelog directly from GitHub. Verify the rendered banner and
+      notes after publication. Static website changes have a separate deploy;
+      GitHub Pages is not the live site.
 - [ ] **APT/RPM deploy hosts are live**: Rawhide's `release.yml` publishes `.deb`/
       `.rpm` to `apt.frontporchai.app` / `rpm.frontporchai.app`. Confirm those are
       configured on the server before tagging, or `publish-apt`/`publish-rpm` fail.
@@ -125,10 +125,20 @@ git tag vX.Y.Z && git push origin vX.Y.Z     # release.yml runs from the TAG's t
 From a Claude Code remote session, pushing a tag is refused (HTTP 403). Use the
 **Cut Release** workflow (`cut-release.yml`) instead: dispatch it with `tag`
 (strict `vX.Y.Z`), `target` (the commit `main` now points at) and `title`
-(for example `vX.Y.Z — Title`). A tag made with the workflow token does not fire
-`on: push`, so then dispatch `release.yml` with the ref set to the new tag. It
-builds every installer, publishes the release, and updates the APT, RPM and AUR
-packages.
+(for example `vX.Y.Z — Title`). This creates a real tag and an unpublished
+release draft, preserving an existing draft's title on retry. A tag made with
+the workflow token does not fire `on: push`, so then dispatch `release.yml`
+with the ref set to the new tag. It builds every installer, requires the
+matching non-blank changelog, uploads and verifies all six assets on the draft,
+publishes once, and updates the APT, RPM and AUR packages. A direct tag push
+uses the same staging and verification flow, creating its own draft.
+
+If the build fails, leave the draft unpublished and rerun the tag workflow.
+If the workflow itself must be fixed at a new verified commit, Cut Release
+can move **only** an existing draft's tag with the explicit
+`retarget_draft` input; dispatch the new tag ref afterward. A published tag
+is immutable to Cut Release, and a published release is never changed back
+to a draft. Corrections to a public release require a new version.
 
 ## After a release
 

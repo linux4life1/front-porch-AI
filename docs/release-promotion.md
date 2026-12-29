@@ -44,9 +44,9 @@ main** first, as a plain docs commit:
 
 - `docs/main.md`: a new `## vX.Y.Z — Name` section at the very top. Its
   bullets are the in-app "Update Available" dialog and the GitHub release
-  body, verbatim (`release.yml` takes everything under the first `## `
-  heading). Keep it to the high points: about fifteen bullets, user words,
-  no names.
+  body, verbatim (`release.yml` requires non-blank content under a first
+  `## vX.Y.Z` heading matching the tag). Keep it to the high points: about
+  fifteen bullets, user words, no names.
 - `README.md`: the "New in X.Y.Z" callout near the top, and any line the
   release changes (a floor, a supported platform). Rawhide's README never
   reaches main, so a README fix on Rawhide must be made here as well.
@@ -95,20 +95,42 @@ git push origin main
 
 ## 6. Tag and publish
 
+**Preferred: Cut Release → Build and Release.** Dispatch `cut-release.yml`
+from `main` with the strict `vX.Y.Z` tag, the verified commit SHA now
+on `main`, and the human-chosen title (`vX.Y.Z — Name`). It creates a
+real git tag plus an unpublished, titled release draft. The workflow
+token does not trigger a tag-push workflow; manually dispatch
+`release.yml` on the **tag ref**, not on `main`.
+
+Alternatively, an ordinary tag push runs the same build and publication
+flow (it creates its own draft, using the heading of `docs/main.md` for
+the title):
+
 ```bash
 git tag vX.Y.Z && git push origin vX.Y.Z
 ```
 
-`release.yml` builds Windows, macOS and Linux, sets the version from the
-tag, and publishes the GitHub release with `docs/main.md`'s first section
-as its body. The title comes out as the bare tag; set the name by hand:
+The build sets the version from the tag, then stages non-blank release
+notes for that exact version and all six installers on the draft. It
+publishes only after the notes and uploaded assets verify. The first
+subscriber notification and the in-app updater therefore see a complete
+release, never a build-in-progress placeholder.
 
-```bash
-gh release edit vX.Y.Z --title "vX.Y.Z — Name"
-```
+If a build fails, retry on the same tag. If a fix to the workflow itself
+requires moving an **unpublished** tag to a new verified commit, dispatch
+Cut Release again with the new target and `retarget_draft` checked, then
+dispatch the build on the tag. Ordinary retries reuse the tag and draft;
+neither replaces the existing title. The published release and tag are
+never moved or re-drafted on subsequent retries; use a new version for
+changes to a public release.
 
 ## 7. After
 
+- Check that GitHub shows a published release with the named changelog
+  and all six installers, and that the APT, RPM and AUR jobs passed.
+- The live homepage fetches the latest release and stable
+  notes from GitHub automatically; verify the rendered banner and notes
+  after publication. Static site changes follow the separate site deploy.
 - A stable install sees the update dialog on its next start (the app's
   update check reads GitHub releases/latest).
 - Dependabot alerts are computed against `main`; the ones already fixed on

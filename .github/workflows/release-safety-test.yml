@@ -1,0 +1,36 @@
+name: Stable release safety
+on:
+  pull_request:
+    branches: [main, Rawhide]
+    paths:
+      - '.github/workflows/cut-release.yml'
+      - '.github/workflows/release.yml'
+      - '.github/workflows/release-safety-test.yml'
+      - 'tools/stable-release.sh'
+      - 'tools/stable-release.test.cjs'
+  push:
+    branches: [main, Rawhide]
+    paths:
+      - '.github/workflows/cut-release.yml'
+      - '.github/workflows/release.yml'
+      - '.github/workflows/release-safety-test.yml'
+      - 'tools/stable-release.sh'
+      - 'tools/stable-release.test.cjs'
+
+# Tests execute offline with a command recorder, no release write privileges.
+permissions:
+  contents: read
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+jobs:
+  release-safety:
+    name: Release staging contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Test stable release scripts
+        run: |
+          bash -n tools/stable-release.sh
+          node --test tools/stable-release.test.cjs
