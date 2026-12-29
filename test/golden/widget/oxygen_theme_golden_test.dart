@@ -69,7 +69,7 @@ void main() {
       for (final fill in OxygenChrome.actionGradient(p, mode.brightness).colors) {
         expect(contrastRatio(p.onAccent, fill), greaterThanOrEqualTo(4.5));
       }
-      for (final ground in [...OxygenChrome.skyGradient(p, mode.brightness).colors, ...OxygenChrome.metalGradient(p, mode.brightness).colors]) {
+      for (final ground in [...OxygenChrome.skyGradient(p, mode.brightness).colors, ...OxygenChrome.panelGradient(p, mode.brightness, base: p.surface).colors]) {
         expect(contrastRatio(p.textSecondary, ground), greaterThanOrEqualTo(4.5));
         expect(contrastRatio(p.amber, ground), greaterThanOrEqualTo(4.5));
       }
