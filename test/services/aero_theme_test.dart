@@ -19,7 +19,7 @@ void main() {
     final a = await reload();
     expect(a.theme, AppThemeId.porch);
     expect(a.ambientScene, AmbientScene.off);
-    expect(AppThemeId.values.length, 9);
+    expect(AppThemeId.values.length, 10);
     await a.setTheme(AppThemeId.aero);
     expect(a.ambientScene, AmbientScene.off);
     await a.setMode(AppThemeMode.light);
@@ -42,8 +42,8 @@ void main() {
     await a.setTheme(AppThemeId.aero);
     final wire = webThemeWire(a);
     final gallery = themeGalleryWire(a);
-    expect(gallery.length, 9);
-    expect(gallery.last['key'], 'aero');
+    expect(gallery.length, 10);
+    expect(gallery[8]['key'], 'aero');
     expect(wire['chrome'], 'aero');
     expect(AeroChrome.panelGradient(a.resolvedPalettes().dark, Brightness.dark).colors.first.a, lessThan(1));
     for (final mode in Brightness.values) {
@@ -55,7 +55,7 @@ void main() {
       expect(map, containsPair('chat-ai-text', WebThemeTokens.css(p.chat.aiText)));
       expect(contrastRatio(p.chat.userText, p.chat.userBubble), greaterThanOrEqualTo(4.5));
       expect(contrastRatio(p.chat.aiText, p.chat.aiBubble), greaterThanOrEqualTo(4.5));
-      expect(gallery.last[mode.name], containsPair('aero-skyline', tokens['aero-skyline']));
+      expect(gallery[8][mode.name], containsPair('aero-skyline', tokens['aero-skyline']));
       final skyline = Uri.decodeComponent(map['aero-skyline']!);
       expect(skyline, contains('<rect'));
       expect(skyline, isNot(contains('<animate')));

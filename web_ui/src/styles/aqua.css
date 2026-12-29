@@ -1,0 +1,72 @@
+/* Copyright (C) 2026 Front Porch AI — SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Optional opaque Aqua. Shared native-derived pearl, graphite, stripe and
+   jewel tokens. No logos, external assets, rain, blur, or animated pulsing. */
+:root[data-theme-chrome="aqua"] .app-shell {
+  background-image: var(--aqua-stripes), var(--aqua-sky);
+}
+:root[data-theme-chrome="aqua"] :is(.side-nav, .app-header, .chat-header, .settings-tabs) {
+  background-image: var(--aqua-stripes), var(--aqua-surface);
+  border-color: var(--aqua-edge);
+}
+:root[data-theme-chrome="aqua"] :is(.chat-sidebar-drawer, .chat-sidebar, .chat-aside, .sessions-drawer, .settings-drawer, .chat-input) {
+  background-image: var(--aqua-surface);
+  border-color: var(--aqua-edge);
+}
+:root[data-theme-chrome="aqua"] :is(.lib-card, .card, .settings-group-card, .wide-card, .insight-section) {
+  background-image: var(--aqua-card);
+  border-color: var(--aqua-edge);
+}
+:root[data-theme-chrome="aqua"] .lib-art { background-color: transparent; }
+:root[data-theme-chrome="aqua"] .modal {
+  background-color: var(--surface);
+  border-color: var(--aqua-edge);
+}
+:root[data-theme-chrome="aqua"] :is(button.primary, .mode-seg-btn.selected, .side-nav .nav-item.active):not(:disabled):not(.danger) {
+  background-image: var(--aqua-action);
+  border-color: var(--aqua-edge);
+  color: var(--aqua-jewel-ink);
+  border-radius: calc(22px * var(--radius-scale));
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--aqua-edge) 40%, transparent);
+}
+:root[data-theme-chrome="aqua"] :is(button.ghost, .mode-seg-btn:not(.selected)):not(:disabled):not(.danger) {
+  background-image: var(--aqua-control);
+  border-color: var(--aqua-edge);
+  color: var(--text);
+  border-radius: calc(20px * var(--radius-scale));
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--aqua-edge) 40%, transparent);
+}
+:root[data-theme-chrome="aqua"] :is(.lib-card:hover, .lib-card.drop-over) { border-color: var(--accent); }
+
+/* Original Cheetah/Jaguar-style toolkit and inset reading fields. Retain
+   existing layout/padding and keep the composer overlay transparent. */
+:root[data-theme-chrome="aqua"] .search-row {
+  background-image: var(--aqua-stripes), var(--aqua-surface);
+  border-radius: var(--radius);
+  box-shadow: inset 0 1px 1px var(--aqua-edge);
+}
+:root[data-theme-chrome="aqua"] :is(input.search, select.sort-select, .chat-input .composer-backdrop) {
+  background-color: var(--card);
+  border-color: var(--aqua-edge);
+  border-radius: calc(20px * var(--radius-scale));
+  box-shadow: inset 0 1px 3px color-mix(in srgb, var(--aqua-edge) 45%, transparent);
+}
+:root[data-theme-chrome="aqua"] input.search::placeholder { color: var(--muted); }
+:root[data-theme-chrome="aqua"] .chat-input .composer-input {
+  border-radius: calc(20px * var(--radius-scale));
+}
+:root[data-theme-chrome="aqua"] .lib-card {
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--aqua-edge) 30%, transparent);
+}
+:root[data-theme-chrome="aqua"] .home-mode-toggle {
+  background-image: var(--aqua-control);
+  border-color: var(--aqua-edge);
+  border-radius: calc(20px * var(--radius-scale));
+}
+:root[data-theme-chrome="aqua"] .home-mode-toggle .mode-btn {
+  border-radius: calc(20px * var(--radius-scale));
+}
+:root[data-theme-chrome="aqua"] .home-mode-toggle .mode-btn.active {
+  background-image: var(--aqua-action);
+  border-color: var(--aqua-edge);
+  color: var(--aqua-jewel-ink);
+}

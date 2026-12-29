@@ -50,13 +50,13 @@ class SettingsGroupCard extends StatelessWidget {
     return Padding(
       padding: margin ?? EdgeInsets.zero,
       child: Material(
-        color: AeroChrome.enabled(context) ? Colors.transparent : AppColors.cardOf(context),
+        color: ThemeChrome.enabled(context) ? Colors.transparent : AppColors.cardOf(context),
         shape: RoundedRectangleBorder(
           borderRadius: borderRadius,
           side: BorderSide(color: borderColor),
         ),
         clipBehavior: Clip.antiAlias,
-        child: AeroChrome.paneFill(context, Padding(
+        child: ThemeChrome.paneFill(context, Padding(
           padding: padding,
           child: SizedBox(
             width: double.infinity,

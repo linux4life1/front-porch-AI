@@ -22,7 +22,7 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/pages/home/widgets/toolbar/toolbar.dart';
-import 'package:front_porch_ai/ui/theme/app_colors.dart';
+import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/character_card_grid.dart' show FolderDialogAction;
 
 export 'package:front_porch_ai/ui/pages/home/widgets/toolbar/library_selection_actions.dart';
@@ -221,7 +221,7 @@ class HomeGridToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    return ThemeChrome.toolbar(context, Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -256,6 +256,6 @@ class HomeGridToolbar extends StatelessWidget {
           );
         },
       ),
-    );
+    ));
   }
 }

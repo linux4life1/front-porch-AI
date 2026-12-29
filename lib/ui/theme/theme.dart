@@ -11,6 +11,8 @@
 export 'accent_colors.dart';
 export 'accent_fit.dart';
 export 'aero_chrome.dart';
+export 'aqua_chrome.dart';
+export 'theme_chrome.dart';
 export 'accent_swatches.dart';
 export 'app_colors.dart';
 export 'app_corners.dart';

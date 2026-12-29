@@ -17,7 +17,7 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'package:flutter/material.dart';
-import 'package:front_porch_ai/ui/theme/app_colors.dart';
+import 'package:front_porch_ai/ui/theme/theme.dart';
 
 class SidebarNavigationItem extends StatelessWidget {
   final IconData icon;
@@ -29,26 +29,30 @@ class SidebarNavigationItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final aquaSelected = isSelected && ThemeChrome.isAqua(context);
+    final ink = aquaSelected ? AquaChrome.jewelInk(AppPalette.of(context)) : isSelected ? AppColors.textPrimary(context) : AppColors.textSecondary(context);
+    final radius = aquaSelected ? AppCorners.of(context).circular(22) : BorderRadius.circular(8);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 4.0),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: radius,
         child: Container(
           decoration: BoxDecoration(
-            color: isSelected ? AppColors.navigationSelectionOf(context) : Theme.of(context).colorScheme.surface.withValues(alpha: 0),
-            borderRadius: BorderRadius.circular(8),
+            color: aquaSelected ? null : isSelected ? AppColors.navigationSelectionOf(context) : Theme.of(context).colorScheme.surface.withValues(alpha: 0),
+            gradient: aquaSelected ? AquaChrome.actionGradient(AppPalette.of(context), Theme.of(context).brightness) : null,
+            borderRadius: radius,
           ),
           padding: const EdgeInsets.symmetric(vertical: 12.0, horizontal: 12.0),
           child: Row(
             children: [
-              Icon(icon, color: isSelected ? AppColors.textPrimary(context) : AppColors.textSecondary(context), size: 22),
+              Icon(icon, color: ink, size: 22),
               const SizedBox(width: 12),
               Flexible(
                 child: Text(
                   label,
                   style: TextStyle(
-                    color: isSelected ? AppColors.textPrimary(context) : AppColors.textSecondary(context),
+                    color: ink,
                     fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
                   ),
                   overflow: TextOverflow.ellipsis,

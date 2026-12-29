@@ -48,7 +48,7 @@ class ThemePreviewCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SizedBox(height: 64, child: _MiniChat(palette: palette, aero: theme == AppThemeId.aero)),
+              SizedBox(height: 64, child: _MiniChat(palette: palette, chrome: theme.palettes.chrome)),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                 child: LayoutBuilder(
@@ -77,8 +77,10 @@ class ThemePreviewCard extends StatelessWidget {
 }
 
 class _MiniChat extends StatelessWidget {
-  const _MiniChat({required this.palette, required this.aero});
-  final bool aero;
+  const _MiniChat({required this.palette, required this.chrome});
+  final AppChrome chrome;
+  bool get aero => chrome == AppChrome.aero;
+  bool get aqua => chrome == AppChrome.aqua;
 
   final AppPalette palette;
 
@@ -91,7 +93,7 @@ class _MiniChat extends StatelessWidget {
         widthFactor: widthFactor,
         child: Container(
           height: 9,
-          decoration: BoxDecoration(color: aero && color == palette.amber ? null : color, gradient: aero && color == palette.amber ? AeroChrome.actionGradient(palette, brightness) : null, borderRadius: BorderRadius.circular(5)),
+          decoration: BoxDecoration(color: (aero || aqua) && color == palette.amber ? null : color, gradient: color == palette.amber ? (aero ? AeroChrome.actionGradient(palette, brightness) : aqua ? AquaChrome.actionGradient(palette, brightness) : null) : null, borderRadius: BorderRadius.circular(5)),
         ),
       ),
     );
@@ -101,14 +103,14 @@ class _MiniChat extends StatelessWidget {
         Container(
           width: 14,
           decoration: BoxDecoration(
-            color: aero ? null : palette.surface,
-            gradient: aero ? AeroChrome.panelGradient(palette, brightness, base: palette.surface) : null,
+            color: aero || aqua ? null : palette.surface,
+            gradient: aero ? AeroChrome.panelGradient(palette, brightness, base: palette.surface) : aqua ? AquaChrome.metalGradient(palette, brightness, base: palette.surface) : null,
             border: Border(right: BorderSide(color: palette.border)),
           ),
         ),
         Expanded(
           child: Container(
-            color: aero ? Colors.transparent : palette.background,
+            color: aero || aqua ? Colors.transparent : palette.background,
             padding: const EdgeInsets.all(8),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -122,6 +124,6 @@ class _MiniChat extends StatelessWidget {
         ),
       ],
     );
-    return aero ? AeroChrome.previewSky(palette, brightness, mini, soften: false) : mini;
+    return aero ? AeroChrome.previewSky(palette, brightness, mini, soften: false) : aqua ? AquaChrome.sky(palette, brightness, mini) : mini;
   }
 }

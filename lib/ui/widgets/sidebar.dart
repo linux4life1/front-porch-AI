@@ -61,10 +61,10 @@ class Sidebar extends StatelessWidget {
     final appState = Provider.of<AppState>(context);
     final theme = Theme.of(context);
 
-    return AeroChrome.frostPane(context, Container(
+    return ThemeChrome.frostPane(context, Container(
       width: sidebarWidthFor(context, labels),
-      decoration: AeroChrome.panel(context, base: AeroChrome.enabled(context) ? AppColors.surfaceOf(context) : AppColors.backgroundOf(context), border: AeroChrome.enabled(context) ? Border(right: BorderSide(color: AeroChrome.edge(AppPalette.of(context), theme.brightness))) : null),
-      child: Column(
+      decoration: ThemeChrome.panel(context, base: ThemeChrome.enabled(context) ? AppColors.surfaceOf(context) : AppColors.backgroundOf(context), border: ThemeChrome.enabled(context) ? Border(right: BorderSide(color: ThemeChrome.edge(context))) : null),
+      child: ThemeChrome.texture(context, Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
@@ -280,7 +280,7 @@ class Sidebar extends StatelessWidget {
             ),
           ),
         ],
-      ),
+      )),
     ));
   }
 }

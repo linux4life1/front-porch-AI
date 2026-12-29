@@ -171,7 +171,7 @@ class ChatInputBar extends StatelessWidget {
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-            decoration: AeroChrome.panel(context,
+            decoration: ThemeChrome.panel(context,
               base: AppColors.surfaceContainerOf(context),
               border: Border(top: BorderSide(color: AppColors.borderOf(context).withValues(alpha: 0.35))),
             ),

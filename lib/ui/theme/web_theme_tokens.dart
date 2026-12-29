@@ -20,6 +20,7 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 import 'aero_chrome.dart';
+import 'aqua_chrome.dart';
 import 'app_palette.dart';
 import 'studio_colors.dart';
 
@@ -28,9 +29,9 @@ class WebThemeTokens {
 
   static Map<String, Object> wire(AppThemePalettes palettes, {required bool isDark}) => {
     'mode': isDark ? 'dark' : 'light',
-    if (palettes.chrome == AppChrome.aero) 'chrome': 'aero',
-    'dark': {...resolve(palettes.dark, Brightness.dark), if (palettes.chrome == AppChrome.aero) ...aero(palettes.dark, Brightness.dark)},
-    'light': {...resolve(palettes.light, Brightness.light), if (palettes.chrome == AppChrome.aero) ...aero(palettes.light, Brightness.light)},
+    if (palettes.chrome != AppChrome.flat) 'chrome': palettes.chrome.name,
+    'dark': {...resolve(palettes.dark, Brightness.dark), if (palettes.chrome == AppChrome.aero) ...aero(palettes.dark, Brightness.dark), if (palettes.chrome == AppChrome.aqua) ...aqua(palettes.dark, Brightness.dark)},
+    'light': {...resolve(palettes.light, Brightness.light), if (palettes.chrome == AppChrome.aero) ...aero(palettes.light, Brightness.light), if (palettes.chrome == AppChrome.aqua) ...aqua(palettes.light, Brightness.light)},
   };
 
   /// Native geometry and gradient stops are the wire source of truth.
@@ -58,6 +59,32 @@ class WebThemeTokens {
       'on-accent': css(p.onAccent),
       // Unpinned text must follow the same mode-specific bubble ink as native.
       // The web's inline custom chat colours still override these root tokens.
+      'chat-user-text': css(p.chat.userText),
+      'chat-ai-text': css(p.chat.aiText),
+    };
+  }
+
+  /// Aqua shares the exact original native stops and stripe geometry, with
+  /// compact CSS tokens rather than a bitmap or SVG wallpaper.
+  static Map<String, String> aqua(AppPalette p, Brightness brightness) {
+    String gradient(LinearGradient g) => 'linear-gradient(to bottom, ${[
+      for (var i = 0; i < g.colors.length; i++) '${css(g.colors[i])} ${(g.stops![i] * 100).toStringAsFixed(2)}%',
+    ].join(', ')})';
+    final stripe = css(AquaChrome.stripeInk(p, brightness));
+    final width = AquaChrome.stripeThickness;
+    final period = AquaChrome.stripePeriod;
+    return {
+      'aqua-sky': gradient(AquaChrome.skyGradient(p, brightness)),
+      'aqua-stripes': 'repeating-linear-gradient(to bottom, $stripe 0px, $stripe ${width}px, transparent ${width}px, transparent ${period}px)',
+      'aqua-card': gradient(AquaChrome.panelGradient(p, brightness, base: p.card)),
+      'aqua-surface': gradient(AquaChrome.metalGradient(p, brightness, base: p.surface)),
+      'aqua-container': gradient(AquaChrome.metalGradient(p, brightness, base: p.surfaceContainer)),
+      'aqua-control': gradient(AquaChrome.neutralGradient(p, brightness)),
+      'aqua-sheen': gradient(AquaChrome.actionSheen(p, brightness)),
+      'aqua-action': gradient(AquaChrome.actionGradient(p, brightness)),
+      'aqua-jewel-ink': css(AquaChrome.jewelInk(p)),
+      'aqua-edge': css(AquaChrome.edge(p, brightness)),
+      'on-accent': css(p.onAccent),
       'chat-user-text': css(p.chat.userText),
       'chat-ai-text': css(p.chat.aiText),
     };
