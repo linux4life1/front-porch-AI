@@ -162,7 +162,7 @@ class _SettingsPageState extends State<SettingsPage> {
             appBar: AppBar(
               title: Text('Settings', style: theme.textTheme.titleLarge),
               backgroundColor: AppColors.backgroundOf(context).withValues(alpha: 0),
-              flexibleSpace: AeroChrome.enabled(context) ? DecoratedBox(decoration: AeroChrome.panel(context, base: AppColors.surfaceOf(context))) : null,
+              flexibleSpace: ThemeChrome.enabled(context) ? ThemeChrome.header(context, AppColors.surfaceOf(context)) : null,
               elevation: 0,
               iconTheme: theme.iconTheme,
               bottom: TabBar(

@@ -136,18 +136,21 @@ class CharacterGridCard extends StatelessWidget {
     final isSelectedCard = selectedCharacterIds.contains(stringId);
 
     return Card(
-      color: AeroChrome.enabled(context) ? Colors.transparent : AppColors.cardOf(context),
+      color: ThemeChrome.enabled(context) ? Colors.transparent : AppColors.cardOf(context),
       clipBehavior: Clip.antiAlias,
+      elevation: ThemeChrome.isAqua(context) ? 1 : null,
+      shadowColor: ThemeChrome.isAqua(context) ? AppColors.borderOf(context).withValues(alpha: .30) : null,
+      surfaceTintColor: ThemeChrome.isAqua(context) ? Colors.transparent : null,
       shape: RoundedRectangleBorder(
         borderRadius: AppCorners.of(context).circular(16),
         side: BorderSide(
-          color: isSelectedCard ? AppColors.porchTerracottaOf(context) : (AeroChrome.enabled(context) ? AeroChrome.edge(AppPalette.of(context), Theme.of(context).brightness) : AppColors.borderOf(context).withValues(alpha: 0.3)),
+          color: isSelectedCard ? AppColors.porchTerracottaOf(context) : (ThemeChrome.enabled(context) ? ThemeChrome.edge(context) : AppColors.borderOf(context).withValues(alpha: 0.3)),
           width: isSelectedCard ? 2.5 : 1,
         ),
       ),
       child: Stack(
         children: [
-          if (AeroChrome.enabled(context)) Positioned.fill(child: IgnorePointer(child: Ink(decoration: AeroChrome.panel(context, base: AppColors.cardOf(context))))),
+          if (ThemeChrome.enabled(context)) Positioned.fill(child: IgnorePointer(child: Ink(decoration: ThemeChrome.panel(context, base: AppColors.cardOf(context))))),
           Positioned.fill(
             child: InkWell(
               onTap: () async {

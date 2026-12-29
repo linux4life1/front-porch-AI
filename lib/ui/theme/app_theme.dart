@@ -21,6 +21,7 @@ import 'package:flutter/material.dart';
 import 'app_corners.dart';
 import 'app_palette.dart';
 import 'aero_chrome.dart';
+import 'aqua_chrome.dart';
 import 'appearance_options.dart';
 
 class AppTheme {
@@ -44,11 +45,26 @@ class AppTheme {
     final isDark = brightness == Brightness.dark;
     final palette = isDark ? palettes.dark : palettes.light;
     final shapes = _CornerShapes.of(corners);
-    ButtonStyle? aeroButton(ButtonStyle? original) => palettes.chrome == AppChrome.aero
-        ? (original ?? const ButtonStyle()).copyWith(foregroundBuilder: (context, states, child) => states.contains(WidgetState.disabled)
+    ButtonStyle? chromeButton(ButtonStyle? original) {
+      if (palettes.chrome == AppChrome.flat) return original;
+      final base = original ?? const ButtonStyle();
+      if (palettes.chrome == AppChrome.aqua) {
+        return base.copyWith(
+          shape: base.shape ?? WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(22 * corners.scale))),
+          backgroundColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.disabled) ? null : AquaChrome.jewelFill(palette)),
+          foregroundColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.disabled) ? null : AquaChrome.jewelInk(palette)),
+          // Flutter's backgroundBuilder is the entire clipped Material button,
+          // unlike foregroundBuilder which covers only the inset label.
+          backgroundBuilder: (context, states, child) => states.contains(WidgetState.disabled)
               ? child ?? const SizedBox.shrink()
-              : DecoratedBox(decoration: BoxDecoration(gradient: AeroChrome.actionSheen(palette, brightness)), child: child))
-        : original;
+              : DecoratedBox(decoration: BoxDecoration(gradient: AquaChrome.actionSheen(palette, brightness)), child: child),
+        );
+      }
+      // Preserve the existing Aero definition unchanged.
+      return base.copyWith(foregroundBuilder: (context, states, child) => states.contains(WidgetState.disabled)
+          ? child ?? const SizedBox.shrink()
+          : DecoratedBox(decoration: BoxDecoration(gradient: AeroChrome.actionSheen(palette, brightness)), child: child));
+    }
     return ThemeData(
       brightness: brightness,
       colorScheme: ColorScheme.fromSeed(
@@ -57,13 +73,20 @@ class AppTheme {
       ).copyWith(primary: palette.amber, onPrimary: palette.onAccent, surface: palette.surface),
       scaffoldBackgroundColor: palette.background,
       cardColor: palette.card,
+      inputDecorationTheme: palettes.chrome == AppChrome.aqua ? InputDecorationThemeData(
+        filled: true,
+        fillColor: palette.card,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(20 * corners.scale), borderSide: BorderSide(color: palette.border)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(20 * corners.scale), borderSide: BorderSide(color: palette.border)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(20 * corners.scale), borderSide: BorderSide(color: palette.amber, width: 1.5)),
+      ) : null,
       textTheme: _baseTextTheme.apply(fontFamily: font.fontFamily, bodyColor: palette.textPrimary, displayColor: palette.textPrimary),
       cardTheme: shapes?.card,
       dialogTheme: shapes?.dialog,
       chipTheme: shapes?.chip,
       popupMenuTheme: shapes?.menu,
-      filledButtonTheme: palettes.chrome == AppChrome.aero ? FilledButtonThemeData(style: aeroButton(shapes?.filled.style)) : shapes?.filled,
-      elevatedButtonTheme: palettes.chrome == AppChrome.aero ? ElevatedButtonThemeData(style: aeroButton(shapes?.elevated.style)) : shapes?.elevated,
+      filledButtonTheme: palettes.chrome != AppChrome.flat ? FilledButtonThemeData(style: chromeButton(shapes?.filled.style)) : shapes?.filled,
+      elevatedButtonTheme: palettes.chrome != AppChrome.flat ? ElevatedButtonThemeData(style: chromeButton(shapes?.elevated.style)) : shapes?.elevated,
       outlinedButtonTheme: shapes?.outlined,
       textButtonTheme: shapes?.text,
       extensions: [palettes, AppCorners(corners)],

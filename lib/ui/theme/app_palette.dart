@@ -260,7 +260,7 @@ class AppPalette {
   int get hashCode => Object.hashAll(_roles);
 }
 
-enum AppChrome { flat, aero }
+enum AppChrome { flat, aero, aqua }
 
 @immutable
 class AppThemePalettes extends ThemeExtension<AppThemePalettes> {
