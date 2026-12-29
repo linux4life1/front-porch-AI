@@ -18,7 +18,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final a = await reload();
     expect(a.theme, AppThemeId.porch);
-    expect(AppThemeId.values.length, 10);
+    expect(AppThemeId.values.length, 11);
     expect(AppThemeId.values[8], AppThemeId.aero);
     expect(AppThemeId.values[9], AppThemeId.aqua);
     await a.setMode(AppThemeMode.system);
@@ -45,7 +45,7 @@ void main() {
     final wire = webThemeWire(a);
     final gallery = themeGalleryWire(a);
     expect(wire['chrome'], 'aqua');
-    expect(gallery.last['key'], 'aqua');
+    expect(gallery[9]['key'], 'aqua');
     for (final mode in Brightness.values) {
       final p = mode == Brightness.dark ? a.resolvedPalettes().dark : a.resolvedPalettes().light;
       final map = wire[mode.name] as Map<String, String>;
@@ -58,7 +58,7 @@ void main() {
       expect(map, containsPair('aqua-jewel-ink', WebThemeTokens.css(AquaChrome.jewelInk(p))));
       expect(map, containsPair('chat-user-text', WebThemeTokens.css(p.chat.userText)));
       expect(map, containsPair('chat-ai-text', WebThemeTokens.css(p.chat.aiText)));
-      expect(gallery.last[mode.name], containsPair('aqua-action', tokens['aqua-action']));
+      expect(gallery[9][mode.name], containsPair('aqua-action', tokens['aqua-action']));
     }
     await a.setTheme(AppThemeId.porch);
     expect(webThemeWire(a).containsKey('chrome'), isFalse);

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'app_palette.dart';
 import 'aero_chrome.dart';
 import 'aqua_chrome.dart';
+import 'oxygen_chrome.dart';
 import 'app_corners.dart';
 
 /// Dispatch only appearance; flat and Aero retain their original rendering.
@@ -12,9 +13,13 @@ class ThemeChrome {
   static AppChrome of(BuildContext context) => Theme.of(context).extension<AppThemePalettes>()?.chrome ?? AppChrome.flat;
   static bool enabled(BuildContext context) => of(context) != AppChrome.flat;
   static bool isAqua(BuildContext context) => of(context) == AppChrome.aqua;
+  static bool isOxygen(BuildContext context) => of(context) == AppChrome.oxygen;
+  static bool isEmbossed(BuildContext context) => isAqua(context) || isOxygen(context);
   static bool isAero(BuildContext context) => of(context) == AppChrome.aero;
 
-  static BoxDecoration panel(BuildContext context, {Color? base, BorderRadiusGeometry? radius, BoxBorder? border}) => isAqua(context)
+  static BoxDecoration panel(BuildContext context, {Color? base, BorderRadiusGeometry? radius, BoxBorder? border}) => isOxygen(context)
+      ? BoxDecoration(gradient: OxygenChrome.panelGradient(AppPalette.of(context), Theme.of(context).brightness, base: base), borderRadius: radius, border: border)
+      : isAqua(context)
       ? BoxDecoration(gradient: _aquaPanel(context, base), borderRadius: radius, border: border)
       : AeroChrome.panel(context, base: base, radius: radius, border: border);
 
@@ -27,18 +32,22 @@ class ThemeChrome {
   }
 
   static OutlineInputBorder fieldBorder(BuildContext context, {bool focused = false}) => OutlineInputBorder(
-    borderRadius: AppCorners.of(context).circular(20),
+    borderRadius: AppCorners.of(context).circular(isOxygen(context) ? 7 : 20),
     borderSide: BorderSide(color: focused ? AppPalette.of(context).amber : edge(context), width: focused ? 1.5 : 1),
   );
 
-  static Color edge(BuildContext context) => isAqua(context)
+  static Color edge(BuildContext context) => isOxygen(context)
+      ? OxygenChrome.edge(AppPalette.of(context), Theme.of(context).brightness)
+      : isAqua(context)
       ? AquaChrome.edge(AppPalette.of(context), Theme.of(context).brightness)
       : AeroChrome.edge(AppPalette.of(context), Theme.of(context).brightness);
 
-  static Widget paneFill(BuildContext context, Widget child, {Color? base}) => isAqua(context) ? Ink(decoration: panel(context, base: base), child: child) : AeroChrome.paneFill(context, child, base: base);
+  static Widget paneFill(BuildContext context, Widget child, {Color? base}) => isEmbossed(context) ? Ink(decoration: panel(context, base: base), child: child) : AeroChrome.paneFill(context, child, base: base);
   static Widget frostPane(BuildContext context, Widget child) => AeroChrome.frostPane(context, child);
 
-  static Widget sky(BuildContext context, Widget child) => isAqua(context)
+  static Widget sky(BuildContext context, Widget child) => isOxygen(context)
+      ? OxygenChrome.sky(AppPalette.of(context), Theme.of(context).brightness, child)
+      : isAqua(context)
       ? AquaChrome.sky(AppPalette.of(context), Theme.of(context).brightness, child)
       : AeroChrome.sky(context, child);
 
@@ -47,23 +56,23 @@ class ThemeChrome {
       : child;
 
   static ButtonStyle? neutralButtonStyle(BuildContext context) {
-    if (!isAqua(context)) return null;
+    if (!isEmbossed(context)) return null;
     final p = AppPalette.of(context);
     return ButtonStyle(
-      shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: AppCorners.of(context).circular(20))),
+      shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: AppCorners.of(context).circular(isOxygen(context) ? 7 : 20))),
       backgroundColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.disabled) ? Colors.transparent : p.surfaceContainer),
-      side: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.disabled) ? BorderSide.none : BorderSide(color: p.border)),
+      side: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.disabled) ? BorderSide.none : BorderSide(color: isOxygen(context) && states.contains(WidgetState.focused) ? p.amber : p.border)),
       foregroundColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.disabled) ? null : p.textPrimary),
       backgroundBuilder: (context, states, child) => states.contains(WidgetState.disabled)
           ? child ?? const SizedBox.shrink()
-          : DecoratedBox(decoration: BoxDecoration(gradient: AquaChrome.neutralGradient(p, Theme.of(context).brightness)), child: child),
+          : DecoratedBox(decoration: BoxDecoration(gradient: isOxygen(context) ? OxygenChrome.panelGradient(p, Theme.of(context).brightness, base: p.surfaceContainer) : AquaChrome.neutralGradient(p, Theme.of(context).brightness)), child: child),
     );
   }
 
   static Widget toolbar(BuildContext context, Widget child) {
     final style = neutralButtonStyle(context);
     return style == null ? child : DecoratedBox(
-      decoration: BoxDecoration(gradient: AquaChrome.metalGradient(AppPalette.of(context), Theme.of(context).brightness), border: Border(bottom: BorderSide(color: edge(context)))),
+      decoration: BoxDecoration(gradient: isOxygen(context) ? OxygenChrome.panelGradient(AppPalette.of(context), Theme.of(context).brightness, base: AppPalette.of(context).surface) : AquaChrome.metalGradient(AppPalette.of(context), Theme.of(context).brightness), border: Border(bottom: BorderSide(color: edge(context)))),
       child: IconButtonTheme(data: IconButtonThemeData(style: style), child: child),
     );
   }

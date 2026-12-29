@@ -19,7 +19,7 @@ void main() {
     final a = await reload();
     expect(a.theme, AppThemeId.porch);
     expect(a.ambientScene, AmbientScene.off);
-    expect(AppThemeId.values.length, 10);
+    expect(AppThemeId.values.length, 11);
     await a.setTheme(AppThemeId.aero);
     expect(a.ambientScene, AmbientScene.off);
     await a.setMode(AppThemeMode.light);
@@ -42,7 +42,7 @@ void main() {
     await a.setTheme(AppThemeId.aero);
     final wire = webThemeWire(a);
     final gallery = themeGalleryWire(a);
-    expect(gallery.length, 10);
+    expect(gallery.length, 11);
     expect(gallery[8]['key'], 'aero');
     expect(wire['chrome'], 'aero');
     expect(AeroChrome.panelGradient(a.resolvedPalettes().dark, Brightness.dark).colors.first.a, lessThan(1));

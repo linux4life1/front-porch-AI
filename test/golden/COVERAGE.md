@@ -87,3 +87,6 @@ The ninth theme shares native palette, static skyline geometry, pane and action 
 
 ### Optional Aqua chrome
 The tenth theme shares opaque native-derived pearl/graphite gradients, original static pinstripes and jewel action controls with WebUI. Targeted Aqua production library, picker, chat header/message bubbles and WarmDialog fixtures live in `aqua_theme_golden_test.dart`. The independent Aqua addition in `web_ui/e2e/visual/visual.spec.ts` exercises the real host picker/reload, library/chat light and dark, folder prompt and narrow picker, including actual computed bubble ink and static CSS texture. Old Aero remains ninth, unchanged except the adjacent new gallery card.
+
+### Optional Oxygen chrome
+The eleventh theme shares opaque satin gradients, focus and recessed controls with WebUI. New Oxygen production library, picker, chat header/message bubbles, folder dialog and full actual canvas-stop weather contrast matrix are covered by `oxygen_theme_golden_test.dart`. Independent real-host Oxygen visual case exercises persisted picker, wide/phone library and chat both modes, native-derived bubble ink, compact focus and no repeated texture or backdrop blur. Earlier Aero and Aqua remain ninth and tenth.

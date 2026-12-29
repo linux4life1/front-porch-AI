@@ -91,6 +91,7 @@ class _ModeButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final amber = studio ? StudioColors.amberOf(context) : AppColors.porchAmberOf(context);
     final idle = studio ? StudioColors.mutedOf(context) : AppColors.textSecondary(context);
+    final oxygenSelected = !studio && isActive && ThemeChrome.isOxygen(context);
     final aquaSelected = !studio && isActive && ThemeChrome.isAqua(context);
     final radius = !studio && ThemeChrome.isAqua(context) ? AppCorners.of(context).circular(20) : BorderRadius.circular(10);
     final child = InkWell(
@@ -99,8 +100,8 @@ class _ModeButton extends StatelessWidget {
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: showLabel ? 16 : 10, vertical: 8),
         decoration: BoxDecoration(
-          color: aquaSelected ? null : isActive ? amber.withValues(alpha: 0.15) : Colors.transparent,
-          gradient: aquaSelected ? AquaChrome.actionGradient(AppPalette.of(context), Theme.of(context).brightness) : null,
+          color: aquaSelected || oxygenSelected ? null : isActive ? amber.withValues(alpha: 0.15) : Colors.transparent,
+          gradient: aquaSelected ? AquaChrome.actionGradient(AppPalette.of(context), Theme.of(context).brightness) : oxygenSelected ? OxygenChrome.selectionGradient(AppPalette.of(context), Theme.of(context).brightness) : null,
           borderRadius: radius,
           border: isActive ? Border.all(color: amber.withValues(alpha: 0.45)) : null,
         ),
