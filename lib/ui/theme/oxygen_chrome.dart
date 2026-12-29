@@ -18,9 +18,22 @@ class OxygenChrome {
   }
   static final _cache = <(AppPalette, Brightness, Color), LinearGradient>{};
   static LinearGradient panelGradient(AppPalette p, Brightness mode, {Color? base}) {
-    final fill = base ?? p.card;
+    final requested = base ?? p.card;
+    // Custom accent fitting checks the main palette grounds, not the
+    // separate raised container. Bring an unsafe bevel base toward the
+    // already fitted canvas before deriving any shadow/highlight stops.
+    var fill = requested;
+    if (!_reads(p, fill)) {
+      for (var step = 1; step <= 40; step++) {
+        final candidate = _mix(requested, p.background, step * .025);
+        if (_reads(p, candidate)) {
+          fill = candidate;
+          break;
+        }
+      }
+    }
     if (_cache.length >= 64) _cache.clear();
-    return _cache.putIfAbsent((p, mode, fill), () {
+    return _cache.putIfAbsent((p, mode, requested), () {
       final dark = mode == Brightness.dark;
       final top = _safe(p, fill, dark ? p.textPrimary : p.card, dark ? .10 : .68);
       final bottom = _safe(p, fill, dark ? p.background : p.border, dark ? .20 : .18);

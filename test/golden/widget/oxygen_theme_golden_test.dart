@@ -35,6 +35,9 @@ class _OxygenChat extends FakeChatService {
 void main() {
   setupPathProviderMock();
   test('Oxygen actual canvas stops keep AA through all weather peak variants', () {
+    var coveredCanvasCells = 0;
+    var fogPeaks = 0;
+    var cloudPeaks = 0;
     const dayparts = ['dawn', 'morning', 'late_morning', 'afternoon', 'evening', 'night'];
     for (final mode in oxygenModes) {
       final dark = mode.brightness == Brightness.dark;
@@ -45,6 +48,9 @@ void main() {
           for (final temp in TempBand.values) {
             final s = SceneSim.resolve(daypart: daypart, condition: condition, temp: temp, dark: dark);
             for (final base in canvas) {
+              coveredCanvasCells++;
+              if (s.effects.fog) fogPeaks++;
+              if (s.effects.clouds > 0) cloudPeaks++;
               final ground = s.compositeOver(base);
               final peaks = [ground, if (s.effects.clouds > 0) Color.alphaBlend(s.paints.cloud.withValues(alpha: s.paints.cloud.a * .75), ground), if (s.effects.fog) Color.alphaBlend(s.paints.fog.withValues(alpha: s.paints.fog.a * .5), ground)];
               for (final peak in peaks) {
@@ -55,6 +61,9 @@ void main() {
         }
       }
     }
+    expect(coveredCanvasCells, 2 * dayparts.length * WeatherCondition.values.length * TempBand.values.length * 4);
+    expect(fogPeaks, greaterThan(0));
+    expect(cloudPeaks, greaterThan(0));
   });
   testWidgets('production rail and character grid before/after optional Oxygen', (tester) async {
     final widget = await oxygenLibraryFixture(tester);
