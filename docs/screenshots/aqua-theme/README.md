@@ -14,3 +14,9 @@ controls and contrast, with the same theme tokens in both clients.
 
 See [historical reference note](../../design/aqua-theme-reference.md) for the
 Cheetah/Jaguar/Panther source screenshots and original design choices.
+
+The Aqua-specific (after) images were refreshed after preserving ambient-weather
+canvas contrast using the exact pinned [workflow 52413196051](https://github.com/linux4life1/front-porch-AI/actions/runs/52413196051),
+source commit `258a58c2776049ac2068b15a3995e25aa12fe16b`. Both jobs passed.
+The darker graphite canvas leaves headroom under bright weather fog; pearl
+light-mode ink is subtly deeper. Existing Porch before-images are unchanged.
