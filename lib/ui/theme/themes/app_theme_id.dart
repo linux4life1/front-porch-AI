@@ -20,6 +20,7 @@ import '../app_palette.dart';
 import 'evergreen_theme.dart';
 import 'aero_theme.dart';
 import 'aqua_theme.dart';
+import 'oxygen_theme.dart';
 import 'graphite_theme.dart';
 import 'harbor_theme.dart';
 import 'high_contrast_theme.dart';
@@ -37,7 +38,8 @@ enum AppThemeId {
   harbor('harbor', 'Harbor', 'Cool', 'Deep sea teal with coral.'),
   highContrast('high_contrast', 'High Contrast', 'AAA', 'Pure black or white, strongest contrast.'),
   aero('aero', 'Aero', 'Glass', 'Waifu Coder-inspired frosted glass and moonlit blue, without animated atmosphere.'),
-  aqua('aqua', 'Aqua', 'Pearl', 'Classic pearl pinstripes, brushed silver and candy-blue polished controls.');
+  aqua('aqua', 'Aqua', 'Pearl', 'Classic pearl pinstripes, brushed silver and candy-blue polished controls.'),
+  oxygen('oxygen', 'Oxygen', 'Satin', 'Silver satin, embossed graphite and blue focus inspired by KDE 4.');
 
   const AppThemeId(this.key, this.label, this.tag, this.blurb);
 
@@ -58,6 +60,7 @@ enum AppThemeId {
     highContrast => highContrastTheme,
     aero => aeroTheme,
     aqua => aquaTheme,
+    oxygen => oxygenTheme,
   };
 
   static AppThemeId fromKey(String? key) => values.firstWhere((t) => t.key == key, orElse: () => porch);

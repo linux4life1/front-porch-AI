@@ -29,9 +29,13 @@ class SidebarNavigationItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final oxygen = ThemeChrome.isOxygen(context);
+    final oxygenSelected = isSelected && oxygen;
+    final p = AppPalette.of(context);
+    final mode = Theme.of(context).brightness;
     final aquaSelected = isSelected && ThemeChrome.isAqua(context);
     final ink = aquaSelected ? AquaChrome.jewelInk(AppPalette.of(context)) : isSelected ? AppColors.textPrimary(context) : AppColors.textSecondary(context);
-    final radius = aquaSelected ? AppCorners.of(context).circular(22) : BorderRadius.circular(8);
+    final radius = aquaSelected ? AppCorners.of(context).circular(22) : oxygen ? AppCorners.of(context).circular(7) : BorderRadius.circular(8);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 4.0),
       child: InkWell(
@@ -39,14 +43,15 @@ class SidebarNavigationItem extends StatelessWidget {
         borderRadius: radius,
         child: Container(
           decoration: BoxDecoration(
-            color: aquaSelected ? null : isSelected ? AppColors.navigationSelectionOf(context) : Theme.of(context).colorScheme.surface.withValues(alpha: 0),
-            gradient: aquaSelected ? AquaChrome.actionGradient(AppPalette.of(context), Theme.of(context).brightness) : null,
+            color: aquaSelected || oxygenSelected ? null : isSelected ? AppColors.navigationSelectionOf(context) : Theme.of(context).colorScheme.surface.withValues(alpha: 0),
+            gradient: aquaSelected ? AquaChrome.actionGradient(p, mode) : oxygenSelected ? OxygenChrome.selectionGradient(p, mode) : null,
+            border: oxygenSelected ? Border.all(color: p.amber.withValues(alpha: .75)) : null,
             borderRadius: radius,
           ),
           padding: const EdgeInsets.symmetric(vertical: 12.0, horizontal: 12.0),
           child: Row(
             children: [
-              Icon(icon, color: ink, size: 22),
+              oxygen ? DecoratedBox(decoration: BoxDecoration(color: OxygenChrome.plate(p), borderRadius: BorderRadius.circular(5), border: Border.all(color: OxygenChrome.edge(p, mode))), child: Icon(icon, color: p.amber, size: 22)) : Icon(icon, color: ink, size: 22),
               const SizedBox(width: 12),
               Flexible(
                 child: Text(

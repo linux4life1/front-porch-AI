@@ -53,19 +53,19 @@ export function ThemeGallerySettings() {
               aria-label={`${card.label} theme`}
               title={card.blurb}
               className={`theme-gallery-card${selected ? ' selected' : ''}`}
-              style={{ background: tokens['aqua-card'] ?? tokens['aero-card'] ?? tokens.card }}
+              style={{ background: tokens['oxygen-card'] ?? tokens['aqua-card'] ?? tokens['aero-card'] ?? tokens.card }}
               onClick={() => choose(card.key)}
             >
               <span
                 className="theme-gallery-preview"
                 aria-hidden="true"
-                style={{ background: tokens['aqua-sky'] ? `${tokens['aqua-stripes']}, ${tokens['aqua-sky']}` : tokens['aero-sky'] ? `${tokens['aero-skyline']}, ${tokens['aero-sky']}` : tokens.bg, backgroundSize: '100% 100%', borderColor: tokens.border }}
+                style={{ background: tokens['oxygen-sky'] ?? (tokens['aqua-sky'] ? `${tokens['aqua-stripes']}, ${tokens['aqua-sky']}` : tokens['aero-sky'] ? `${tokens['aero-skyline']}, ${tokens['aero-sky']}` : tokens.bg), backgroundSize: '100% 100%', borderColor: tokens.border }}
               >
-                <span className="theme-gallery-rail" style={{ background: tokens['aqua-surface'] ?? tokens['aero-surface'] ?? tokens.surface, borderColor: tokens.border }} />
+                <span className="theme-gallery-rail" style={{ background: tokens['oxygen-surface'] ?? tokens['aqua-surface'] ?? tokens['aero-surface'] ?? tokens.surface, borderColor: tokens.border }} />
                 <span className="theme-gallery-chat">
                   <span className="theme-gallery-bar left" style={{ background: tokens['ai-bubble'] }} />
                   <span className="theme-gallery-bar right" style={{ background: tokens['user-bubble'] }} />
-                  <span className="theme-gallery-bar accent" style={{ background: tokens['aqua-action'] ?? tokens['aero-action'] ?? tokens['porch-amber'] }} />
+                  <span className="theme-gallery-bar accent" style={{ background: tokens['oxygen-action'] ?? tokens['aqua-action'] ?? tokens['aero-action'] ?? tokens['porch-amber'] }} />
                 </span>
               </span>
               <span className="theme-gallery-name" style={{ color: tokens.text }}>

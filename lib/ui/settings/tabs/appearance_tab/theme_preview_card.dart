@@ -81,6 +81,7 @@ class _MiniChat extends StatelessWidget {
   final AppChrome chrome;
   bool get aero => chrome == AppChrome.aero;
   bool get aqua => chrome == AppChrome.aqua;
+  bool get oxygen => chrome == AppChrome.oxygen;
 
   final AppPalette palette;
 
@@ -93,7 +94,7 @@ class _MiniChat extends StatelessWidget {
         widthFactor: widthFactor,
         child: Container(
           height: 9,
-          decoration: BoxDecoration(color: (aero || aqua) && color == palette.amber ? null : color, gradient: color == palette.amber ? (aero ? AeroChrome.actionGradient(palette, brightness) : aqua ? AquaChrome.actionGradient(palette, brightness) : null) : null, borderRadius: BorderRadius.circular(5)),
+          decoration: BoxDecoration(color: (aero || aqua || oxygen) && color == palette.amber ? null : color, gradient: color == palette.amber ? (aero ? AeroChrome.actionGradient(palette, brightness) : aqua ? AquaChrome.actionGradient(palette, brightness) : oxygen ? OxygenChrome.actionGradient(palette, brightness) : null) : null, borderRadius: BorderRadius.circular(5)),
         ),
       ),
     );
@@ -103,14 +104,14 @@ class _MiniChat extends StatelessWidget {
         Container(
           width: 14,
           decoration: BoxDecoration(
-            color: aero || aqua ? null : palette.surface,
-            gradient: aero ? AeroChrome.panelGradient(palette, brightness, base: palette.surface) : aqua ? AquaChrome.metalGradient(palette, brightness, base: palette.surface) : null,
+            color: aero || aqua || oxygen ? null : palette.surface,
+            gradient: aero ? AeroChrome.panelGradient(palette, brightness, base: palette.surface) : aqua ? AquaChrome.metalGradient(palette, brightness, base: palette.surface) : oxygen ? OxygenChrome.panelGradient(palette, brightness, base: palette.surface) : null,
             border: Border(right: BorderSide(color: palette.border)),
           ),
         ),
         Expanded(
           child: Container(
-            color: aero || aqua ? Colors.transparent : palette.background,
+            color: aero || aqua || oxygen ? Colors.transparent : palette.background,
             padding: const EdgeInsets.all(8),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -124,6 +125,6 @@ class _MiniChat extends StatelessWidget {
         ),
       ],
     );
-    return aero ? AeroChrome.previewSky(palette, brightness, mini, soften: false) : aqua ? AquaChrome.sky(palette, brightness, mini) : mini;
+    return aero ? AeroChrome.previewSky(palette, brightness, mini, soften: false) : aqua ? AquaChrome.sky(palette, brightness, mini) : oxygen ? OxygenChrome.sky(palette, brightness, mini) : mini;
   }
 }
