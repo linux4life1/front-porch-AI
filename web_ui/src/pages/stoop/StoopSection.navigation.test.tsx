@@ -12,15 +12,28 @@ vi.mock('../../stoop/StoopContext', () => ({
   useStoop: () => ({ user: { displayName: 'Skylar' }, unread: 0 }),
 }));
 
-it('highlights Browse and keeps the Stoop navigation rooted on a filtered page', () => {
+function renderBrowse(path: string) {
   const page = document.createElement('div');
   page.innerHTML = renderToStaticMarkup(
-    <MemoryRouter initialEntries={['/stoop/browse?type=world']}>
+    <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/stoop/*" element={<StoopSection />} />
       </Routes>
     </MemoryRouter>,
   );
+  return page;
+}
+
+it('selects only All on an unfiltered Browse page', () => {
+  const page = renderBrowse('/stoop/browse');
+  const pressed = page.querySelectorAll('.stoop-types [aria-pressed=true]');
+  expect(pressed).toHaveLength(1);
+  expect(pressed[0].textContent).toBe('All');
+  expect(page.querySelector('.stoop-filters strong')?.textContent).toBe('Browse all');
+});
+
+it('highlights Browse and keeps the Stoop navigation rooted on a filtered page', () => {
+  const page = renderBrowse('/stoop/browse?type=world');
   const active = page.querySelectorAll('.stoop-tab.active');
   expect(page.querySelector('.stoop-types [aria-pressed=true]')?.textContent).toBe('Worlds');
   expect(page.querySelectorAll('.stoop-types button')).toHaveLength(4);
