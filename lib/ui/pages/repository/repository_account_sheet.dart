@@ -17,7 +17,6 @@ import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_profile_header.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_twofa_sheet.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_verified_badge.dart';
-import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 Future<void> showStoopAccountSheet(BuildContext context) {
   return showModalBottomSheet<void>(
@@ -66,7 +65,7 @@ class _StoopAccountSheetState extends State<_StoopAccountSheet> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.stoopEmber),
+            style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error, foregroundColor: Theme.of(context).colorScheme.onError),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete forever'),
           ),

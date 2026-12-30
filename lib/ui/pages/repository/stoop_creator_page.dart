@@ -196,7 +196,7 @@ class _StoopCreatorPageState extends State<StoopCreatorPage> {
                     onPressed: _followBusy ? null : _toggleFollow,
                     style: OutlinedButton.styleFrom(
                       foregroundColor: stoopTealText(context),
-                      side: BorderSide(color: AppColors.stoopTeal.withValues(alpha: 0.45)),
+                      side: BorderSide(color: AppColors.journalAccentOf(context).withValues(alpha: 0.45)),
                     ),
                     child: const Text('Following'),
                   )
@@ -209,10 +209,7 @@ class _StoopCreatorPageState extends State<StoopCreatorPage> {
             onPressed: () => stoopCopyCreatorLink(context, id: p.id, displayName: p.displayName),
             icon: const Icon(Icons.link_rounded, size: 16),
             label: const Text('Share'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: stoopCream2(context),
-              side: BorderSide(color: stoopBorderHi(context)),
-            ),
+            style: stoopSecondaryButton(context),
           ),
         ],
       ),

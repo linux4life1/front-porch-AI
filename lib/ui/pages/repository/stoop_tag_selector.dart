@@ -11,7 +11,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
-import 'package:front_porch_ai/ui/theme/app_colors.dart';
+import 'package:front_porch_ai/ui/theme/theme.dart';
 
 class StoopTagSelector extends StatelessWidget {
   final List<String> pool;
@@ -92,19 +92,31 @@ class StoopTagSelector extends StatelessWidget {
             runSpacing: 8,
             children: [
               for (final t in pool)
-                FilterChip(
-                  label: Text(t),
-                  selected: selected.contains(t),
-                  showCheckmark: false,
-                  onSelected: (selected.contains(t) || !atCap) ? (_) => onToggle(t) : null,
-                  backgroundColor: stoopBg1(context),
-                  selectedColor: stoopTealSoft(context),
-                  labelStyle: TextStyle(
-                    color: selected.contains(t) ? stoopTealText(context) : stoopMute(context),
-                    fontWeight: selected.contains(t) ? FontWeight.w600 : FontWeight.normal,
+                if (ThemeChrome.isEmbossed(context))
+                  Semantics(
+                    selected: selected.contains(t),
+                    child: OutlinedButton(
+                      onPressed: selected.contains(t) || !atCap ? () => onToggle(t) : null,
+                      style: selected.contains(t) ? Theme.of(context).filledButtonTheme.style : ThemeChrome.neutralButtonStyle(context),
+                      child: Text(t),
+                    ),
+                  )
+                else
+                  FilterChip(
+                    label: Text(t),
+                    selected: selected.contains(t),
+                    showCheckmark: false,
+                    onSelected: (selected.contains(t) || !atCap) ? (_) => onToggle(t) : null,
+                    backgroundColor: stoopBg1(context),
+                    selectedColor: stoopTealSoft(context),
+                    labelStyle: TextStyle(
+                      color: selected.contains(t) ? stoopTealText(context) : stoopMute(context),
+                      fontWeight: selected.contains(t) ? FontWeight.w600 : FontWeight.normal,
+                    ),
+                    side: BorderSide(
+                      color: selected.contains(t) ? AppColors.journalAccentOf(context).withValues(alpha: 0.45) : stoopBorderHi(context),
+                    ),
                   ),
-                  side: BorderSide(color: selected.contains(t) ? AppColors.stoopTeal.withValues(alpha: 0.45) : stoopBorderHi(context)),
-                ),
             ],
           ),
         if (pool.isNotEmpty) const SizedBox(height: 10),

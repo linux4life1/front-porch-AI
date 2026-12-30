@@ -245,50 +245,6 @@ class AppColors {
   static const Color loadUnusedStripeLight = Color(0xFFD4CFC6);
   static Color loadUnusedStripeOf(BuildContext context) => resolve(context, loadUnusedStripe, loadUnusedStripeLight);
 
-  static const Color stoopBg0 = Color(0xFF0E0C09);
-  static const Color stoopBg0Light = Color(0xFFFAF5EA);
-
-  static const Color stoopBg1 = Color(0xFF14110D);
-  static const Color stoopBg1Light = Color(0xFFF3ECDC);
-
-  static const Color stoopCard = Color(0xFF191510);
-  static const Color stoopCardLight = Color(0xFFFFFDF6);
-
-  static const Color stoopCard2 = Color(0xFF201A13);
-  static const Color stoopCard2Light = Color(0xFFF6EFDF);
-
-  static const Color stoopBorder = Color(0xFF2C251B);
-  static const Color stoopBorderLight = Color(0xFFE3D9C1);
-  static const Color stoopBorderHi = Color(0xFF3F3522);
-  static const Color stoopBorderHiLight = Color(0xFFCFC2A2);
-
-  static const Color stoopCream = Color(0xFFF3ECDD);
-  static const Color stoopCreamLight = Color(0xFF2E2718);
-  static const Color stoopCream2 = Color(0xFFCFC5B0);
-  static const Color stoopCream2Light = Color(0xFF5C5340);
-  static const Color stoopMute = Color(0xFF9A8F76);
-  static const Color stoopMuteLight = Color(0xFF86795C);
-  static const Color stoopFaint = Color(0xFF6E654F);
-  static const Color stoopFaintLight = Color(0xFFA89C7F);
-
-  static const Color stoopAmber = Color(0xFFF5A623);
-  static const Color stoopAmberHi = Color(0xFFFFC44D);
-  static const Color stoopAmberDeep = Color(0xFFC97F16);
-  static const Color stoopAmberTextLight = Color(0xFFA9690C);
-
-  static const Color stoopAmberInk = Color(0xFF241502);
-
-  static const Color stoopEmber = Color(0xFFE8833A);
-  static const Color stoopEmberText = Color(0xFFFFB08A);
-  static const Color stoopEmberTextLight = Color(0xFFB54E10);
-
-  static const Color stoopTeal = Color(0xFF4CB8A4);
-  static const Color stoopTealText = Color(0xFF74D6C2);
-  static const Color stoopTealTextLight = Color(0xFF1F7A67);
-
-  static const Color stoopDusk = Color(0xFF5F9EC7);
-  static const Color stoopDuskLight = Color(0xFF3E749B);
-
   static const Color stoopCheckGold = Color(0xFFE8B923);
 
   static const Color stoopCheckBlue = Color(0xFF1D9BF0); // theme-keep: hub verification blue

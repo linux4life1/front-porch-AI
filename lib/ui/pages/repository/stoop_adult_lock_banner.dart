@@ -78,13 +78,13 @@ class StoopAdultLockBanner extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: stoopAmberSoft(context),
-          border: Border.all(color: AppColors.stoopAmber.withValues(alpha: 0.55)),
+          border: Border.all(color: AppColors.formAccentOf(context).withValues(alpha: 0.55)),
         ),
         child: IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(width: 3, color: AppColors.stoopAmber),
+              Container(width: 3, color: AppColors.formAccentOf(context)),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.all(14),
@@ -153,7 +153,7 @@ class StoopAdultSwitch extends StatelessWidget {
           key: const Key('stoop-adult-switch-tile'),
           value: value,
           onChanged: (locked || pending) ? null : onChanged,
-          activeThumbColor: AppColors.stoopEmber,
+          activeThumbColor: Theme.of(context).colorScheme.error,
           title: Text('This content is NSFW (18+)', style: TextStyle(color: stoopCream(context))),
           subtitle: Text(
             pending

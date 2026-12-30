@@ -16,9 +16,9 @@ class StoopCompletenessPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hot = completeness.incomplete;
-    final border = hot ? AppColors.stoopEmber.withValues(alpha: 0.55) : AccentColors.mintOf(context).withValues(alpha: 0.4);
-    final bg = hot ? AppColors.stoopEmber.withValues(alpha: 0.1) : AccentColors.mintOf(context).withValues(alpha: 0.08);
-    final accent = hot ? AppColors.stoopEmber : AccentColors.mintOf(context);
+    final border = hot ? Theme.of(context).colorScheme.error.withValues(alpha: 0.55) : AccentColors.mintOf(context).withValues(alpha: 0.4);
+    final bg = hot ? Theme.of(context).colorScheme.error.withValues(alpha: 0.1) : AccentColors.mintOf(context).withValues(alpha: 0.08);
+    final accent = hot ? Theme.of(context).colorScheme.error : AccentColors.mintOf(context);
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
@@ -63,7 +63,7 @@ class StoopCompletenessPanel extends StatelessWidget {
                         final markColor = f.present
                             ? AccentColors.mintOf(context)
                             : f.critical
-                            ? AppColors.stoopEmber
+                            ? Theme.of(context).colorScheme.error
                             : stoopMute(context);
                         final meta = f.present
                             ? '${f.chars} chars'

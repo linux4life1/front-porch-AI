@@ -18,7 +18,7 @@ import 'package:front_porch_ai/providers/auth_state.dart';
 import 'package:front_porch_ai/services/backporch/backporch.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_notifications_tab.dart';
-import 'package:front_porch_ai/ui/theme/app_colors.dart';
+import 'package:front_porch_ai/ui/theme/theme.dart';
 
 Future<void> showStoopInbox(BuildContext context, StoopMessageSocket socket) {
   return Navigator.of(context).push(MaterialPageRoute(builder: (_) => StoopInboxPage(socket: socket)));
@@ -184,12 +184,9 @@ class _StoopInboxPageState extends State<StoopInboxPage> with SingleTickerProvid
         elevation: 0,
         shape: Border(bottom: BorderSide(color: stoopBorder(context))),
         title: Text('Inbox', style: stoopDisplay(context, size: 19)),
-        bottom: TabBar(
+        bottom: stoopTabs(
+          context,
           controller: _tabs,
-          labelColor: stoopAmberText(context),
-          unselectedLabelColor: stoopMute(context),
-          indicatorColor: AppColors.stoopAmber,
-          dividerColor: Colors.transparent,
           tabs: const [
             Tab(text: 'Notifications'),
             Tab(text: 'Moderator chat'),
@@ -234,7 +231,7 @@ class _StoopInboxPageState extends State<StoopInboxPage> with SingleTickerProvid
   Widget _bubble(StoopMessage m) {
     final mine = !m.fromMod;
     final bg = mine ? stoopAmberSoft(context) : stoopCard2(context);
-    final hairline = mine ? AppColors.stoopAmber.withValues(alpha: 0.3) : stoopBorder(context);
+    final hairline = mine ? AppColors.formAccentOf(context).withValues(alpha: 0.3) : stoopBorder(context);
     final fg = mine ? stoopCream(context) : stoopCream2(context);
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
@@ -312,9 +309,11 @@ class _StoopInboxPageState extends State<StoopInboxPage> with SingleTickerProvid
           const SizedBox(width: 8),
           IconButton.filled(
             onPressed: _sending ? null : _send,
-            style: IconButton.styleFrom(backgroundColor: AppColors.stoopAmber, foregroundColor: AppColors.stoopAmberInk),
+            style: ThemeChrome.enabled(context)
+                ? Theme.of(context).filledButtonTheme.style
+                : IconButton.styleFrom(backgroundColor: AppColors.formAccentOf(context), foregroundColor: AppColors.onAccentOf(context)),
             icon: _sending
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.stoopAmberInk))
+                ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: stoopActionInk(context)))
                 : const Icon(Icons.send_rounded),
           ),
         ],

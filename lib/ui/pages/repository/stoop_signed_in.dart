@@ -16,7 +16,7 @@ import 'package:front_porch_ai/ui/pages/repository/stoop_browse_view.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_home_view.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_verified_badge.dart';
-import 'package:front_porch_ai/ui/theme/app_colors.dart';
+import 'package:front_porch_ai/ui/theme/theme.dart';
 
 class StoopSignedIn extends StatelessWidget {
   const StoopSignedIn({super.key});
@@ -30,16 +30,18 @@ class StoopSignedIn extends StatelessWidget {
       child: Column(
         children: [
           Container(
-            decoration: BoxDecoration(
-              color: stoopBg0(context),
-              border: Border(bottom: BorderSide(color: stoopBorder(context))),
-            ),
-            child: TabBar(
-              labelColor: stoopAmberText(context),
-              unselectedLabelColor: stoopMute(context),
-              indicatorColor: AppColors.stoopAmber,
-              dividerColor: Colors.transparent,
-              labelStyle: const TextStyle(fontWeight: FontWeight.w600),
+            decoration: ThemeChrome.isEmbossed(context)
+                ? ThemeChrome.panel(
+                    context,
+                    base: stoopBg1(context),
+                    border: Border(bottom: BorderSide(color: ThemeChrome.edge(context))),
+                  )
+                : BoxDecoration(
+                    color: stoopBg0(context),
+                    border: Border(bottom: BorderSide(color: stoopBorder(context))),
+                  ),
+            child: stoopTabs(
+              context,
               tabs: [
                 const Tab(text: 'Browse'),
                 Tab(

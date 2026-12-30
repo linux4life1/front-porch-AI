@@ -14,6 +14,7 @@ import 'package:provider/provider.dart';
 import 'package:front_porch_ai/providers/auth_state.dart';
 import 'package:front_porch_ai/services/backporch/backporch.dart';
 import 'package:front_porch_ai/ui/pages/repository/repository.dart';
+import 'package:front_porch_ai/ui/theme/theme.dart';
 
 class RepositoryPage extends StatelessWidget {
   const RepositoryPage({super.key});
@@ -27,6 +28,7 @@ class RepositoryPage extends StatelessWidget {
         return Scaffold(
           backgroundColor: stoopBg0(context),
           appBar: AppBar(
+            flexibleSpace: ThemeChrome.isEmbossed(context) ? SizedBox.expand(child: ThemeChrome.header(context, stoopBg1(context))) : null,
             centerTitle: false,
             titleSpacing: 4,
             elevation: 0,
@@ -43,7 +45,8 @@ class RepositoryPage extends StatelessWidget {
             foregroundColor: stoopCream(context),
             actions: [
               if (showAccount) const StoopInboxBell(),
-              if (showAccount) IconButton(tooltip: 'Account', icon: const Icon(Icons.account_circle_outlined), onPressed: () => showStoopAccountSheet(context)),
+              if (showAccount)
+                IconButton(tooltip: 'Account', icon: const Icon(Icons.account_circle_outlined), onPressed: () => showStoopAccountSheet(context)),
             ],
           ),
           body: _body(auth),

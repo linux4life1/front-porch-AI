@@ -78,8 +78,8 @@ class _StoopInboxBellState extends State<StoopInboxBell> {
               valueListenable: socket.unread,
               builder: (_, count, child) => Badge(
                 isLabelVisible: count > 0,
-                backgroundColor: AppColors.stoopAmber,
-                textColor: AppColors.stoopAmberInk,
+                backgroundColor: AppColors.formAccentOf(context),
+                textColor: AppColors.onAccentOf(context),
                 label: Text('$count', style: const TextStyle(fontWeight: FontWeight.w700)),
                 child: child,
               ),

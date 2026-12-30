@@ -214,10 +214,7 @@ class _StoopHomeViewState extends State<StoopHomeView> {
           onPressed: () => stoopCopyCreatorLink(context, id: user.id, displayName: user.displayName),
           icon: const Icon(Icons.link_rounded, size: 16),
           label: const Text('Share'),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: stoopCream2(context),
-            side: BorderSide(color: stoopBorderHi(context)),
-          ),
+          style: stoopSecondaryButton(context),
         ),
       ],
     );
@@ -304,14 +301,7 @@ class _StoopHomeViewState extends State<StoopHomeView> {
         if (retry) ...[
           const SizedBox(height: 16),
           Center(
-            child: OutlinedButton(
-              onPressed: _load,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: stoopCream2(context),
-                side: BorderSide(color: stoopBorderHi(context)),
-              ),
-              child: const Text('Retry'),
-            ),
+            child: OutlinedButton(onPressed: _load, style: stoopSecondaryButton(context), child: const Text('Retry')),
           ),
         ],
       ],

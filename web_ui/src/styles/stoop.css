@@ -10,7 +10,7 @@
 .stoop-bell { position: relative; font-size: 20px; text-decoration: none; padding: 4px 8px; }
 .stoop-bell-badge {
   position: absolute; top: -2px; right: -2px; min-width: 16px; height: 16px;
-  padding: 0 4px; border-radius: 8px; background: var(--danger); color: var(--accent-ink);
+  padding: 0 4px; border-radius: 8px; background: var(--accent); color: var(--on-accent);
   font-size: 11px; line-height: 16px; text-align: center;
 }
 .stoop-tabs { display: flex; gap: 6px; margin: 12px 0 16px; border-bottom: 1px solid var(--border); }
@@ -21,7 +21,7 @@
 .stoop-tab.active { color: var(--text); border-bottom-color: var(--accent); }
 /* The personal tab wears the user's @name — cap it so it can't stretch the bar. */
 .stoop-tab-name {
-  display: inline-flex; align-items: baseline; max-width: 160px;
+  display: inline-flex; align-items: baseline; max-width: min(100%, 160px);
   overflow: hidden; white-space: nowrap; vertical-align: bottom;
 }
 .stoop-tab-name-text {
@@ -59,8 +59,15 @@
 .stoop-gate-agree input { margin-top: 3px; }
 
 .stoop-search { display: flex; gap: 8px; margin-bottom: 12px; }
-.stoop-search input { flex: 1; }
+.stoop-search input { flex: 1; min-width: 0; text-overflow: ellipsis; }
+.stoop-page :is(input, textarea)::placeholder { color: var(--muted); opacity: 1; }
 .stoop-filters { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+.stoop-filters select { width: auto; padding: 7px 12px; }
+.stoop-types { display: flex; flex-wrap: wrap; gap: 6px; }
+.stoop-types button { padding: 7px 12px; border-radius: 999px; font-size: 13px; }
+.stoop-types button[aria-pressed="true"] {
+  background: var(--accent); color: var(--on-accent); font-weight: 700;
+}
 .stoop-more { display: block; margin: 16px auto; }
 
 .stoop-carousel h3 {
@@ -83,6 +90,7 @@
 .stoop-tile .lib-name-row { align-items: flex-start; flex-wrap: wrap; justify-content: flex-start; }
 .stoop-tile .lib-name { flex-basis: 100%; width: 100%; }
 .stoop-badge {
+  background: var(--card);
   font-size: 9.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
   padding: 2px 8px; border-radius: 999px;
   border: 1px solid var(--border); color: var(--muted);
@@ -152,7 +160,7 @@
 }
 /* Top-anchored like the desktop StoopAvatar (stoop_avatar.dart). */
 .stoop-creator-ava img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
-.stoop-creator-mono { color: var(--accent); font-family: Georgia, 'Times New Roman', serif; }
+.stoop-creator-mono { color: var(--accent); }
 .stoop-creator-bio { max-width: 640px; white-space: pre-wrap; }
 .stoop-creator-links { display: flex; flex-wrap: wrap; gap: 12px; }
 .stoop-ava-row { display: flex; align-items: center; gap: 10px; }
@@ -173,7 +181,12 @@
   max-width: 80%; padding: 8px 12px; border-radius: var(--radius);
   background: var(--card); border: 1px solid var(--border);
 }
-.stoop-msg.me { align-self: flex-end; background: var(--chat-user-bubble, var(--surface)); }
+.stoop-msg.me {
+  align-self: flex-end;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+  color: var(--text);
+}
 .stoop-msg.mod { align-self: flex-start; }
 .stoop-msg p { margin: 0; white-space: pre-wrap; }
 .stoop-msg-card { display: block; font-size: 12px; color: var(--accent); }
@@ -203,8 +216,78 @@
 /* "Your uploads" as an art grid: status chip rides the artwork. */
 .stoop-mine-tile { position: relative; }
 .stoop-mine-art { display: block; }
-.stoop-mine-status { position: absolute; top: 8px; left: 8px; z-index: 1; background: color-mix(in srgb, var(--image-scrim) 82%, transparent); }
+.stoop-status.stoop-mine-status {
+  position: absolute; top: 8px; left: 8px; z-index: 1;
+  background: color-mix(in srgb, currentColor 10%, var(--card));
+}
 .stoop-delete-link { color: var(--danger); }
 .stoop-delete-confirm { width: 100%; }
 .stoop-coming-soon { max-width: 560px; }
 
+
+/* Use the native theme's own surface, selection and button finishes. */
+:root[data-theme-chrome="oxygen"] .stoop-page {
+  --stoop-edge: var(--oxygen-edge);
+  --stoop-radius: calc(7px * var(--radius-scale));
+  --stoop-neutral: var(--oxygen-control);
+  --stoop-action: var(--oxygen-action);
+  --stoop-ink: var(--on-accent);
+  --stoop-selected: var(--oxygen-selection);
+  --stoop-selected-ink: var(--text);
+  --stoop-toolbar: var(--oxygen-surface);
+}
+:root[data-theme-chrome="aqua"] .stoop-page {
+  --stoop-edge: var(--aqua-edge);
+  --stoop-radius: calc(20px * var(--radius-scale));
+  --stoop-neutral: var(--aqua-control);
+  --stoop-action: var(--aqua-action);
+  --stoop-ink: var(--aqua-jewel-ink);
+  --stoop-selected: var(--aqua-action);
+  --stoop-selected-ink: var(--aqua-jewel-ink);
+  --stoop-toolbar: var(--aqua-stripes), var(--aqua-surface);
+}
+:root:is([data-theme-chrome="oxygen"], [data-theme-chrome="aqua"]) .stoop-page {
+  & .stoop-tabs {
+    background-image: var(--stoop-toolbar);
+    border: 1px solid var(--stoop-edge);
+    border-radius: var(--stoop-radius);
+    padding: 5px;
+  }
+  & .stoop-tab {
+    min-width: 0;
+    margin: 0;
+    border: 1px solid transparent;
+    border-radius: var(--stoop-radius);
+    padding: 6px 12px;
+  }
+  & :is(.stoop-tab.active, .stoop-types button[aria-pressed="true"]) {
+    border-radius: var(--stoop-radius);
+    background-image: var(--stoop-selected);
+    color: var(--stoop-selected-ink);
+    border-color: var(--accent);
+  }
+  & :is(input:not([type="checkbox"], [type="radio"], [type="file"]), textarea, select) {
+    min-width: 0;
+    color: var(--text);
+    background-color: var(--card);
+    border-color: var(--stoop-edge);
+    border-radius: var(--stoop-radius);
+    box-shadow: inset 0 1px 3px color-mix(in srgb, var(--stoop-edge) 40%, transparent);
+  }
+  & :is(select, button:not(.primary, .danger, .link-btn, .lib-open, :disabled, .active, [aria-pressed="true"])) {
+    background-image: var(--stoop-neutral);
+    color: var(--text);
+    border: 1px solid var(--stoop-edge);
+    border-radius: var(--stoop-radius);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--stoop-edge) 35%, transparent);
+  }
+  & .stoop-vote button.active:enabled {
+    background-image: var(--stoop-action);
+    color: var(--stoop-ink);
+    border-radius: var(--stoop-radius);
+  }
+  & :is(input, textarea, select, .stoop-tab):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+}

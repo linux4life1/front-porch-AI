@@ -89,13 +89,13 @@ class StoopAvatar extends StatelessWidget {
   }
 
   Widget _placeholder(BuildContext context, {bool loading = false}) {
-    final box = Container(width: width, height: height, color: stoopBg1(context), alignment: Alignment.center, child: _placeholderMark(loading));
+    final box = Container(width: width, height: height, color: stoopBg1(context), alignment: Alignment.center, child: _placeholderMark(context, loading));
     return height == null ? AspectRatio(aspectRatio: 3 / 4, child: box) : box;
   }
 
-  Widget _placeholderMark(bool loading) {
+  Widget _placeholderMark(BuildContext context, bool loading) {
     return loading
-        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.stoopAmber))
+        ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.formAccentOf(context)))
         : const Opacity(opacity: 0.35, child: Text('🏮', style: TextStyle(fontSize: 30)));
   }
 }

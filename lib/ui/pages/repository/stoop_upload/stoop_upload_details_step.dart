@@ -63,7 +63,7 @@ class StoopUploadDetailsStep extends StatelessWidget {
           decoration: BoxDecoration(
             color: stoopAmberSoft(context),
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: AppColors.stoopAmber.withValues(alpha: 0.35)),
+            border: Border.all(color: AppColors.formAccentOf(context).withValues(alpha: 0.35)),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,

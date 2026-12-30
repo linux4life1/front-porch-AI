@@ -14,13 +14,13 @@ import { type StoopBrowseQuery, type StoopCard } from '../../stoop/stoopTypes';
 
 const SORTS = [
   { value: 'newest', label: 'Newest' },
-  { value: 'top', label: 'Top rated' },
-  { value: 'downloads', label: 'Most downloaded' },
+  { value: 'top', label: 'Top' },
+  { value: 'downloads', label: 'Downloads' },
 ] as const;
 
 const TYPES = [
   { value: 'all', label: 'All' },
-  { value: 'solo', label: 'Characters' },
+  { value: 'solo', label: 'Singles' },
   { value: 'group', label: 'Groups' },
   { value: 'world', label: 'Worlds' },
 ] as const;
@@ -78,7 +78,8 @@ export function StoopBrowsePage() {
     <div className="stoop-browse">
       <form className="stoop-search" onSubmit={search}>
         <input
-          placeholder="Search characters, #tags, @creators…"
+          aria-label="Search name, @creator, or #tag"
+          placeholder="Name, @creator, or #tag"
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
@@ -87,17 +88,23 @@ export function StoopBrowsePage() {
         </button>
       </form>
       <div className="stoop-filters">
-        <select value={sort} onChange={(e) => setParam('sort', e.target.value)}>
+        <strong>{activeQ ? 'Results' : 'Browse all'}</strong>
+        <div className="stoop-types" role="group" aria-label="Card type">
+          {TYPES.map((t) => (
+            <button
+              key={t.value}
+              type="button"
+              aria-pressed={type === t.value}
+              onClick={() => setParam('type', t.value)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <select aria-label="Sort by" value={sort} onChange={(e) => setParam('sort', e.target.value)}>
           {SORTS.map((s) => (
             <option key={s.value} value={s.value}>
               {s.label}
-            </option>
-          ))}
-        </select>
-        <select value={type} onChange={(e) => setParam('type', e.target.value)}>
-          {TYPES.map((t) => (
-            <option key={t.value} value={t.value}>
-              {t.label}
             </option>
           ))}
         </select>
