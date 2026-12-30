@@ -5,7 +5,7 @@
 // (audit P2.12). Cards with pin/edit/retire, plant, check-now, and the
 // review-first banner. Group-aware via focused participant id.
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api/client';
 import { editorOwner, type EditorOwner } from '../editorOwner';
 import { JournalReviewModal } from './JournalReviewModal';
@@ -22,12 +22,14 @@ export interface JournalCard {
   heat: number;
   storyDay?: number | null;
   receipts: number[];
+  sourcesHidden?: boolean;
 }
 interface JournalData {
   name: string;
   ownerId: string;
   passRunning: boolean;
   reviewPending?: number;
+  restoreSession?: string;
   cards: JournalCard[];
 }
 
@@ -123,6 +125,8 @@ export function JournalPanel({
   onJumpToMessage?: (index: number) => void;
 }) {
   const [d, setD] = useState<JournalData | null>(null);
+  const [loadedFor, setLoadedFor] = useState('');
+  const [sourceError, setSourceError] = useState(false);
   const [showReview, setShowReview] = useState(false);
   const [editor, setEditor] = useState<
     | { mode: 'plant'; owner: EditorOwner }
@@ -132,23 +136,47 @@ export function JournalPanel({
 
   const q = focusedId ? `?participant=${encodeURIComponent(focusedId)}` : '';
 
+  const active = useRef(q);
+  const request = useRef(0);
   const load = useCallback(async () => {
+    const id = ++request.current;
     try {
-      setD(await api.get<JournalData>(`/api/chat/tools/journal${q}`));
+      const data = await api.get<JournalData>(`/api/chat/tools/journal${q}`);
+      if (id === request.current && active.current === q) {
+        setD(data);
+        setLoadedFor(q);
+      }
     } catch {
       /* no active chat */
     }
   }, [q]);
 
   useEffect(() => {
+    if (active.current !== q) {
+      active.current = q;
+      // Keep the open editor mounted while the sidebar follows the
+      // speaker. It owns an unsaved draft for the original participant.
+      setSourceError(false);
+    }
     void load();
-  }, [load, reloadKey]);
+  }, [load, q, reloadKey]);
 
   const act = (action: string, body: Record<string, unknown> = {}) =>
     void api
       .post<JournalData>(`/api/chat/tools/journal${q}`, { action, ...body })
-      .then(setD)
-      .catch(() => {});
+      .then((data) => {
+        if (active.current !== q) return;
+        ++request.current;
+        const card = data.cards.find((item) => item.id === body.cardId);
+        setSourceError(
+          (action === 'restoreOrphanedSources' && !!data.restoreSession) ||
+          (action === 'setSourcesHidden' && (!card || !!card.sourcesHidden !== body.hidden)),
+        );
+        setD(data);
+      })
+      .catch(() => {
+        if (active.current === q) setSourceError(action === 'setSourcesHidden' || action === 'restoreOrphanedSources');
+      });
 
   /** Save an open editor for the member it was opened for, not the one the
    *  sidebar follows to mid-edit. The list reloads for whoever is on screen
@@ -186,7 +214,8 @@ export function JournalPanel({
         </button>
         <button
           className="icon-btn"
-          title="Retire this memory"
+          disabled={c.sourcesHidden}
+          title={c.sourcesHidden ? 'Restore hidden source messages before retiring this memory.' : 'Retire this memory'}
           onClick={() =>
             window.confirm('Retire this memory from the journal? The conversation is untouched.') &&
             act('retire', { cardId: c.id })
@@ -219,30 +248,48 @@ export function JournalPanel({
           <span className="muted small">+{c.receipts.length - 3}</span>
         )}
       </div>
+      {typeof c.sourcesHidden === 'boolean' && (
+        <button
+          className="link-btn"
+          onClick={() => act('setSourcesHidden', { cardId: c.id, hidden: !c.sourcesHidden })}
+        >
+          {c.sourcesHidden ? 'Restore source messages for' : 'Hide source messages from'} {d.name}
+        </button>
+      )}
     </div>
   );
 
   return (
     <div className="growth-panel">
-      {(d.reviewPending ?? 0) > 0 && (
-        <button className="growth-review-banner" onClick={() => setShowReview(true)}>
-          📖 <strong>Journal updates ready</strong> — {d.reviewPending} proposal(s) waiting. Tap to review.
-        </button>
+      {loadedFor === q && (
+        <>
+          {sourceError && <p role="alert">Could not update these sources. Wait for the turn to finish and try again.</p>}
+          {d.restoreSession && (
+            <button className="link-btn" onClick={() => act('restoreOrphanedSources', { session: d.restoreSession, ownerId: d.ownerId })}>
+              Restore sources from removed memories for {d.name}
+            </button>
+          )}
+          {(d.reviewPending ?? 0) > 0 && (
+            <button className="growth-review-banner" onClick={() => setShowReview(true)}>
+              📖 <strong>Journal updates ready</strong> — {d.reviewPending} proposal(s) waiting. Tap to review.
+            </button>
+          )}
+          {d.cards.length === 0 && (
+            <p className="muted small">
+              {d.name}&apos;s journal is empty — plant a memory, or wait for the next pass.
+            </p>
+          )}
+          {d.cards.map(cardRow)}
+          <div className="tool-row growth-actions">
+            <button className="small" disabled={d.passRunning} onClick={() => act('check')}>
+              {d.passRunning ? 'Checking…' : 'Check now'}
+            </button>
+            <button className="small" onClick={() => setEditor({ mode: 'plant', owner: editorOwner(d.ownerId, d.name) })}>
+              Plant a memory
+            </button>
+          </div>
+        </>
       )}
-      {d.cards.length === 0 && (
-        <p className="muted small">
-          {d.name}&apos;s journal is empty — plant a memory, or wait for the next pass.
-        </p>
-      )}
-      {d.cards.map(cardRow)}
-      <div className="tool-row growth-actions">
-        <button className="small" disabled={d.passRunning} onClick={() => act('check')}>
-          {d.passRunning ? 'Checking…' : 'Check now'}
-        </button>
-        <button className="small" onClick={() => setEditor({ mode: 'plant', owner: editorOwner(d.ownerId, d.name) })}>
-          Plant a memory
-        </button>
-      </div>
       {editor?.mode === 'plant' && (
         <CardEditor
           title={`Plant a memory in ${editor.owner.name}'s journal`}

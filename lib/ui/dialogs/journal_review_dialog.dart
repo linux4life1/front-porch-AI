@@ -16,6 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/services/chat/chat.dart';
@@ -82,13 +83,22 @@ class _JournalReviewDialogState extends State<JournalReviewDialog> {
                 shrinkWrap: true,
                 children: [
                   for (final owner in batch.owners) ...[
-                    if (batch.owners.length > 1)
+                    if (batch.owners.length > 1 || owner.pass != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 6, bottom: 4),
                         child: Text(
                           "${owner.ownerName.toUpperCase()}'S JOURNAL",
                           style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.1, color: accent),
                         ),
+                      ),
+                    if (owner.pass?.recap case final text?)
+                      _proposalRow(
+                        context,
+                        checked: owner.recapAccepted,
+                        onChanged: (v) => setState(() => owner.recapAccepted = v),
+                        title: 'Update personal recap',
+                        icon: Icons.auto_stories,
+                        body: text,
                       ),
                     for (final op in owner.ops)
                       _proposalRow(

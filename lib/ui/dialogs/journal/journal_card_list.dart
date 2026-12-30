@@ -16,6 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/database/database.dart';
@@ -50,6 +51,7 @@ class JournalCardList extends StatelessWidget {
   final DateTime storyStartDate;
   final ValueChanged<JournalMemoryData> onPinToggle;
   final ValueChanged<JournalMemoryData> onEdit;
+  final Widget? Function(JournalMemoryData)? sourceAction;
   final ValueChanged<JournalMemoryData> onDelete;
   final ValueChanged<JournalMemoryData> onShowReceipts;
 
@@ -61,6 +63,7 @@ class JournalCardList extends StatelessWidget {
     required this.storyStartDate,
     required this.onPinToggle,
     required this.onEdit,
+    this.sourceAction,
     required this.onDelete,
     required this.onShowReceipts,
   });
@@ -87,14 +90,17 @@ class JournalCardList extends StatelessWidget {
         for (final card in inCategory)
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
-            child: JournalCardTile(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              JournalCardTile(
               card: card,
               when: journalWhenLine(card, storyStartDate),
               onPinToggle: () => onPinToggle(card),
               onEdit: () => onEdit(card),
               onDelete: () => onDelete(card),
               onShowReceipts: () => onShowReceipts(card),
-            ),
+              ),
+              ?sourceAction?.call(card),
+            ]),
           ),
       ]);
     }

@@ -19,12 +19,14 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:front_porch_ai/models/models.dart';
+import 'package:front_porch_ai/services/chat/doors/turn/speaker_history.dart';
 import 'journal_ops.dart';
 import 'journal_physics.dart';
 import 'journal_prompt.dart';
 import 'journal_review.dart';
 import 'journal_store.dart';
 import 'pass_support.dart';
+import 'doors/turn/pov_pass.dart';
 import 'tool_eval_spec.dart';
 import 'journal_maintenance/journal_exchange.dart';
 
@@ -51,6 +53,7 @@ class JournalMaintenance {
   final String Function(CharacterCard) getCharacterIdFromCard;
   final List<ChatMessage> Function() getMessages;
   final String Function() getUserName;
+  final SpeakerHistory? Function(CharacterCard owner)? getSpeakerHistory;
 
   final int Function() getCursor;
   final void Function(int) setCursor;
@@ -88,6 +91,7 @@ class JournalMaintenance {
     required this.getCharacterIdFromCard,
     required this.getMessages,
     required this.getUserName,
+    this.getSpeakerHistory,
     required this.getCursor,
     required this.setCursor,
     required this.getRecap,
@@ -139,11 +143,15 @@ class JournalMaintenance {
         if (!force) return;
         start = (messages.length - kForceWindowFallback).clamp(0, messages.length);
       }
+      final sharedStart = start;
       final window = messages.sublist(start);
       if (window.isEmpty) return;
       final cursorTarget = start + window.length;
 
-      final owners = resolvePassOwners(
+      final members = getGroupCharacters();
+      final scoped = getActiveGroup() != null && members.isNotEmpty &&
+          getSpeakerHistory?.call(members.first) != null;
+      final owners = scoped ? List<CharacterCard>.of(members) : resolvePassOwners(
         window: window,
         group: getActiveGroup(),
         members: getGroupCharacters(),
@@ -156,6 +164,7 @@ class JournalMaintenance {
       final parked = <JournalOwnerProposals>[];
       String? parkedRecap;
       var anySucceeded = false;
+      var retry = false;
 
       var recapOwed = true;
 
@@ -163,19 +172,44 @@ class JournalMaintenance {
         final ownerId = getCharacterIdFromCard(owner);
         if (ownerId.isEmpty) continue;
 
-        final cards = await store.cardsFor(sessionToken, ownerId);
-        final exchange = await _exchange.run(owner: owner, cards: cards, window: window, windowStart: start, includeRecap: recapOwed, startedEpoch: epoch);
-        if (exchange == null || getPassEpoch() != epoch) {
+        final history = getSpeakerHistory?.call(owner);
+        if (getPassEpoch() != epoch || (scoped && getSessionId() != sessionToken) ||
+            scoped != (history != null)) {
+          return;
+        }
+        final saved = history?.checkpoint('journal')?['end'];
+        final start = !force && saved is int && saved > sharedStart
+            ? saved : sharedStart;
+        if (start >= cursorTarget) continue;
+        final window = messages.sublist(start, cursorTarget);
+        final pass = history == null ? null : PovPass(history, 'journal', start,
+            cursorTarget, () => getPassEpoch() == epoch &&
+                getSessionId() == sessionToken ? getSpeakerHistory?.call(owner) : null);
+        if (pass != null && pass.proof.isEmpty) continue;
+        final cards = (await store.cardsFor(sessionToken, ownerId))
+            .where((c) => history == null || history.citationsVisible(c.sourceMessageIds, c.metadata)).toList();
+        // A shared recap may contain another character's private knowledge.
+        // A POV pass stores its recap only with its owner.
+        final wantsRecap = recapOwed && history == null;
+        final exchange = await _exchange.run(owner: owner, cards: cards, window: window, windowStart: start, includeRecap: wantsRecap || pass != null, startedEpoch: epoch, speakerHistory: history);
+        if (getPassEpoch() != epoch || (scoped && getSessionId() != sessionToken) ||
+            pass?.valid == false) {
+          return;
+        }
+        if (exchange == null) {
+          if (pass != null) retry = true;
           debugPrint('[Journal] ✗ ${owner.name}: empty eval response');
           continue;
         }
         final (ops, recapText) = exchange;
-        final isRecapOwner = recapOwed;
-        recapOwed = false;
+        if (pass != null) pass.recap = recapText;
+        final isRecapOwner = wantsRecap;
+        if (wantsRecap) recapOwed = false;
 
         await store.coolCards(sessionToken, ownerId);
 
         final ownerProposals = JournalOwnerProposals(
+          pass: pass,
           ownerId: ownerId,
           ownerName: owner.name,
           ops: resolveJournalOps(
@@ -185,11 +219,14 @@ class JournalMaintenance {
             start,
             getCurrentStoryDay: getCurrentStoryDay,
             getCurrentStoryClockIso: getCurrentStoryClockIso,
+            speakerHistory: history,
           ),
         );
 
         if (reviewMode) {
-          if (ownerProposals.ops.isNotEmpty) parked.add(ownerProposals);
+          if (ownerProposals.ops.isNotEmpty || pass?.recap != null) {
+            parked.add(ownerProposals);
+          }
           if (isRecapOwner) parkedRecap = recapText;
         } else {
           await review.applyOwnerProposals(sessionToken, ownerProposals);
@@ -204,6 +241,7 @@ class JournalMaintenance {
             );
           }
         }
+        if (!reviewMode) pass?.finish();
         anySucceeded = true;
         debugPrint(
           '[Journal] ✓ ${owner.name}: ${ownerProposals.ops.length} op(s)'
@@ -212,6 +250,7 @@ class JournalMaintenance {
         );
       }
 
+      if (retry) return;
       if (anySucceeded) {
         final parking = reviewMode && (parked.isNotEmpty || parkedRecap != null);
         if (parking) {

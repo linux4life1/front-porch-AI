@@ -102,6 +102,20 @@ class RegenController {
     await _d.send().handoff.maybeRunSceneGuestChimeIns(userText: userText, typedText: typedText);
   }
 
+  String? groupReplayRefusal(ChatMessage message) {
+    final deps = _d.engine().deps;
+    if (_activeGroup == null || _isGuestAuthoredMessage(message) ||
+        !deps.services.storage.memorySettings.groupPresenceContextEnabled) {
+      return null;
+    }
+    final speaker = _resolveGroupSpeakerForMessage(message);
+    if (speaker == null) return 'Cannot identify the original speaker.';
+    if (!deps.doors.cast().memory.speakerVisibility(speaker).last) {
+      return 'Restore the hidden reply before rewriting it.';
+    }
+    return null;
+  }
+
   Future<void> regenerateLastMessage({String? critique, String? webQuery, String? wikiQuery}) async {
     if (_session.messages.isEmpty || _d.cast.guestBusy()) return;
     if (!await _d.engine().stops.yieldSettlingTurn()) return;
@@ -132,6 +146,11 @@ class RegenController {
         _session.messages.last.sender != 'System' &&
         _session.messages.last.activeMetadata?['is_dream'] != true &&
         _session.messages.last.activeMetadata?['is_chance_time_narration'] != true) {
+      final refusal = groupReplayRefusal(_session.messages.last);
+      if (refusal != null) {
+        _d.cast.setStatus(refusal, isError: true);
+        return;
+      }
       final lastMsg = _session.messages.removeLast();
       final regenGuest = _d.cast.guestFor(lastMsg);
       if (regenGuest == null && _isGuestAuthoredMessage(lastMsg)) {
@@ -236,8 +255,9 @@ class RegenController {
       await _d.engine().generate(
         GenerationMode.normal,
         directUserSend: true,
+        replayingReply: true,
         guestSpeaker: regenGuest,
-        forceSpeaker: regenGuest == null && _activeGroup != null ? _resolveGroupSpeakerForMessage(lastMsg) : null,
+        forceSpeaker: regenSpeakerCard,
         regenCritique: RegenCritiqueInjection.fragment(spokenText: lastMsg.displayText, reason: critique ?? ''),
       );
 

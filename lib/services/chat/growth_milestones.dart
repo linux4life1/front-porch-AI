@@ -16,6 +16,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/database/database.dart';
@@ -121,6 +123,7 @@ class GrowthMilestones {
     required String text,
     required bool bogey,
     List<int> sourcePositions = const [],
+    Map<String, String>? povSources,
     String? linkedBoon,
   }) => propose(
     sessionId: sessionId,
@@ -131,6 +134,7 @@ class GrowthMilestones {
       text: text,
       category: bogey ? BoonsBogies.kCategoryBogey : 'skill',
       sourcePositions: sourcePositions,
+      povSources: povSources,
       linkedBoon: bogey ? linkedBoon : null,
     ),
   );
@@ -240,13 +244,16 @@ class GrowthMilestones {
         if (bogey && rings.where((r) => !r.retired && BoonsBogies.isBogey(r)).length >= BoonsBogies.kMaxActiveBogies) {
           return MilestoneOutcome.bogeyCapFull;
         }
+        final base = bogey ? BoonsBogies.bogeyMetadata(linkedBoon: p.linkedBoon) : BoonsBogies.boonMetadata();
         await store.addRing(
           sessionId: m.sessionId,
           characterId: m.characterId,
           content: p.text,
           category: bogey ? BoonsBogies.kCategoryBogey : 'skill',
           sourcePositions: p.sourcePositions,
-          metadata: bogey ? BoonsBogies.bogeyMetadata(linkedBoon: p.linkedBoon) : BoonsBogies.boonMetadata(),
+          metadata: p.povSources == null ? base : jsonEncode({
+            ...jsonDecode(base) as Map<String, dynamic>, 'povSources': p.povSources,
+          }),
         );
       case MilestoneKind.masterBoon:
         await store.bb.crownMaster(

@@ -194,6 +194,7 @@ extension RealismCoreWiring on RealismGraph {
     scope,
     loadIntoScalars: (id) => dance.loadIntoScalars(id),
     chatRealism: () => _realismChatSwitch,
+    awayCareEnabled: () => _storageService.memorySettings.groupPresenceContextEnabled,
   );
 
   NeedsRewinds buildNeedsRewinds() => NeedsRewinds(

@@ -372,7 +372,7 @@ class TurnBlocks {
             _session.messages.take(_summaryLastIndex).every(view.isVisible));
 
     t.summaryBlock = recapBlockForTurn(
-      recap: recapVisible ? _summary : '',
+      recap: view != null && view.recap.isNotEmpty ? view.recap : (recapVisible ? _summary : ''),
       journalEnabled: _storageService.memorySettings.journalEnabled,
       isGuest: t.guestSpeaker != null || t.speakingCharacter.isLite,
       asOf: _clockRunning
@@ -396,11 +396,12 @@ class TurnBlocks {
               ))
                 cooledForStoryDay(c, _timeService.dayCount),
             ];
+      if (view != null) _g.promiseDebt.refreshPromptLedger(view, allCards);
       final cards = view == null
           ? allCards
           : [
               for (final c in allCards)
-                if (view.citationsVisible(c.sourceMessageIds)) c,
+                if (view.citationsVisible(c.sourceMessageIds, c.metadata)) c,
             ];
       t.journalCoverLines = const [];
       t.ragHotJournalLine =
@@ -426,7 +427,7 @@ class TurnBlocks {
         messageCount: _session.messages.length,
         cardVisible: view == null
             ? null
-            : (c) => view.citationsVisible(c.sourceMessageIds),
+            : (c) => view.citationsVisible(c.sourceMessageIds, c.metadata),
       );
       t.journalBlock = journal.text;
       t.expandedJournalPositions = journal.expandedPositions;

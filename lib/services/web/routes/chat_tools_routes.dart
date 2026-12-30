@@ -343,7 +343,7 @@ class WebChatToolsRoutes {
     final body = await _json(request);
     final action = body['action']?.toString() ?? '';
     final participant = body['participant']?.toString() ?? request.url.queryParameters['participant'];
-    const known = {'plant', 'edit', 'pin', 'retire', 'check'};
+    const known = {'plant', 'edit', 'pin', 'retire', 'check', 'setSourcesHidden', 'restoreOrphanedSources'};
     if (!known.contains(action)) {
       return JsonResponse.badRequest('Unknown journal action: $action');
     }

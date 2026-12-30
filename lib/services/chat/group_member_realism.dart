@@ -20,6 +20,7 @@ library;
 
 import 'package:front_porch_ai/services/chat/pockets.dart';
 import 'package:front_porch_ai/services/chat/needs_wear.dart';
+import 'away_self_care.dart';
 import 'package:front_porch_ai/services/chat/refractory.dart';
 import 'package:front_porch_ai/services/chat/group_realism_keys.dart';
 
@@ -223,6 +224,23 @@ class GroupMemberRealism {
       _data.remove(key);
     } else {
       _data[key] = v;
+    }
+  }
+
+  Map<String, dynamic> get povMemory {
+    final raw = _data[GroupRealismKeys.povMemory];
+    return raw is Map ? _deepCopy(raw) : {};
+  }
+
+  set povMemory(Map<String, dynamic> value) =>
+      _data[GroupRealismKeys.povMemory] = value;
+
+  AwayCare get awayCare => AwayCare.from(_data[GroupRealismKeys.awayCare]);
+  set awayCare(AwayCare value) {
+    if (value.kind == null && value.recent.isEmpty) {
+      _data.remove(GroupRealismKeys.awayCare);
+    } else {
+      _data[GroupRealismKeys.awayCare] = value.toJson();
     }
   }
 

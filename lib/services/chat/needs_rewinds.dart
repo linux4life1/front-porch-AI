@@ -17,6 +17,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/body_clock.dart';
+import 'away_self_care.dart';
+import 'doors/edits/away_replay.dart';
 import 'package:front_porch_ai/services/chat/needs_simulation.dart';
 import 'package:front_porch_ai/services/chat/needs_wear.dart';
 import 'package:front_porch_ai/services/chat/realism_scope.dart';
@@ -48,7 +50,25 @@ class NeedsRewinds {
     restorePresentBodiesForReplay(msg);
   }
 
+  void _restoreAway(ChatMessage msg, String key, {String? except}) {
+    if (_activeGroup == null) return;
+    final raw = msg.activeMetadata?[key];
+    if (raw is! Map) return;
+    for (final entry in raw.entries) {
+      final id = entry.key.toString();
+      if (id == except || !_scope.groups.members.containsKey(id)) continue;
+      final member = _scope.groups.memberForWrite(id);
+      if (!member.awayHeld) continue;
+      member.awayCare = AwayCare.from(entry.value);
+      final data = entry.value;
+      if (data is Map && data['carry'] is Map) {
+        member.needsWearCarry = wearCarryFrom(data['carry']);
+      }
+    }
+  }
+
   void restorePresentBodiesForReplay(ChatMessage msg) {
+    _restoreAway(msg, kAwayCareBefore);
     final before = presentBodiesFromMeta(msg.activeMetadata?[kNeedsPreWearByMember]);
     if (before.isEmpty) return;
     final carries = presentCarriesFromMeta(msg.activeMetadata?[kNeedsPreWearCarryByMember]);
@@ -120,6 +140,7 @@ class NeedsRewinds {
 
   void restoreWornBodiesExceptSpeaker(ChatMessage msg, String speakerId) {
     restoreRefractoryAfterBeat(msg, speakerId);
+    _restoreAway(msg, kAwayCareAfter, except: speakerId);
     final worn = presentBodiesFromMeta(msg.activeMetadata?[kNeedsWornByMember]);
     if (_activeGroup == null) {
       final hostOnly = <String, Map<String, int>>{
@@ -139,9 +160,36 @@ class NeedsRewinds {
     ChatMessage deleted,
     Map<String, int> liveBefore, {
     String? groupSid,
+    Iterable<ChatMessage> following = const [],
     Map<String, Map<String, int>> presentBeforeDelete = const {},
   }) {
     _refundPresentWearExcept(deleted, groupSid, presentBeforeDelete);
+    if (_activeGroup != null) {
+      final pre = deleted.activeMetadata?[kAwayCareBefore];
+      final post = deleted.activeMetadata?[kAwayCareAfter];
+      if (pre is Map && post is Map) {
+        for (final entry in post.entries) {
+          final id = entry.key.toString();
+          if (!_scope.groups.members.containsKey(id)) continue;
+          final member = _scope.groups.memberForWrite(id);
+          final result = member.awayHeld && _scope.groups.needsOnFor(id)
+              ? replayAwayAfterDelete(deleted, following, id, live: member.awayCare)
+              : null;
+          if (result != null) {
+            member.awayCare = result.care;
+            member.needsWearCarry = result.carry;
+            _setGroupNeeds(id, result.bars);
+          } else {
+            final previous = AwayCare.from(pre[id]);
+            final old = AwayCare.from(entry.value);
+            final removed = old.recent.toSet().difference(previous.recent.toSet());
+            final live = member.awayCare;
+            member.awayCare = AwayCare(kind: live.kind, elapsed: live.elapsed,
+                recent: live.recent.where((r) => !removed.contains(r)).toList());
+          }
+        }
+      }
+    }
     final sidOn = groupSid != null && groupSid.isNotEmpty ? _scope.groups.needsOnFor(groupSid) : _needsSimEnabled;
     if (!sidOn || liveBefore.isEmpty) return;
     final raw = deleted.activeMetadata?['needs_deltas'];

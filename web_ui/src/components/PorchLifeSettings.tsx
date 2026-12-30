@@ -505,7 +505,7 @@ export function PorchLifeSettings({
         subtitle="Limit what group members know about scenes they missed."
         need="alone"
         expandDetailsSignal={detailsSignal}
-        blurb="While a member is Away or At work, what happens in the scene stays out of their model requests. The transcript itself is kept whole for you to read, edit, and revisit; returning opens access to new dialogue, and an intentional retelling brings a missed fact in. Applies to group chats; 1:1 chats keep their current rules."
+        blurb="While a member is Away or At work, what happens in the scene stays out of their model requests. The transcript itself is kept whole for you to read, edit, and revisit; returning opens access to new dialogue, and an intentional retelling brings a missed fact in. Applies to group chats; 1:1 chats keep their current rules. With Realism and Needs on, members you mark Away can rest, eat, wash or use the bathroom as story time passes."
         value={st.groupPresenceContextEnabled}
         onChange={(v) => set('groupPresenceContextEnabled', v)}
         showChildWhenOff

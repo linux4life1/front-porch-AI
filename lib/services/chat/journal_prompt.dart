@@ -31,6 +31,7 @@ String buildJournalPrompt({
   required List<JournalMemoryData> cards,
   required List<ChatMessage> window,
   required int windowStart,
+  bool Function(int position)? visiblePosition,
   required bool includeRecap,
   required bool toolsMode,
 }) {
@@ -67,7 +68,10 @@ String buildJournalPrompt({
   b.writeln('New events since you last wrote:');
   for (var i = 0; i < window.length; i++) {
     final m = window[i];
-    if (m.characterId == '__director__') continue;
+    if (m.characterId == '__director__' ||
+        visiblePosition?.call(windowStart + i) == false) {
+      continue;
+    }
     b.writeln('#${windowStart + i} ${m.sender}: ${m.displayText}');
     final salience = salienceLineOf(m);
     if (salience != null) b.writeln('    ($salience)');

@@ -36,7 +36,9 @@ import 'package:front_porch_ai/services/chat/realism_scope.dart';
 import 'package:front_porch_ai/services/chat/time_service.dart';
 
 class NeedsPass {
-  NeedsPass(this._scope, {required this.loadIntoScalars, required this.chatRealism});
+  NeedsPass(this._scope, {required this.loadIntoScalars, required this.chatRealism, this.awayCareEnabled});
+
+  final bool Function()? awayCareEnabled;
 
   final RealismScope _scope;
 
@@ -61,7 +63,7 @@ class NeedsPass {
   Map<String, int> _getGroupNeeds(String id) => _scope.groups.needsOf(id);
   GroupMemberRealism _memberForWrite(String id) => _scope.groups.memberForWrite(id);
   void _loadGroupRealismIntoScalars(String id) => loadIntoScalars(id);
-  late final NeedsBeatWear _wear = NeedsBeatWear(_scope, activeFor: (id) => activeFor(id));
+  late final NeedsBeatWear _wear = NeedsBeatWear(_scope, activeFor: (id) => activeFor(id), awayCareEnabled: awayCareEnabled);
 
   bool get _needsActive =>
       _realismEnabled &&
@@ -120,6 +122,10 @@ class NeedsPass {
     pending.putIfAbsent(kNeedsPreWearByMember, () => beat.before);
     pending.putIfAbsent(kNeedsPreWearCarryByMember, () => beat.carryBefore);
     pending[kNeedsWornByMember] = beat.after;
+    if (beat.awayBefore.isNotEmpty) {
+      pending.putIfAbsent(kAwayCareBefore, () => beat.awayBefore);
+      pending[kAwayCareAfter] = beat.awayAfter;
+    }
   }
 
   void wearBeatOn(ChatMessage target) {
@@ -143,6 +149,10 @@ class NeedsPass {
       meta.putIfAbsent(kNeedsPreWearByMember, () => beat.before);
       meta.putIfAbsent(kNeedsPreWearCarryByMember, () => beat.carryBefore);
       meta[kNeedsWornByMember] = beat.after;
+      if (beat.awayBefore.isNotEmpty) {
+        meta.putIfAbsent(kAwayCareBefore, () => beat.awayBefore);
+        meta[kAwayCareAfter] = beat.awayAfter;
+      }
       if (slot == null) target.activeMetadata = meta;
     }
     _pendingRealismMetadata ??= {};
