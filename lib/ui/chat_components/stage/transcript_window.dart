@@ -46,6 +46,23 @@ class TranscriptWindow {
     return true;
   }
 
+  bool revealNewer(int fullLength, {int page = kTranscriptRevealPage}) {
+    if (end >= fullLength || fullLength <= 0) return false;
+    end = (end + page).clamp(0, fullLength);
+    _clamp(fullLength);
+    return true;
+  }
+
+  /// The database cache is untouched. Reconnect a detached display window
+  /// to the already-hydrated tail, keeping an expanded window if it has it.
+  void revealLatest(int fullLength) {
+    if (fullLength <= 0 || end >= fullLength) return;
+    end = fullLength;
+    start = (end - kSessionOpenWindow).clamp(0, end);
+  }
+
+  bool hasNewer(int fullLength) => end < fullLength;
+
   void revealAround(int index, int fullLength) {
     if (fullLength <= 0) return;
     final i = index < 0 ? 0 : (index >= fullLength ? fullLength - 1 : index);

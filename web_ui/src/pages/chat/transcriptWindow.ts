@@ -50,6 +50,25 @@ export function revealOlderSpan(span: TranscriptSpan, fullLength: number, page =
   return true
 }
 
+/** Reveal the next display page; messages are already in the session cache. */
+export function revealNewerSpan(span: TranscriptSpan, fullLength: number, page = TRANSCRIPT_REVEAL): boolean {
+  if (span.end >= fullLength || fullLength <= 0) return false
+  span.end = Math.min(span.end + page, fullLength)
+  clampTranscriptSpan(span, fullLength)
+  return true
+}
+
+export function revealLatestSpan(span: TranscriptSpan, fullLength: number): void {
+  if (fullLength <= 0 || span.end >= fullLength) return
+  span.end = fullLength
+  span.start = Math.max(0, fullLength - TRANSCRIPT_TAIL)
+}
+
+/** A bottom scrollbar position is not the latest if the span is detached. */
+export function shouldShowJumpToLatest(span: TranscriptSpan, fullLength: number, extentAfter: number): boolean {
+  return fullLength > 0 && (span.end < fullLength || extentAfter > 12)
+}
+
 /** Put [index] inside the mounted span — ⌘F navigation (mirrors Dart
  * TranscriptWindow.revealAround). The find bar scrolls to the row after
  * this runs; without it a match outside the tail is simply not mounted. */
