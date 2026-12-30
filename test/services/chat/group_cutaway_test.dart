@@ -70,7 +70,14 @@ void main() {
       ..setGroupChatRepository(groups)
       ..setCharacterRepository(CharacterRepository(db, storage))
       ..testLlmServiceOverride = calls;
-    addTearDown(() => disposeChatThenCloseDb(chat, db));
+    addTearDown(() async {
+      // Edits can still be writing after the visible turn has settled.
+      try {
+        await chat.flushPendingSaves();
+      } finally {
+        await disposeChatThenCloseDb(chat, db);
+      }
+    });
     await db.insertGroup(GroupsCompanion.insert(id: 'g', name: 'Harbor'));
     for (final name in ['Ada', 'Bea', 'Cy']) {
       await db.insertGroupMember(
