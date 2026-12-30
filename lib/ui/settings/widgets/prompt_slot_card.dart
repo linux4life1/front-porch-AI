@@ -102,6 +102,8 @@ class _PromptSlotCardState extends State<PromptSlotCard> {
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
+        // Flutter defaults action-bearing SnackBars to persistent.
+        persist: false,
         content: Text('Reset to ${builtIn.label}.'),
         action: SnackBarAction(
           label: 'Undo',
