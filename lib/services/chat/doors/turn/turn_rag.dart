@@ -17,7 +17,6 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'dart:math' as math;
-import 'pov_recall.dart';
 
 import 'package:flutter/foundation.dart';
 
@@ -27,8 +26,11 @@ import 'package:front_porch_ai/services/chat/doors/entry/entry_door.dart';
 import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
 import 'package:front_porch_ai/services/chat/doors/session/session_store.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/prompt_assembler.dart';
+import 'package:front_porch_ai/services/chat/rag_injection/question_recall.dart';
 import 'package:front_porch_ai/services/memory_service.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
+
+import 'pov_recall.dart';
 
 const int kRagMemoryBudgetCapTokens = 1200;
 
@@ -90,14 +92,23 @@ class TurnRag {
         final reaching = isReachingForQuote(
           lastSpokenLineFromMessages(querySource),
         );
-        final skipCueLess = !shouldRetrieveRag(
-          hasCues: ragHasCues(
-            emotion: _characterEmotion,
-            fixation: _relationshipService.activeFixation,
-            hotJournalLine: t.ragHotJournalLine,
-          ),
-          reachingForQuote: reaching,
-        );
+        final questions =
+            !reaching &&
+                t.mode == GenerationMode.normal &&
+                querySource.isNotEmpty &&
+                querySource.last.isUser
+            ? recallQuestions(querySource.last.displayText)
+            : const <Set<String>>[];
+        final skipCueLess =
+            questions.isEmpty &&
+            !shouldRetrieveRag(
+              hasCues: ragHasCues(
+                emotion: _characterEmotion,
+                fixation: _relationshipService.activeFixation,
+                hotJournalLine: t.ragHotJournalLine,
+              ),
+              reachingForQuote: reaching,
+            );
 
         final packed = await _a.ragSources.sourceIds(
           guest: t.guestSpeaker,
@@ -112,6 +123,8 @@ class TurnRag {
             ? _members.groupRetrievalCount
             : _storageService.memorySettings.ragRetrievalCount;
 
+        final view = t.speakerHistory;
+        final thisChat = _session.currentSessionId ?? '';
         final List<RetrievedMemory> rawMemories;
         if (skipCueLess) {
           debugPrint('[RAG:Chat] Skipping memory retrieval — cue-less beat');
@@ -121,65 +134,86 @@ class TurnRag {
           final filter =
               readable.isNotEmpty &&
               sourceIds.any((id) => !readable.contains(id));
-          final thisChat = _session.currentSessionId ?? '';
+          // Reuse one vector search. Allow bounded headroom for Journal
+          // exclusions even when no speaker projection is needed.
+          final hasJournal =
+              t.expandedJournalPositions.isNotEmpty ||
+              t.journalCoverLines.isNotEmpty;
+          final searchLimit = view != null
+              ? 128
+              : retrievalLimit == 0 || filter
+              ? 9999
+              : hasJournal
+              ? retrievalLimit + 16
+              : retrievalLimit;
           final asked = await _memoryService!.retrieve(
             queryText: queryMessages,
             sourceCharacterIds: sourceIds,
             currentSessionId: thisChat,
             inContextStart: _history.basePosition + t.droppedMessages,
-            limit: t.speakerHistory != null ? 128 : (retrievalLimit == 0 || filter ? 9999 : retrievalLimit),
+            limit: searchLimit,
             sessionScopedCharacterIds: sessionScoped,
           );
-          rawMemories = !filter
-              ? asked
-              : [
-                  for (final m in asked)
-                    if (m.sessionId != thisChat ||
-                        readable.contains(m.characterId))
-                      m,
-                ].take(t.speakerHistory != null ? 128 : (retrievalLimit == 0 ? 9999 : retrievalLimit)).toList();
+          rawMemories = [
+            for (final m in asked)
+              if (!filter ||
+                  m.sessionId != thisChat ||
+                  readable.contains(m.characterId))
+                m,
+          ];
         }
-        // A hit is a locator, not authorization to reuse its stored text.
-        var kept = rawMemories;
-        final view = t.speakerHistory;
-        if (view != null) {
-          final base = _history.basePosition;
-          final keptList = <RetrievedMemory>[];
-          final key = _d.doors.cast().memory.keyFor(t.speakingCharacter);
-          final group = _activeGroup?.id;
-          var hidden = 0;
-          for (final m in rawMemories.take(128)) {
-            final safe = await projectRecall(m, view, base, group, _d.services.db(), key);
-            if (_session.currentSessionId != view.sessionId) return;
-            if (safe == null) {
-              hidden++;
-            } else {
-              keptList.add(safe);
-            }
-            if (retrievalLimit > 0 && keptList.length >= retrievalLimit) break;
+        // Spend K on source windows only after authorization and Journal
+        // overlap. A partially covered window can yield multiple runs.
+        final uncovered = <RetrievedMemory>[];
+        final key = view == null
+            ? ''
+            : _d.doors.cast().memory.keyFor(t.speakingCharacter);
+        final group = _activeGroup?.id;
+        var hidden = 0;
+        var journalDeduped = 0;
+        var eligible = 0;
+        for (final hit in rawMemories) {
+          final safe = view == null
+              ? hit
+              : await projectRecall(
+                  hit,
+                  view,
+                  _history.basePosition,
+                  group,
+                  _d.services.db(),
+                  key,
+                );
+          if ((_session.currentSessionId ?? '') != thisChat ||
+              (view != null && view.sessionId != thisChat)) {
+            return;
           }
-          kept = keptList;
-          if (hidden > 0) {
-            debugPrint(
-              '[RAG:Chat] 🚫 Withheld $hidden recall window(s) citing '
-              'rows ${t.speakingCharacter.name} missed',
-            );
+          if (safe == null) {
+            hidden++;
+            continue;
           }
+          final runs = dropCoveredRagWindows(
+            RetrievedMemory.excludingPositions(
+              [safe],
+              t.expandedJournalPositions,
+              currentSessionId: thisChat,
+            ),
+            t.journalCoverLines,
+          );
+          if (runs.isEmpty) {
+            journalDeduped++;
+            continue;
+          }
+          uncovered.addAll(runs);
+          eligible++;
+          if (retrievalLimit > 0 && eligible >= retrievalLimit) break;
         }
-        final afterExpand = RetrievedMemory.excludingPositions(
-          kept,
-          t.expandedJournalPositions,
-          currentSessionId: _session.currentSessionId ?? '',
-        );
-        final uncovered = dropCoveredRagWindows(
-          afterExpand,
-          t.journalCoverLines,
-        );
-        final memories = capRagWindows(uncovered, reachingForQuote: reaching);
-        if (memories.length < rawMemories.length) {
+        final memories = questions.isEmpty
+            ? capRagWindows(uncovered, reachingForQuote: reaching)
+            : questionEvidence(uncovered, questions).take(eligible).toList();
+        if (rawMemories.isNotEmpty) {
           debugPrint(
-            '[RAG:Chat] Dropped ${rawMemories.length - memories.length} '
-            'retrieval(s) already expanded or covered by the journal',
+            '[RAG:Chat] Withheld $hidden, Journal covered $journalDeduped, '
+            'selected ${memories.length} from $eligible eligible windows',
           );
         }
 
@@ -300,8 +334,8 @@ class TurnRag {
           }
           t.ragReceipt = buildRagReceipt(
             found: rawMemories.length,
-            journalDeduped: rawMemories.length - uncovered.length,
-            budgetTrimmed: uncovered.length - included.length,
+            journalDeduped: journalDeduped,
+            budgetTrimmed: memories.length - included.length,
             injected: chronologicalRagOrder(included, sessionForStamps),
             days: days,
             currentSessionId: sessionForStamps,
@@ -310,7 +344,7 @@ class TurnRag {
           debugPrint('[RAG:Chat] No relevant memories found for this turn');
           t.ragReceipt = buildRagReceipt(
             found: rawMemories.length,
-            journalDeduped: rawMemories.length - memories.length,
+            journalDeduped: journalDeduped,
             budgetTrimmed: 0,
             injected: const [],
             days: const {},
