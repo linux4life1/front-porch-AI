@@ -68,7 +68,8 @@ export function StoopHomePage() {
     <div className="stoop-home">
       <form className="stoop-search" onSubmit={search}>
         <input
-          placeholder="Search characters, #tags, @creators…"
+          aria-label="Search name, @creator, or #tag"
+          placeholder="Name, @creator, or #tag"
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />

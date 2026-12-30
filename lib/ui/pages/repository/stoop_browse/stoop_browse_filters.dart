@@ -11,7 +11,6 @@
 import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
-import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 class StoopBrowseSortMenu extends StatelessWidget {
   final String sort;
@@ -36,11 +35,7 @@ class StoopBrowseSortMenu extends StatelessWidget {
           .toList(),
       child: Container(
         padding: const EdgeInsets.fromLTRB(13, 7, 8, 7),
-        decoration: BoxDecoration(
-          color: stoopBg1(context),
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: stoopBorderHi(context)),
-        ),
+        decoration: stoopControl(context, flatRadius: 999),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -67,19 +62,18 @@ class StoopBrowseTypeChips extends StatelessWidget {
 
   Widget _chip(BuildContext context, String label, bool on, VoidCallback onTap) {
     return InkWell(
-      borderRadius: BorderRadius.circular(999),
+      borderRadius: stoopControlRadius(context, flat: 999),
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-        decoration: BoxDecoration(
-          gradient: on ? stoopAmberGradient : null,
-          color: on ? null : stoopBg1(context),
-          borderRadius: BorderRadius.circular(999),
-          border: on ? null : Border.all(color: stoopBorderHi(context)),
-        ),
+        decoration: stoopControl(context, active: on, segment: true, flatRadius: 999),
         child: Text(
           label,
-          style: TextStyle(color: on ? AppColors.stoopAmberInk : stoopCream2(context), fontSize: 13, fontWeight: on ? FontWeight.w700 : FontWeight.w500),
+          style: TextStyle(
+            color: on ? stoopActionInk(context, segment: true) : stoopCream2(context),
+            fontSize: 13,
+            fontWeight: on ? FontWeight.w700 : FontWeight.w500,
+          ),
         ),
       ),
     );

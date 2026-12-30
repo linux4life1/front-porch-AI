@@ -18,7 +18,7 @@ import 'package:front_porch_ai/services/backporch/backporch.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_browse/stoop_browse.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_card_detail_page.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
-import 'package:front_porch_ai/ui/theme/app_colors.dart';
+import 'package:front_porch_ai/ui/theme/theme.dart';
 
 class StoopBrowseView extends StatefulWidget {
   const StoopBrowseView({super.key});
@@ -104,7 +104,9 @@ class _StoopBrowseViewState extends State<StoopBrowseView> {
         showRows
             ? _api.browse(accessToken: token, following: true, sort: 'newest', take: 12)
             : Future.value(const StoopBrowsePage(total: 0, page: 0, items: [])),
-        showRows ? _api.browse(accessToken: token, type: 'group', sort: 'newest', take: 12) : Future.value(const StoopBrowsePage(total: 0, page: 0, items: [])),
+        showRows
+            ? _api.browse(accessToken: token, type: 'group', sort: 'newest', take: 12)
+            : Future.value(const StoopBrowsePage(total: 0, page: 0, items: [])),
       ]);
       if (!mounted || gen != _reqGen) return;
       setState(() {
@@ -168,15 +170,13 @@ class _StoopBrowseViewState extends State<StoopBrowseView> {
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      color: stoopBg0(context),
-      child: Column(
-        children: [
-          _searchBar(),
-          Expanded(child: _content()),
-        ],
-      ),
+    final content = Column(
+      children: [
+        _searchBar(),
+        Expanded(child: _content()),
+      ],
     );
+    return ThemeChrome.enabled(context) ? ThemeChrome.sky(context, content) : ColoredBox(color: stoopBg0(context), child: content);
   }
 
   Widget _searchBar() {
@@ -242,19 +242,12 @@ class _StoopBrowseViewState extends State<StoopBrowseView> {
         glyph: '🌙',
         title: 'Couldn’t load The Stoop',
         body: 'Check your connection and try again.',
-        action: OutlinedButton(
-          onPressed: _loadAll,
-          style: OutlinedButton.styleFrom(
-            foregroundColor: stoopCream2(context),
-            side: BorderSide(color: stoopBorderHi(context)),
-          ),
-          child: const Text('Retry'),
-        ),
+        action: OutlinedButton(onPressed: _loadAll, style: stoopSecondaryButton(context), child: const Text('Retry')),
       );
     }
     final featured = _query.isEmpty && _picks.isNotEmpty ? _picks.first : null;
     return RefreshIndicator(
-      color: AppColors.stoopAmber,
+      color: AppColors.formAccentOf(context),
       onRefresh: _loadAll,
       child: CustomScrollView(
         controller: _scroll,
@@ -266,7 +259,10 @@ class _StoopBrowseViewState extends State<StoopBrowseView> {
             ),
             if (_picks.length > 1) _pickRow(_picks.skip(1).toList()),
           ],
-          if (_following.isNotEmpty) ...[const SliverToBoxAdapter(child: StoopBrowseSectionHead('🪑', 'FROM CREATORS YOU FOLLOW')), _pickRow(_following)],
+          if (_following.isNotEmpty) ...[
+            const SliverToBoxAdapter(child: StoopBrowseSectionHead('🪑', 'FROM CREATORS YOU FOLLOW')),
+            _pickRow(_following),
+          ],
           if (_groups.isNotEmpty) ...[const SliverToBoxAdapter(child: StoopBrowseSectionHead('👥', 'GROUPS')), _pickRow(_groups)],
           SliverToBoxAdapter(child: _browseHeader()),
           if (_grid.isEmpty)

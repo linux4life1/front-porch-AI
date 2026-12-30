@@ -57,23 +57,23 @@ function StoopShell() {
     <div className="page stoop-page">
       <header className="stoop-head">
         <h2>The Stoop</h2>
-        <NavLink to="inbox" className="stoop-bell" title="Inbox" aria-label="Inbox">
+        <NavLink to="/stoop/inbox" className="stoop-bell" title="Inbox" aria-label="Inbox">
           🔔{unread > 0 && <span className="stoop-bell-badge">{unread}</span>}
         </NavLink>
       </header>
       <nav className="stoop-tabs">
-        <NavLink to="." end className={tab}>
+        <NavLink to="/stoop" end className={tab}>
           Home
         </NavLink>
-        <NavLink to="browse" className={tab}>
+        <NavLink to="/stoop/browse" className={tab}>
           Browse
         </NavLink>
         {wide && (
-          <NavLink to="share" className={tab}>
+          <NavLink to="/stoop/share" className={tab}>
             Share
           </NavLink>
         )}
-        <NavLink to="account" className={tab}>
+        <NavLink to="/stoop/account" className={tab}>
           <span className="stoop-tab-name">
             <span className="stoop-tab-name-text">{accountLabel}</span>
             <StoopVerifiedBadge verification={user?.verification} />

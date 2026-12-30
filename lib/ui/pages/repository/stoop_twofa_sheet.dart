@@ -17,7 +17,6 @@ import 'package:provider/provider.dart';
 import 'package:front_porch_ai/providers/auth_state.dart';
 import 'package:front_porch_ai/services/backporch/backporch.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
-import 'package:front_porch_ai/ui/theme/theme.dart';
 
 Future<void> showStoopTwoFactor(BuildContext context) {
   return showModalBottomSheet<void>(
@@ -172,7 +171,7 @@ class _TwoFactorSheetState extends State<_TwoFactorSheet> {
       const SizedBox(height: 16),
       FilledButton(
         onPressed: _busy ? null : () => _submit(enabling: false),
-        style: FilledButton.styleFrom(backgroundColor: AppColors.stoopEmber, padding: const EdgeInsets.symmetric(vertical: 14)),
+        style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error, foregroundColor: Theme.of(context).colorScheme.onError, padding: const EdgeInsets.symmetric(vertical: 14)),
         child: _busy ? _spinner() : const Text('Turn off 2FA'),
       ),
     ];

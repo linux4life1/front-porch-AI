@@ -12,7 +12,6 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/services/backporch/backporch.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
-import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 class StoopNotificationsTab extends StatelessWidget {
   final List<StoopMessage> notices;
@@ -53,11 +52,6 @@ class _NoticeCard extends StatelessWidget {
         : rejected
         ? stoopEmberText(context)
         : stoopDusk(context);
-    final edge = approved
-        ? AppColors.stoopTeal
-        : rejected
-        ? AppColors.stoopEmber
-        : stoopDusk(context);
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
@@ -71,7 +65,7 @@ class _NoticeCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(width: 3, color: edge),
+              Container(width: 3, color: accent),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),

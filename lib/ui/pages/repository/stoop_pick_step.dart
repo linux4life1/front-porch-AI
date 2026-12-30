@@ -175,7 +175,7 @@ class _StoopPickStepState extends State<StoopPickStep> {
             }),
           ),
           const SizedBox(width: 4),
-          const Icon(Icons.folder, size: 16, color: AppColors.stoopAmberDeep),
+          Icon(Icons.folder, size: 16, color: AppColors.formAccentOf(context)),
           const SizedBox(width: 6),
           Expanded(
             child: Text(
@@ -205,8 +205,8 @@ class _StoopPickStepState extends State<StoopPickStep> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Expanded(
-              child: Center(child: Icon(Icons.folder_rounded, size: 44, color: AppColors.stoopAmberDeep)),
+            Expanded(
+              child: Center(child: Icon(Icons.folder_rounded, size: 44, color: AppColors.formAccentOf(context))),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -225,7 +225,7 @@ class _StoopPickStepState extends State<StoopPickStep> {
 
   Widget _groupTile(GroupChat group) {
     final selected = widget.selectedGroup?.id == group.id;
-    final accent = AppColors.stoopAmberDeep;
+    final accent = AppColors.formAccentOf(context);
     return GestureDetector(
       onTap: () => widget.onSelectGroup(group),
       child: Container(
@@ -264,7 +264,7 @@ class _StoopPickStepState extends State<StoopPickStep> {
 
   Widget _cardTile(CharacterCard card) {
     final selected = widget.selectedCard?.dbId == card.dbId && widget.selectedCard != null;
-    final accent = AppColors.stoopAmberDeep;
+    final accent = AppColors.formAccentOf(context);
     return GestureDetector(
       onTap: () => widget.onSelectCard(card),
       child: Container(
@@ -361,7 +361,7 @@ class _StoopGroupMontageState extends State<StoopGroupMontage> {
       builder: (context, snap) {
         final files = snap.data ?? const <File>[];
         if (files.isEmpty) {
-          return const Center(child: Icon(Icons.groups_rounded, size: 44, color: AppColors.stoopTeal));
+          return Center(child: Icon(Icons.groups_rounded, size: 44, color: AppColors.journalAccentOf(context)));
         }
         return LayoutBuilder(
           builder: (context, c) {

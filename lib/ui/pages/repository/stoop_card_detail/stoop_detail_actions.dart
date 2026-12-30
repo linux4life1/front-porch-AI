@@ -11,7 +11,6 @@
 import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
-import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 class StoopDetailActions extends StatelessWidget {
   final int score;
@@ -20,7 +19,14 @@ class StoopDetailActions extends StatelessWidget {
   final ValueChanged<int> onVote;
   final VoidCallback onDownload;
 
-  const StoopDetailActions({super.key, required this.score, required this.myVote, required this.downloading, required this.onVote, required this.onDownload});
+  const StoopDetailActions({
+    super.key,
+    required this.score,
+    required this.myVote,
+    required this.downloading,
+    required this.onVote,
+    required this.onDownload,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +41,7 @@ class StoopDetailActions extends StatelessWidget {
           ),
           child: Row(
             children: [
-              _voteCell(context, icon: Icons.arrow_downward_rounded, on: myVote == -1, gradient: stoopEmberGradient, onTap: () => onVote(-1)),
+              _voteCell(context, icon: Icons.arrow_downward_rounded, on: myVote == -1, onTap: () => onVote(-1)),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Text(
@@ -43,7 +49,7 @@ class StoopDetailActions extends StatelessWidget {
                   style: TextStyle(color: stoopAmberText(context), fontWeight: FontWeight.w700),
                 ),
               ),
-              _voteCell(context, icon: Icons.arrow_upward_rounded, on: myVote == 1, gradient: stoopAmberGradient, onTap: () => onVote(1)),
+              _voteCell(context, icon: Icons.arrow_upward_rounded, on: myVote == 1, onTap: () => onVote(1)),
             ],
           ),
         ),
@@ -61,13 +67,13 @@ class StoopDetailActions extends StatelessWidget {
     );
   }
 
-  Widget _voteCell(BuildContext context, {required IconData icon, required bool on, required Gradient gradient, required VoidCallback onTap}) {
+  Widget _voteCell(BuildContext context, {required IconData icon, required bool on, required VoidCallback onTap}) {
     return InkWell(
       onTap: onTap,
-      child: Ink(
-        decoration: BoxDecoration(gradient: on ? gradient : null),
+      child: Container(
+        decoration: stoopControl(context, active: on).copyWith(borderRadius: BorderRadius.zero, boxShadow: const []),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        child: Icon(icon, size: 19, color: on ? AppColors.stoopAmberInk : stoopCream2(context)),
+        child: Icon(icon, size: 19, color: on ? stoopActionInk(context) : stoopCream2(context)),
       ),
     );
   }

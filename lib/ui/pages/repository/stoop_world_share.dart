@@ -162,7 +162,7 @@ class _StoopWorldsPickSectionState extends State<StoopWorldsPickSection> {
       decoration: BoxDecoration(
         gradient: stoopCardGradient(context),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.stoopAmber.withValues(alpha: 0.45)),
+        border: Border.all(color: AppColors.formAccentOf(context).withValues(alpha: 0.45)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -182,10 +182,10 @@ class _StoopWorldsPickSectionState extends State<StoopWorldsPickSection> {
                     const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(gradient: stoopAmberGradient, borderRadius: BorderRadius.circular(10)),
+                      decoration: BoxDecoration(color: AppColors.formAccentOf(context), borderRadius: BorderRadius.circular(10)),
                       child: Text(
                         badge,
-                        style: const TextStyle(color: AppColors.stoopAmberInk, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 0.5),
+                        style: TextStyle(color: AppColors.onAccentOf(context), fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 0.5),
                       ),
                     ),
                   ],
@@ -202,7 +202,7 @@ class _StoopWorldsPickSectionState extends State<StoopWorldsPickSection> {
 
   Widget _worldTile(World world) {
     final selected = widget.selectedWorldId == world.id;
-    final accent = AppColors.stoopAmberDeep;
+    final accent = AppColors.formAccentOf(context);
     return GestureDetector(
       onTap: () => widget.onSelect(world),
       child: Container(

@@ -202,7 +202,7 @@ class StoopDetailTop extends StatelessWidget {
                     color: stoopTealSoft(context),
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(
-                      color: AppColors.stoopTeal.withValues(alpha: 0.35),
+                      color: AppColors.journalAccentOf(context).withValues(alpha: 0.35),
                     ),
                   ),
                   child: Text(

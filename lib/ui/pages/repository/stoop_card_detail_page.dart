@@ -237,7 +237,7 @@ class _StoopDetailPanelState extends State<_StoopDetailPanel> {
         decoration: BoxDecoration(
           color: stoopBg0(context),
           borderRadius: radius,
-          border: Border(left: BorderSide(color: AppColors.stoopAmber.withValues(alpha: 0.35))),
+          border: Border(left: BorderSide(color: AppColors.formAccentOf(context).withValues(alpha: 0.35))),
         ),
         child: Material(
           type: MaterialType.transparency,

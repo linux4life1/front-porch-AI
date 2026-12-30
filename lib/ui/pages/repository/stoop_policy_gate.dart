@@ -143,7 +143,7 @@ class _StoopPolicyGateState extends State<StoopPolicyGate> {
                   ),
                   const SizedBox(width: 12),
                   Switch(
-                    activeThumbColor: AppColors.stoopAmber,
+                    activeThumbColor: AppColors.formAccentOf(context),
                     value: context.select<AuthState, bool>((a) => a.analyticsEnabled),
                     onChanged: _busy ? null : (v) => context.read<AuthState>().setAnalyticsEnabled(v),
                   ),
@@ -159,8 +159,8 @@ class _StoopPolicyGateState extends State<StoopPolicyGate> {
                     children: [
                       Checkbox(
                         value: _agreed,
-                        activeColor: AppColors.stoopAmber,
-                        checkColor: AppColors.stoopAmberInk,
+                        activeColor: AppColors.formAccentOf(context),
+                        checkColor: AppColors.onAccentOf(context),
                         onChanged: _busy ? null : (v) => setState(() => _agreed = v ?? false),
                       ),
                       Expanded(

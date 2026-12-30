@@ -208,7 +208,7 @@ class _EditProfileCardState extends State<_EditProfileCard> {
                   const SizedBox(width: 14),
                   OutlinedButton(
                     onPressed: _busy || !canPhoto ? null : _pickPhoto,
-                    style: _ghost(context),
+                    style: stoopSecondaryButton(context),
                     child: Text(u.avatarAssetId == null ? 'Choose photo…' : 'Change photo…'),
                   ),
                   if (u.avatarAssetId != null) ...[
@@ -278,7 +278,11 @@ class _EditProfileCardState extends State<_EditProfileCard> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  OutlinedButton(onPressed: _busy ? null : () => Navigator.of(context).pop(false), style: _ghost(context), child: const Text('Cancel')),
+                  OutlinedButton(
+                    onPressed: _busy ? null : () => Navigator.of(context).pop(false),
+                    style: stoopSecondaryButton(context),
+                    child: const Text('Cancel'),
+                  ),
                   const SizedBox(width: 10),
                   StoopAmberButton(
                     label: 'Save profile',
@@ -302,13 +306,6 @@ class _EditProfileCardState extends State<_EditProfileCard> {
         text.toUpperCase(),
         style: TextStyle(color: stoopMute(context), fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8),
       ),
-    );
-  }
-
-  ButtonStyle _ghost(BuildContext context) {
-    return OutlinedButton.styleFrom(
-      foregroundColor: stoopCream2(context),
-      side: BorderSide(color: stoopBorderHi(context)),
     );
   }
 }
