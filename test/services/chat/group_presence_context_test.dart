@@ -2351,4 +2351,170 @@ void main() {
       isNull,
     );
   }, timeout: const Timeout(Duration(minutes: 3)));
+
+  for (final (question, recall) in [
+    ('Hey how have you been since I last saw you?', true),
+    ("*I wait by the door.* Hey, how've you been since I last saw you?", true),
+    ('How was your shift?', true),
+    ('How was work?', true),
+    ('How was work today?', false),
+    ('How did work go?', true),
+    ('How did work go today?', true),
+    ('How did your shift go?', true),
+    ('You mentioned the projector. What held you up earlier today?', true),
+    ('You mentioned the projector. What happened this afternoon?', false),
+    ('The north projector. What happened this morning?', false),
+    ('The projector 7. What happened this morning?', false),
+    (
+      'My old projector always jammed. *I shrug.* What gave you trouble this morning, before we opened?',
+      true,
+    ),
+    ('What happened to the tension arm?', true),
+    ('How are you?', false),
+    ('How was your shift schedule decided?', false),
+    (
+      'The till jammed. *I point at the projector.* What gave you trouble this morning?',
+      false,
+    ),
+    ('What went wrong with the projector yesterday?', false),
+    ('How was your lunch?', false),
+  ]) {
+    test('private shift recall after overflow — $question', () async {
+      const sid = 'cinema';
+      const owner = 'member-Bea';
+      const other = 'member-Ada';
+      final alias = question == 'How did work go?';
+      final key = alias ? 'library-bea' : owner;
+      final safeOnly = question == 'How was work?';
+      final decoyOnly = question == 'How was work today?';
+      final decoy = decoyOnly || question == 'How was your shift?';
+      final memory = MemoryService(FakeVectors(storage), storage, db);
+      chat.setMemoryService(memory);
+      addTearDown(() async {
+        while (memory.isEmbedding) {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        }
+        memory.dispose();
+      });
+      await storage.memorySettings.setRagEnabled(true);
+      await storage.realismSettings.setPassageOfTimeDefault(true);
+      await db.insertSession(
+        SessionsCompanion.insert(
+          id: sid,
+          groupId: const Value('presence-group'),
+        ),
+      );
+      const adjustment =
+          'The projector’s gate catches. Bea adjusts the tension arm.';
+      const hidden = 'The projector is missing a spare lens.';
+      for (var i = 0; i < 110; i++) {
+        final private = i < 5 || i == 109;
+        final who = i == 0 ? other : owner;
+        final meta = {
+          if (i != 3) 'povEvent': 'event-$i',
+          kGroupAudienceMeta: private ? [who] : [other, owner],
+          if (private)
+            'povCutaway': {
+              'label': i == 109 ? 'Away' : 'At work',
+              'phase': i == 109 ? 'away' : 'shift-2027-01-02',
+              'sceneTime': i == 109
+                  ? '2027-01-02T16:00:00Z'
+                  : '2027-01-02T09:00:00Z',
+              'action': 'takes a moment',
+            },
+          if (i == 4)
+            'povHidden': {
+              owner: ['manual'],
+            },
+        };
+        final text = switch (i) {
+          0 => hidden,
+          1 => 'The projector caught fire.',
+          2 => 'The projector fell over.',
+          3 => 'The projector was sold.',
+          4 => 'The projector was returned.',
+          5 => 'The usher folds the spare tickets.',
+          109 => 'Bea takes a moment to rest.',
+          _ =>
+            'Ticket $i. The hall is filling up. A family waits for seats while a volunteer checks the aisle lights and hands out programs.',
+        };
+        await db.insertMessage(
+          MessagesCompanion.insert(
+            id: 'scene-$i',
+            sessionId: sid,
+            position: i,
+            sender: who == owner ? 'Bea' : 'Ada',
+            characterId: Value(who),
+            isUser: false,
+            metadata: Value(jsonEncode(meta)),
+            swipes: Value(
+              jsonEncode([
+                text,
+                if (i == 1) adjustment,
+                if (i == 2) 'Old take',
+              ]),
+            ),
+            swipeIndex: Value(i == 1 ? 1 : 0),
+            swipeMetadata: Value(
+              i == 1
+                  ? jsonEncode([
+                      meta,
+                      {...meta, 'povEvent': 'edited'},
+                    ])
+                  : null,
+            ),
+          ),
+        );
+      }
+      Future<void> seed(int from, int to, List<double> vector) =>
+          db.insertEmbedding(
+            MessageEmbeddingsCompanion(
+              sessionId: const Value(sid),
+              characterId: Value(key),
+              positionStart: Value(from),
+              positionEnd: Value(to),
+              content: const Value('The projector was stolen.\n$hidden'),
+              embedding: Value(Float32List.fromList(vector).buffer.asUint8List()),
+              dimensions: const Value(4),
+            ),
+          );
+      if (decoy) await seed(5, 5, [1, 1, 1, 1]);
+      if (!decoyOnly) {
+        await seed(safeOnly ? 1 : 0, safeOnly ? 1 : 4, [1, 1, 1, 0]);
+      }
+      await chat.loadSession(sid);
+      await settle();
+      await chat.setStoryClock(DateTime.utc(2027, 1, 2, 16, 15));
+      storage.backendSettings.setEngineContextSize(4096);
+      chat.setGroupRAGEnabled(true);
+      chat.setGroupRetrievalCount(1);
+      final bea = chat.groupCharacters.singleWhere((c) => c.name == 'Bea');
+      if (alias) bea.originStableId = key;
+      chat.setNextCharacter(bea);
+      await chat.sendMessage(question);
+      await settle();
+      final prompt = _content(
+        recorder.requests.lastWhere((p) => p.kvChat != null),
+      );
+      expect(
+        chat.promptDroppedMessages,
+        greaterThan(5 + MemoryService.kRagMinAgeMessages),
+      );
+      for (final wrong in [
+        hidden,
+        'folds the spare tickets',
+        'caught fire',
+        'fell over',
+        'was sold',
+        'was returned',
+        'was stolen',
+      ]) {
+        expect(prompt, isNot(contains(wrong)));
+      }
+      expect(prompt.contains(adjustment), recall);
+      if (recall && !question.contains('tension arm')) {
+        expect(prompt, contains('Bea: [Earlier today, 09:00] $adjustment'));
+      }
+    }, timeout: const Timeout(Duration(minutes: 3)));
+  }
 }

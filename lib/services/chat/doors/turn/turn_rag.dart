@@ -93,15 +93,29 @@ class TurnRag {
         final reaching = isReachingForQuote(
           lastSpokenLineFromMessages(querySource),
         );
-        final questions =
+        final direct =
             !reaching &&
-                t.mode == GenerationMode.normal &&
-                querySource.isNotEmpty &&
-                querySource.last.isUser
+            t.mode == GenerationMode.normal &&
+            querySource.isNotEmpty &&
+            querySource.last.isUser;
+        final questions = direct
             ? recallQuestions(querySource.last.displayText)
             : const <Set<String>>[];
+        final view = t.speakerHistory;
+        final episode =
+            direct &&
+                view != null &&
+                _clockRunning &&
+                identical(querySource.last, view.messages.last)
+            ? CutawayRecall.parse(
+                querySource,
+                view.speakerId,
+                _timeService.clock,
+              )
+            : null;
         final skipCueLess =
             questions.isEmpty &&
+            episode == null &&
             !shouldRetrieveRag(
               hasCues: ragHasCues(
                 emotion: _characterEmotion,
@@ -124,7 +138,6 @@ class TurnRag {
             ? _members.groupRetrievalCount
             : _storageService.memorySettings.ragRetrievalCount;
 
-        final view = t.speakerHistory;
         final thisChat = _session.currentSessionId ?? '';
         final List<RetrievedMemory> rawMemories;
         if (skipCueLess) {
@@ -173,9 +186,21 @@ class TurnRag {
         var hidden = 0;
         var journalDeduped = 0;
         var eligible = 0;
+        RetrievedMemory? personal;
         for (final hit in rawMemories) {
+          // A check-in needs proof of the speaker's own experience even
+          // when every neighbour is public. Never spend K on a generic
+          // window merely because a check-in enabled the search.
+          final personalWindow = episode != null &&
+              hit.sessionId == thisChat && hit.characterId == key;
+          if (episode != null && questions.isEmpty && !personalWindow) {
+            hidden++;
+            continue;
+          }
           final safe = view == null
               ? hit
+              : personalWindow
+              ? null
               : await projectRecall(
                   hit,
                   view,
@@ -190,7 +215,7 @@ class TurnRag {
           }
           final rows = safe != null
               ? [safe]
-              : view != null && questions.isNotEmpty
+              : view != null && (questions.isNotEmpty || personalWindow)
               ? witnessedQuestionRows(
                   hit,
                   view,
@@ -216,7 +241,18 @@ class TurnRag {
           }
           // A hidden line can drive the window score. Its visible neighbours
           // must independently match before this window can spend a slot.
-          if (safe == null && questionEvidence(runs, questions).isEmpty) {
+          if ((safe == null || episode != null) &&
+              (questions.isEmpty || questionEvidence(runs, questions).isEmpty)) {
+            if (personalWindow && view != null) {
+              for (final row in runs) {
+                final match = episode.match(row, view, _history.basePosition);
+                if (match != null &&
+                    (personal == null ||
+                        match.positionStart > personal.positionStart)) {
+                  personal = match;
+                }
+              }
+            }
             hidden++;
             continue;
           }
@@ -224,9 +260,15 @@ class TurnRag {
           eligible++;
           if (retrievalLimit > 0 && eligible >= retrievalLimit) break;
         }
-        final memories = questions.isEmpty
+        var memories = questions.isEmpty
             ? capRagWindows(uncovered, reachingForQuote: reaching)
             : questionEvidence(uncovered, questions).take(eligible).toList();
+        // One personal passage at most. Exact question evidence wins.
+        if (personal != null && memories.isEmpty) {
+          memories = [personal];
+          eligible++;
+          hidden--;
+        }
         if (rawMemories.isNotEmpty) {
           debugPrint(
             '[RAG:Chat] Withheld $hidden, Journal covered $journalDeduped, '
