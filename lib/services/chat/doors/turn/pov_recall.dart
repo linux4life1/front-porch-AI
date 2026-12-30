@@ -95,3 +95,68 @@ Future<RetrievedMemory?> projectRecall(
     score: hit.score,
   );
 }
+
+/// A mixed window is only a locator. For direct questions we can recover
+/// individual current-chat observations that have their own audience proof.
+/// Never infer attendance from a neighbouring row, another take or the index.
+List<RetrievedMemory> witnessedQuestionRows(
+  RetrievedMemory hit,
+  SpeakerHistory view,
+  int base,
+  Set<String> readableThisChat,
+) {
+  final start = hit.positionStart;
+  final end = hit.positionEnd;
+  if (view.sessionId.isEmpty ||
+      view.speakerId.isEmpty ||
+      hit.sessionId != view.sessionId ||
+      hit.sessionId == 'databank' ||
+      !readableThisChat.contains(hit.characterId) ||
+      base < 0 ||
+      start < base ||
+      end < start ||
+      end - start >= 256 ||
+      end - base >= view.messages.length) {
+    return const [];
+  }
+  final rows = <RetrievedMemory>[];
+  for (var pos = start; pos <= end; pos++) {
+    final index = pos - base;
+    if (!view.canCite(index)) continue;
+    final row = view.messages[index];
+    final take = row.swipeIndex;
+    // For a multi-take row, hydration of a legacy envelope alone may
+    // produce a single metadata entry even when swipe zero has no proof.
+    if (row.isStatusBanner ||
+        row.swipeMetadata.length != row.swipes.length ||
+        take < 0 ||
+        take >= row.swipes.length) {
+      continue;
+    }
+    // activeMetadata can fall back to the envelope of another swipe.
+    final meta = row.swipeMetadata[take];
+    final event = meta?['povEvent'];
+    final audience = meta?['group_audience'];
+    final hidden = meta?['povHidden'];
+    if (event is! String ||
+        event.trim().isEmpty ||
+        audience is! List ||
+        !audience.every((id) => id is String && id.isNotEmpty) ||
+        !audience.contains(view.speakerId) ||
+        (hidden != null &&
+            (hidden is! Map || hidden.containsKey(view.speakerId)))) {
+      continue;
+    }
+    rows.add(
+      RetrievedMemory(
+        content: row.toPromptHistoryLine(),
+        characterId: hit.characterId,
+        sessionId: hit.sessionId,
+        positionStart: pos,
+        positionEnd: pos,
+        score: hit.score,
+      ),
+    );
+  }
+  return rows;
+}
