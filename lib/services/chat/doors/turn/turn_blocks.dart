@@ -396,6 +396,7 @@ class TurnBlocks {
               ))
                 cooledForStoryDay(c, _timeService.dayCount),
             ];
+      if (view != null) _g.promiseDebt.refreshPromptLedger(view, allCards);
       final cards = view == null
           ? allCards
           : [

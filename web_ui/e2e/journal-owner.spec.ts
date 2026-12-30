@@ -15,6 +15,9 @@ test('group presence includes away care without a second switch', { tag: SERIAL 
   const panel = page.getByTestId('porch-life-card');
   await expect(panel.getByRole('switch', { name: 'Group presence context', exact: true })).toBeAttached();
   await expect(panel.getByRole('switch', { name: 'Self-care while away' })).toHaveCount(0);
+  const details = panel.getByRole('button', { name: /^Group presence context/ });
+  if ((await details.getAttribute('aria-expanded')) !== 'true') await details.click();
+  await expect(panel.getByText(/members you mark Away can rest/)).toBeVisible();
 });
 
 const isWide = () => !test.info().project.name.startsWith('phone');

@@ -66,6 +66,9 @@ class TokenAlts {
     if (index != _session.messages.length - 1) {
       return 'Only the last reply can be rewritten from a word.';
     }
+    if (index < 0) return 'There is no reply to rewrite.';
+    final refusal = _regen.groupReplayRefusal(_session.messages.last);
+    if (refusal != null) return refusal;
     if (!_d.services.lanes.mouthIsLocal) {
       return 'Rewriting from a word needs KoboldCpp.';
     }

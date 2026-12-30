@@ -42,6 +42,7 @@ class JournalWebSurface {
     return {
       'name': owner.name,
       'ownerId': owner.id,
+      if (chat.orphanedSources(owner.id, cards).isNotEmpty) 'restoreSession': sessionId,
       'passRunning': chat.isSummaryGenerating,
       'reviewPending': pending,
       'cards': [
@@ -104,6 +105,10 @@ class JournalWebSurface {
           await chat.journalStore.setPinned(card.id, !card.pinned);
         }
         break;
+      case 'restoreOrphanedSources':
+        if (body['session'] == sessionId && body['ownerId'] == owner.id) {
+          await chat.restoreOrphanedSources(sessionId, owner.id);
+        }
       case 'setSourcesHidden':
         final card = await _ownedCard(cardId, sessionId, owner.id);
         final hidden = body['hidden'];

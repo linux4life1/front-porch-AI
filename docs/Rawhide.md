@@ -10,6 +10,8 @@ Last shipped nightly: `nightly-rawhide.20261228.4806d6136`
 
 ## Unreleased
 
+- **Group presence context.** Each member now remembers what they witnessed, including partial retellings. Review personal recaps and hide or restore source messages in the Journal. With Realism and Needs on, members marked Away can look after themselves as story time passes.
+
 - **Find your way back.** Searching old chat messages no longer cuts off newer history: scroll down to reveal more cached messages, or use the contextual Jump to latest button to return directly to the current message. Hidden at the actual end of the chat. Desktop and web; no change to database batching.
 
 - **Manage Chats, improved.** Larger history dialogs show chat details and the last recorded model, support multi-select deletion with confirmation, and reliably remove the active conversation without recreating it. Desktop and web.

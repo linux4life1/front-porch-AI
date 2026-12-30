@@ -63,6 +63,7 @@ class _JournalDialogState extends State<JournalDialog> {
   late String _ownerName = widget.ownerName;
   List<JournalMemoryData> _cards = const [];
   bool _loading = true;
+  String? _restoreSession;
 
   ChatService get _chat => widget.chatService;
 
@@ -85,6 +86,7 @@ class _JournalDialogState extends State<JournalDialog> {
     if (!mounted || owner != _ownerId || sessionId != _chat.currentSessionId) return;
     setState(() {
       _cards = JournalReadingOrder.cards(cards);
+      _restoreSession = _chat.orphanedSources(owner, cards).isEmpty ? null : sessionId;
       _loading = false;
     });
   }
@@ -151,6 +153,20 @@ class _JournalDialogState extends State<JournalDialog> {
                 style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
               ),
             ),
+            if (_restoreSession case final String session when !_loading)
+              TextButton(
+                onPressed: () async {
+                  final changed = await _chat.restoreOrphanedSources(session, _ownerId);
+                  if (!mounted) return;
+                  if (!changed) {
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                      content: Text('Could not update these sources. Wait for the turn to finish and try again.'),
+                    ));
+                  }
+                  await _load();
+                },
+                child: Text('Restore sources from removed memories for $_ownerName'),
+              ),
             const SizedBox(height: 12),
             Expanded(
               child: DefaultTabController(

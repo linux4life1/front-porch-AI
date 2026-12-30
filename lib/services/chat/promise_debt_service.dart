@@ -20,6 +20,8 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import 'doors/turn/speaker_history.dart';
+
 import 'package:front_porch_ai/database/database.dart' show JournalMemoryData;
 import 'package:front_porch_ai/services/chat/journal_store.dart';
 
@@ -35,7 +37,18 @@ class OpenPromise {
 
   final int? storyDay;
 
-  const OpenPromise({required this.cardId, required this.text, required this.party, required this.status, this.storyDay});
+  final String? sourceMessageIds;
+  final String? metadata;
+
+  const OpenPromise({
+    required this.cardId,
+    required this.text,
+    required this.party,
+    required this.status,
+    this.storyDay,
+    this.sourceMessageIds,
+    this.metadata,
+  });
 }
 
 sealed class PromiseVerdict {
@@ -123,7 +136,26 @@ class PromiseDebtService {
 
   void _markLedgerActivity(String sessionId, String characterId) => _injectCountdown['$sessionId|$characterId'] = -(kFreshBuilds - 1);
 
-  List<OpenPromise>? cachedOpen(String sessionId, String characterId) => _openCache['$sessionId|$characterId'];
+  // Projection lives only for the active turn. Never shrink the underlying
+  // ledger: a different swipe can make a hidden commitment visible again.
+  SpeakerHistory? promptView;
+
+  void refreshPromptLedger(SpeakerHistory view, List<JournalMemoryData> cards) {
+    // An edit can retire a card and reuse its numeric position. Reconcile
+    // against the same live rows the Journal is projecting on this turn.
+    if (view == promptView) _readOpen(view.sessionId, view.speakerId, cards);
+  }
+
+  List<OpenPromise>? cachedOpen(String sessionId, String characterId) {
+    final all = _openCache['$sessionId|$characterId'];
+    final view = promptView;
+    if (view == null || all == null) return all;
+    if (sessionId != view.sessionId || characterId != view.speakerId) return const [];
+    return [
+      for (final p in all)
+        if (view.citationsVisible(p.sourceMessageIds, p.metadata)) p,
+    ];
+  }
 
   void ensureCacheWarm(String sessionId, String characterId) {
     final key = '$sessionId|$characterId';
@@ -230,6 +262,8 @@ class PromiseDebtService {
       out.add(
         OpenPromise(
           cardId: card.id,
+          sourceMessageIds: card.sourceMessageIds,
+          metadata: card.metadata,
           text: desc is String && desc.isNotEmpty ? desc : card.content,
           party: party == 'char' ? 'char' : 'user',
           status: 'open',

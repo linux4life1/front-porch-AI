@@ -146,6 +146,7 @@ class TurnEngine {
     CharacterCard? forceSpeaker,
     bool autonomous = false,
     bool directUserSend = false,
+    bool replayingReply = false,
     bool skipSpeakerEval = false,
     String regenCritique = '',
   }) async {
@@ -262,7 +263,7 @@ class TurnEngine {
           !t.facilitatesScenario &&
           mode != GenerationMode.impersonate) {
         final speakerId = _getCharacterIdFromCard(speakingCharacter);
-        if (mode == GenerationMode.normal && directUserSend) {
+        if (mode == GenerationMode.normal && directUserSend && !replayingReply) {
           final returningByAddress =
               _awayPulse.consumingReturnSpeak &&
               _awayPulse.pendingReturnForcedByAt &&
@@ -305,6 +306,7 @@ class TurnEngine {
       }
       // Realism helper prompts follow the reply's speaker view for this turn.
       _g.turnTranscript = t.speakerHistory?.visibleMessages;
+      _g.promiseDebt.promptView = t.speakerHistory;
       if (t.speakerHistory != null) {
         final member = _groupStore.memberForWrite(t.speakerHistory!.speakerId);
         t.awayExperienceBlock = member.awayCare.prompt;
@@ -412,6 +414,7 @@ class TurnEngine {
     } finally {
       _llmProvider?.endMouthSpeech();
       _g.turnTranscript = null;
+      _g.promiseDebt.promptView = null;
       _groupStore.turnSpeakerId = null;
       _session.turnSpeaker = null;
       final rotation = t.rotationBeforePick;

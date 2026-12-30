@@ -17,12 +17,45 @@ extension PovControls on ChatService {
     final member = realism.groups.members[owner];
     if (member == null) return;
     turnEngine.bumpMemoryEpoch();
-    realism.deps.services.kobold.forgetChat(session);
     final state = member.povMemory;
     if (state.remove('journal') != null) {
       member.povMemory = state;
       await sessionStore.save();
     }
+  }
+
+  // Deleting or revising a cited card must never silently reveal its
+  // sources. Offer an explicit recovery for the surviving exclusions.
+  Map<int, Set<String>> orphanedSources(String owner, List<JournalMemoryData> cards) {
+    if (activeGroup == null) return {};
+    final receipts = {
+      for (final card in cards)
+        if (card.characterId == owner) card.id: decodeReceiptIds(card.sourceMessageIds).toSet(),
+    };
+    final lost = <int, Set<String>>{};
+    final rows = messages;
+    for (var i = 0; i < rows.length; i++) {
+      final hidden = rows[i].activeMetadata?['povHidden'];
+      final ids = hidden is Map ? hidden[owner] : null;
+      if (ids is! List) continue;
+      for (final id in ids.whereType<String>()) {
+        if (receipts[id]?.contains(i) != true) (lost[i] ??= {}).add(id);
+      }
+    }
+    return lost;
+  }
+
+  Future<bool> restoreOrphanedSources(String session, String owner) async {
+    bool ready() => session == currentSessionId && activeGroup != null &&
+        groupCharacters.any((c) => realism.session.characterIdFor(c) == owner) &&
+        !isTurnBusy && !isSummaryGenerating && !isGrowthPassRunning;
+    if (!ready()) return false;
+    await sessionStore.window.awaitHistoryHydrated();
+    final cards = await journalStore.cardsFor(session, owner);
+    if (!ready()) return false;
+    final lost = orphanedSources(owner, cards);
+    if (lost.isEmpty) return false;
+    return _updateSources(owner, lost, false);
   }
 
   bool povHidden(JournalMemoryData card) {
@@ -68,18 +101,24 @@ extension PovControls on ChatService {
       messages: rows,
       visible: List.filled(rows.length, true),
     );
-    if (!check.citationsVisible(live.sourceMessageIds, live.metadata)) return false;
+    if (hidden && !check.citationsVisible(live.sourceMessageIds, live.metadata)) return false;
+    return _updateSources(owner, {for (final p in positions) p: {card.id}}, hidden);
+  }
+
+  Future<bool> _updateSources(String owner, Map<int, Set<String>> changes, bool hidden) async {
     turnEngine.bumpMemoryEpoch();
-    for (final p in positions) {
+    final rows = messages;
+    for (final entry in changes.entries) {
+      final p = entry.key;
       final meta = Map<String, dynamic>.of(rows[p].activeMetadata ?? {});
       final old = meta['povHidden'];
       final exclusions = old is Map ? Map<String, dynamic>.from(old) : <String, dynamic>{};
       final ids = exclusions[owner];
       final next = ids is List ? ids.whereType<String>().toSet() : <String>{};
       if (hidden) {
-        next.add(card.id);
+        next.addAll(entry.value);
       } else {
-        next.remove(card.id);
+        next.removeAll(entry.value);
       }
       if (next.isEmpty) {
         exclusions.remove(owner);
@@ -93,7 +132,8 @@ extension PovControls on ChatService {
       }
       rows[p].activeMetadata = meta;
     }
-    realism.deps.services.kobold.forgetChat(session);
+    // The next request validates the changed token prefix. forgetChat
+    // is reserved for permanently deleted sessions.
     await sessionStore.save(replaceAll: true);
     realism.deps.notify();
     return true;

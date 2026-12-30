@@ -122,7 +122,10 @@ class SpeakerHistory {
     final meta = m.activeMetadata;
     return sha256.convert(utf8.encode(jsonEncode([
       sessionId, speakerId, meta?['povEvent'], m.characterId, m.sender,
-      m.isUser, m.swipeIndex, m.promptText, meta?['group_audience'],
+      m.isUser,
+      // A new take starts at index zero, then joins the original row.
+      meta?['povEvent'] == null ? m.swipeIndex : 0,
+      m.promptText, meta?['group_audience'],
       meta?['memory_present'],
     ]))).toString();
   }

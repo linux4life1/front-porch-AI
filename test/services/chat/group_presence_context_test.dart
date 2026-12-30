@@ -29,6 +29,13 @@ const _secret = 'the violet turnip code opens the observatory cellar';
 class _CapacityKobold extends KoboldService {
   _CapacityKobold(super.storage);
   int? slots;
+  final forgotten = <String>[];
+
+  @override
+  void forgetChat(String chat) {
+    forgotten.add(chat);
+    super.forgetChat(chat);
+  }
 
   @override
   int? get povCacheCapacity => slots ?? super.povCacheCapacity;
@@ -296,6 +303,118 @@ void main() {
       expect(prompts.last, startsWith(first.substring(0, end)));
     });
   }
+
+  test('restoring removed sources preserves attendance, other exclusions and chat slots', () async {
+    final ada = chat.groupCharacters.firstWhere((c) => c.name == 'Ada');
+    final id = chat.characterIdFor(ada);
+    final session = chat.currentSessionId!;
+    chat.debugSeedTranscriptForFpchat([
+      for (final audience in [[id], <String>[]])
+        ChatMessage(sender: 'You', isUser: true, text: 'An old note.', metadata: {
+          kGroupAudienceMeta: audience,
+          'povHidden': {id: ['gone'], 'Bea': ['another']},
+        }),
+    ]);
+    expect(chat.orphanedSources(id, const []).keys, [0, 1]);
+    expect(await chat.restoreOrphanedSources('wrong session', id), isFalse);
+    expect(await chat.restoreOrphanedSources(session, id), isTrue);
+    expect(chat.castDoor.memory.speakerVisibility(ada), [true, false]);
+    expect(chat.messages.last.activeMetadata?['povHidden'], {'Bea': ['another']});
+    await chat.invalidatePovRecap(session, id);
+    expect(kobold.forgotten, isNot(contains(session)));
+  });
+
+  test('cached reminders lose missed sources and retired cards before generation', () async {
+    final ada = chat.groupCharacters.firstWhere((c) => c.name == 'Ada');
+    final owner = chat.characterIdFor(ada);
+    final session = chat.currentSessionId!;
+    final debt = chat.realism.promiseDebt;
+    for (final pos in [0, 1]) {
+      await chat.journalStore.addCard(
+        sessionId: session, characterId: owner, content: 'Commitment $pos',
+        category: 'moment', kind: 'promise', maxCards: 20, sourcePositions: [pos],
+      );
+    }
+    final open = await debt.listOpen(session, owner);
+    expect(open, hasLength(2));
+    final view = SpeakerHistory(
+      sessionId: session, speakerId: owner,
+      messages: [for (final i in [0, 1]) ChatMessage(sender: 'You', isUser: true, text: 'Note $i')],
+      visible: [false, true],
+    );
+    debt.promptView = view;
+    expect(debt.cachedOpen(session, owner)!.single.text, 'Commitment 1');
+    await db.deleteJournalCard(open.singleWhere((p) => p.text == 'Commitment 1').cardId);
+    debt.refreshPromptLedger(view, await chat.journalStore.cardsFor(session, owner));
+    expect(debt.cachedOpen(session, owner), isEmpty);
+    debt.promptView = null;
+    expect(debt.cachedOpen(session, owner)!.single.text, 'Commitment 0');
+  });
+
+  test('a missing original speaker cannot be replaced by the next group member', () async {
+    final missing = ChatMessage(sender: 'Departed', characterId: 'departed', isUser: false, text: _secret);
+    chat.debugSeedTranscriptForFpchat([
+      ChatMessage(sender: 'You', isUser: true, text: 'Which boat?'),
+      missing,
+    ]);
+    recorder.requests.clear();
+    await chat.regenerateLastMessage(critique: 'Be precise.');
+    await settle();
+    expect(chat.messages.last, same(missing));
+    expect(missing.swipes, hasLength(1));
+    expect(recorder.requests.where((p) => p.kvChat != null), isEmpty);
+  });
+
+  test('last-message macros read the speaker transcript even when the view is empty', () {
+    final ada = chat.groupCharacters.firstWhere((c) => c.name == 'Ada');
+    final seen = ChatMessage(sender: 'You', isUser: true, text: 'The bell rang.');
+    chat.debugSeedTranscriptForFpchat([
+      seen,
+      ChatMessage(sender: 'Bea', isUser: false, text: _secret),
+      ChatMessage(sender: 'You', isUser: true, text: _secret),
+    ]);
+    chat.realism.turnTranscript = [seen];
+    final macros = chat.promptAssembler.macroContext(ada);
+    expect(macros.lastMessage, seen.text);
+    expect(macros.lastUserMessage, seen.text);
+    expect(macros.lastCharMessage, isNull);
+    chat.realism.turnTranscript = [];
+    expect(chat.promptAssembler.macroContext(ada).lastMessage, isNull);
+    chat.realism.turnTranscript = null;
+    expect(chat.promptAssembler.macroContext(ada).lastMessage, _secret);
+  });
+
+  test('hidden speaker tip cannot seed Continue or regenerate with feedback', () async {
+    final ada = chat.groupCharacters.firstWhere((c) => c.name == 'Ada');
+    chat.setNextCharacter(ada);
+    await chat.sendMessage('Which boat is ready?');
+    await settle();
+    final tip = chat.messages.last;
+    final before = List.of(tip.swipes);
+    tip.activeMetadata = {...?tip.activeMetadata, 'povHidden': {chat.characterIdFor(ada): ['held']}};
+    recorder.requests.clear();
+    await chat.continueGeneration();
+    await settle();
+    await chat.regenerateLastMessage(critique: 'Explain your reasoning.');
+    await settle();
+    expect(recorder.requests.where((p) => p.kvChat != null), isEmpty);
+    expect(chat.messages.last, same(tip));
+    expect(tip.swipes, before);
+    expect(tip.swipeIndex, 0);
+  });
+
+  test('receipt follows its stamped variant through regeneration merge', () {
+    final row = ChatMessage(sender: 'Ada', text: 'Open the gate.', isUser: false);
+    row.activeMetadata = {'povEvent': 'new'};
+    final view = SpeakerHistory(speakerId: 'Ada', messages: [row], visible: [true]);
+    final proof = jsonEncode({'povSources': view.sources([0])});
+    row.swipes.insert(0, row.text);
+    row.swipeMetadata.insert(0, {'povEvent': 'old'});
+    row.swipeIndex = 1;
+    expect(view.citationsVisible('[0]', proof), isTrue);
+    row.swipeIndex = 0;
+    expect(view.citationsVisible('[0]', proof), isFalse);
+  });
 
   test('shared history spends a bounded allowance on sparse passage markers', () async {
     final history = chat.promptAssembler.history;

@@ -89,7 +89,7 @@ export function JournalReviewModal({ onClose }: { onClose: () => void }) {
     <div className="drawer-backdrop center" onClick={() => !busy && onClose()}>
       <div className="modal growth-review-modal" onClick={(e) => e.stopPropagation()}>
         <div className="drawer-head">
-          <span>📖 Journal to review</span>
+          <span>✍️ Proposed journal updates</span>
           <button className="link-btn" onClick={onClose} disabled={busy}>Close</button>
         </div>
         {!batch && !error && <div className="centered"><div className="spinner" /></div>}
@@ -98,7 +98,7 @@ export function JournalReviewModal({ onClose }: { onClose: () => void }) {
         )}
         {batch?.pending && (
           <>
-            <p className="muted small">Uncheck anything that doesn&apos;t ring true, then apply.</p>
+            <p className="muted small">Uncheck anything you don&apos;t want kept, then apply.</p>
             <div className="growth-review-list">
               {batch.owners.map((owner, o) => (
                 <div key={o}>
