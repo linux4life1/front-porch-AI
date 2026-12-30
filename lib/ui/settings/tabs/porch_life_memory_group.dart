@@ -16,6 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/services/services.dart';
@@ -128,7 +129,8 @@ class PorchLifeMemoryGroup extends StatelessWidget {
               'kept whole for you to read, edit, and revisit; returning opens '
               'access to new dialogue, and an intentional retelling brings a '
               'missed fact in. Applies to group chats; 1:1 chats keep their '
-              'current rules.',
+              'current rules. With Realism and Needs on, members you mark '
+              'Away can rest, eat, wash or use the bathroom as story time passes.',
           value: memory.groupPresenceContextEnabled,
           onChanged: memory.setGroupPresenceContextEnabled,
           showChildWhenOff: true,

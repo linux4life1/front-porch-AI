@@ -7,7 +7,15 @@
 // pins its owner (and session) before the dialog awaits.
 
 import type { Page } from '@playwright/test';
-import { expect, openRoute, SERIAL, test } from './support/fixtures';
+import { expect, openRoute, openSettingsTab, SERIAL, test } from './support/fixtures';
+
+test('group presence includes away care without a second switch', { tag: SERIAL }, async ({ page }) => {
+  await openRoute(page, '/settings');
+  await openSettingsTab(page, 'porch-life');
+  const panel = page.getByTestId('porch-life-card');
+  await expect(panel.getByRole('switch', { name: 'Group presence context', exact: true })).toBeAttached();
+  await expect(panel.getByRole('switch', { name: 'Self-care while away' })).toHaveCount(0);
+});
 
 const isWide = () => !test.info().project.name.startsWith('phone');
 

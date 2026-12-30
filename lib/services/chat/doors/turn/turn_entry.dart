@@ -108,6 +108,12 @@ class TurnEntry {
         }
         if (guestSpeaker == null && _activeGroup != null) {
           forceSpeaker ??= _e.replay.resolveGroupSpeakerForMessage(last);
+          if (forceSpeaker != null &&
+              _storageService.memorySettings.groupPresenceContextEnabled &&
+              !_cast.memory.speakerVisibility(forceSpeaker).last) {
+            _setGuestStatus('Restore the hidden reply before continuing it.', isError: true);
+            return null;
+          }
           if (forceSpeaker == null) {
             _setGuestStatus('Can’t continue "${last.sender}" — who said it is ambiguous.', isError: true);
             return null;

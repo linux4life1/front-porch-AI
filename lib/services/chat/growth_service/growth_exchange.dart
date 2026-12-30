@@ -24,6 +24,7 @@ import 'package:front_porch_ai/services/services.dart';
 
 import '../growth_bb_link.dart';
 import '../growth_bb_pass.dart';
+import 'package:front_porch_ai/services/chat/doors/turn/speaker_history.dart';
 import '../growth_ops.dart';
 import '../growth_physics.dart';
 import '../growth_prompt.dart';
@@ -68,13 +69,15 @@ class GrowthExchange {
     required String legacyBlob,
     required int startedEpoch,
     bool bbOn = true,
+    SpeakerHistory? speakerHistory,
   }) async {
     final boonsBogies = bbOn && getBoonsBogiesEnabled();
     String prompt({required bool toolsMode}) => buildGrowthPrompt(
       ownerName: owner.name,
       userName: getUserName(),
       basePersonality: [if (owner.description.isNotEmpty) owner.description, if (owner.personality.isNotEmpty) owner.personality].join('\n'),
-      recap: getRecap(),
+      recap: speakerHistory?.recap ?? getRecap(),
+      visiblePosition: speakerHistory?.canCite,
       activeRings: activeRings,
       journalCards: journalCards,
       window: window,

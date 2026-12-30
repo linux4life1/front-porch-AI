@@ -16,6 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/utils/utils.dart';
@@ -23,6 +24,7 @@ import 'package:provider/provider.dart';
 
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
+import 'package:front_porch_ai/services/chat/doors/turn/pov_controls.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
@@ -78,8 +80,9 @@ class _JournalDialogState extends State<JournalDialog> {
 
   Future<void> _load() async {
     final sessionId = _chat.currentSessionId;
-    final cards = sessionId == null ? const <JournalMemoryData>[] : await _chat.journalStore.cardsFor(sessionId, _ownerId);
-    if (!mounted) return;
+    final owner = _ownerId;
+    final cards = sessionId == null ? const <JournalMemoryData>[] : await _chat.journalStore.cardsFor(sessionId, owner);
+    if (!mounted || owner != _ownerId || sessionId != _chat.currentSessionId) return;
     setState(() {
       _cards = JournalReadingOrder.cards(cards);
       _loading = false;
@@ -227,20 +230,42 @@ class _JournalDialogState extends State<JournalDialog> {
         await _load();
       },
       onEdit: (card) => _editCard(card, userName),
+      sourceAction: (card) {
+        if (_chat.activeGroup == null || _decodeReceipts(card.sourceMessageIds).isEmpty ||
+            (!_chat.realism.deps.services.storage.memorySettings.groupPresenceContextEnabled && !_chat.povHidden(card))) {
+          return null;
+        }
+        final hidden = _chat.povHidden(card);
+        return TextButton(
+          onPressed: () async {
+            final changed = await _chat.setPovHidden(card, !hidden);
+            if (!mounted) return;
+            if (!changed) {
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                content: Text('Could not update these sources. Wait for the turn to finish and try again.'),
+              ));
+            }
+            await _load();
+          },
+          child: Text(hidden ? 'Restore source messages for $_ownerName'
+              : 'Hide source messages from $_ownerName'),
+        );
+      },
       onDelete: _deleteCard,
       onShowReceipts: _showReceipts,
     );
   }
 
   Future<void> _plantMemory(String userName) async {
-    final draft = await JournalCardEditorDialog.show(context, title: 'Plant a memory in $_ownerName\'s journal', userName: userName);
-    if (draft == null || !mounted) return;
     final sessionId = _chat.currentSessionId;
+    final owner = _ownerId;
     if (sessionId == null) return;
+    final draft = await JournalCardEditorDialog.show(context, title: 'Plant a memory in $_ownerName\'s journal', userName: userName);
+    if (draft == null || !mounted || sessionId != _chat.currentSessionId) return;
     final storage = Provider.of<StorageService>(context, listen: false);
     await _chat.journalStore.addCard(
       sessionId: sessionId,
-      characterId: _ownerId,
+      characterId: owner,
       content: draft.content,
       category: draft.category,
       emotionLabel: draft.feeling,
@@ -248,6 +273,7 @@ class _JournalDialogState extends State<JournalDialog> {
       storyClock: _chat.timeService.storyClockIso,
       maxCards: storage.memorySettings.journalMaxCards,
     );
+    await _chat.invalidatePovRecap(sessionId, owner);
     await _load();
   }
 
@@ -260,15 +286,23 @@ class _JournalDialogState extends State<JournalDialog> {
       initialContent: card.content,
       initialFeeling: card.emotionLabel,
     );
-    if (draft == null || !mounted) return;
+    if (draft == null || !mounted || _chat.currentSessionId != card.sessionId) return;
     await _chat.journalStore.reviseCard(card, content: draft.content, feeling: draft.feeling);
+    await _chat.invalidatePovRecap(card.sessionId, card.characterId);
     await _load();
   }
 
   Future<void> _deleteCard(JournalMemoryData card) async {
+    if (_chat.povHidden(card)) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Restore hidden source messages before retiring this memory.'),
+      ));
+      return;
+    }
     final confirmed = await showRetireMemoryDialog(context, card.content);
-    if (confirmed != true || !mounted) return;
+    if (confirmed != true || !mounted || _chat.currentSessionId != card.sessionId || _chat.povHidden(card)) return;
     await _chat.journalStore.retireCard(card.id);
+    await _chat.invalidatePovRecap(card.sessionId, card.characterId);
     await _load();
   }
 

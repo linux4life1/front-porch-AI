@@ -20,6 +20,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import 'package:front_porch_ai/database/database.dart' show JournalMemoryData;
 import 'package:front_porch_ai/services/chat/journal_store.dart';
 
 import 'promise_debt_service/promise_ledger_applier.dart';
@@ -214,8 +215,12 @@ class PromiseDebtService {
   }
 
   Future<List<OpenPromise>> listOpen(String sessionId, String characterId) async {
+    return _readOpen(sessionId, characterId, await journalStore.cardsFor(sessionId, characterId));
+  }
+
+  List<OpenPromise> _readOpen(String sessionId, String characterId, List<JournalMemoryData> cards) {
     final out = <OpenPromise>[];
-    for (final card in await journalStore.cardsFor(sessionId, characterId)) {
+    for (final card in cards) {
       final meta = metaOf(card.metadata);
       if (meta['kind'] != 'promise') continue;
       final status = (meta['status'] as String?) ?? 'open';
@@ -242,12 +247,21 @@ class PromiseDebtService {
     required String characterName,
     required String userName,
     required String recentExchange,
+    bool Function(String?, String?)? visible,
     int? receiptPosition,
     int? storyDay,
     String? storyClock,
   }) async {
     try {
-      final open = await listOpen(sessionId, characterId);
+      final cards = await journalStore.cardsFor(sessionId, characterId);
+      final allOpen = _readOpen(sessionId, characterId, cards);
+      final allowed = visible == null ? null : {
+        for (final card in cards)
+          if (metaOf(card.metadata)['kind'] == 'promise' && visible(card.sourceMessageIds, card.metadata)) card.id,
+      };
+      // Keep the full ledger cached and capped. Verdict indices refer
+      // only to the visible subset actually numbered in this request.
+      final open = allowed == null ? allOpen : allOpen.where((p) => allowed.contains(p.cardId)).toList();
       if (!warrantsEval(recentExchange, hasOpen: open.isNotEmpty)) return;
 
       final numbered = open.isEmpty
@@ -259,7 +273,8 @@ class PromiseDebtService {
             ].join('\n');
 
       final settled = <String>[];
-      for (final card in await journalStore.cardsFor(sessionId, characterId)) {
+      for (final card in cards) {
+        if (allowed != null && !allowed.contains(card.id)) continue;
         final meta = metaOf(card.metadata);
         if (meta['kind'] != 'promise') continue;
         if ((meta['status'] as String?) == 'open') continue;
@@ -296,7 +311,7 @@ class PromiseDebtService {
         case PromiseNone():
           return;
         case PromiseNew(:final party, :final text):
-          if (open.length >= kMaxOpen) {
+          if (allOpen.length >= kMaxOpen) {
             debugPrint('[PromiseDebt] at cap ($kMaxOpen open) — skip NEW');
             return;
           }

@@ -21,7 +21,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show debugPrint;
 
 class MilestoneProposal {
-  const MilestoneProposal({required this.text, required this.category, this.sourcePositions = const [], this.linkedBoon, this.reason});
+  const MilestoneProposal({required this.text, required this.category, this.sourcePositions = const [], this.linkedBoon, this.reason, this.povSources});
 
   final String text;
   final String category;
@@ -30,8 +30,9 @@ class MilestoneProposal {
   final String? linkedBoon;
 
   final String? reason;
+  final Map<String, String>? povSources;
 
-  String encode() => jsonEncode({'text': text, 'category': category, 'src': sourcePositions, 'linkedBoon': ?linkedBoon, 'reason': ?reason});
+  String encode() => jsonEncode({'text': text, 'category': category, 'src': sourcePositions, 'linkedBoon': ?linkedBoon, 'reason': ?reason, 'povSources': ?povSources});
 
   static MilestoneProposal? decode(String? raw) {
     if (raw == null || raw.isEmpty) return null;
@@ -40,6 +41,7 @@ class MilestoneProposal {
       final link = m['linkedBoon'];
       final reason = m['reason'];
       return MilestoneProposal(
+        povSources: m['povSources'] == null ? null : Map<String, String>.from(m['povSources'] as Map),
         text: '${m['text'] ?? ''}',
         category: '${m['category'] ?? ''}',
         sourcePositions: [

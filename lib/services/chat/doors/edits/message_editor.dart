@@ -187,7 +187,7 @@ class MessageEditor {
         _rewindDeletedGroupSpeaker(deletedSid, useUserBaseline: wasTail);
       }
 
-      _s.graph().needsRewinds.revertForDeletedMessage(deleted, needsBeforeDelete, groupSid: deletedSid, presentBeforeDelete: presentBeforeDelete);
+      _s.graph().needsRewinds.revertForDeletedMessage(deleted, needsBeforeDelete, following: _session.messages.skip(index), groupSid: deletedSid, presentBeforeDelete: presentBeforeDelete);
 
       if (!deleted.isUser && deleted.sender != 'System') {
         _d.engine().stops.rewindPocketsForDeletedMessage(deleted, wasTail: wasTail);

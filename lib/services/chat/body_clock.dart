@@ -75,7 +75,7 @@ const int kRestedSleepMinutes = 4 * 60;
 Map<String, dynamic>? liteSkipMetadata(String skip, Map<String, dynamic>? pending) {
   final kept = <String, dynamic>{
     if (skip.isNotEmpty) 'time_skip_to': skip,
-    for (final key in const [kLongSkipMinutesMeta, kSkipMinutesMeta, kSkipSleptMeta, kNeedsPreWearByMember, kNeedsPreWearCarryByMember, kNeedsWornByMember])
+    for (final key in const [kLongSkipMinutesMeta, kSkipMinutesMeta, kSkipSleptMeta, kNeedsPreWearByMember, kNeedsPreWearCarryByMember, kNeedsWornByMember, kAwayCareBefore, kAwayCareAfter])
       key: ?pending?[key],
   };
   return kept.isEmpty || (skip.isEmpty && pending?[kNeedsWornByMember] == null) ? null : kept;
@@ -171,6 +171,8 @@ const String kNeedsUnaffectedLabel = 'No needs affected';
 const String kNeedsPreWearByMember = 'needs_pre_wear_by_member';
 
 const String kNeedsWornByMember = 'needs_worn_by_member';
+const String kAwayCareBefore = 'pov_away_care_before';
+const String kAwayCareAfter = 'pov_away_care_after';
 
 const String kNeedsPreWearCarryByMember = 'needs_pre_wear_carry_by_member';
 

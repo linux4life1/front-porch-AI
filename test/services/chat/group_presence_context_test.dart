@@ -3,6 +3,10 @@
 
 import 'dart:convert';
 import 'dart:io';
+import 'package:front_porch_ai/services/chat/doors/turn/pov_recall.dart';
+import 'package:front_porch_ai/services/chat/doors/turn/speaker_history.dart';
+import 'package:front_porch_ai/services/chat/doors/turn/pov_controls.dart';
+
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
@@ -20,6 +24,15 @@ import '../../helpers/group_memory_harness.dart'
     show mockPathProvider, FakeVectors, FakeVectorsBytes;
 
 const _secret = 'the violet turnip code opens the observatory cellar';
+
+
+class _CapacityKobold extends KoboldService {
+  _CapacityKobold(super.storage);
+  int? slots;
+
+  @override
+  int? get povCacheCapacity => slots ?? super.povCacheCapacity;
+}
 
 class _Recorder extends LLMService {
   final requests = <GenerationParams>[];
@@ -104,6 +117,7 @@ void main() {
   late StorageService storage;
   late ChatService chat;
   late _Recorder recorder;
+  late _CapacityKobold kobold;
 
   Future<void> settle() async {
     final wait = Stopwatch()..start();
@@ -129,9 +143,10 @@ void main() {
     db = AppDatabase.forTesting();
     storage = StorageService();
     recorder = _Recorder();
+    kobold = _CapacityKobold(storage);
     chat =
         ChatService(
-            KoboldService(storage),
+            kobold,
             UserPersonaService(db),
             storage,
             WorldRepository(storage, db),
@@ -177,6 +192,291 @@ void main() {
     await settle();
   });
   tearDown(() => disposeChatThenCloseDb(chat, db));
+
+  test('Away rest follows presence and clock without a separate opt-in', () async {
+    await storage.realismSettings.setNeedsSimDefault(true);
+    await storage.realismSettings.setPassageOfTimeDefault(true);
+    await chat.setRealismEnabled(true);
+    await chat.setNeedsSimEnabled(true);
+    final ids = {for (final card in chat.groupCharacters) card.name: chat.characterIdFor(card)};
+    final cy = ids['Cy']!;
+    await chat.setMemberNeedsEnabled(cy, true);
+    chat.debugSeedGroupSpeakerState(cy, needs: {'energy': 30, 'hunger': 90, 'bladder': 90, 'hygiene': 90});
+    expect(await chat.setGroupMemberAway(cy, away: true), isTrue);
+    final start = chat.timeService.clock;
+    await chat.timeService.evaluateTimeProgressAndPostureIfNeeded(
+      charName: 'Ada',
+      recent: 'User: Take a break.\nAda: Sure.',
+      shortTermTierName: 'Warm',
+      onChunk: null,
+      fireLLMEval: (prompt, {onChunk}) async => '{"minutes_elapsed":20,"new_day":false}',
+      stripThinkBlocks: (s) => s,
+      extractJsonBool: (text, key) => jsonDecode(text)[key] as bool?,
+      setSpatialStance: (_) {},
+      getCurrentSpatialStance: () => '',
+      getCharacterEmotion: () => '',
+      getEmotionIntensity: () => '',
+      timeOnly: true,
+    );
+    chat.debugPinTurnSpeakerForRealism(ids['Ada']);
+    try {
+      chat.realism.needsPass.wearBeatOn(ChatMessage(text: 'Sure.', sender: 'Ada', isUser: false));
+    } finally {
+      chat.debugPinTurnSpeakerForRealism(null);
+    }
+    expect(chat.timeService.clock.difference(start).inMinutes, 20);
+    expect(chat.realism.groups.members[cy]!.awayCare.elapsed, 20);
+    expect(chat.debugGroupNeeds(cy)['energy'], 40);
+    expect(await chat.setGroupMemberAway(cy, away: false), isTrue);
+    expect(chat.realism.groups.members[cy]!.awayCare.kind, isNull);
+    expect(chat.realism.groups.members[cy]!.awayCare.prompt, contains('Rest ended early'));
+    for (final name in ['Ada', 'Cy']) {
+      recorder.requests.clear();
+      chat.setNextCharacter(chat.groupCharacters.firstWhere((c) => c.name == name));
+      await chat.sendMessage('How was your break?');
+      await settle();
+      final request = recorder.requests.lastWhere((p) => p.kvChat != null);
+      expect(chat.messages.last.sender, name);
+      expect(_content(request).contains('Rest ended early after 20 minutes'), name == 'Cy');
+    }
+  });
+
+  for (final stamped in [false, true]) {
+    test('shared slot keeps common history before private events, stamped=$stamped', () async {
+      kobold.slots = 1;
+      final ada = chat.groupCharacters.firstWhere((c) => c.name == 'Ada');
+      final bea = chat.groupCharacters.firstWhere((c) => c.name == 'Bea');
+      const session = 'prefix-test';
+      await db.insertSession(
+        SessionsCompanion.insert(id: session, groupId: const Value('presence-group')),
+      );
+      final everyone = chat.groupCharacters.map(chat.characterIdFor).toList();
+      final common = stamped ? {kGroupAudienceMeta: everyone} : <String, dynamic>{};
+      final rows = [
+        ('The blue kettle. ' * 40 + 'END_COMMON', common),
+        (
+          _secret,
+          {
+            kGroupAudienceMeta: [chat.characterIdFor(ada)],
+          },
+        ),
+        ('Inherited secret', <String, dynamic>{}),
+        ('Everyone returned', {kGroupAudienceMeta: everyone}),
+      ];
+      for (var i = 0; i < rows.length; i++) {
+        await db.insertMessage(
+          MessagesCompanion.insert(
+            id: 'row-$i',
+            sessionId: session,
+            position: i,
+            sender: 'You',
+            isUser: true,
+            swipes: Value(jsonEncode([rows[i].$1])),
+            metadata: Value(jsonEncode(rows[i].$2)),
+          ),
+        );
+      }
+      await chat.loadSession(session);
+      await settle();
+      final prompts = <String>[];
+      for (final speaker in [ada, bea]) {
+        chat.setNextCharacter(speaker);
+        await chat.sendMessage('Describe the porch.');
+        await settle();
+        final request = recorder.requests.lastWhere((p) => p.kvChat != null);
+        final prompt = '${request.systemPrompt}\n${request.prompt}';
+        expect(prompt, contains('END_COMMON'));
+        expect(prompt.contains(_secret), speaker == ada);
+        expect(prompt.contains('Inherited secret'), speaker == ada);
+        prompts.add(prompt);
+      }
+      final first = prompts.first;
+      final end = first.indexOf('END_COMMON') + 'END_COMMON'.length;
+      expect(first.indexOf('[Personal observations'), greaterThan(end));
+      expect(prompts.last, startsWith(first.substring(0, end)));
+    });
+  }
+
+  test('shared history spends a bounded allowance on sparse passage markers', () async {
+    final history = chat.promptAssembler.history;
+    final rows = [
+      for (var i = 0; i < 128; i++)
+        ChatMessage(
+          sender: 'You',
+          isUser: true,
+          text: switch (i) {
+            0 => 'The buoy is at Brook Light.',
+            18 => 'The telescope badge is Topaz.',
+            19 => 'Only Bea knows the seal.',
+            _ => 'The crew checks the cargo again.',
+          },
+        ),
+    ];
+    final view = SpeakerHistory(
+      speakerId: 'member-Ada',
+      messages: rows,
+      visible: [for (var i = 0; i < rows.length; i++) i != 19],
+      common: [for (var i = 0; i < rows.length; i++) i != 18 && i != 19],
+      splitShared: true,
+    );
+    // Allow a small fixed overhead beyond the unstamped, authorized text.
+    var budget = 96;
+    for (final row in view.visibleMessages) {
+      budget += await history.countTokens(history.formatHistoryLine(row));
+    }
+    final result = await history.buildChatHistoryWithBudget(
+      budget,
+      transcript: rows,
+      speakerHistory: view,
+    );
+    expect(result.tokenCount, lessThanOrEqualTo(budget));
+    expect(result.droppedCount, 0);
+    expect(result.history, contains('Brook Light'));
+    expect(result.history, contains('Topaz'));
+    expect(result.history, isNot(contains('Only Bea')));
+  });
+
+  test('single slot keeps recent shared and personal turns in order without numbering each row', () async {
+    kobold.slots = 1;
+    final ada = chat.groupCharacters.firstWhere((c) => c.name == 'Ada');
+    final all = chat.groupCharacters.map(chat.characterIdFor).toList();
+    ChatMessage row(String text, [String? only]) => ChatMessage(
+      sender: 'You', isUser: true, text: text,
+      metadata: {kGroupAudienceMeta: only == null ? all : [only]},
+    );
+    chat.debugSeedTranscriptForFpchat([
+      row('Red badge', chat.characterIdFor(ada)),
+      for (var i = 0; i < 38; i++) row('Unloading bay $i.'),
+      row('Open the crate.'),
+      row('The label is Jade.', chat.characterIdFor(ada)),
+      row('Seal the crate.'),
+    ]);
+    chat.setNextCharacter(ada);
+    await chat.sendMessage('What was in the crate?');
+    await settle();
+    final body = recorder.requests.lastWhere((p) => p.kvChat != null).prompt;
+    expect(body, contains('Unloading bay 0.'));
+    expect(body, contains('Red badge'));
+    expect(body, contains('The label is Jade.'));
+    expect(body.indexOf('Open the crate.'), greaterThan(body.indexOf('Red badge')));
+    expect(body.indexOf('The label is Jade.'), greaterThan(body.indexOf('Open the crate.')));
+    expect(body.indexOf('Seal the crate.'), greaterThan(body.indexOf('The label is Jade.')));
+    expect(RegExp(r'\[(?:Event |#)\d+\]').allMatches(body).length, lessThan(6));
+  });
+
+  test('promise pass filters the owner exchange including a newly delivered promise', () async {
+    await storage.memorySettings.setJournalEnabled(true);
+    await storage.realismSettings.setPromiseLedgerEnabled(true);
+    final ada = chat.groupCharacters.firstWhere((c) => c.name == 'Ada');
+    chat.debugSeedTranscriptForFpchat([
+      ChatMessage(sender: 'You', isUser: true, text: 'I promise to keep $_secret.',
+        metadata: {kGroupAudienceMeta: ['member-Bea']}),
+      ChatMessage(sender: 'You', isUser: true, text: 'We all returned.',
+        metadata: {kGroupAudienceMeta: chat.groupCharacters.map(chat.characterIdFor).toList()}),
+    ]);
+    for (final status in ['open', 'kept']) {
+      await db.into(db.journalMemories).insert(JournalMemoriesCompanion.insert(
+        id: 'hidden-$status',
+        sessionId: chat.currentSessionId!,
+        characterId: chat.characterIdFor(ada),
+        content: 'Hidden pledge $status',
+        sourceMessageIds: const Value('[0]'),
+        metadata: Value(jsonEncode({'kind': 'promise', 'status': status})),
+      ));
+    }
+    chat.setNextCharacter(ada);
+    await chat.sendMessage('I promise to repair the telescope.');
+    await settle();
+    final prompts = recorder.requests.where((p) => p.prompt.contains('You track PROMISES'));
+    final limit = DateTime.now().add(const Duration(seconds: 15));
+    while (prompts.isEmpty && DateTime.now().isBefore(limit)) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(prompts, isNotEmpty);
+    final text = prompts.last.prompt;
+    expect(text, contains('repair the telescope'));
+    expect(text, contains('We all returned.'));
+    expect(text, isNot(contains('Hidden pledge')));
+    expect(text, isNot(contains(_secret)));
+  });
+
+  test('cross-session recall reads only the witnessed active variant', () async {
+    await db.insertSession(SessionsCompanion.insert(
+      id:'earlier', groupId:const Value('presence-group')));
+    await db.insertMessage(MessagesCompanion.insert(
+      id:'variant', sessionId:'earlier', position:0, sender:'User',isUser:true,
+      swipes:Value(jsonEncode([_secret,'A brass key'])), swipeIndex:const Value(1),
+      swipeMetadata:Value(jsonEncode([
+        {kGroupAudienceMeta:['member-Bea']},
+        {kGroupAudienceMeta:['member-Ada']},
+      ]))));
+    const hit=RetrievedMemory(content:_secret, sessionId:'earlier',
+      positionStart:0,positionEnd:0,score:1);
+    Future<RetrievedMemory?> read(String who) => projectRecall(hit,
+      SpeakerHistory(speakerId:who, sessionId:'now', messages:[],visible:[]),
+      0, 'presence-group',db,who);
+    final ada=await read('member-Ada');
+    expect(ada?.content,contains('A brass key'));
+    expect(ada?.content,isNot(contains(_secret)));
+    expect(await read('member-Bea'),isNull);
+  });
+
+  test('review can decline one private recap independently of other witnesses', () async {
+    chat
+      ..setLLMProvider(LLMProvider(KoboldService(storage), OpenRouterService(), storage, BackendManager(storage)))
+      ..testLlmServiceOverride = _MaintenanceRecorder();
+    await storage.memorySettings.setJournalEnabled(true);
+    await storage.memorySettings.setJournalReviewFirst(true);
+    await storage.realismSettings.setPreferTextEvals(true);
+    chat.setNextCharacter(chat.groupCharacters.firstWhere((c) => c.name == 'Ada'));
+    await chat.sendMessage('The three witnesses observe the rain.');
+    await settle();
+    await chat.forceSummaryUpdate();
+    final batch = chat.journalReview.pending!;
+    final cy = batch.owners.singleWhere((o) => o.ownerName == 'Cy');
+    final ada = batch.owners.singleWhere((o) => o.ownerName == 'Ada');
+    expect(cy.pass?.recap, isNotEmpty);
+    cy.recapAccepted = false;
+    await chat.journalReview.apply();
+    expect(cy.pass!.view.recap, isEmpty);
+    expect(ada.pass!.view.recap, isNotEmpty);
+    expect(cy.pass!.view.checkpoint('journal'), isNotNull);
+    await chat.invalidatePovRecap(batch.sessionId, ada.ownerId);
+    expect(ada.pass!.view.recap, isEmpty);
+    expect(cy.pass!.view.checkpoint('journal'), isNotNull);
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
+  test('a silent witness gets both passes and can hide a source across reload', () async {
+    final passRecorder = _MaintenanceRecorder();
+    chat
+      ..setLLMProvider(LLMProvider(KoboldService(storage), OpenRouterService(), storage, BackendManager(storage)))
+      ..testLlmServiceOverride = passRecorder;
+    await storage.memorySettings.setJournalEnabled(true);
+    await storage.memorySettings.setCharacterEvolutionEnabled(true);
+    await storage.realismSettings.setPreferTextEvals(true);
+    final ada = chat.groupCharacters.firstWhere((c) => c.name == 'Ada');
+    final cy = chat.groupCharacters.firstWhere((c) => c.name == 'Cy');
+    chat.setNextCharacter(ada);
+    await chat.sendMessage('The witness observes a copper bell.');
+    await settle();
+    await chat.forceSummaryUpdate();
+    await chat.forceGrowthPass();
+    expect(passRecorder.journalOwners, contains('Cy'));
+    expect(passRecorder.growthOwners, contains('Cy'));
+    final id = groupMemberStoreId(cy);
+    final session = chat.currentSessionId!;
+    final card = (await db.getJournalCards(session, id)).first;
+    expect(card.metadata, contains('povSources'));
+    final pos = (jsonDecode(card.sourceMessageIds!) as List).first as int;
+    expect(await chat.setPovHidden(card, true), isTrue);
+    expect(chat.castDoor.memory.speakerVisibility(cy)[pos], isFalse);
+    expect(chat.castDoor.memory.speakerVisibility(ada)[pos], isTrue);
+    await chat.loadSession(session);
+    await settle();
+    expect(chat.povHidden(card), isTrue);
+    expect(await chat.setPovHidden(card, false), isTrue);
+    expect(chat.castDoor.memory.speakerVisibility(cy)[pos], isTrue);
+  }, timeout: const Timeout(Duration(minutes: 3)));
 
   test(
     'witness and returning member receive their appropriate history',

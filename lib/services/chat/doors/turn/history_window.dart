@@ -203,17 +203,46 @@ class PromptHistory {
     required List<LoreDepthEntry> depthLore,
     required bool splitLatestTurn,
   }) async {
-    final lines = _visibleLines(messages, view);
-    if (lines.isEmpty) {
+    final split = view.splitShared && depthLore.isEmpty;
+    final visible = _visibleLines(messages, view);
+    if (visible.isEmpty) {
       return (history: '', latestTurn: '', droppedCount: 0, tokenCount: 0);
     }
     final tailStart = splitLatestTurn ? latestTurnStart(messages) : messages.length;
     if (budget <= 0) {
-      return (history: lines.map((line) => line.text).join('\n'),
+      return (history: visible.map((line) => line.text).join('\n'),
         latestTurn: '', droppedCount: 0, tokenCount: 0);
     }
+
+    // Keep the current scene in its original display order. Only older
+    // material needs a reusable prefix. Anchor the starts of runs, not
+    // every line. Use the full audience boundary so the shared labels
+    // are identical even for a member who saw none of the intervening rows.
+    // Leave two trim chunks in place so a speaker change cannot detach
+    // a recent question from its reply.
+    final sceneStart = tailStart - 2 * kHistoryTrimChunk;
+    bool common(int index) => view.isCommon(messages[index]);
+    bool archived(int index) => split && index < sceneStart;
+    bool startsPassage(int index) =>
+        index == 0 ||
+        common(index - 1) != common(index) ||
+        (!common(index) && !view.indexVisible(index - 1));
+    final lines = [
+      for (final line in visible)
+        if (archived(line.index) && startsPassage(line.index))
+          (index: line.index, text: '[#${line.index}] ${line.text}')
+        else
+          line,
+    ];
+    const commonHeader = '[Earlier shared history. # marks the start of a passage.]';
+    const privateHeader = '[Personal observations from earlier. Insert by # in the history above. These are not current events.]';
+    const sceneHeader = '[Recent conversation in chronological order]';
+    const shortHeader = '[Personal observations and subsequent conversation in order]';
+    final headingTokens = !split ? 0 : await _countTokens(sceneStart > 0
+        ? '$commonHeader\n$privateHeader\n$sceneHeader'
+        : shortHeader);
     var first = lines.length;
-    var tokens = 0;
+    var tokens = headingTokens;
     for (var i = lines.length - 1; i >= 0; i--) {
       final count = await _countTokens(lines[i].text);
       if (tokens + count > budget && first < lines.length) break;
@@ -250,7 +279,7 @@ class PromptHistory {
       anchor.dropped = dropped;
     }
     final kept = lines.where((line) => line.index >= dropped).toList();
-    tokens = 0;
+    tokens = headingTokens;
     for (final line in kept) {
       tokens += await _countTokens(line.text);
     }
@@ -259,6 +288,31 @@ class PromptHistory {
     final tailCount = tailIndex < 0 ? 0 : kept.length - tailIndex;
     final spliced = spliceDepthLoreSplit(kept.map((line) => line.text).toList(), depthLore, tailCount: tailCount);
     var history = spliced.body.join('\n');
+    if (split) {
+      final body = kept.take(kept.length - tailCount).toList();
+      // Do not divide a bridge and the skip it follows across sections.
+      final scene = body.indexWhere((line) => !archived(line.index));
+      final older = body.take(scene < 0 ? body.length : scene);
+      if (older.isNotEmpty) {
+        history = [
+          commonHeader,
+          for (final line in older)
+            if (common(line.index)) line.text,
+          privateHeader,
+          for (final line in older)
+            if (!common(line.index)) line.text,
+          sceneHeader,
+          if (scene >= 0) for (final line in body.skip(scene)) line.text,
+        ].join('\n');
+      } else {
+        final firstPersonal = body.indexWhere((line) => !common(line.index));
+        if (firstPersonal >= 0) {
+          final text = body.map((line) => line.text).toList();
+          text.insert(firstPersonal, shortHeader);
+          history = text.join('\n');
+        }
+      }
+    }
     if (dropped > 0) history = '$kHistoryTruncatedMarker\n$history';
     return (history: history, latestTurn: spliced.tail.join('\n'), droppedCount: dropped, tokenCount: tokens);
   }

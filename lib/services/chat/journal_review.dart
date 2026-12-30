@@ -17,6 +17,7 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'package:flutter/foundation.dart';
+import 'doors/turn/pov_pass.dart';
 
 import 'journal_ops.dart';
 import 'journal_physics.dart';
@@ -60,11 +61,13 @@ class JournalProposedOp {
 }
 
 class JournalOwnerProposals {
+  final PovPass? pass;
+  bool recapAccepted = true;
   final String ownerId;
   final String ownerName;
   final List<JournalProposedOp> ops;
 
-  JournalOwnerProposals({required this.ownerId, required this.ownerName, required this.ops});
+  JournalOwnerProposals({this.pass, required this.ownerId, required this.ownerName, required this.ops});
 }
 
 class JournalReviewBatch {
@@ -78,7 +81,7 @@ class JournalReviewBatch {
 
   JournalReviewBatch({required this.sessionId, required this.cursorTarget, required this.owners, this.recap});
 
-  int get totalProposals => owners.fold(0, (n, o) => n + o.ops.length) + (recap == null ? 0 : 1);
+  int get totalProposals => owners.fold(0, (n, o) => n + o.ops.length + (o.pass?.recap == null ? 0 : 1)) + (recap == null ? 0 : 1);
 }
 
 class JournalReview {
@@ -114,6 +117,7 @@ class JournalReview {
     final cards = await store.cardsFor(sessionId, owner.ownerId);
     final byId = {for (final c in cards) c.id: c};
     for (final op in owner.ops) {
+      if (owner.pass?.valid == false) break;
       if (!op.accepted) continue;
       switch (op.action) {
         case JournalOpAction.add:
@@ -125,6 +129,7 @@ class JournalReview {
             emotionLabel: op.emotionLabel,
             emotionIntensity: op.emotionIntensity,
             sourcePositions: op.sourcePositions,
+            extraMetadata: owner.pass?.evidence(op.sourcePositions),
             storyDay: op.storyDay,
             storyClock: op.storyClock,
             maxCards: getMaxCards(),
@@ -134,7 +139,10 @@ class JournalReview {
           final card = byId[op.cardId];
           if (card == null) continue;
           if (JournalPhysics.isPassLockedCard(card)) continue;
-          await store.reviseCard(card, content: op.text, feeling: op.feeling);
+          final pass = owner.pass;
+          final positions = pass?.revisionPositions(card.sourceMessageIds);
+          await store.reviseCard(card, content: op.text, feeling: op.feeling,
+              positions: positions, metadata: pass?.metadata(card.metadata, positions!));
           break;
         case JournalOpAction.retire:
           if (op.cardId == null || !byId.containsKey(op.cardId)) continue;
@@ -161,8 +169,15 @@ class JournalReview {
       onNotify();
       return;
     }
+    if (batch.owners.any((o) => o.pass?.valid == false)) {
+      _pending = null;
+      onNotify();
+      return;
+    }
     for (final owner in batch.owners) {
       await applyOwnerProposals(batch.sessionId, owner);
+      if (!owner.recapAccepted) owner.pass?.recap = null;
+      owner.pass?.finish();
     }
     final recap = batch.recap;
     if (recap != null && recap.isNotEmpty && batch.recapAccepted) {

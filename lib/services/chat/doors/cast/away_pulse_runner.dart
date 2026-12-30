@@ -145,6 +145,7 @@ class AwayPulseRunner {
       return false;
     }
     final slot = _groupStore.memberForWrite(memberId);
+    if (!away) slot.awayCare = slot.awayCare.interrupt(_timeService.clock);
     slot.awayHeld = away;
     slot.withUser = !away;
     if (!away && state.pendingReturnSpeakId == memberId) {
@@ -160,6 +161,7 @@ class AwayPulseRunner {
     final id = _d.characterIdFor(card);
     if (!(_groupRealism[id]?.awayHeld ?? false)) return;
     final slot = _groupStore.memberForWrite(id);
+    slot.awayCare = slot.awayCare.interrupt(_timeService.clock);
     slot.awayHeld = false;
     slot.withUser = true;
     debugPrint('[Presence] addressed back $id');

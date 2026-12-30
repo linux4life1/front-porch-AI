@@ -275,14 +275,40 @@ class TurnEngine {
             await _saveChat();
           }
         }
+        final sessionId = _session.currentSessionId;
+        if (_sessions.history.hasMore) {
+          await _sessions.window.awaitHistoryHydrated();
+          if (_session.currentSessionId != sessionId || _p.cancelRequested) {
+            _p.isGenerating = false;
+            _p.generationPhase = GenerationPhase.idle;
+            _p.cancelRequested = false;
+            _p.generationStartTime = null;
+            return;
+          }
+        }
+        final capacity = _koboldService.povCacheCapacity;
+        final cast = _session.groupCharacters.map(_getCharacterIdFromCard).toList()..sort();
+        // Reserve one common slot for overflow speakers. Rotating three
+        // speakers through two LRU slots would otherwise miss on every turn.
+        final shared = capacity != null && capacity < cast.length &&
+            !cast.take(capacity - 1).contains(speakerId) &&
+            (_llmProvider == null || _llmProvider!.isLocal);
         t.speakerHistory = SpeakerHistory(
+          member: _groupStore.memberForWrite(speakerId),
+          sessionId: _session.currentSessionId ?? '',
           speakerId: speakerId,
           messages: _session.messages,
           visible: _cast.memory.speakerVisibility(speakingCharacter),
+          common: shared ? _cast.memory.commonAudience() : const [],
+          splitShared: shared,
         );
       }
       // Realism helper prompts follow the reply's speaker view for this turn.
       _g.turnTranscript = t.speakerHistory?.visibleMessages;
+      if (t.speakerHistory != null) {
+        final member = _groupStore.memberForWrite(t.speakerHistory!.speakerId);
+        t.awayExperienceBlock = member.awayCare.prompt;
+      }
 
       _groupStore.turnSpeakerId = (_activeGroup != null && guestSpeaker == null)
           ? _getCharacterIdFromCard(speakingCharacter)
@@ -385,6 +411,7 @@ class TurnEngine {
       _d.notify();
     } finally {
       _llmProvider?.endMouthSpeech();
+      _g.turnTranscript = null;
       _groupStore.turnSpeakerId = null;
       _session.turnSpeaker = null;
       final rotation = t.rotationBeforePick;

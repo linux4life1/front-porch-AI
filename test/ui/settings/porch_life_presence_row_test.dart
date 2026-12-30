@@ -61,6 +61,8 @@ void main() {
 
     final label = find.text('Group presence context');
     expect(label, findsOneWidget);
+    expect(find.text('Self-care while away'), findsNothing);
+    expect(find.textContaining('members you mark Away can rest'), findsOneWidget);
     expect(
       find.text('Limit what group members know about scenes they missed.'),
       findsOneWidget,

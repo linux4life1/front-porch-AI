@@ -212,10 +212,10 @@ class GrowthStore {
     _ringCache[next.characterId] = [for (final r in rows) r.id == next.id ? next : r];
   }
 
-  Future<void> reinforceRing(GrowthRingData ring, {List<int> sourcePositions = const []}) => _writer.reinforceRing(ring, sourcePositions: sourcePositions);
+  Future<void> reinforceRing(GrowthRingData ring, {List<int> sourcePositions = const [], String? metadata}) => _writer.reinforceRing(ring, sourcePositions: sourcePositions, metadata: metadata);
 
-  Future<void> reviseRing(GrowthRingData ring, {required String content, String? category, String? metadata}) =>
-      _writer.reviseRing(ring, content: content, category: category, metadata: metadata);
+  Future<void> reviseRing(GrowthRingData ring, {required String content, String? category, String? metadata, List<int>? positions}) =>
+      _writer.reviseRing(ring, positions: positions, content: content, category: category, metadata: metadata);
 
   Future<void> retireRing(String id) => _writer.retireRing(id);
 

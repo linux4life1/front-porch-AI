@@ -137,7 +137,7 @@ extension KoboldServiceRequests on KoboldService {
       if (chat == null) {
         _keeper.helperStart();
       } else {
-        await _keeper.chatStart(chat);
+        await _keeper.chatStart(chat, actor: params.kvActor, actorCount: params.kvActorCount);
       }
       if (!wanted()) return;
       aborts = _requests.aborts;
@@ -167,7 +167,7 @@ extension KoboldServiceRequests on KoboldService {
       if (!touched || chat == null) {
         done();
       } else {
-        unawaited(_keeper.chatEnd(chat, ok: sent && !broken).catchError((Object e) => debugPrint('[Kobold] saving the chat failed: $e')).whenComplete(done));
+        unawaited(_keeper.chatEnd(chat, actor: params.kvActor, ok: sent && !broken).catchError((Object e) => debugPrint('[Kobold] saving the chat failed: $e')).whenComplete(done));
       }
     }
   }

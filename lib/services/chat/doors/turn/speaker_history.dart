@@ -18,57 +18,133 @@
 
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
+
 import 'package:front_porch_ai/models/models.dart';
+import '../../group_member_realism.dart';
 
 /// A per-turn view of source messages. Identity keeps the view aligned if
 /// hydration prepends older rows while the prompt is being assembled.
 class SpeakerHistory {
   SpeakerHistory({
     required this.speakerId,
+    this.sessionId = '',
+    this.member,
     required this.messages,
     required List<bool> visible,
-  }) : _visible = Set<ChatMessage>.identity() {
+    List<bool> common = const [],
+    this.splitShared = false,
+  }) : _visible = Set<ChatMessage>.identity(),
+       _common = Set<ChatMessage>.identity() {
     for (var i = 0; i < messages.length && i < visible.length; i++) {
-      if (visible[i]) _visible.add(messages[i]);
+      if (visible[i]) {
+        _visible.add(messages[i]);
+        if (i < common.length && common[i]) _common.add(messages[i]);
+      }
     }
   }
 
   final String speakerId;
+  final String sessionId;
+  final GroupMemberRealism? member;
+
+  // A cursor belongs to one actor and one transcript prefix. Edits,
+  // alternate swipes and changes in attendance invalidate its digest.
+  String prefix(int end) => sha256.convert(utf8.encode(jsonEncode([
+    sessionId, speakerId, end,
+    for (var p = 0; p < end; p++) if (canCite(p)) [p, _revision(p)],
+  ]))).toString();
+
+  Map? checkpoint(String lane) {
+    final saved = member?.povMemory[lane];
+    if (saved is! Map) return null;
+    final end = saved['end'];
+    if (end is! int || end < 0 || end > messages.length ||
+        saved['digest'] != prefix(end)) {
+      return null;
+    }
+    return saved;
+  }
+
+  String get recap {
+    final text = checkpoint('journal')?['recap'];
+    return text is String ? text : '';
+  }
   final List<ChatMessage> messages;
   final Set<ChatMessage> _visible;
+  final Set<ChatMessage> _common;
+  final bool splitShared;
+  bool isCommon(ChatMessage message) => _common.contains(message);
 
   bool isVisible(ChatMessage message) => _visible.contains(message);
 
   bool indexVisible(int index) =>
-      index < 0 ||
-      index >= messages.length ||
-      _visible.contains(messages[index]);
+      index >= 0 && index < messages.length && isVisible(messages[index]);
 
-  /// True unless a loaded row inside [from]..[to] is known missed. Positions
-  /// outside the loaded window are unknown and stay readable.
   bool rangeVisible(int from, int to) {
+    if (from < 0 || to < from || to >= messages.length) return false;
     for (var p = from; p <= to; p++) {
-      if (!indexVisible(p)) return false;
+      if (!canCite(p)) return false;
     }
     return true;
   }
 
-  /// Cited-message JSON from journal cards and growth rings. Unparsable or
-  /// empty citations carry no established missed position and stay readable.
-  bool citationsVisible(String? sourceMessageIdsJson) {
-    final raw = sourceMessageIdsJson;
-    if (raw == null || raw.isEmpty) return true;
-    final List<dynamic> parsed;
+  // Legacy cards with no citations remain readable. Broken evidence and
+  // references outside the loaded transcript cannot grant access.
+  bool citationsVisible(String? raw, [String? metadata]) {
     try {
-      parsed = jsonDecode(raw) as List<dynamic>;
-    } catch (_) {
+      final positions = raw == null || raw.isEmpty ? [] : jsonDecode(raw);
+      if (positions is! List ||
+          !positions.every((p) => p is int && canCite(p))) {
+        return false;
+      }
+      if (metadata == null || metadata.isEmpty) return true;
+      final meta = jsonDecode(metadata);
+      if (meta is! Map) return false;
+      if (!meta.containsKey('povSources')) return true;
+      final proof = meta['povSources'];
+      if (proof is! Map || proof.isEmpty || positions.isEmpty ||
+          !positions.every((p) => proof.containsKey('$p'))) {
+        return false;
+      }
+      for (final entry in proof.entries) {
+        final p = int.tryParse(entry.key.toString());
+        if (p == null || !canCite(p) || entry.value != _revision(p)) return false;
+      }
       return true;
+    } on FormatException {
+      return false;
     }
-    for (final e in parsed) {
-      if (e is num && !indexVisible(e.toInt())) return false;
-    }
-    return true;
   }
+
+  String _revision(int position) {
+    final m = messages[position];
+    final meta = m.activeMetadata;
+    return sha256.convert(utf8.encode(jsonEncode([
+      sessionId, speakerId, meta?['povEvent'], m.characterId, m.sender,
+      m.isUser, m.swipeIndex, m.promptText, meta?['group_audience'],
+      meta?['memory_present'],
+    ]))).toString();
+  }
+
+  Map<String, String> sources(Iterable<int> positions) => {
+    for (final p in positions) if (canCite(p)) '$p': _revision(p),
+  };
+
+  List<int> delivered(int start, int length) => [
+    for (var i = start; i < start + length; i++) if (canCite(i)) i,
+  ];
+
+  /// Model-proposed receipts must name actual delivered transcript rows.
+  /// Unlike the legacy read gate, unknown rows are not valid new evidence.
+  bool canCite(int index) =>
+      index >= 0 && index < messages.length &&
+      _visible.contains(messages[index]) &&
+      messages[index].characterId != '__director__';
+
+  bool validPassReceipts(Iterable<int> positions, int start, int length) =>
+      positions.isNotEmpty &&
+      positions.every((p) => p >= start && p < start + length && canCite(p));
 
   List<ChatMessage> get visibleMessages => [
     for (final m in messages)

@@ -16,6 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'package:uuid/uuid.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/doors/cast/cast_deps.dart';
 import 'package:front_porch_ai/services/chat/at_mention_text.dart';
@@ -55,6 +56,7 @@ class MemberMemory {
     final meta = msg.activeMetadata ?? <String, dynamic>{};
     meta[kMemoryPresentMeta] = presentKeys(speaker: speaker).toList()..sort();
     if (_d.storage.memorySettings.groupPresenceContextEnabled) {
+      meta.putIfAbsent('povEvent', () => const Uuid().v4());
       meta[kGroupAudienceMeta] = [
         for (final c in _d.session.groupCharacters)
           if (_isPresent(c) ||
@@ -69,6 +71,26 @@ class MemberMemory {
   bool _isPresent(CharacterCard card) {
     final where = _away.groupMemberPresence(_d.characterIdFor(card));
     return where == null || !groupTurnSkips(where);
+  }
+
+  /// Intersect existing views for layout only. Unstamped history can be
+  /// readable by everyone, but after a private event it inherits that
+  /// audience. Never infer a new receipt or widen any speaker's view.
+  List<bool> commonAudience() {
+    final cast = _d.session.groupCharacters;
+    final common = [
+      for (final message in _d.session.messages)
+        cast.isNotEmpty &&
+            message.characterId != '__director__' &&
+            message.activeMetadata?['povHidden'] == null,
+    ];
+    for (final speaker in cast) {
+      final visible = speakerVisibility(speaker);
+      for (var i = 0; i < common.length; i++) {
+        if (!visible[i]) common[i] = false;
+      }
+    }
+    return common;
   }
 
   /// Original transcript positions are retained, including unknown old rows.
@@ -88,7 +110,9 @@ class MemberMemory {
       } else if (legacy is List) {
         last = uniqueKey ? legacy.contains(key) : null;
       }
-      visible.add(last ?? true);
+      final hidden = meta?['povHidden'];
+      final exclusions = hidden is Map ? hidden[id] : null;
+      visible.add((last ?? true) && !(exclusions is List && exclusions.isNotEmpty));
     }
     return visible;
   }

@@ -51,6 +51,7 @@ class GenTurn {
 
   late CharacterCard speakingCharacter;
   SpeakerHistory? speakerHistory;
+  String awayExperienceBlock = '';
   BotCardSnapshot? botCard;
   bool get speaksAsBot => botCard != null;
   ScenarioCardSnapshot? scenarioCard;

@@ -22,6 +22,7 @@ export interface JournalCard {
   heat: number;
   storyDay?: number | null;
   receipts: number[];
+  sourcesHidden?: boolean;
 }
 interface JournalData {
   name: string;
@@ -123,6 +124,7 @@ export function JournalPanel({
   onJumpToMessage?: (index: number) => void;
 }) {
   const [d, setD] = useState<JournalData | null>(null);
+  const [sourceError, setSourceError] = useState(false);
   const [showReview, setShowReview] = useState(false);
   const [editor, setEditor] = useState<
     | { mode: 'plant'; owner: EditorOwner }
@@ -147,8 +149,13 @@ export function JournalPanel({
   const act = (action: string, body: Record<string, unknown> = {}) =>
     void api
       .post<JournalData>(`/api/chat/tools/journal${q}`, { action, ...body })
-      .then(setD)
-      .catch(() => {});
+      .then((data) => {
+        setSourceError(action === 'setSourcesHidden' &&
+          data.cards.find((card) => card.id === body.cardId)?.sourcesHidden !== body.hidden &&
+          !(body.hidden === false && data.cards.some((card) => card.id === body.cardId && card.sourcesHidden === undefined)));
+        setD(data);
+      })
+      .catch(() => setSourceError(action === 'setSourcesHidden'));
 
   /** Save an open editor for the member it was opened for, not the one the
    *  sidebar follows to mid-edit. The list reloads for whoever is on screen
@@ -186,7 +193,8 @@ export function JournalPanel({
         </button>
         <button
           className="icon-btn"
-          title="Retire this memory"
+          disabled={c.sourcesHidden}
+          title={c.sourcesHidden ? 'Restore hidden source messages before retiring this memory.' : 'Retire this memory'}
           onClick={() =>
             window.confirm('Retire this memory from the journal? The conversation is untouched.') &&
             act('retire', { cardId: c.id })
@@ -219,11 +227,20 @@ export function JournalPanel({
           <span className="muted small">+{c.receipts.length - 3}</span>
         )}
       </div>
+      {typeof c.sourcesHidden === 'boolean' && (
+        <button
+          className="link-btn"
+          onClick={() => act('setSourcesHidden', { cardId: c.id, hidden: !c.sourcesHidden })}
+        >
+          {c.sourcesHidden ? 'Restore source messages for' : 'Hide source messages from'} {d.name}
+        </button>
+      )}
     </div>
   );
 
   return (
     <div className="growth-panel">
+      {sourceError && <p role="alert">Could not update these sources. Wait for the turn to finish and try again.</p>}
       {(d.reviewPending ?? 0) > 0 && (
         <button className="growth-review-banner" onClick={() => setShowReview(true)}>
           📖 <strong>Journal updates ready</strong> — {d.reviewPending} proposal(s) waiting. Tap to review.

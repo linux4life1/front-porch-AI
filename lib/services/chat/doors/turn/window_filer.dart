@@ -51,6 +51,24 @@ class WindowFiler {
     }
     final keys = _d.doors.cast().memory.rosterKeys();
     final masks = presentLineMasks(messages, keys);
+    if (_d.services.storage.memorySettings.groupPresenceContextEnabled) {
+      for (final member in _d.session.groupCharacters) {
+        final key = _d.doors.cast().memory.keyFor(member);
+        final mask = masks[key];
+        if (mask == null) continue;
+        final id = _d.session.characterIdFor(member);
+        for (var i = 0; i < messages.length; i++) {
+          final meta = messages[i].activeMetadata;
+          final audience = meta?[kGroupAudienceMeta];
+          final hidden = meta?['povHidden'];
+          if (messages[i].characterId == '__director__' ||
+              (audience is List && !audience.contains(id)) ||
+              (hidden is Map && hidden.containsKey(id))) {
+            mask[i] = false;
+          }
+        }
+      }
+    }
     final legacy = legacyGroupMemoryBuckets(group.id);
     var stored = 0;
     var hasMore = false;

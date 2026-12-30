@@ -17,6 +17,7 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'dart:math' as math;
+import 'pov_recall.dart';
 
 import 'package:flutter/foundation.dart';
 
@@ -126,7 +127,7 @@ class TurnRag {
             sourceCharacterIds: sourceIds,
             currentSessionId: thisChat,
             inContextStart: _history.basePosition + t.droppedMessages,
-            limit: retrievalLimit == 0 || filter ? 9999 : retrievalLimit,
+            limit: t.speakerHistory != null ? 128 : (retrievalLimit == 0 || filter ? 9999 : retrievalLimit),
             sessionScopedCharacterIds: sessionScoped,
           );
           rawMemories = !filter
@@ -136,30 +137,26 @@ class TurnRag {
                     if (m.sessionId != thisChat ||
                         readable.contains(m.characterId))
                       m,
-                ].take(retrievalLimit == 0 ? 9999 : retrievalLimit).toList();
+                ].take(t.speakerHistory != null ? 128 : (retrievalLimit == 0 ? 9999 : retrievalLimit)).toList();
         }
-        // A recalled window cites transcript rows. When the speaker's view
-        // knows they missed any cited row, the window cannot be served —
-        // this is the gate for shared and legacy pools that predate
-        // per-member masking. Positions outside the loaded window stay
-        // readable (unknown attendance).
+        // A hit is a locator, not authorization to reuse its stored text.
         var kept = rawMemories;
         final view = t.speakerHistory;
         if (view != null) {
           final base = _history.basePosition;
-          final homeSession = _session.currentSessionId ?? '';
           final keptList = <RetrievedMemory>[];
+          final key = _d.doors.cast().memory.keyFor(t.speakingCharacter);
+          final group = _activeGroup?.id;
           var hidden = 0;
-          for (final m in rawMemories) {
-            if (m.sessionId != homeSession ||
-                view.rangeVisible(
-                  m.positionStart - base,
-                  m.positionEnd - base,
-                )) {
-              keptList.add(m);
-            } else {
+          for (final m in rawMemories.take(128)) {
+            final safe = await projectRecall(m, view, base, group, _d.services.db(), key);
+            if (_session.currentSessionId != view.sessionId) return;
+            if (safe == null) {
               hidden++;
+            } else {
+              keptList.add(safe);
             }
+            if (retrievalLimit > 0 && keptList.length >= retrievalLimit) break;
           }
           kept = keptList;
           if (hidden > 0) {

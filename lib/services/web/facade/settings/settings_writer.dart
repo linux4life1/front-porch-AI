@@ -33,8 +33,8 @@ class SettingsWriter {
     this._storage,
     this._llm,
     this._reasoning, {
-    UpdateService? update,
-  }) : _update = update;
+    this._update,
+  });
 
   final StorageService _storage;
   final LLMProvider _llm;

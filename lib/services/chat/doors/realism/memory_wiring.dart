@@ -18,6 +18,7 @@
 
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
+import 'package:front_porch_ai/services/chat/doors/turn/speaker_history.dart';
 import 'package:front_porch_ai/services/chat/growth_bb_expiry.dart';
 import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
 import 'package:front_porch_ai/services/chat/doors/session/session_store.dart';
@@ -25,6 +26,21 @@ import 'package:front_porch_ai/services/chat/prompt_injection/prompt_injection.d
 import 'package:front_porch_ai/services/storage_service.dart';
 
 extension RealismMemoryWiring on RealismGraph {
+  SpeakerHistory? _memorySpeakerHistory(CharacterCard owner) {
+    if (session.activeGroup == null ||
+        !_storageService.memorySettings.groupPresenceContextEnabled ||
+        !session.groupCharacters.any((m) => session.characterIdFor(m) == session.characterIdFor(owner))) {
+      return null;
+    }
+    return SpeakerHistory(
+      member: groups.memberForWrite(session.characterIdFor(owner)),
+      sessionId: session.currentSessionId ?? '',
+      speakerId: session.characterIdFor(owner),
+      messages: session.messages,
+      visible: deps.doors.cast().memory.speakerVisibility(owner),
+    );
+  }
+
   JournalStore buildJournalStore() {
     return JournalStore(
       getDb: deps.services.db,
@@ -82,6 +98,7 @@ extension RealismMemoryWiring on RealismGraph {
       getCharacterIdFromCard: session.characterIdFor,
       getMessages: () => session.messages,
       getUserName: () => deps.services.personas.persona.name,
+      getSpeakerHistory: _memorySpeakerHistory,
       getCursor: () => _sessions.summaryLastIndex,
       setCursor: (i) => _sessions.summaryLastIndex = i,
       getRecap: () => _sessions.summary,
@@ -187,6 +204,7 @@ extension RealismMemoryWiring on RealismGraph {
         for (final c in await journalStore.cardsFor(sessionId, charId))
           cooledForStoryDay(c, time.dayCount),
       ],
+      getSpeakerHistory: _memorySpeakerHistory,
       getGrowthEnabled: () =>
           _storageService.memorySettings.characterEvolutionEnabled,
       getReviewFirst: () => _storageService.memorySettings.growthReviewFirst,

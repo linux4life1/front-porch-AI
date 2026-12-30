@@ -27,11 +27,13 @@ import 'growth_bb_pass.dart';
 import 'growth_ops.dart';
 import 'growth_physics.dart';
 import 'salience_kick_gate.dart';
+import 'package:front_porch_ai/services/chat/doors/turn/speaker_history.dart';
 import 'growth_prompt.dart';
 import 'growth_review.dart';
 import 'growth_store.dart';
 import 'journal_physics.dart';
 import 'pass_support.dart';
+import 'doors/turn/pov_pass.dart';
 import 'tool_eval_spec.dart';
 import 'growth_service/growth_exchange.dart';
 import 'growth_service/growth_pass_physics.dart';
@@ -76,6 +78,7 @@ class GrowthService {
   final String Function(CharacterCard) getCharacterIdFromCard;
   final List<ChatMessage> Function() getMessages;
   final String Function() getUserName;
+  final SpeakerHistory? Function(CharacterCard owner)? getSpeakerHistory;
 
   final String Function() getRecap;
   final Future<List<JournalMemoryData>> Function(
@@ -116,6 +119,7 @@ class GrowthService {
     required this.getCharacterIdFromCard,
     required this.getMessages,
     required this.getUserName,
+    this.getSpeakerHistory,
     required this.getRecap,
     required this.getJournalCards,
     required this.getGrowthEnabled,
@@ -174,7 +178,7 @@ class GrowthService {
     return buildGrowthInjection(
           charName: card.name,
           activeRings: _visibleRings(session, charId, citationsVisible),
-          legacyBlob: legacy == null ? '' : legacy.$1,
+          legacyBlob: legacy == null || citationsVisible != null ? '' : legacy.$1,
         ) +
         bogeyNudgeFor(card, citationsVisible: citationsVisible);
   }
@@ -188,9 +192,12 @@ class GrowthService {
     final gate = citationsVisible;
     // Presence: a ring grown from a scene the speaker missed does not serve.
     if (gate == null) return rings;
+    final card = getGroupCharacters().where((m) => getCharacterIdFromCard(m) == charId).firstOrNull;
+    final view = card == null ? null : getSpeakerHistory?.call(card);
     return [
       for (final r in rings)
-        if (gate(r.sourceMessageIds)) r,
+        if (gate(r.sourceMessageIds) &&
+            (view == null || view.citationsVisible(r.sourceMessageIds, r.metadata))) r,
     ];
   }
 
@@ -251,11 +258,15 @@ class GrowthService {
           messages.length,
         );
       }
+      final sharedStart = start;
       final window = messages.sublist(start);
       if (window.isEmpty) return;
       final cursorTarget = start + window.length;
 
-      final owners = resolvePassOwners(
+      final members = getGroupCharacters();
+      final scoped = getActiveGroup() != null && members.isNotEmpty &&
+          getSpeakerHistory?.call(members.first) != null;
+      final owners = scoped ? List<CharacterCard>.of(members) : resolvePassOwners(
         window: window,
         group: getActiveGroup(),
         members: getGroupCharacters(),
@@ -268,18 +279,33 @@ class GrowthService {
       final reviewMode = getReviewFirst();
       final parked = <GrowthOwnerProposals>[];
       var anySucceeded = false;
+      var retry = false;
 
       for (final owner in owners) {
         final ownerId = getCharacterIdFromCard(owner);
         if (ownerId.isEmpty) continue;
+        final history = getSpeakerHistory?.call(owner);
+        if (getPassEpoch() != epoch || (scoped && getSessionId() != sessionToken) ||
+            scoped != (history != null)) {
+          return;
+        }
+        final saved = history?.checkpoint('growth')?['end'];
+        final start = !force && saved is int && saved > sharedStart
+            ? saved : sharedStart;
+        if (start >= cursorTarget) continue;
+        final window = messages.sublist(start, cursorTarget);
+        final pass = history == null ? null : PovPass(history, 'growth', start,
+            cursorTarget, () => getPassEpoch() == epoch &&
+                getSessionId() == sessionToken ? getSpeakerHistory?.call(owner) : null);
+        if (pass != null && pass.proof.isEmpty) continue;
         final bbOn = getBbEnabledFor(ownerId);
         final view = growthBbView(
           await store.ringsFor(sessionToken, ownerId),
           bbOn: bbOn,
         );
-        final active = view.shown;
+        final active = view.shown.where((r) => history == null || history.citationsVisible(r.sourceMessageIds, r.metadata)).toList();
         final legacy = store.legacyBlobFor(sessionToken, ownerId);
-        final legacyText = legacy == null
+        final legacyText = legacy == null || history != null
             ? ''
             : [
                 if (legacy.$1.isNotEmpty) legacy.$1,
@@ -289,7 +315,7 @@ class GrowthService {
         final journalCards = (await getJournalCards(
           sessionToken,
           ownerId,
-        )).where(JournalPhysics.isHot).toList();
+        )).where((c) => JournalPhysics.isHot(c) && (history == null || history.citationsVisible(c.sourceMessageIds, c.metadata))).toList();
 
         final reply = await _exchange.run(
           owner: owner,
@@ -300,8 +326,14 @@ class GrowthService {
           legacyBlob: legacyText,
           startedEpoch: epoch,
           bbOn: bbOn,
+          speakerHistory: history,
         );
-        if (reply == null || getPassEpoch() != epoch) {
+        if (getPassEpoch() != epoch || (scoped && getSessionId() != sessionToken) ||
+            pass?.valid == false) {
+          return;
+        }
+        if (reply == null) {
+          if (pass != null) retry = true;
           debugPrint('[Growth] ✗ ${owner.name}: empty eval response');
           continue;
         }
@@ -309,7 +341,10 @@ class GrowthService {
         final distillMode = legacyText.isNotEmpty;
         final intervalHeld = <String>{};
         final resolved = resolveGrowthOps(
-          bbOn ? reply.ops : growthOpsForFrozen(reply.ops),
+          (bbOn ? reply.ops : growthOpsForFrozen(reply.ops)).where((op) =>
+              history == null ||
+              (op.action != GrowthOpAction.add && op.action != GrowthOpAction.reinforce && op.sourcePositions.isEmpty) ||
+              history.validPassReceipts(op.sourcePositions, start, window.length)).toList(),
           active,
           distillMode: distillMode,
           ownerName: owner.name,
@@ -322,6 +357,7 @@ class GrowthService {
           intervalHeld: intervalHeld,
         );
         final proposals = GrowthOwnerProposals(
+          pass: pass,
           ownerId: ownerId,
           ownerName: owner.name,
           ops: resolved,
@@ -337,9 +373,10 @@ class GrowthService {
             sessionToken,
             ownerId,
             ops: proposals.ops,
-            held: {...intervalHeld, ...view.frozenIds},
+            held: {...intervalHeld, ...view.frozenIds,
+              for (final r in view.shown) if (!active.contains(r)) r.id},
             copes: resolveGrowthCopes(
-              reply.copes,
+              reply.copes.where((c) => history == null || history.validPassReceipts(c.sourcePositions, start, window.length)).toList(),
               active,
               windowStart: start,
               windowLength: window.length,
@@ -364,6 +401,7 @@ class GrowthService {
         } else {
           wrote = await review.applyOwnerProposals(sessionToken, proposals);
         }
+        if (!reviewMode) pass?.finish();
         anySucceeded = true;
         final addN = wrote.added;
         final reinN = wrote.reinforced;
@@ -383,6 +421,7 @@ class GrowthService {
         );
       }
 
+      if (retry) return;
       if (anySucceeded && getSessionId() == sessionToken) {
         if (reviewMode && parked.isNotEmpty) {
           review.park(

@@ -25,6 +25,22 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setupPathProviderMock();
 
+  test('away self-care has no separate preference even for older clients', () async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = StorageService();
+    addTearDown(storage.dispose);
+    await storage.initialized;
+    final llm = _Llm();
+    addTearDown(llm.dispose);
+    final facade = SettingsFacade(storage, llm);
+    await facade.update({
+      'realism': {'groupPresenceContextEnabled': true, 'awaySelfCareEnabled': false},
+    });
+    expect(facade.read()['realism'], isNot(contains('awaySelfCareEnabled')));
+    expect(storage.memorySettings.groupPresenceContextEnabled, isTrue);
+    expect((await SharedPreferences.getInstance()).containsKey('away_self_care_enabled'), isFalse);
+  });
+
   test(
     'settings snapshot and writer round-trip group presence context',
     () async {
