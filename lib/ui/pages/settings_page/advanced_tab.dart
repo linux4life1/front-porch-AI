@@ -138,7 +138,7 @@ class DatabaseMaintenanceSection extends StatelessWidget {
                       backgroundColor: AppColors.porchAmberOf(context),
                       foregroundColor: AppColors.onAccentOf(context),
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                      textStyle: const TextStyle(fontSize: 12),
+                      textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                     ),
                   ),
