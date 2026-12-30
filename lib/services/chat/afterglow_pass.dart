@@ -109,7 +109,7 @@ class AfterglowPass {
       verdict = await _eval.detect(
         charName: speaker.name,
         reply: clampEvalMessage(reply),
-        recentExchange: recentExchange(_messages),
+        recentExchange: recentExchange(_scope.replyMessages),
         physiology: ClimaxEval.physiologyFor(speaker),
       );
     }

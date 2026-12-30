@@ -10,6 +10,7 @@ import '../../away_self_care.dart';
 import '../../group_memory.dart';
 import '../../presence_derive.dart';
 import '../../stop_sequences.dart';
+import '../../story_clock.dart';
 import 'turn_engine.dart';
 
 const cutawayKey = 'povCutaway';
@@ -109,6 +110,14 @@ class CutawayTurn {
       if (original != null && (!identical(original, tail) || original.characterId != id || !visible.last)) {
         return false;
       }
+      // A replay belongs to the original moment. Older saves have no
+      // timestamp for this scene, so never substitute the current clock.
+      final running = d.doors.controls().clockRunning;
+      final clock = original == null
+          ? (running ? d.doors.graph().time.clock : null)
+          : DateTime.tryParse(original.activeMetadata?[cutawayKey]?['sceneTime']?.toString() ?? '');
+      final snapshot = beat.snapshot;
+      if (clock != null) snapshot['sceneTime'] = clock.toIso8601String();
       final job = beat.label == 'At work' ? d.doors.send().speakers.workFieldsFor(actor).occupation : '';
       final user = d.services.personas.persona.name;
       final foreign = {
@@ -149,6 +158,7 @@ class CutawayTurn {
         if (persona.isNotEmpty) 'Character: $name\n${persona.substring(0, persona.length.clamp(0, cardBudget))}',
         if (memories.isNotEmpty) 'Earlier memories only. Do not answer or continue that conversation.\n${memories.reversed.join("\n")}',
         'Private scene: $name is $setting, out of contact with $user. Write from there.',
+        if (running && clock != null) 'Scene time: ${StoryClock.clockPhrase(clock)}. Stay in this moment.',
         'Current activity: $name ${beat.action}. Stay within the activity. Any progress is already counted. Never quote a timer, finish an ongoing activity, recover, return or advance time.',
         if (job.isNotEmpty) 'Stay on shift. Show the specific work in progress. No leaving, visitors or contact with the group.',
         if (previous.isNotEmpty) 'Continue the following private RP without repeating it:\n$previous',
@@ -210,7 +220,7 @@ class CutawayTurn {
       final prose = extend ? '${closeOpenThink(original!.text)}\n\n$body' : '*${beat.label}* · $body';
 
       if (original == null) {
-        final row = ChatMessage(text: prose, sender: name, isUser: false, characterId: id, metadata: {cutawayKey: beat.snapshot});
+        final row = ChatMessage(text: prose, sender: name, isUser: false, characterId: id, metadata: {cutawayKey: snapshot});
         d.doors.cast().memory.stamp(row, speaker: actor, private: true);
         s.messages.add(row);
       } else {
@@ -221,7 +231,7 @@ class CutawayTurn {
         } else {
           original.swipes.add(prose);
           original.swipeIndex = original.swipes.length - 1;
-          original.activeMetadata = {cutawayKey: beat.snapshot};
+          original.activeMetadata = {cutawayKey: snapshot};
           d.doors.cast().memory.stamp(original, speaker: actor, private: true);
           original.thinkingDurationMs = 0;
         }

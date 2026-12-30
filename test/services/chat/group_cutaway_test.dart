@@ -183,6 +183,100 @@ void main() {
     expect(calls.prompts.join(), contains('crimson'));
     expect(calls.prompts.join(), isNot(contains('cobalt-832')));
   });
+  test('the first reply after a private scene does not ground the actor in their old position', () async {
+    await storage.realismSettings.setRealismDefault(true);
+    await chat.setRealismEnabled(true);
+    await chat.setMemberRealismEnabled(id, true);
+    chat.realism.groups.memberForWrite(id).spatialStance = 'beside the lobby counter';
+    chat.setNextCharacter(away);
+    await chat.triggerNextCharacter();
+    await chat.turnEngine.waitForTurnToSettle();
+    expect(chat.messages.last.isPrivateCutaway, isTrue);
+    calls.prompts.clear();
+    calls.extra = ' I settle on the piano stool.';
+    await chat.sendMessage('@${away.name} Hey, how have you been?');
+    await chat.turnEngine.waitForTurnToSettle();
+    expect(chat.messages.last.characterId, id);
+    final first = calls.prompts.where((p) => p.contains('[GROUP TURN')).single;
+    expect(first, contains('*Away*'));
+    expect(first, isNot(contains('Position: beside the lobby counter')));
+
+    final posture = calls.prompts.where((p) => p.contains('current physical position and stance')).last;
+    expect(posture, contains('piano stool'));
+    expect(posture, isNot(contains('beside the lobby counter')));
+    expect(posture, isNot(contains('cobalt-832')));
+    calls.extra = '';
+    calls.prompts.clear();
+    chat.setNextCharacter(away);
+    await chat.sendMessage('Comfortable?');
+    await chat.turnEngine.waitForTurnToSettle();
+    expect(calls.prompts.where((p) => p.contains('[GROUP TURN')).single, isNot(contains('beside the lobby counter')));
+
+    chat.realism.groups.memberForWrite(id).spatialStance = 'sitting in the front row';
+    calls.prompts.clear();
+    chat.setNextCharacter(away);
+    await chat.sendMessage('Can you see the screen?');
+    await chat.turnEngine.waitForTurnToSettle();
+    expect(calls.prompts.where((p) => p.contains('[GROUP TURN')).single, contains('Position: sitting in the front row'));
+  });
+
+  for (final pockets in [false, true]) {
+    test('return helpers respect the unseen exchange immediately after a private scene (Pockets $pockets)', () async {
+      await storage.realismSettings.setRealismDefault(true);
+      await storage.realismSettings.setPocketsEnabled(pockets);
+      await chat.setRealismEnabled(true);
+      await chat.setMemberRealismEnabled(id, true);
+      chat.realism.groups.memberForWrite(id).pocketsSwitch = pockets;
+      chat.setNextCharacter(away);
+      await chat.triggerNextCharacter();
+      await chat.turnEngine.waitForTurnToSettle();
+      expect(chat.messages.last.isPrivateCutaway, isTrue);
+      calls.extra = ' The bakery owes three months of rent.';
+      chat.setNextCharacter(present);
+      await chat.sendMessage('Is the business in trouble?');
+      await chat.turnEngine.waitForTurnToSettle();
+      expect(chat.messages.last.displayText, contains('three months of rent'));
+      expect(chat.groupMemberPresence(id)?.name, 'away');
+      calls.extra = '';
+      calls.prompts.clear();
+      await chat.sendMessage('@${away.name} How was your morning?');
+      await chat.turnEngine.waitForTurnToSettle();
+      expect(chat.messages.last.characterId, id);
+      expect(calls.prompts.join(), contains('How was your morning?'));
+      if (pockets) expect(calls.prompts.join(), contains('Recent exchange for context:'));
+      final exposed = calls.prompts.where((p) => p.contains('three months of rent')).map((p) => p.split('\n').first);
+      expect(exposed, isEmpty);
+    });
+  }
+
+  test('a failed feelings judge cannot penalize a member for words heard only by others', () async {
+    await storage.realismSettings.setRealismDefault(true);
+    await chat.setRealismEnabled(true);
+    await chat.setMemberRealismEnabled(id, true);
+    chat.setNextCharacter(away);
+    await chat.triggerNextCharacter();
+    await chat.turnEngine.waitForTurnToSettle();
+    expect(chat.messages.last.isPrivateCutaway, isTrue);
+    calls.extra = ' Cy is awful.';
+    chat.setNextCharacter(present);
+    await chat.sendMessage('How did the rehearsal go?');
+    await chat.turnEngine.waitForTurnToSettle();
+    expect(chat.messages.last.displayText, contains('Cy is awful.'));
+    expect(chat.messages.last.activeMetadata?[kGroupAudienceMeta], isNot(contains(id)));
+    await chat.setGroupMemberAway(id, away: false);
+    chat.realism.groups.memberForWrite(id).relationships = {'id-Cy': 12, 'id-Ada': 0};
+    calls.extra = '';
+    chat.setNextCharacter(away);
+    await chat.triggerNextCharacter();
+    await chat.turnEngine.waitForTurnToSettle();
+    expect(chat.messages.last.characterId, id);
+    expect(chat.realism.groups.members[id]?.relationships?['id-Cy'], 12);
+    chat.setNextCharacter(away);
+    await chat.sendMessage('Cy was wonderful.');
+    await chat.turnEngine.waitForTurnToSettle();
+    expect(chat.realism.groups.members[id]?.relationships?['id-Cy'], 16);
+  });
+
   test('an overnight shift stays private across midnight without invented work or another turn', () async {
     await storage.realismSettings.setPassageOfTimeDefault(true);
     await chat.setGroupMemberAway(id, away: false);
@@ -416,5 +510,34 @@ void main() {
       expect(chat.nextCharacter, away);
     }
     expect(calls.prompts, hasLength(2));
+  });
+
+  test('private turns remember the time of the original scene on replay', () async {
+    await storage.realismSettings.setPassageOfTimeDefault(true);
+    final morning = DateTime.utc(2027, 1, 2, 9, 31);
+    await chat.setStoryClock(morning);
+    chat.setNextCharacter(away);
+    calls.prompts.clear();
+    await chat.triggerNextCharacter();
+    expect(calls.prompts.single, contains('9:31 in the morning'));
+    expect(chat.timeService.clock, morning);
+    final evening = morning.add(const Duration(hours: 12));
+    await chat.setStoryClock(evening);
+    await chat.reloadCurrentSession();
+    calls.prompts.clear();
+    await chat.continueGeneration();
+    await chat.regenerateLastMessage();
+    expect(calls.prompts, hasLength(2));
+    for (final prompt in calls.prompts) {
+      expect(prompt, contains('9:31 in the morning'));
+      expect(prompt, isNot(contains('at night')));
+    }
+    expect(chat.timeService.clock, evening);
+  });
+
+  test('a disabled clock does not supply a time to private scenes', () async {
+    await chat.triggerNextCharacter();
+    expect(calls.prompts.single, isNot(contains('Scene time:')));
+    expect(chat.messages.last.activeMetadata?['povCutaway'], isNot(contains('sceneTime')));
   });
 }

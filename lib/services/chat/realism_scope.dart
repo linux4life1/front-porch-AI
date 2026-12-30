@@ -20,6 +20,7 @@ import 'package:front_porch_ai/services/storage/settings/realism_settings.dart';
 class RealismScope {
   const RealismScope.of({
     required this.session,
+    this.turnTranscript,
     required this.observerMode,
     required this.realismEnabled,
     this.realismEnabledFor,
@@ -47,6 +48,12 @@ class RealismScope {
   });
 
   final ChatSessionState session;
+  final List<ChatMessage>? Function()? turnTranscript;
+
+  // Each post-reply judge receives the new prose separately. Its context
+  // must come from the same witness view as the speaker's prompt.
+  List<ChatMessage> get replyMessages => turnTranscript?.call() ?? session.messages;
+
   final bool Function() observerMode;
 
   final bool Function() realismEnabled;

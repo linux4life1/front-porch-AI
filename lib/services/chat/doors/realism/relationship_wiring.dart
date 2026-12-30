@@ -51,7 +51,13 @@ extension RealismRelationshipWiring on RealismGraph {
       },
       getRecentExchangeLowerText: () {
         if (session.messages.length < 2) return '';
-        return session.messages.reversed.take(2).where((m) => !m.isPrivateCutaway).map((m) => m.displayText.toLowerCase()).join(' ');
+        final view = turnTranscript;
+        final reply = session.messages.last;
+        return session.messages.reversed
+            .take(2)
+            .where((m) => !m.isPrivateCutaway && (view == null || identical(m, reply) || view.contains(m)))
+            .map((m) => m.displayText.toLowerCase())
+            .join(' ');
       },
       getMessageCount: () => session.messages.length,
       getIsGroupRealismActive: () => entry().reads.isGroupRealismActive,
