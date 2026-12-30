@@ -176,30 +176,37 @@ class MessageEditor {
 
       _s.graph().timeline.invalidateFrom(dbPos);
 
-      if (!duringTurn) _restoreRealismAfterDelete(deleted, wasTail: wasTail);
+      if (!deleted.isPrivateCutaway) {
+        if (!duringTurn) _restoreRealismAfterDelete(deleted, wasTail: wasTail);
 
-      if (_activeGroup != null &&
-          !deleted.isUser &&
-          deleted.sender != 'System' &&
-          deleted.activeMetadata?['realism_state'] is Map &&
-          deletedSid != null &&
-          (_session.messages.isEmpty || _resolveGroupSpeakerForMessage(_session.messages.last) != deletedSpeaker)) {
-        _rewindDeletedGroupSpeaker(deletedSid, useUserBaseline: wasTail);
-      }
-
-      _s.graph().needsRewinds.revertForDeletedMessage(deleted, needsBeforeDelete, following: _session.messages.skip(index), groupSid: deletedSid, presentBeforeDelete: presentBeforeDelete);
-
-      if (!deleted.isUser && deleted.sender != 'System') {
-        _d.engine().stops.rewindPocketsForDeletedMessage(deleted, wasTail: wasTail);
-        if (wasTail && !duringTurn) {
-          await _s.objectives().revertTurn(deleted);
+        if (_activeGroup != null &&
+            !deleted.isUser &&
+            deleted.sender != 'System' &&
+            deleted.activeMetadata?['realism_state'] is Map &&
+            deletedSid != null &&
+            (_session.messages.isEmpty || _resolveGroupSpeakerForMessage(_session.messages.last) != deletedSpeaker)) {
+          _rewindDeletedGroupSpeaker(deletedSid, useUserBaseline: wasTail);
         }
-        if (!duringTurn) {
-          _s.graph().clockWriter.applyClockAfterDelete(deleted, wasTail: wasTail);
-          if (wasTail) _s.graph().afterglow.restoreBeforeBeat(deleted);
+
+        _s.graph().needsRewinds.revertForDeletedMessage(
+          deleted,
+          needsBeforeDelete,
+          following: _session.messages.skip(index),
+          groupSid: deletedSid,
+          presentBeforeDelete: presentBeforeDelete,
+        );
+
+        if (!deleted.isUser && deleted.sender != 'System') {
+          _d.engine().stops.rewindPocketsForDeletedMessage(deleted, wasTail: wasTail);
+          if (wasTail && !duringTurn) {
+            await _s.objectives().revertTurn(deleted);
+          }
+          if (!duringTurn) {
+            _s.graph().clockWriter.applyClockAfterDelete(deleted, wasTail: wasTail);
+            if (wasTail) _s.graph().afterglow.restoreBeforeBeat(deleted);
+          }
         }
       }
-
       if (wasTail && _history.hasMore) {
         await _saveChat(replaceAll: false);
         final sid = _session.currentSessionId;

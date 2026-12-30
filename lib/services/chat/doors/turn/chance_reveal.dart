@@ -32,7 +32,7 @@ class ChanceReveal {
 
   ChanceTime get _chance => _s.controls.chance;
   ChaosModeService get _chaosModeService => _s.graph.chaos;
-  CharacterCard? get nextCharacter => _s.entry.director.nextCharacter;
+  CharacterCard? get nextCharacter => _s.speakers.upcomingGroupSpeaker;
   CharacterCard? get activeCharacter => _s.session.activeCharacter;
   void notifyListeners() => _s.notify();
 

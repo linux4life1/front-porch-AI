@@ -20,6 +20,8 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/turn_engine.dart';
 
+import '../../away_self_care.dart';
+import 'cutaway_turn.dart';
 import 'send_spine.dart';
 
 class GroupSpeakers {
@@ -79,7 +81,7 @@ class GroupSpeakers {
     if (_activeGroup == null || _groupCharacters.isEmpty || _isTurnBusy) {
       return;
     }
-    await turnEngine.generate(GenerationMode.normal);
+    await turnEngine.generate(GenerationMode.normal, scheduledGroupTurn: true);
   }
 
   void setNextCharacter(CharacterCard character) {
@@ -95,7 +97,7 @@ class GroupSpeakers {
   void queueSpeaker(CharacterCard character) {
     if (_activeGroup != null) {
       if (rejectUnavailableScenarioSpeaker(character)) return;
-      _s.cast.away.releaseHeldAway(character);
+      if (!_s.storage.memorySettings.groupPresenceContextEnabled) _s.cast.away.releaseHeldAway(character);
       _session.groupManager?.queueSpeaker(character);
     } else if (character.dbId != null && character.dbId == _session.activeCharacter?.dbId) {
       _s.cast.guests.clearNextQueuedGuest();
@@ -128,14 +130,14 @@ class GroupSpeakers {
     return _session.groupManager!.pickNextSpeaker();
   }
 
-  bool groupSpeakerSkips(CharacterCard card) {
+  bool groupSpeakerSkips(CharacterCard card, {DateTime? at}) {
     if (_activeGroup == null) return false;
     final work = workFieldsFor(card);
     final where = derivePresence(
       occupation: work.occupation,
       hours: work.hours,
-      clockMinutes: _timeService.clockMinutes,
-      weekday: _timeService.clock.weekday,
+      clockMinutes: at == null ? _timeService.clockMinutes : at.hour * 60 + at.minute,
+      weekday: (at ?? _timeService.clock).weekday,
       workDays: work.workDays,
       heldAway: _groupRealism[_getCharacterIdFromCard(card)]?.awayHeld ?? false,
       inScene: memberInScene(card),
@@ -143,7 +145,22 @@ class GroupSpeakers {
     return groupTurnSkips(where);
   }
 
-  CharacterCard pickPresentGroupSpeaker() {
+  AwayBeat? scheduledBeat(CharacterCard card) {
+    if (!_s.storage.memorySettings.groupPresenceContextEnabled || isScenarioFacilitator(card)) return null;
+    final id = _getCharacterIdFromCard(card);
+    final where = _s.cast.away.groupMemberPresence(id);
+    if (where == null || !groupTurnSkips(where)) return null;
+    final care = _groupRealism[id]?.awayCare ?? const AwayCare();
+    final beat = AwayBeat.capture(where, care, _timeService.clock, workFieldsFor(card).hours);
+    return beat.due(_session.messages, id) ? beat : null;
+  }
+
+  bool get hasPresent => _groupCharacters.any((c) => !isScenarioFacilitator(c) && !groupSpeakerSkips(c));
+
+  bool _offer(CharacterCard card) =>
+      scheduledBeat(card) != null && (_session.messages.isEmpty || !_session.messages.last.isPrivateCutaway || !hasPresent);
+
+  CharacterCard pickPresentGroupSpeaker({bool scheduled = false}) {
     discardUnavailableScenarioHold();
     final forced = (_session.groupManager?.hasForcedSpeaker ?? false) || (_session.groupManager?.hasQueuedSpeaker ?? false);
     if (forced) {
@@ -161,7 +178,7 @@ class GroupSpeakers {
       }
     }
     final first = _pickNextGroupCharacter();
-    var present = _presentFrom(first);
+    var present = _presentFrom(first, scheduled: scheduled);
     if (present == null && isScenarioFacilitator(first)) {
       present = _groupCharacters
           .where((card) => !isScenarioFacilitator(card))
@@ -172,7 +189,10 @@ class GroupSpeakers {
     return present;
   }
 
-  CharacterCard? get upcomingGroupSpeaker {
+  CharacterCard? get upcomingGroupSpeaker => _preview(scheduled: false);
+  CharacterCard? get nextScheduledSpeaker => _preview(scheduled: true);
+
+  CharacterCard? _preview({required bool scheduled}) {
     final manager = _session.groupManager;
     if (manager == null || !manager.isActive) return null;
     final head = manager.nextSpeaker;
@@ -190,15 +210,11 @@ class GroupSpeakers {
       }
     }
     if (head == null) return null;
-    return _presentFrom(head) ??
-        (isScenarioFacilitator(head)
-            ? _groupCharacters
-                  .where((card) => !isScenarioFacilitator(card))
-                  .firstOrNull
-            : head);
+    return _presentFrom(head, scheduled: scheduled) ??
+        (isScenarioFacilitator(head) ? _groupCharacters.where((card) => !isScenarioFacilitator(card)).firstOrNull : head);
   }
 
-  CharacterCard? _presentFrom(CharacterCard head) {
+  CharacterCard? _presentFrom(CharacterCard head, {bool scheduled = false}) {
     final cast = _groupCharacters;
     final start = cast.indexWhere((c) => identical(c, head));
     if (start < 0) {
@@ -206,7 +222,7 @@ class GroupSpeakers {
     }
     for (var i = 0; i < cast.length; i++) {
       final card = cast[(start + i) % cast.length];
-      if (!isScenarioFacilitator(card) && !groupSpeakerSkips(card)) return card;
+      if (!isScenarioFacilitator(card) && (!groupSpeakerSkips(card) || (scheduled && _offer(card)))) return card;
     }
     return null;
   }
@@ -240,7 +256,7 @@ class GroupSpeakers {
     if (judged != null) return judged;
     var seen = 0;
     for (final m in _session.messages.reversed) {
-      if (m.isUser) continue;
+      if (m.isUser || m.isPrivateCutaway) continue;
       if (m.sender == card.name) return true;
       if (++seen >= 8) break;
     }

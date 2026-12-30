@@ -271,7 +271,7 @@ class GuestJoin {
     final re = RegExp(r'\b' + RegExp.escape(first) + r'\b', caseSensitive: false);
     final hits = <String>[];
     for (final m in _session.messages) {
-      if (m.sender == 'System') continue;
+      if (m.isPrivateCutaway || m.sender == 'System') continue;
       final t = m.displayText.trim();
       if (t.isEmpty || !re.hasMatch(t)) continue;
       hits.add(t);

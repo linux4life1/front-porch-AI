@@ -82,6 +82,25 @@ class PostGen {
   void _stampTokenAlts(GenTurn t) => _prompts.tokenAlts.stamp(t);
   TimeService get _timeService => _g.time;
 
+  void scheduleNext(ChatMessage row) {
+    if (!_autoPlayActive && _autoChatBudget.turnRunning && !row.isUser) {
+      _autoChatBudget.spendPaused();
+    }
+    if (_autoPlayActive && _observerMode && _activeGroup != null && !(!row.isUser && _autoChatPausesAfter(row))) {
+      final run = _autoChatBudget.run;
+      if (_ttsService != null && _ttsService!.isSpeaking) {
+        _e.side.waitForTtsThenContinue(run);
+      } else {
+        final delayMs = (_entry.director.directorDelaySec * 1000).round();
+        Future.delayed(Duration(milliseconds: delayMs), () {
+          if (_autoPlayActive && !_p.isGenerating && _autoChatBudget.run == run) {
+            _autoPlayNext();
+          }
+        });
+      }
+    }
+  }
+
   Future<void> finalize(GenTurn t) async {
     _llmProvider?.endMouthSpeech();
     _p.isGenerating = false;
@@ -266,22 +285,7 @@ class PostGen {
         }
       }
 
-      if (!_autoPlayActive && _autoChatBudget.turnRunning && !t.streamTarget.isUser) {
-        _autoChatBudget.spendPaused();
-      }
-      if (_autoPlayActive && _observerMode && _activeGroup != null && !(!t.streamTarget.isUser && _autoChatPausesAfter(t.streamTarget))) {
-        final run = _autoChatBudget.run;
-        if (_ttsService != null && _ttsService!.isSpeaking) {
-          _e.side.waitForTtsThenContinue(run);
-        } else {
-          final delayMs = (_entry.director.directorDelaySec * 1000).round();
-          Future.delayed(Duration(milliseconds: delayMs), () {
-            if (_autoPlayActive && !_p.isGenerating && _autoChatBudget.run == run) {
-              _autoPlayNext();
-            }
-          });
-        }
-      }
+      scheduleNext(t.streamTarget);
     }
 
     if (t.originalModelName != null && _llmProvider != null) {

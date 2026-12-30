@@ -196,7 +196,8 @@ class TurnBlocks {
           : '';
     }
     final view = t.speakerHistory;
-    final viewMessages = view?.visibleMessages ?? _session.messages;
+    final viewMessages =
+        view?.visibleMessages ?? (_activeGroup == null ? _session.messages : _session.messages.where((m) => !m.isPrivateCutaway).toList());
     if (scene != null) {
       t.personaBlock = [
         _activeGroup == null ? '' : t.personaBlock,

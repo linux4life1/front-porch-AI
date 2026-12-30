@@ -81,7 +81,8 @@ class TurnRag {
         await _awaitHistoryHydrated();
         // A returning member queries from their own view of the scene.
         final querySource =
-            t.speakerHistory?.visibleMessages ?? _session.messages;
+            t.speakerHistory?.visibleMessages ??
+            (_activeGroup == null ? _session.messages : _session.messages.where((m) => !m.isPrivateCutaway).toList());
         t.ragQuery = composeRagQuery(
           emotion: _characterEmotion,
           fixation: _relationshipService.activeFixation,

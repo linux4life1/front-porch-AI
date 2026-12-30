@@ -22,6 +22,8 @@ import 'package:front_porch_ai/services/chat/doors/edits/edit_deps.dart';
 import 'package:front_porch_ai/services/chat/doors/edits/regen_tail.dart';
 import 'package:front_porch_ai/services/chat/prompt_injection/prompt_injection.dart';
 
+import '../turn/cutaway_turn.dart';
+
 class RegenController {
   RegenController(this._d);
 
@@ -132,7 +134,7 @@ class RegenController {
       _session.groupManager?.endRegeneration();
       _d.engine().progress.releasePostGenerating();
       _d.engine().stops.clearPostGenAbortFlags();
-      _s.graph().clockReader.applyTipClock();
+      if (_session.messages.lastOrNull?.isPrivateCutaway != true) _s.graph().clockReader.applyTipClock();
       notifyListeners();
     }
   }
@@ -149,6 +151,32 @@ class RegenController {
       final refusal = groupReplayRefusal(_session.messages.last);
       if (refusal != null) {
         _d.cast.setStatus(refusal, isError: true);
+        return;
+      }
+      final tip = _session.messages.last;
+      if (_activeGroup != null && tip.isPrivateCutaway) {
+        final actor = _resolveGroupSpeakerForMessage(tip);
+        final beat = AwayBeat.read(tip);
+        if (actor == null || beat == null) return;
+        final engine = _d.engine();
+        final progress = engine.progress;
+        final epoch = progress.generationEpoch;
+        progress.isGenerating = true;
+        progress.generationProgress = 0;
+        progress.tokensGenerated = 0;
+        progress.generationStartTime = DateTime.now();
+        progress.generationPhase = GenerationPhase.preparing;
+        notifyListeners();
+        try {
+          await CutawayTurn(engine).write(actor, beat, original: tip);
+        } finally {
+          if (epoch == progress.generationEpoch) {
+            progress.isGenerating = false;
+            progress.cancelRequested = false;
+            progress.generationPhase = GenerationPhase.idle;
+            progress.generationStartTime = null;
+          }
+        }
         return;
       }
       final lastMsg = _session.messages.removeLast();

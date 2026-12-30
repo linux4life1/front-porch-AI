@@ -69,7 +69,8 @@ class PromiseLedger {
     // Reproject after the reply has been stamped. The pre-generation
     // snapshot lacks that reply. Keep original positions for receipts.
     final messages = _session.messages;
-    final scoped = _storageService.memorySettings.groupPresenceContextEnabled &&
+    final scoped =
+        _d.doors.cast().memory.needsView &&
         _session.activeGroup != null &&
         _session.groupCharacters.any((m) => _getCharacterIdFromCard(m) == charId);
     final view = scoped

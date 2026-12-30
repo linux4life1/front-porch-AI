@@ -51,7 +51,7 @@ class WindowFiler {
     }
     final keys = _d.doors.cast().memory.rosterKeys();
     final masks = presentLineMasks(messages, keys);
-    if (_d.services.storage.memorySettings.groupPresenceContextEnabled) {
+    if (_d.doors.cast().memory.needsView) {
       for (final member in _d.session.groupCharacters) {
         final key = _d.doors.cast().memory.keyFor(member);
         final mask = masks[key];
@@ -61,7 +61,8 @@ class WindowFiler {
           final meta = messages[i].activeMetadata;
           final audience = meta?[kGroupAudienceMeta];
           final hidden = meta?['povHidden'];
-          if (messages[i].characterId == '__director__' ||
+          if ((messages[i].isPrivateCutaway && messages[i].characterId != id) ||
+              messages[i].characterId == '__director__' ||
               (audience is List && !audience.contains(id)) ||
               (hidden is Map && hidden.containsKey(id))) {
             mask[i] = false;
