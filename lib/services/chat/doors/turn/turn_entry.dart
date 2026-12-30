@@ -213,7 +213,13 @@ class TurnEntry {
         _releaseHeldAway(member);
         _session.groupManager?.setNextSpeaker(member);
         final tipBefore = _session.messages.lastOrNull;
-        await _e.generate(GenerationMode.normal, forceSpeaker: member);
+        // A manual hold has been released above. An active work shift
+        // remains in force even for a bare address or /speak.
+        if (_storageService.memorySettings.groupPresenceContextEnabled && speakers.groupSpeakerSkips(member)) {
+          await _e.generate(GenerationMode.normal, scheduledGroupTurn: true);
+        } else {
+          await _e.generate(GenerationMode.normal, forceSpeaker: member);
+        }
         final tip = _session.messages.lastOrNull;
         final said = tip == null || identical(tip, tipBefore) || tip.isUser ? null : _e.replay.resolveGroupSpeakerForMessage(tip);
         final spoke = said != null && _getCharacterIdFromCard(said) == _getCharacterIdFromCard(member);
@@ -283,7 +289,7 @@ class TurnEntry {
       getRecentPrimaryTexts: () {
         final out = <String>[];
         for (final m in _session.messages.reversed) {
-          if (!m.isUser && m.sender != 'System' && !_isGuestAuthoredMessage(m)) {
+          if (!m.isPrivateCutaway && !m.isUser && m.sender != 'System' && !_isGuestAuthoredMessage(m)) {
             out.add(m.displayText);
           }
           if (out.length >= 6) break;

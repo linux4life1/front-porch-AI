@@ -45,6 +45,21 @@ class IdleStage {
   CharacterCard _pickPresentGroupSpeaker() => _s.speakers.pickPresentGroupSpeaker();
   bool _speakerIsSoft(CharacterCard speaker) => castDoor.roster.speakerIsSoft(speaker);
 
+  // Check availability at the instant stage() will pick, before spending time.
+  bool canStageGroupTurn(CharacterCard? preview) {
+    var at = _timeService.clock;
+    if (_clockRunning) {
+      final count = _storageService.generationSettings.dynamicResponsePacePeriods;
+      for (var i = 0; i < count; i++) {
+        at = StoryClock.snapToNextPeriod(at);
+      }
+    }
+    final manager = _session.groupManager;
+    bool available(CharacterCard c) => !_s.speakers.isScenarioFacilitator(c) && !_s.speakers.groupSpeakerSkips(c, at: at);
+    if (preview != null && ((manager?.hasForcedSpeaker ?? false) || (manager?.hasQueuedSpeaker ?? false))) return available(preview);
+    return _session.groupCharacters.any(available);
+  }
+
   ({CharacterCard? speaker, String cue}) stage() {
     if (_clockRunning) {
       _timeService.advanceTimePeriods(_storageService.generationSettings.dynamicResponsePacePeriods);

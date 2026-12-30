@@ -104,6 +104,10 @@ class PostGenPasses {
         }
       }
       if (scoredReply.isNotEmpty && !_p.postGenAbortRequested) {
+        // The old stance belongs to the shared scene before departure.
+        // Neither posture evaluator should carry it into the new reply.
+        final reentry = _g.returningFromCutaway;
+        if (reentry) _relationshipService.setSpatialStance('');
         try {
           await Future.wait([_runPostGenNeedsChecks(scoredReply), Future<void>.delayed(kEvalDispatchStagger).then((_) => _replyFacts.prefetch(scoredReply))]);
         } catch (e) {
@@ -126,7 +130,17 @@ class PostGenPasses {
                 '(fused reply-facts)',
               );
             } else {
-              await _realismEvals.evaluatePhysicalStateCall(postureOnly: true);
+              // The speaker view predates streaming. Include only this
+              // actor's landed reply when establishing their new position.
+              final view = _g.turnTranscript;
+              if (reentry && view != null && !view.contains(t.streamTarget)) {
+                _g.turnTranscript = [...view, t.streamTarget];
+              }
+              try {
+                await _realismEvals.evaluatePhysicalStateCall(postureOnly: true);
+              } finally {
+                if (reentry) _g.turnTranscript = view;
+              }
             }
           }
           // AFK / Dynamic Responses is a solitary montage of the member's

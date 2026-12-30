@@ -231,8 +231,7 @@ class PromptBlocks {
     // A shared bridge has no individual witness. Keep personal debts
     // in the owner's scoped prompt instead.
     final threads = <String>[
-      if (sessionId != null &&
-          (_activeGroup == null || !_storageService.memorySettings.groupPresenceContextEnabled))
+      if (sessionId != null && (_activeGroup == null || !_d.doors.cast().memory.needsView))
         for (final c in cast)
           for (final p
               in _promiseDebtService.cachedOpen(
@@ -277,7 +276,7 @@ class PromptBlocks {
     }
     ChatMessage? lastUser;
     ChatMessage? lastChar;
-    final transcript = _g.turnTranscript ?? _session.messages;
+    final transcript = _g.turnTranscript ?? _session.messages.where((m) => !m.isPrivateCutaway).toList();
     for (final m in transcript.reversed) {
       if (m.characterId == '__director__') continue;
       lastUser ??= m.isUser ? m : null;

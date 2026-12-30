@@ -171,7 +171,7 @@ class AwayPulseRunner {
     var last = -1;
     for (var i = 0; i < _session.messages.length; i++) {
       final m = _session.messages[i];
-      if (!m.isUser && m.sender == name) last = i;
+      if (!m.isUser && !m.isPrivateCutaway && m.sender == name) last = i;
     }
     return last;
   }

@@ -107,7 +107,9 @@ extension KoboldServiceRequests on KoboldService {
   Stream<String> _generateStream(GenerationParams params) async* {
     final speedTest = _requests.speedTest;
     var ticket = speedTest == null ? _requests.queue.enter() : null;
-    final reply = params.kvChat != null;
+    // Stop owns a waiting foreground turn even when it intentionally
+    // bypasses the saved chat slot (a private group scene).
+    final reply = params.stillWant != null || params.kvChat != null;
     final chat = reply && params.images?.isNotEmpty != true ? params.kvChat : null;
     bool wanted() => (params.stillWant?.call() ?? true) && !(params.cancel?.isCancelled ?? false);
     final waiting = reply ? _Waiting(params.stillWant) : null;

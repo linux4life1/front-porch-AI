@@ -147,7 +147,7 @@ class DirectorStage {
         narrationPrompt(
           recentLines: [
             for (final m in recent)
-              if (!m.isStatusBanner && m.sender != 'System') m.toPromptHistoryLine(),
+              if (!m.isPrivateCutaway && !m.isStatusBanner && m.sender != 'System') m.toPromptHistoryLine(),
           ],
           castNames: [for (final c in _session.groupCharacters) c.name],
           hint: hint,
@@ -199,14 +199,14 @@ class DirectorStage {
       final time = _d.realism().time();
       final scene = [
         for (final m in _session.messages)
-          if (!identical(m, skipLine)) m,
+          if (!m.isPrivateCutaway && !identical(m, skipLine)) m,
       ];
       final recent = scene.length > kNarrationHistoryLines ? scene.sublist(scene.length - kNarrationHistoryLines) : scene;
       final raw = await engine.fireLLMEval(
         timeSkipBridgePrompt(
           recentLines: [
             for (final m in recent)
-              if (!m.isStatusBanner && m.sender != 'System') m.toPromptHistoryLine(),
+              if (!m.isPrivateCutaway && !m.isStatusBanner && m.sender != 'System') m.toPromptHistoryLine(),
           ],
           castNames: _session.activeGroup != null ? [for (final c in _session.groupCharacters) c.name] : [?_session.activeCharacter?.name],
           userName: _d.personas.persona.name,

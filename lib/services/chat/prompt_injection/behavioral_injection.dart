@@ -30,6 +30,7 @@ class BehavioralInjection {
   final int Function()? getWeekday;
   final bool Function()? getIsGroup;
   final bool Function()? getHeldAway;
+  final bool Function()? lastTurnWasPrivate;
 
   BehavioralInjection({
     required this.relationshipService,
@@ -42,6 +43,7 @@ class BehavioralInjection {
     this.getWeekday,
     this.getIsGroup,
     this.getHeldAway,
+    this.lastTurnWasPrivate,
   });
 
   String buildFixationInjection() {
@@ -89,7 +91,9 @@ class BehavioralInjection {
             clockMinutes: getClockMinutes?.call() ?? 0,
           )
         : '';
-    if (stance.isEmpty) return identity;
+    // A private turn leaves the shared posture untouched. On re-entry it
+    // predates the actor's own scene, so let the next reply establish it.
+    if (stance.isEmpty || (group && lastTurnWasPrivate?.call() == true)) return identity;
     final position =
         'Position: $stance — ground actions in '
         'this, but moving and changing position is fine as the scene demands.';

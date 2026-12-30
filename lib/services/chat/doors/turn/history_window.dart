@@ -52,7 +52,7 @@ class PromptHistory {
 
   Future<int> countTokens(String text) => _countTokens(text);
 
-  String formatHistoryLine(ChatMessage m) => m.toPromptHistoryLine();
+  String formatHistoryLine(ChatMessage m) => m.isPrivateCutaway ? '' : m.toPromptHistoryLine();
 
   List<String> _promptOrderedLines(List<ChatMessage> messages) => bridgesAfterSkipLines(messages, messages.map(formatHistoryLine).toList());
 
@@ -63,8 +63,8 @@ class PromptHistory {
     final order = bridgesAfterSkipLines(messages, [for (var i = 0; i < messages.length; i++) i.toString()]);
     return [
       for (final source in order)
-        if (view.isVisible(messages[int.parse(source)]) && formatHistoryLine(messages[int.parse(source)]).isNotEmpty)
-          (index: int.parse(source), text: formatHistoryLine(messages[int.parse(source)])),
+        if (view.isVisible(messages[int.parse(source)]) && messages[int.parse(source)].toPromptHistoryLine().isNotEmpty)
+          (index: int.parse(source), text: messages[int.parse(source)].toPromptHistoryLine()),
     ];
   }
 

@@ -35,6 +35,7 @@ import 'package:front_porch_ai/services/llm_service.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/user_persona_service.dart';
 
+import 'cutaway_turn.dart';
 import 'greeting_eval_gate.dart';
 import 'post_gen.dart';
 import 'post_gen_group.dart';
@@ -146,6 +147,7 @@ class TurnEngine {
     CharacterCard? forceSpeaker,
     bool autonomous = false,
     bool directUserSend = false,
+    bool scheduledGroupTurn = false,
     bool replayingReply = false,
     bool skipSpeakerEval = false,
     String regenCritique = '',
@@ -203,7 +205,8 @@ class TurnEngine {
           t.rotationBeforePick = _session.groupManager?.rotation;
         }
         speakingCharacter =
-            forceSpeaker ?? _send.speakers.pickPresentGroupSpeaker();
+            forceSpeaker ??
+            _send.speakers.pickPresentGroupSpeaker(scheduled: scheduledGroupTurn || (directUserSend && !_send.speakers.hasPresent));
       } else {
         speakingCharacter = _session.activeCharacter!;
       }
@@ -216,6 +219,36 @@ class TurnEngine {
         }
       }
       if (await entry.refuseScenarioTurn(t, pickedScenarioExplicitly)) return;
+
+      if (_activeGroup != null && guestSpeaker == null && !t.facilitatesScenario) {
+        final prev = mode == GenerationMode.continue_ ? _session.messages.lastOrNull : null;
+        final replay = prev != null && prev.isPrivateCutaway;
+        final scheduled =
+            mode == GenerationMode.normal &&
+            forceSpeaker == null &&
+            (scheduledGroupTurn || directUserSend) &&
+            !_awayPulse.consumingReturnSpeak &&
+            _storageService.memorySettings.groupPresenceContextEnabled &&
+            _send.speakers.groupSpeakerSkips(speakingCharacter);
+        if (replay || scheduled) {
+          final beat = replay ? AwayBeat.read(prev) : _send.speakers.scheduledBeat(speakingCharacter);
+          if (beat != null) {
+            t.replyLanded = await CutawayTurn(this).write(speakingCharacter, beat, original: prev, extend: replay);
+          } else {
+            _cast.guests.setStatus(_send.speakers.presenceSkipBanner(speakingCharacter));
+            _p.tokenBroadcast.add('__DONE__');
+            _p.sentenceBroadcast.add('__DONE__');
+            t.rotationBeforePick = null;
+          }
+          _p.isGenerating = false;
+          _p.cancelRequested = false;
+          _p.generationPhase = GenerationPhase.idle;
+          _p.generationStartTime = null;
+          if (t.replyLanded && !replay) postGen.scheduleNext(_session.messages.last);
+          if (!t.replyLanded && scheduledGroupTurn) _entry.director.pauseAutoPlay();
+          return;
+        }
+      }
 
       if (!t.facilitatesScenario &&
           guestSpeaker == null &&
@@ -255,9 +288,8 @@ class TurnEngine {
         return;
       }
 
-      final presenceContextOn =
-          _storageService.memorySettings.groupPresenceContextEnabled;
-      if (presenceContextOn &&
+      final presenceContextOn = _storageService.memorySettings.groupPresenceContextEnabled;
+      if (_cast.memory.needsView &&
           _activeGroup != null &&
           guestSpeaker == null &&
           !t.facilitatesScenario &&

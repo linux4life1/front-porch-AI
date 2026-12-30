@@ -28,7 +28,13 @@ String recentExchangeThroughLastUser(List<ChatMessage> msgs, {int take = 3}) => 
 
 String recentExchange(List<ChatMessage> msgs, {int take = 3}) {
   final n = msgs.length < take ? msgs.length : take;
-  return msgs.reversed.take(n).toList().reversed.map((m) => '${m.sender}: ${clampEvalMessage(m.promptText)}').join('\n');
+  return msgs.reversed
+      .take(n)
+      .where((m) => !m.isPrivateCutaway)
+      .toList()
+      .reversed
+      .map((m) => '${m.sender}: ${clampEvalMessage(m.promptText)}')
+      .join('\n');
 }
 
 const int kEvalMessageCharCap = 4000;

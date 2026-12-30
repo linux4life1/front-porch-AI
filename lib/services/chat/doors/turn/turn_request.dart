@@ -153,7 +153,9 @@ class TurnRequest {
       _llmProvider!.openRouterService.configure(modelName: _storageService.sttSettings.callModelName);
     }
 
-    final source = t.speakerHistory?.visibleMessages ?? _session.messages;
+    final source =
+        t.speakerHistory?.visibleMessages ??
+        (_activeGroup == null ? _session.messages : _session.messages.where((m) => !m.isPrivateCutaway).toList());
     final latestUser = _session.messages.reversed.where((m) => m.isUser).firstOrNull;
     final missed = latestUser != null && t.speakerHistory?.isVisible(latestUser) == false;
     final turnImages = missed ? null : await _mediaDoor.buildTurnImages(t.mode);

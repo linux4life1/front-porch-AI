@@ -28,7 +28,7 @@ import 'package:front_porch_ai/services/storage_service.dart';
 extension RealismMemoryWiring on RealismGraph {
   SpeakerHistory? _memorySpeakerHistory(CharacterCard owner) {
     if (session.activeGroup == null ||
-        !_storageService.memorySettings.groupPresenceContextEnabled ||
+        !deps.doors.cast().memory.needsView ||
         !session.groupCharacters.any((m) => session.characterIdFor(m) == session.characterIdFor(owner))) {
       return null;
     }
