@@ -187,13 +187,23 @@ class TurnRag {
               (view != null && view.sessionId != thisChat)) {
             return;
           }
-          if (safe == null) {
+          final rows = safe != null
+              ? [safe]
+              : view != null && questions.isNotEmpty
+              ? witnessedQuestionRows(
+                  hit,
+                  view,
+                  _history.basePosition,
+                  packed.readableThisChat,
+                )
+              : const <RetrievedMemory>[];
+          if (rows.isEmpty) {
             hidden++;
             continue;
           }
           final runs = dropCoveredRagWindows(
             RetrievedMemory.excludingPositions(
-              [safe],
+              rows,
               t.expandedJournalPositions,
               currentSessionId: thisChat,
             ),
@@ -201,6 +211,12 @@ class TurnRag {
           );
           if (runs.isEmpty) {
             journalDeduped++;
+            continue;
+          }
+          // A hidden line can drive the window score. Its visible neighbours
+          // must independently match before this window can spend a slot.
+          if (safe == null && questionEvidence(runs, questions).isEmpty) {
+            hidden++;
             continue;
           }
           uncovered.addAll(runs);

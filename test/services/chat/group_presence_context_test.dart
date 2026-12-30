@@ -2186,4 +2186,169 @@ void main() {
       expect(receipt['journal_deduped'], journal ? 1 : 0);
     }, timeout: const Timeout(Duration(minutes: 3)));
   }
+
+  test('a mixed window can correct an old fact only from a witnessed active row', () async {
+    const sid = 'mixed-observation';
+    const beaId = 'member-Bea';
+    const adaId = 'member-Ada';
+    final bea = chat.groupCharacters.singleWhere((c) => c.name == 'Bea');
+    final memory = MemoryService(FakeVectors(storage), storage, db);
+    chat.setMemoryService(memory);
+    addTearDown(() async {
+      while (memory.isEmbedding) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+      memory.dispose();
+    });
+    await storage.memorySettings.setRagEnabled(true);
+    await db.insertSession(
+      SessionsCompanion.insert(id: sid, groupId: const Value('presence-group')),
+    );
+    const correction = 'We moved the tide gauge to Lantern Rock.';
+    const stale = 'The tide gauge is at Mill Pond.';
+    const private = 'The tide gauge is at Private Dock.';
+    const filler =
+        'I will check the rigging again when the weather clears. '
+        'The apprentices still have to finish painting the deck and return the tools to the workshop.';
+    for (var i = 0; i < 110; i++) {
+      final text = switch (i) {
+        2 => stale,
+        5 => 'The tide gauge is at Old Dock.',
+        6 => 'The tide gauge is at Unknown Quay.',
+        7 => 'The tide gauge is at Hidden Bay.',
+        8 => 'The tide gauge is at Legacy Point.',
+        9 => 'The tide gauge is at Inactive Pier.',
+        10 => private,
+        // A multi-swipe legacy envelope alone cannot prove take zero.
+        11 => 'The tide gauge is at Envelope Beach.',
+        _ => 'Log $i. $filler',
+      };
+      final meta = <String, dynamic>{
+        if (i != 8) 'povEvent': 'event-$i',
+        if (i != 6) kGroupAudienceMeta: [adaId, if (i != 10) beaId],
+        if (i == 7)
+          'povHidden': {
+            beaId: ['manual'],
+          },
+      };
+      final alternate = i == 5 || i == 9;
+      await db.insertMessage(
+        MessagesCompanion.insert(
+          id: 'mixed-$i',
+          sessionId: sid,
+          position: i,
+          sender: 'You',
+          isUser: true,
+          metadata: Value(jsonEncode(meta)),
+          swipes: Value(
+            jsonEncode([
+              text,
+              if (i == 5) '<think>PRIVATE-THOUGHT</think>$correction',
+              if (i == 9) 'The tide gauge is at Unstamped Port.',
+              if (i == 11) 'Another take.',
+            ]),
+          ),
+          swipeIndex: Value(alternate ? 1 : 0),
+          swipeMetadata: Value(
+            alternate
+                ? jsonEncode([
+                    meta,
+                    i == 5 ? {...meta, 'povEvent': 'replacement'} : null,
+                  ])
+                : null,
+          ),
+        ),
+      );
+    }
+    Future<void> seed(int start, int end, String text, List<double> vector) =>
+        db.insertEmbedding(
+          MessageEmbeddingsCompanion(
+            sessionId: const Value(sid),
+            characterId: const Value('group_presence-group'),
+            positionStart: Value(start),
+            positionEnd: Value(end),
+            content: Value(text),
+            embedding: Value(Float32List.fromList(vector).buffer.asUint8List()),
+            dimensions: const Value(4),
+          ),
+        );
+    await seed(2, 2, stale, [1, 1, 1, 1]);
+    await seed(4, 11, 'The tide gauge is at Cached Cove.\n$private', [
+      1,
+      1,
+      1,
+      0,
+    ]);
+    await chat.loadSession(sid);
+    await settle();
+    storage.backendSettings.setEngineContextSize(4096);
+    chat.setGroupRAGEnabled(true);
+    chat.setGroupRetrievalCount(2);
+    chat.setNextCharacter(bea);
+    await chat.sendMessage('Where is the tide gauge now?');
+    await settle();
+    final prompt = _content(
+      recorder.requests.lastWhere((p) => p.kvChat != null),
+    );
+    expect(
+      chat.promptDroppedMessages,
+      greaterThan(11 + MemoryService.kRagMinAgeMessages),
+    );
+    expect(prompt, contains('You: $correction'));
+    for (final wrong in [
+      stale,
+      private,
+      'PRIVATE-THOUGHT',
+      'Old Dock',
+      'Unknown Quay',
+      'Hidden Bay',
+      'Legacy Point',
+      'Unstamped Port',
+      'Envelope Beach',
+      'Inactive Pier',
+      'Cached Cove',
+    ]) {
+      expect(prompt, isNot(contains(wrong)));
+    }
+    final evidence = (chat.lastRagReceipt!['injected'] as List).single;
+    expect(evidence['pos'], 5);
+    expect(evidence['preview'], 'You: $correction');
+
+    // Repeat the locator against a non-zero history base. Only the active
+    // correction and the ordinary work log have their own proof here.
+    final view = SpeakerHistory(
+      sessionId: sid,
+      speakerId: beaId,
+      messages: chat.messages.sublist(4, 12),
+      visible: [true, true, true, false, true, true, false, true],
+    );
+    const source = 'group_presence-group';
+    RetrievedMemory hit(String session, String bucket) => RetrievedMemory(
+      characterId: bucket,
+      sessionId: session,
+      positionStart: 4,
+      positionEnd: 11,
+      content: private,
+      score: 0.86,
+    );
+    final mixed = hit(sid, source);
+    final visible = witnessedQuestionRows(mixed, view, 4, {source});
+    expect(visible.map((m) => m.positionStart), [4, 5]);
+    expect(visible.last.positionEnd, 5);
+    expect(visible.last.content, 'You: $correction');
+    expect(witnessedQuestionRows(mixed, view, 5, {source}), isEmpty);
+    expect(
+      witnessedQuestionRows(hit('elsewhere', source), view, 4, {source}),
+      isEmpty,
+    );
+    expect(witnessedQuestionRows(hit(sid, adaId), view, 4, {source}), isEmpty);
+    expect(
+      witnessedQuestionRows(hit('databank', source), view, 4, {source}),
+      isEmpty,
+    );
+    expect(
+      await projectRecall(mixed, view, 4, 'presence-group', db, beaId),
+      isNull,
+    );
+  }, timeout: const Timeout(Duration(minutes: 3)));
 }
