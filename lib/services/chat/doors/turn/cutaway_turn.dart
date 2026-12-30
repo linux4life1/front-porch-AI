@@ -160,6 +160,7 @@ class CutawayTurn {
         'Private scene: $name is $setting, out of contact with $user. Write from there.',
         if (running && clock != null) 'Scene time: ${StoryClock.clockPhrase(clock)}. Stay in this moment.',
         'Current activity: $name ${beat.action}. Stay within the activity. Any progress is already counted. Never quote a timer, finish an ongoing activity, recover, return or advance time.',
+        if (beat.phase.startsWith('energy-')) 'The rest is still in progress. Describe settling in, sensations or drifting thoughts. End still resting, without waking or feeling restored.',
         if (job.isNotEmpty) 'Stay on shift. Show the specific work in progress. No leaving, visitors or contact with the group.',
         if (previous.isNotEmpty) 'Continue the following private RP without repeating it:\n$previous',
         'Write a full in-character roleplay turn. Aim for two paragraphs totalling about ${(budget * 0.45).round()} words. Close the second paragraph on a complete thought. Show a small choice or difficulty through the character’s actions, senses and private thoughts. Let it matter to this particular character. Keep it in the moment. No scene label or summary.',
@@ -167,7 +168,7 @@ class CutawayTurn {
       final params = GenerationParams(
         prompt: prompt,
         systemPrompt:
-            'Roleplay solely as $name in a separate scene. Only $name is here. No one in the other scene can be seen, heard or addressed. Never invent actions, words or thoughts for the player or another character. Use *actions* and natural in-character prose.',
+            'Roleplay solely as $name in a separate scene. Only $name is here. No one in the other scene can be seen, heard or addressed. Never invent actions, words or thoughts for the player or another character. Use *actions* and natural in-character prose. Keep the focus on $name alone. Avoid second person and dialogue with others, even in memories.',
         maxLength: budget,
         minLength: g.resolveMinLength(storage),
         minP: g.resolveMinP(storage),
@@ -270,6 +271,16 @@ class CutawayTurn {
       return true;
     }
     if (!beat.action.contains(' of ')) return false;
+    if (beat.phase.startsWith('energy-')) {
+      // Distinguish waking from staying asleep, e.g. "without waking up".
+      final events = text.replaceAll(RegExp(r'\b(?:without|never|not) waking\b', caseSensitive: false), '');
+      if (RegExp(
+        r'\b(awoke|awakened|(?:woken|waking) (?:up|from)|(?:nap|rest|sleep) (?:(?:has |had )?ended|(?:is|was) over))\b',
+        caseSensitive: false,
+      ).hasMatch(events)) {
+        return true;
+      }
+    }
     return RegExp(
       r'\b(finish(?:es|ed)?|complet(?:e[ds]?|ing)|done with)\s+(?:my |the |her |his |their )?(?:meal|lunch|dinner|shower|bath|rest|nap|washing|break)\b|\b\d+ (?:of \d+ )?minutes?\b',
       caseSensitive: false,

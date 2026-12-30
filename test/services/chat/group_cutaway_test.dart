@@ -322,6 +322,34 @@ void main() {
     expect(chat.nextCharacter, isNot(away));
   });
 
+  test('a rest in progress cannot narrate waking and recovery before care finishes', () async {
+    final member = chat.realism.groups.memberForWrite(id);
+    member.awayCare = const AwayCare(kind: 'energy', elapsed: 5);
+    final before = chat.messages.length;
+    const endings = [
+      'The nap was short. He’d woken up feeling better.',
+      'She awoke refreshed.',
+      'Her rest was over.',
+      'He’d woken from his nap feeling refreshed.',
+      'The nap had ended.',
+    ];
+    for (final ending in endings) {
+      calls.extra = '\n\n$ending';
+      chat.setNextCharacter(away);
+      await chat.triggerNextCharacter();
+      await chat.turnEngine.waitForTurnToSettle();
+      expect(chat.messages, hasLength(before));
+      expect(member.awayCare.elapsed, 5);
+    }
+    expect(calls.prompts, hasLength(endings.length));
+    calls.extra = '\n\nShe drifted deeper without waking up.';
+    chat.setNextCharacter(away);
+    await chat.triggerNextCharacter();
+    await chat.turnEngine.waitForTurnToSettle();
+    expect(chat.messages.last.isPrivateCutaway, isTrue);
+    expect(member.awayCare.elapsed, 5);
+  });
+
   test('a scheduled break observes the current care record and survives interrupted rest without reapplying it', () async {
     await storage.realismSettings.setRealismDefault(true);
     await storage.realismSettings.setNeedsSimDefault(true);
