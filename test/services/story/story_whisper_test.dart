@@ -60,6 +60,8 @@ void main() {
       final scene = await render(phrase(level));
       final data = ByteData.sublistView(await scene.file.readAsBytes(), 44 + rate * 2);
       expect(data.getInt16(0, Endian.little), level == 0 ? 0 : 5);
+      expect(data.getInt16(2, Endian.little), level == 0 ? 0 : -5);
+      expect(data.getInt16(rate, Endian.little), 0, reason: 'The pause halfway through the whisper stays silent.');
     }
   });
 }

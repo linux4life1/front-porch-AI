@@ -12,3 +12,11 @@ it('keeps the scene and relative position as the book reflows', () => {
   expect(remapPage(17, phone, wide)).toBe(8);
   expect(remapPage(5, {}, wide)).toBe(5);
 });
+
+it('stays at the section start when its next anchor disappears and falls back if the section is gone', () => {
+  const before = { title: 0, 'scene:0-0': 2, 'scene:0-1': 6, end: 9 };
+  const after = { title: 0, 'scene:0-0': 4, end: 11 };
+  expect(remapPage(5, before, after)).toBe(4);
+  expect(remapPage(7, before, after)).toBe(7);
+  expect(remapPage(9, before, after)).toBe(11);
+});
