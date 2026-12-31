@@ -151,6 +151,22 @@ void main() {
           arousalLevel: 10,
         );
 
+    test('judges distinguish a painful situation from a new offense', () {
+      final emotion = RealismPromptBuilder.emotionalEvalPrompt(
+        charName: 'Vera',
+        userName: 'User',
+        dossier: '',
+        standing: '',
+        recent: 'User: What will be hardest about the distance?',
+        arousalEnabled: false,
+        arousalLevel: 0,
+      );
+      for (final prompt in [rel(), emotion, oneShot()]) {
+        expect(prompt, contains('Separate existing distress'));
+        expect(prompt, contains('evidence of a broken commitment'));
+      }
+    });
+
     test('ranges interpolate from the clamp constants (no drift possible)', () {
       final p = rel();
       expect(

@@ -132,6 +132,8 @@ class SettingsSnapshot {
         'objectivesEnabled': _storage.realismSettings.objectivesEnabled,
         'pocketsEnabled': _storage.realismSettings.pocketsEnabled,
         'standingMoodEnabled': _storage.realismSettings.standingMoodEnabled,
+        'showInnerFeelings': _storage.realismSettings.showInnerFeelings,
+        'innerLifeEnabled': _storage.realismSettings.innerLifeEnabled,
         'pocketTransfersEnabled':
             _storage.realismSettings.pocketTransfersEnabled,
         'intimateAgencyEnabled': _storage.realismSettings.intimateAgencyEnabled,

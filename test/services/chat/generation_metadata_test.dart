@@ -46,10 +46,10 @@ void main() {
   });
 
   test(
-    'schema version stays 80: generation metadata lives in swipe JSON',
+    'schema version stays 81: generation metadata lives in swipe JSON',
     () async {
       final db = AppDatabase.forTesting();
-      expect(db.schemaVersion, 80);
+      expect(db.schemaVersion, 81);
       expect(
         db.allTables.map((t) => t.actualTableName),
         isNot(contains('generation_metadata')),

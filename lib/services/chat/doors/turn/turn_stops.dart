@@ -210,6 +210,7 @@ class TurnStops {
 
     debugPrint('[Realism] Realism eval cancel requested');
     _realismEvalStreamText = '';
+    _g.mood.rollbackInner(_g.registers.pending);
     _pendingRealismMetadata = null;
     _isEvaluatingRealism = false;
     _isProcessingGreeting = false;

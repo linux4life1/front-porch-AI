@@ -10,6 +10,10 @@ Last shipped nightly: `nightly-rawhide.20261226.6c3c2b1fe`
 
 ## Unreleased
 
+- **More consistent group conversations.** Choosing a group member without a portrait now selects the right speaker. Realism can distinguish a change of plan from an earlier proposal in the same conversation.
+
+- **Inner Life.** With Realism on, characters can carry a second feeling beneath their main mood, such as pride mixed with worry. Switch it on in Porch Life and choose whether to see those feelings in Character State. It uses the existing mood reading without an extra AI call.
+
 - **Sort, filter and change card types in bulk.** Filter by type or sort by type and name. Use Multi-select in the library to switch cards or private group members to Character, Scenario or Bot. Existing chats keep their original type.
 
 - **Expressive speech** — In Voice & Media, choose Automatic to follow the mood of a reply or Directed to use delivery cues. Adjust the intensity and hear a local ZONOS3 example. The default is Off.

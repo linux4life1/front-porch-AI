@@ -33,18 +33,13 @@ import 'package:front_porch_ai/services/tool_choice_style_probe.dart';
 
 class ChatBindings {
   ChatBindings({
-    required KoboldService kobold,
-    required StorageService storage,
-    required BoundServices bound,
-    required ChatLifetime life,
+    required this._kobold,
+    required this._storage,
+    required this._bound,
+    required this._life,
     required ChatWiring wiring,
-    required void Function() notify,
-  }) : _kobold = kobold,
-       _storage = storage,
-       _bound = bound,
-       _life = life,
-       _w = wiring,
-       _notify = notify;
+    required this._notify,
+  }) : _w = wiring;
 
   final KoboldService _kobold;
   final StorageService _storage;
@@ -119,7 +114,7 @@ class ChatBindings {
   }
 
   void _onBackendIdentityMaybeChanged() {
-    if (_life.disposed) return;
+    if (_life.disposed || _storage.realismSettings.notifyingInnerLife) return;
     ToolChoiceStyleProbe.instance.reset(_w.realism.transport.backendIdentity);
     _w.realism.toolSupportTester.onBackendMaybeChanged();
   }

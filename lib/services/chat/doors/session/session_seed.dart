@@ -18,10 +18,12 @@
 
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
+import 'package:front_porch_ai/services/chat/inner_life.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 import 'package:front_porch_ai/services/chat/doors/cast/cast_door.dart';
 
 import 'package:front_porch_ai/services/chat/doors/entry/group_start_seeds.dart';
+
 import 'session_store.dart';
 
 class SessionSeed {
@@ -51,6 +53,7 @@ class SessionSeed {
   set _needsSimEnabled(bool on) => _s.controls().needsSimEnabled = on;
 
   Future<void> seedImported({required bool transcriptOnly}) async {
+    _s.mood().inner = const InnerLife.empty();
     _cast.idle.cancelIdleTimer();
 
     _cast.idle.hasCompletedExchange = false;
@@ -216,6 +219,7 @@ class SessionSeed {
       'character_emotion': _scope.emotion(),
       'emotion_intensity': _scope.intensity(),
       'emotion_cause': _scope.cause(),
+      if (_activeGroup == null) 'inner_life': _session.innerLife.json,
       'emotion_held_turns': _scope.heldTurns(),
       'active_fixation': _relationshipService.activeFixation,
       'fixation_lifespan': _relationshipService.fixationLifespan,
@@ -357,6 +361,7 @@ Map<String, dynamic> _headRealismState(Map<String, dynamic> head) => <String, dy
   if (head['character_emotion'] != null) 'characterEmotion': head['character_emotion'],
   if (head['emotion_intensity'] != null) 'emotionIntensity': head['emotion_intensity'],
   if (head['emotion_cause'] != null) 'emotionCause': head['emotion_cause'],
+  if (head['inner_life'] != null) 'innerLife': head['inner_life'],
   if (head['emotion_held_turns'] != null) 'emotionHeldTurns': head['emotion_held_turns'],
   if (head['active_fixation'] != null) 'activeFixation': head['active_fixation'],
   if (head['fixation_lifespan'] != null) 'fixationLifespan': head['fixation_lifespan'],

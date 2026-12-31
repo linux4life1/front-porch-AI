@@ -24,7 +24,24 @@ List<ChatMessage> messagesThroughLastUser(List<ChatMessage> msgs) {
   return i < 0 ? msgs : msgs.sublist(0, i + 1);
 }
 
-String recentExchangeThroughLastUser(List<ChatMessage> msgs, {int take = 3}) => recentExchange(messagesThroughLastUser(msgs), take: take);
+String recentExchangeThroughLastUser(List<ChatMessage> msgs, {int take = 3, bool group = false}) {
+  final throughUser = messagesThroughLastUser(msgs);
+  if (!group || take < 1 || throughUser.isEmpty || !throughUser.last.isUser) {
+    return recentExchange(throughUser, take: take);
+  }
+  final history = throughUser.sublist((throughUser.length - take).clamp(0, throughUser.length), throughUser.length - 1);
+  if (!history.any((m) => m.isUser)) return recentExchange(throughUser, take: take);
+  // Preserve the speaker-visible window. Separate the decision being
+  // scored from earlier proposals and the other participants' reactions.
+  return [
+    recentExchange(history, take: take - 1),
+    '[Latest user turn to score. Earlier lines are context. Respect changes of plan. '
+    'Do not attribute another speaker’s choices to the user.]',
+    if (throughUser.length > take)
+      '[Give one assessment for the current character only. Keep each reason to a short phrase.]',
+    recentExchange(throughUser, take: 1),
+  ].join('\n');
+}
 
 String recentExchange(List<ChatMessage> msgs, {int take = 3}) {
   final n = msgs.length < take ? msgs.length : take;

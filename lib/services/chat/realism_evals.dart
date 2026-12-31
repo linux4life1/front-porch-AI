@@ -20,6 +20,7 @@ import 'dart:async';
 
 import 'package:front_porch_ai/database/database.dart' hide AvatarImage;
 import 'package:front_porch_ai/models/models.dart';
+import 'package:front_porch_ai/services/chat/mood_physics.dart';
 import 'package:front_porch_ai/services/chat/relationship_service.dart';
 import 'package:front_porch_ai/services/chat/nsfw_service.dart';
 import 'package:front_porch_ai/services/chat/time_service.dart';
@@ -30,6 +31,8 @@ import 'package:front_porch_ai/services/chat/realism_verification.dart';
 
 export 'package:front_porch_ai/services/chat/realism_prompt_builder.dart'
     show kMinRelationshipDelta, kMaxRelationshipDelta, kMinTrustDelta, kMaxTrustDelta, kMinArousalDelta, kMaxArousalDelta;
+
+typedef AcceptedMood = void Function(MoodState previous, MoodState lead, String text);
 
 const String kFeelingsUnscoredMeta = 'feelings_unscored';
 
@@ -103,19 +106,20 @@ class RealismEvals {
       final kind = p['kind'] as String;
       final raw = p['raw'] as String;
       final eff = results[kind]?.correctedRaw ?? raw;
+      final accept = p['acceptMood'] as AcceptedMood?;
       switch (kind) {
         case 'relationship':
           _support.parseAndApplyRelationshipDeltas(eff, applyArousal: false);
           break;
         case 'emotional_state':
-          await _support.applyEmotionalResults(eff, applyArousal: true);
+          await _support.applyEmotionalResults(eff, applyArousal: true, accept: accept);
           break;
         case 'narrative':
           await _support.applyNarrativeResults(eff);
           break;
         case 'oneShot':
           _support.parseAndApplyRelationshipDeltas(eff, applyArousal: true);
-          await _support.applyEmotionalResults(eff, applyArousal: false);
+          await _support.applyEmotionalResults(eff, applyArousal: false, accept: accept);
           await _support.applyNarrativeResults(eff);
           break;
         default:
@@ -138,6 +142,7 @@ class RealismEvals {
 
   final String Function()? getEmotionCause;
   final void Function(String)? setEmotionCause;
+  final AcceptedMood? Function()? beginMood;
   final int Function()? getEmotionHeldTurns;
   final void Function(int)? setEmotionHeldTurns;
 
@@ -199,6 +204,7 @@ class RealismEvals {
     this.getEmotionCause,
     this.setEmotionCause,
     this.getEmotionHeldTurns,
+    this.beginMood,
     this.setEmotionHeldTurns,
     this.noteSceneRead,
     required this.relationshipService,

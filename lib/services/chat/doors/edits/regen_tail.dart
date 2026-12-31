@@ -18,6 +18,7 @@
 
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
+import 'package:front_porch_ai/services/chat/inner_life_days.dart';
 import 'package:front_porch_ai/services/chat/doors/edits/edit_deps.dart';
 
 class RegenTail {
@@ -74,6 +75,7 @@ class RegenTail {
       _s.graph().clockReader.applyTipClock();
       if (regenGuest == null) {
         _restoreRealismStateForSpeaker(lastMsg);
+        InnerLifeDays.restore(_scope, lastMsg);
         _s.graph().pocketsRewinds.restoreFromStamp(lastMsg, after: true);
       }
       notifyListeners();

@@ -117,6 +117,7 @@ export interface Realism {
   emotionCause?: string;
   emotionHeld?: number;
   moodLine?: string;
+  innerLife?: string[];
   arousal: { level: number; tier: string };
   /** Heat, closeness to release, beside Lust (docs/design/heat-meter.md);
    *  absent on an older desktop. */

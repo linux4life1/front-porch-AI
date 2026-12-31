@@ -42,7 +42,7 @@ class RealismEvalCalls {
       return; // Director excluded
     }
 
-    final recent = recentExchangeThroughLastUser(evals.getMessages(), take: 4);
+    final recent = recentExchangeThroughLastUser(evals.getMessages(), take: 4, group: evals.getActiveGroup() != null);
 
     if (evals.getActiveCharacter() == null) {
       return;
@@ -116,7 +116,7 @@ class RealismEvalCalls {
       debugPrint(
         '[Realism:Relationship] Bond: ${res.bondDelta} (${res.bondReason.isNotEmpty ? res.bondReason : 'no reason'}) | Trust: ${res.trustDelta} (${res.trustReason.isNotEmpty ? res.trustReason : 'no reason'})',
       );
-      debugPrint('[Realism:Metadata] _pendingRealismMetadata after relationship eval: ${evals.getPendingRealismMetadata()}');
+      debugPrint('[Realism:Metadata] _pendingRealismMetadata keys after relationship eval: ${evals.getPendingRealismMetadata()?.keys}');
     } catch (e) {
       debugPrint('[Realism:Relationship] Failed: $e');
       if (!parsed) support.markFeelingsUnscored();
@@ -129,7 +129,7 @@ class RealismEvalCalls {
       return;
     }
     if (evals.getActiveGroup() != null && evals.getIsObserverMode()) return;
-    final recent = recentExchangeThroughLastUser(evals.getMessages(), take: 4);
+    final recent = recentExchangeThroughLastUser(evals.getMessages(), take: 4, group: evals.getActiveGroup() != null);
     if (evals.getActiveCharacter() == null) {
       return;
     }
@@ -182,6 +182,7 @@ class RealismEvalCalls {
         '(nsfwArousal=${evals.nsfwService.nsfwCooldownEnabled}, '
         'arousalLevel=${evals.nsfwService.arousalLevel})',
       );
+      final accept = evals.beginMood?.call();
       final raw = await support.fireEval(toolName: kEmotionalTool, tools: kJudgeEvalTools, buildPrompt: buildPrompt, onChunk: onChunk);
       if (raw == null) return;
 
@@ -191,6 +192,7 @@ class RealismEvalCalls {
       if (batch.active) {
         batch.pending.add({
           'kind': 'emotional_state',
+          'acceptMood': ?accept,
           'raw': text,
           'prompt': prompt,
           'scene': recent,
@@ -216,7 +218,7 @@ class RealismEvalCalls {
       );
       text = effectiveText; // rebind (var allows)
 
-      await support.applyEmotionalResults(text, applyArousal: true);
+      await support.applyEmotionalResults(text, applyArousal: true, accept: accept);
       debugPrint('[Realism:Emotion] Emotion: ${evals.getCharacterEmotion()} (${evals.getEmotionIntensity()})');
     } catch (e) {
       debugPrint('[Realism:Emotion] Failed: $e');
@@ -271,7 +273,7 @@ class RealismEvalCalls {
       return;
     }
     if (evals.getActiveGroup() != null && evals.getIsObserverMode()) return;
-    final recent = recentExchangeThroughLastUser(evals.getMessages(), take: 4);
+    final recent = recentExchangeThroughLastUser(evals.getMessages(), take: 4, group: evals.getActiveGroup() != null);
     if (evals.getActiveCharacter() == null) {
       return;
     }

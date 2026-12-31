@@ -124,6 +124,24 @@ class GenTurn {
   String latestTurn = '';
   int droppedMessages = 0;
   int historyBudget = 0;
+
+  int _remainingHistoryTokens = 0;
+
+  // The hint is at most one short line. Leave room for token estimation
+  // and framing. Never move the history window to make the hint fit.
+  bool get hasRoomForInnerCue => _remainingHistoryTokens > 160;
+
+  void useHistory(
+    ({String history, String latestTurn, int droppedCount, int tokenCount})
+    result, {
+    int memoryTokens = 0,
+  }) {
+    history = result.history;
+    latestTurn = result.latestTurn;
+    droppedMessages = result.droppedCount;
+    _remainingHistoryTokens = historyBudget - result.tokenCount - memoryTokens;
+  }
+
   late PromptPlan plan;
 
   String memoriesBlock = '';

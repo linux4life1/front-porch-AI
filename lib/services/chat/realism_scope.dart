@@ -20,6 +20,7 @@ import 'package:front_porch_ai/services/storage/settings/realism_settings.dart';
 class RealismScope {
   const RealismScope.of({
     required this.session,
+    this.turnTranscript,
     required this.observerMode,
     required this.realismEnabled,
     this.realismEnabledFor,
@@ -47,6 +48,12 @@ class RealismScope {
   });
 
   final ChatSessionState session;
+  final List<ChatMessage>? Function()? turnTranscript;
+
+  // Use only for speaker-facing judgments. Stamps and memory citations
+  // still refer to the original positions in the shared transcript.
+  List<ChatMessage> get speakerMessages => turnTranscript?.call() ?? session.messages;
+
   final bool Function() observerMode;
 
   final bool Function() realismEnabled;

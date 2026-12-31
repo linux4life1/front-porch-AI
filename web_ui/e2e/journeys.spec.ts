@@ -3385,3 +3385,91 @@ test('AI Review preserves a concurrent voice until explicit reapply and saves th
   await expect.poll(async () => (await detail()).ttsVoice ?? '').toBe('');
   expect((await detail()).zonosAccent).toEqual({ id: 'por', strength: 0.5 });
 });
+
+test('Inner Life reveal survives reload and gates solo and group Character State', { tag: SERIAL }, async ({ page }, info) => {
+  const read = async () => (await page.request.get('/api/settings')).json() as Promise<{
+    appearance: { themeId: string };
+    theme: { mode: string };
+    realism: { innerLifeEnabled: boolean; showInnerFeelings: boolean };
+  }>;
+  const original = await read();
+  const { innerLifeEnabled, showInnerFeelings } = original.realism;
+  const width = isWide() ? 1440 : 400;
+  await page.setViewportSize({ width, height: isWide() ? 900 : 720 });
+  const library = await (await page.request.get('/api/characters')).json() as { id: string; name: string }[];
+  const members = library.filter(c => ['Porch Tester', 'Second Guest'].includes(c.name));
+  const made = await page.request.post('/api/groups', {
+    data: { name: 'Inner Life Review', memberIds: members.map(c => c.id), realism: { enabled: true } },
+  });
+  expect(made.ok()).toBe(true);
+  const { id: groupId } = await made.json() as { id: string };
+  const controls = async () => {
+    await openRoute(page, '/settings');
+    await openSettingsTab(page, 'porch-life');
+    const card = page.getByTestId('porch-life-card');
+    return {
+      enabled: card.getByRole('switch', { name: 'Inner Life', exact: true }),
+      reveal: card.getByRole('switch', { name: 'Show inner feelings', exact: true }),
+    };
+  };
+  try {
+    for (const darkMode of [false, true]) {
+      const initial = await page.request.post('/api/settings', { data: {
+        themeId: 'slate', darkMode, realism: { innerLifeEnabled: false, showInnerFeelings: false },
+      } });
+      expect(initial.ok()).toBe(true);
+      const { enabled, reveal } = await controls();
+      await expect(reveal).toBeDisabled();
+      await enabled.check();
+      await expect.poll(async () => (await read()).realism.innerLifeEnabled).toBe(true);
+      await expect(reveal).not.toBeChecked();
+      await reveal.check();
+      await expect.poll(async () => (await read()).realism.showInnerFeelings).toBe(true);
+      await reveal.scrollIntoViewIfNeeded();
+      const shot = (name: string) => page.screenshot({
+        path: info.outputPath('inner-' + width + '-' + (darkMode ? 'dark-' : 'light-') + name + '.png'),
+        animations: 'disabled',
+      });
+      await shot('settings');
+      for (const show of [true, false]) {
+        if (!show) {
+          const saved = await controls();
+          await expect(saved.reveal).toBeChecked();
+          await saved.reveal.uncheck();
+          await expect.poll(async () => (await read()).realism.showInnerFeelings).toBe(false);
+          await expect(saved.enabled).toBeChecked();
+        }
+        for (const mode of ['solo', 'group']) {
+          if (mode === 'solo') await openPorchChat(page);
+          else {
+            expect((await page.request.post('/api/chat/select-group', { data: { groupId } })).ok()).toBe(true);
+            await openRoute(page, '/chat');
+            await waitIdle(page);
+          }
+          await openSidebar(page);
+          const panel = sidebarPanel(page).locator('.state-card');
+          await expect(panel).toBeVisible();
+          const row = panel.locator('details.inner-life');
+          await expect(row).toHaveCount(show ? 1 : 0);
+          if (show) {
+            await expect(row.locator('p')).toBeHidden();
+            await row.locator('summary').click();
+            await expect(row.locator('p')).toHaveText('No other feelings right now.');
+            const arrow = row.locator('.inner-life-chevron');
+            await expect(arrow).toBeVisible();
+            expect((await arrow.boundingBox())!.height).toBeLessThan(20);
+            await row.scrollIntoViewIfNeeded();
+            await expect(row).toBeInViewport();
+          }
+          await shot(mode + (show ? '-shown' : '-hidden'));
+        }
+      }
+    }
+  } finally {
+    await page.request.post('/api/settings', { data: {
+      themeId: original.appearance.themeId, darkMode: original.theme.mode === 'dark',
+      realism: { innerLifeEnabled, showInnerFeelings },
+    } });
+    await page.request.post('/api/groups/' + groupId + '/delete');
+  }
+});

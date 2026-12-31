@@ -50,8 +50,9 @@ extension RealismRelationshipWiring on RealismGraph {
         return m;
       },
       getRecentExchangeLowerText: () {
-        if (session.messages.length < 2) return '';
-        return session.messages.reversed.take(2).map((m) => m.displayText.toLowerCase()).join(' ');
+        final messages = scope.speakerMessages;
+        if (messages.length < 2) return '';
+        return messages.reversed.take(2).map((m) => m.displayText.toLowerCase()).join(' ');
       },
       getMessageCount: () => session.messages.length,
       getIsGroupRealismActive: () => entry().reads.isGroupRealismActive,

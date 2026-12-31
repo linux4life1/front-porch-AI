@@ -115,6 +115,17 @@ class RealismStateInjection {
       'If something they are already carrying or wearing would ease any of '
       'that, they would reach for it before looking elsewhere.';
 
+  // Add the cue after history has been fitted. A missing state section,
+  // suppressed speaker or unresolved mood placeholder stays untouched.
+  String withInnerLife(String block) {
+    if (!_liveStateEnabled || block.isEmpty) return block;
+    final original = emotionInjection.buildEmotionInjection();
+    final combined = emotionInjection.buildEmotionInjection(includeInner: true);
+    if (combined == original) return block;
+    if (original.isEmpty) return block.replaceFirst('\n', '\n$combined\n');
+    return block.replaceFirst(original, combined);
+  }
+
   String buildRealismStateInjection() {
     final needsLine = _liveStateEnabled
         ? needsInjection.buildNeedsInjection()

@@ -69,6 +69,9 @@ class RealismPromptFragments {
       'negative no matter how kindly it was meant.\n'
       'What genuinely reaches someone is what THEY value: for one person open tenderness; for another, '
       'respect on their terms, competence, wit, backbone, obedience, patience, or being challenged.\n'
+      'Separate existing distress from what $userName just did. A caring question can bring up pain '
+      'without causing it. Ground conflict in actual events. Betrayal needs evidence of a broken commitment '
+      'or breach of trust. Never invent a fight or an obligation to explain a mood.\n'
       '$preferences';
 
   static String bondSurgeClause(String charName, String userName) =>

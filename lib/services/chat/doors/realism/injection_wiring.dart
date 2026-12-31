@@ -80,6 +80,11 @@ extension RealismInjectionWiring on RealismGraph {
       getEmotionIntensity: () => registers.intensity,
       getEmotionCause: () => registers.cause,
       getEmotionHeldTurns: () => registers.heldTurns,
+      innerCue: () => mood.enabled
+          ? mood.inner
+                .withoutLead(registers.emotion)
+                .replyCue(group: session.activeGroup != null)
+          : '',
     );
   }
 

@@ -20,6 +20,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
+import 'package:front_porch_ai/services/chat/inner_life_days.dart';
 import 'package:front_porch_ai/services/chat/doors/cast/cast_door.dart';
 import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/turn_engine.dart';
@@ -185,10 +186,14 @@ class DirectorStage {
   Future<void> _skipNarratedTime(String beat, String? token) async {
     final scope = _d.realism();
     if (!scope.clockRunning()) return;
+    final innerDays = InnerLifeDays(scope);
+    final event = _session.messages.lastOrNull;
     final before = scope.time().clock;
     final skipped = await _d.graph().playerSkip().apply(beat, stale: () => _door.sceneChanged(token));
     await _d.graph().episodeCrumbs.maybeMint(before, scope.time().clock);
+    if (_door.sceneChanged(token)) return;
     if (skipped >= kLongSkipMinutes) LongSkipSettle(scope).settle();
+    if (event != null) innerDays.record(event);
   }
 
   Future<bool> bridgeLongSkip({required DateTime from, required int skipped, required ChatMessage skipLine, required String? token}) async {

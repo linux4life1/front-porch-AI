@@ -164,6 +164,7 @@ extension RealismCoreWiring on RealismGraph {
 
   RealismScope buildScope() => RealismScope.of(
     session: session,
+    turnTranscript: () => turnTranscript,
     observerMode: () => _doors.entry().director.observerMode,
     realismEnabled: () => controls.realismEnabled,
     realismEnabledFor: (id) => controls.realismEnabledFor(id),

@@ -178,6 +178,47 @@ void main() {
   });
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
+  for (final pockets in [false, true]) {
+    test(
+      'cast, presence and posture see only the returning speaker’s exchange (Pockets $pockets)',
+      () async {
+        final ada = chat.groupCharacters.firstWhere((c) => c.name == 'Ada');
+        final bea = chat.groupCharacters.firstWhere((c) => c.name == 'Bea');
+        final id = groupMemberStoreId(bea);
+        await chat.setRealismEnabled(true);
+        await chat.setMemberRealismEnabled(id, true);
+        await storage.realismSettings.setPocketsEnabled(pockets);
+        if (pockets) await chat.setMemberPocketsEnabled(id, true);
+        await chat.setGroupMemberAway(id, away: true);
+        recorder.reply = 'Keep the observatory key hidden.';
+        chat.setNextCharacter(ada);
+        await chat.sendMessage(_secret);
+        await settle();
+        expect(await chat.setGroupMemberAway(id, away: false), isTrue);
+        recorder.requests.clear();
+        recorder.reply = 'I sit on the blue bench.';
+        chat.setNextCharacter(bea);
+        await chat.sendMessage('Welcome back to the garden.');
+        await settle();
+        final prompts = recorder.requests.map(_content).toList();
+        expect(prompts, everyElement(isNot(contains('observatory'))));
+        final cast = prompts.firstWhere(
+          (s) => s.contains('Judge how this reply shows'),
+        );
+        expect(cast, contains('Welcome back to the garden'));
+        final glance = prompts.firstWhere((s) => s.contains('WITH USER —'));
+        expect(glance, contains('Welcome back to the garden'));
+        final posture = prompts.lastWhere(
+          (s) => s.contains(
+            pockets ? 'inventory_ops' : 'current physical position and stance',
+          ),
+        );
+        expect(posture, contains('blue bench'));
+        expect(chat.realism.turnTranscript, isNull);
+      },
+    );
+  }
+
   test(
     'witness and returning member receive their appropriate history',
     () async {

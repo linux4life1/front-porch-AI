@@ -16,12 +16,16 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// Match the Material theme used by the app shell and its inherited widgets.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/settings/widgets/widgets.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
+
+import 'inner_life_settings.dart';
 
 class PorchLifeMemoryGroup extends StatelessWidget {
   const PorchLifeMemoryGroup({
@@ -362,6 +366,13 @@ class PorchLifeMemoryGroup extends StatelessWidget {
               'doing. Costs nothing — no extra AI request.',
           value: realism.standingMoodEnabled,
           onChanged: realism.setStandingMoodEnabled,
+        ),
+        InnerLifeSettings(
+          enabled: realism.innerLifeEnabled,
+          reveal: realism.showInnerFeelings,
+          signal: expandDetailsSignal,
+          onEnable: realism.setInnerLifeEnabled,
+          onReveal: realism.setShowInnerFeelings,
         ),
       ],
     );

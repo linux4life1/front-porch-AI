@@ -51,6 +51,7 @@ class MessageEditor {
         if ((audio[kGreetingIndexMetadataKey] ?? 0) == 0) audio.remove(openingChoicesKey);
         msg.activeMetadata = audio;
       }
+      if (msg.text != newText) _s.graph().restores.rewindInner(index);
       msg.editRevision++;
       msg.text = newText;
       msg.metadata?.remove(kAtMentionRawTextMeta);
@@ -73,6 +74,7 @@ class MessageEditor {
   void clearChat() async {
     debugPrint('[Chat] 🟡 clearChat: clearing ${_session.messages.length} messages');
     _session.messages.clear();
+    _s.graph().restores.rewindInner(0);
     await _saveChat();
     notifyListeners();
   }
@@ -150,6 +152,7 @@ class MessageEditor {
         }
       }
 
+      _s.graph().restores.rewindInner(index, deleted: deleted);
       if (wasTail && _history.hasMore) {
         await _saveChat(replaceAll: false);
         final sid = _session.currentSessionId;

@@ -43,6 +43,7 @@ const List<String> _kJudgedRegisters = [
   'emotionIntensity',
   'emotionCause',
   'emotionHeldTurns',
+  'innerLife',
 ];
 
 const List<String> _kJudgedMetaKeys = [
@@ -201,6 +202,11 @@ class Reprocessor {
       groupSid,
       heat: stamp['heatLevel'],
     );
+    final before = msg.activeMetadata?['innerLifeBefore'];
+    if (before is Map) {
+      _s.graph().mood.restoreFromStamp({'innerLife': before});
+      if (groupSid != null) _s.graph().mood.writeMemberFromStamp(groupSid, {'innerLife': before});
+    }
     _s.graph().restores.applyMoodDecay();
     if (groupSid != null) _s.graph().dance.loadIntoScalars(groupSid);
     final stanceBefore = msg.activeMetadata?[kSpatialStancePreTurn] ?? stamp['spatialStance'];
@@ -233,6 +239,13 @@ class Reprocessor {
     }
 
     final meta = Map<String, dynamic>.from(msg.activeMetadata!);
+    // A bond-only rescore (including a disabled Inner Life) must not
+    // replace the accepted variant's feelings with its pre-turn state.
+    if (pending.containsKey('innerLifeBefore')) {
+      meta['innerLifeBefore'] = pending['innerLifeBefore'];
+    } else {
+      _s.graph().mood.restoreFromStamp({'innerLife': now['innerLife']});
+    }
     final nowArousal = (now['arousalLevel'] as num?)?.toInt() ?? 0;
     final oldArousal = (meta['arousal_delta'] as num?)?.toInt() ?? 0;
     final newArousal = (pending['arousal_delta'] as num?)?.toInt() ?? 0;

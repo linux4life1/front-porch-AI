@@ -18,6 +18,7 @@
 
 library;
 
+import 'package:front_porch_ai/services/chat/inner_life.dart';
 import 'package:front_porch_ai/services/chat/pockets.dart';
 import 'package:front_porch_ai/services/chat/needs_wear.dart';
 import 'package:front_porch_ai/services/chat/refractory.dart';
@@ -146,6 +147,15 @@ class GroupMemberRealism {
   set emotionIntensity(String? v) => _data[GroupRealismKeys.emotionIntensity] = v;
   String? get emotionCause => _string(GroupRealismKeys.emotionCause);
   set emotionCause(String? v) => _data[GroupRealismKeys.emotionCause] = v;
+  InnerLife get innerLife => InnerLife.read(_data[GroupRealismKeys.innerLife]);
+  set innerLife(InnerLife value) {
+    if (value.feelings.isEmpty) {
+      _data.remove(GroupRealismKeys.innerLife);
+    } else {
+      _data[GroupRealismKeys.innerLife] = value.json;
+    }
+  }
+
   int? get emotionHeldTurns => _int(GroupRealismKeys.emotionHeldTurns);
   set emotionHeldTurns(int? v) => _data[GroupRealismKeys.emotionHeldTurns] = v;
 

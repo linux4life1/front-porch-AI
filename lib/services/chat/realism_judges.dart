@@ -74,7 +74,7 @@ class RealismJudges {
   bool get _oneShotActive => oneShotActive();
   CharacterCard? get _activeCharacter => _scope.session.activeCharacter;
   GroupChat? get _activeGroup => _scope.session.activeGroup;
-  List<ChatMessage> get _messages => _scope.session.messages;
+  List<ChatMessage> get _messages => _scope.speakerMessages;
   RelationshipService get _relationshipService => _scope.relationship();
   Map<String, dynamic>? get _pendingRealismMetadata => _scope.pending();
   set _pendingRealismMetadata(Map<String, dynamic>? v) => _scope.setPending(v);

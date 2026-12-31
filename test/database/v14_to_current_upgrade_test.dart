@@ -132,7 +132,7 @@ void main() {
     }
 
     final first = await hydrateOnce();
-    expect(first['_meta']!['user_version'], 80); // v80 distinguishes requests when replaying a created card
+    expect(first['_meta']!['user_version'], 81); // v81 adds nullable Inner Life state to sessions
     expect(first['_meta']!['has_tombstones'], isTrue);
     expect(first['_meta']!['has_gate'], isTrue);
     for (final spec in chats) {
@@ -150,7 +150,7 @@ void main() {
     }
 
     final second = await hydrateOnce();
-    expect(second['_meta']!['user_version'], 80); // v80 distinguishes requests when replaying a created card
+    expect(second['_meta']!['user_version'], 81); // v81 adds nullable Inner Life state to sessions
     for (final spec in chats) {
       final label = spec['label'] as String;
       expect(second[label]!['clock'], first[label]!['clock']);

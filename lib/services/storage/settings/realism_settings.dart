@@ -38,6 +38,8 @@ class RealismSettings extends RealismLivePrefs {
   bool _pocketsEnabled = false;
 
   bool _standingMoodEnabled = false;
+  bool _showInnerFeelings = false;
+  bool _innerLifeEnabled = false;
 
   bool _intimateAgencyEnabled = false;
 
@@ -81,6 +83,8 @@ class RealismSettings extends RealismLivePrefs {
   bool get pocketsEnabled => _pocketsEnabled;
 
   bool get standingMoodEnabled => _standingMoodEnabled;
+  bool get showInnerFeelings => _showInnerFeelings;
+  bool get innerLifeEnabled => _innerLifeEnabled;
 
   bool get intimateAgencyEnabled => _intimateAgencyEnabled;
 
@@ -131,6 +135,8 @@ class RealismSettings extends RealismLivePrefs {
     _objectivesEnabled = s.objectivesEnabled;
     _pocketsEnabled = s.pocketsEnabled;
     _standingMoodEnabled = s.standingMoodEnabled;
+    _showInnerFeelings = s.showInnerFeelings;
+    _innerLifeEnabled = s.innerLifeEnabled;
     _intimateAgencyEnabled = s.intimateAgencyEnabled;
     _chaosModeDefault = s.chaosModeDefault;
     _chaosFrequency = s.chaosFrequency;
@@ -264,6 +270,30 @@ class RealismSettings extends RealismLivePrefs {
   Future<void> setStandingMoodEnabled(bool value) {
     _standingMoodEnabled = value;
     return _saveBool('standing_mood_enabled', value);
+  }
+
+  // Storage listeners also watch for provider changes. A reveal or simulation
+  // switch must never wake an untested backend for a capability ping.
+  bool _notifyingInnerLife = false;
+  bool get notifyingInnerLife => _notifyingInnerLife;
+  Future<void> _saveInnerLife(String key, bool value) async {
+    await prefs?.setBool(k(key), value);
+    _notifyingInnerLife = true;
+    try {
+      notify();
+    } finally {
+      _notifyingInnerLife = false;
+    }
+  }
+
+  Future<void> setShowInnerFeelings(bool value) {
+    _showInnerFeelings = value;
+    return _saveInnerLife('show_inner_feelings', value);
+  }
+
+  Future<void> setInnerLifeEnabled(bool value) {
+    _innerLifeEnabled = value;
+    return _saveInnerLife('inner_life_enabled', value);
   }
 
   Future<void> setIntimateAgencyEnabled(bool value) {

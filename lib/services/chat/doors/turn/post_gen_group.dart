@@ -120,7 +120,7 @@ class PostGenGroup {
             speakerName: speaker.name,
             otherNames: [for (final c in others) c.name],
             reply: clampEvalMessage(reply),
-            recentExchange: recentExchange(_session.messages),
+            recentExchange: recentExchange(_g.scope.speakerMessages),
           )
         : null;
     if (judged == null) {

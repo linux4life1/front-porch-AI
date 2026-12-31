@@ -17,6 +17,7 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'package:front_porch_ai/models/zonos_accent.dart';
+
 import 'dart:async';
 
 import '../../scenario_speech.dart';
@@ -25,6 +26,7 @@ import '../../scenario_turn.dart';
 import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
+import 'package:front_porch_ai/services/chat/inner_life_days.dart';
 import 'package:front_porch_ai/services/chat/doors/cast/cast_door.dart';
 import 'package:front_porch_ai/services/chat/doors/controls/controls_door.dart';
 import 'package:front_porch_ai/services/chat/doors/entry/entry_door.dart';
@@ -194,6 +196,16 @@ class PostGen {
       }
       _stampTokenAlts(t);
 
+      // The filtered snapshot predates generation. Post-reply judges
+      // need the landed reply too. Continue may already own this row.
+      final view = _g.turnTranscript;
+      if (view != null &&
+          t.epoch == _p.generationEpoch &&
+          identical(_session.messages.lastOrNull, t.streamTarget) &&
+          !identical(view.lastOrNull, t.streamTarget)) {
+        view.add(t.streamTarget);
+      }
+
       await _saveChat();
 
       final preAiTriggered = <LorebookEntry>{
@@ -325,6 +337,7 @@ class PostGen {
       );
       return;
     }
+    final innerDays = InnerLifeDays(_realismScope());
     final before = _timeService.clock;
     final msg = t.streamTarget;
     if (!msg.isUser) {
@@ -353,6 +366,7 @@ class PostGen {
     if (_timeService.takeReplySkipMinutes() >= kLongSkipMinutes) {
       LongSkipSettle(_realismScope()).settle();
     }
+    innerDays.record(msg);
     await _episodeCrumbs.maybeMint(before, _timeService.clock);
     debugPrint(
       '[Clock] running=$_clockRunning '

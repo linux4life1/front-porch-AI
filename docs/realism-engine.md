@@ -124,6 +124,14 @@ The key idea is **inertia**. The previous mood is handed to the model along with
 
 The current mood shapes tone, body language, and word choice in the next reply, and it survives app restarts, swipes, and regenerations.
 
+### Inner Life
+
+Turn on **Inner Life** in Settings → Porch Life to let a character carry up to two feelings underneath the main mood. A partner who feels wistful about your move may still be proud of you. Both switches start off. **Show inner feelings** lets you expand Inner Life in Character State. Hiding the display leaves the simulation running.
+
+Inner Life uses the existing Realism reading and the character’s previous mood. A strong feeling can linger through a reversal. The engine also recognizes some English phrases for mixed or resolved feelings. A quiet feeling fades a step every four successful mood readings for that character or each passing story day. It can fade sooner if the reason for it goes away.
+
+Sometimes the reply model gets a short hint about one feeling. This adds no separate AI call. In a group, the hint asks the speaker to keep it unspoken. “Private” describes the character’s intentions. The model may still express it, and the chat database and full backups can contain the feeling and its reason.
+
 ---
 
 ## Desire and Intimacy Pacing

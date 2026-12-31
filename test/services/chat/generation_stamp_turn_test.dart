@@ -113,7 +113,7 @@ void main() {
   test(
     'a new AI swipe stores generation metadata without a schema bump',
     () async {
-      expect(db.schemaVersion, 80);
+      expect(db.schemaVersion, 81);
       await chat.setActiveCharacter(card());
       await chat.sendMessage('Hello');
       await drainTurn();

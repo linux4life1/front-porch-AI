@@ -102,6 +102,7 @@ const Map<String, List<String>> kSchemaRepairColumns = {
     "emotion_intensity TEXT NOT NULL DEFAULT ''", // v13
     "emotion_cause TEXT NOT NULL DEFAULT ''", // v57
     'emotion_held_turns INTEGER NOT NULL DEFAULT 0', // v57
+    'inner_life TEXT', // v81
     "time_of_day TEXT NOT NULL DEFAULT 'morning'", // v13
     'day_count INTEGER NOT NULL DEFAULT 1', // v13
     'arousal_level INTEGER NOT NULL DEFAULT 0', // v15

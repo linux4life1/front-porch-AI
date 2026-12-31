@@ -156,16 +156,21 @@ class ContextBudgetStore {
     _lastSendSticky = null;
   }
 
+  static final _privateCue = RegExp(
+    r'Underneath, there is also [a-z]+\. Keep the lead mood intact\. (?:Let it show only if natural\.|Keep it unspoken\. It may color a pause or small choice\.)',
+  );
+
   void apply(ContextViewerSnapshot snap) {
     budget = Map<String, int>.from(snap.budget);
-    sections = Map<String, String>.from(snap.sections);
+    // Never put private cues in the live or saved context inspector.
+    sections = snap.sections.map((key, value) => MapEntry(key, value.replaceAll(_privateCue, '')));
     source = snap.source;
     assembledAt = snap.assembledAt ?? DateTime.now();
     droppedMessages = snap.droppedMessages;
     if (snap.source == ContextBudgetSource.lastSend && !snap.isEmpty) {
       _lastSendSticky = ContextViewerSnapshot(
         budget: Map<String, int>.from(snap.budget),
-        sections: Map<String, String>.from(snap.sections),
+        sections: Map<String, String>.from(sections),
         source: ContextBudgetSource.lastSend,
         assembledAt: assembledAt,
         contextLimit: snap.contextLimit,

@@ -16,14 +16,17 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'package:front_porch_ai/services/chat/inner_life.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/group_turn_manager.dart';
 import 'package:front_porch_ai/utils/character_id.dart';
 
 class ChatSessionState {
-  ChatSessionState({void Function(String id)? onChatOpened}) : _onChatOpened = onChatOpened;
+  ChatSessionState({this._onChatOpened});
 
   final void Function(String id)? _onChatOpened;
+
+  InnerLife innerLife = const InnerLife.empty();
 
   final List<ChatMessage> messages = [];
 

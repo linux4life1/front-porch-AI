@@ -12,6 +12,7 @@ import { api, ApiError } from '../api/client';
 import { ChatSocket } from '../api/ws';
 import { ExistingChatsOffer, type OfferFeature } from './ExistingChatsOffer';
 import { FeatureGroup, type ExpandSignal } from './porchLife/FeatureGroup';
+import { InnerLifeSettings } from './InnerLife';
 import { FeatureRow } from './porchLife/FeatureRow';
 import {
   AwayThreshold,
@@ -39,6 +40,8 @@ interface PorchLifeState {
   milestonePopupsEnabled: boolean;
   pocketsEnabled: boolean;
   standingMoodEnabled: boolean;
+  innerLifeEnabled: boolean;
+  showInnerFeelings: boolean;
   pocketTransfersEnabled: boolean;
   intimateAgencyEnabled: boolean;
   /** After Dark → Classic Lust bar: on hides Heat (docs/design/heat-meter.md). */
@@ -81,6 +84,8 @@ const DEFAULTS: PorchLifeState = {
   milestonePopupsEnabled: true,
   pocketsEnabled: false,
   standingMoodEnabled: false,
+  innerLifeEnabled: false,
+  showInnerFeelings: false,
   pocketTransfersEnabled: false,
   intimateAgencyEnabled: false,
   classicLustEnabled: false,
@@ -666,6 +671,9 @@ export function PorchLifeSettings({
         value={st.standingMoodEnabled}
         onChange={(v) => set('standingMoodEnabled', v)}
       />
+      <InnerLifeSettings enabled={st.innerLifeEnabled} reveal={st.showInnerFeelings}
+        signal={detailsSignal} onEnable={(v) => set('innerLifeEnabled', v)}
+        onReveal={(v) => set('showInnerFeelings', v)} />
     </FeatureGroup>
   );
 

@@ -20,6 +20,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
+import 'package:front_porch_ai/services/chat/inner_life_days.dart';
 import 'package:front_porch_ai/services/chat/doors/entry/group_start_seeds.dart';
 
 import 'session_deps.dart';
@@ -110,9 +111,11 @@ class WalkBack {
     for (final c in _groupCharacters) {
       final sid = _getCharacterIdFromCard(c);
       if (sid.isEmpty) continue;
+      ChatMessage? dayEvent;
       ChatMessage? stamp;
       for (var i = start; i >= 0 && i < _session.messages.length; i--) {
         final m = _session.messages[i];
+        if (InnerLifeDays.states(m).containsKey(sid)) dayEvent ??= m;
         if (m.isUser) continue;
         final speaker = resolveGroupSpeakerForMessage(_groupCharacters, m);
         if (speaker == null || _getCharacterIdFromCard(speaker) != sid) {
@@ -146,6 +149,7 @@ class WalkBack {
           _groupRealism[sid]!.nsfwCooldownEnabled = keptNsfw;
         }
       }
+      if (dayEvent != null) _groupRealism[sid]!.innerLife = InnerLifeDays.states(dayEvent)[sid]!;
     }
 
     _s.pocketsRewinds().restoreChronologically(start);
@@ -190,9 +194,11 @@ class WalkBack {
       return;
     }
 
+    ChatMessage? dayEvent;
     var restored = false;
     for (var i = start; i >= 0; i--) {
       final m = _session.messages[i];
+      if (InnerLifeDays.states(m).containsKey('')) dayEvent ??= m;
       final meta = m.activeMetadata;
       if (meta?['realism_state'] is Map) {
         _nsfwService.carry(() => _s.graph().restores.forSpeaker(m, restoreClock: false));
@@ -210,6 +216,7 @@ class WalkBack {
       );
       await _rewindScalarsFromCardKeepingToggles(seedClock: seedClockIfUnstamped);
     }
+    if (dayEvent != null) InnerLifeDays.restore(_scope, dayEvent);
     _s.clockWriter().syncLoadedSlotClocks();
   }
 }

@@ -65,7 +65,7 @@ class PromiseLedger {
     final charId = _getCharacterIdFromCard(speaker);
     if (charId.isEmpty) return;
 
-    final recent = recentExchange(_session.messages, take: 6);
+    final recent = recentExchange(_g.scope.speakerMessages, take: 6);
     if (recent.trim().isEmpty) return;
 
     unawaited(

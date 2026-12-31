@@ -27,6 +27,7 @@ import 'package:drift/drift.dart' as drift;
 
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
+import 'package:front_porch_ai/services/chat/inner_life.dart';
 import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 
@@ -94,6 +95,53 @@ extension RealismJudgeWiring on RealismGraph {
       setEmotionCause: (v) => registers.cause = v,
       getEmotionHeldTurns: () => registers.heldTurns,
       setEmotionHeldTurns: (v) => registers.heldTurns = v,
+      beginMood: () {
+        if (!mood.enabled || _doors.cast().baseline.isProcessingGreeting) {
+          return null;
+        }
+        final sessionId = session.currentSessionId;
+        final speaker = session.activeCharacter;
+        final attempt = _doors.turn().progress.generationEpoch;
+        final visible = turnTranscript ?? session.messages;
+        final last = visible.lastOrNull;
+        final owner = speaker == null ? null : session.characterIdFor(speaker);
+        final recent = visible.reversed
+            .take(16)
+            .skipWhile((m) => !m.isUser)
+            .where(
+              (m) =>
+                  !m.isUser &&
+                  m.sender != 'System' &&
+                  (session.activeGroup == null && m.characterId == null ||
+                      owner != null && m.characterId == owner),
+            )
+            .take(4)
+            .map((m) {
+              final stamp = m.activeMetadata?['realism_state'];
+              return MoodState.fromStamp(
+                stamp is Map ? stamp : null,
+                MoodState.neutral,
+              );
+            })
+            .toList();
+        final scene = last != null && last.isUser ? last.displayText : '';
+        var applied = false;
+        return (previous, lead, text) {
+          if (applied ||
+              sessionId != session.currentSessionId ||
+              !identical(speaker, session.activeCharacter) ||
+              attempt != _doors.turn().progress.generationEpoch) {
+            return;
+          }
+          applied = true;
+          mood.accept(
+            InnerLife.carrySource(previous, recent),
+            lead,
+            text,
+            scene: scene,
+          );
+        };
+      },
       noteSceneRead: (v) => controls.bogeys.noteSceneRead(v),
       relationshipService: relationship,
       nsfwService: nsfw,

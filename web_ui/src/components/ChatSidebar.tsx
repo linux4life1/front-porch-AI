@@ -22,6 +22,7 @@ import {
 } from './sidebarReorder';
 import { OneShotEvalControl } from './OneShotEvalControl';
 import { ToolCallingPill, type ToolSupport } from './ToolCallingPill';
+import { InnerLifeRow } from './InnerLife';
 import { ChatLorebookModal } from './ChatLorebookModal';
 import { ImportLorebookWizard } from './ImportLorebookWizard';
 import { ChatPlacesSection } from './ChatPlacesSection';
@@ -610,6 +611,7 @@ export function ChatSidebar({
                       )}
                     </>
                   )}
+                  {realism.innerLife && <InnerLifeRow key={memberId} lines={realism.innerLife} />}
                   {realism.fixation && (
                     <div className="stat-fixation">
                       <span className="fixation-label">Fixation</span> {realism.fixation}
