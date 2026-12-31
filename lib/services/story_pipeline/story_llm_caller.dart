@@ -115,7 +115,7 @@ class StoryLlmCaller {
       int notifyCounter = 0;
       await for (final token in service.generateStream(params)) {
         buffer.write(token);
-        _ctx.streamingText = buffer.toString();
+        _ctx.streamingText = StoryDialogue.visible(buffer.toString());
         _ctx.tokenCount++;
         notifyCounter++;
         if (notifyCounter >= 3) {
@@ -154,7 +154,7 @@ class StoryLlmCaller {
       rethrow;
     }
     if (_ctx.stopRequested) throw StoryStoppedException();
-    _ctx.streamingText = text;
+    _ctx.streamingText = StoryDialogue.visible(text);
     _ctx.notify();
     return (
       text: text,
@@ -202,7 +202,7 @@ class StoryLlmCaller {
     }
     _ctx.tokenCount = resp.completionTokens ?? _ctx.tokenCount;
     final text = StoryTools.toTags(tool, call.arguments);
-    _ctx.streamingText = text;
+    _ctx.streamingText = StoryDialogue.visible(text);
     _ctx.notify();
     return text;
   }

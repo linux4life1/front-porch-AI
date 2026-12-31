@@ -130,6 +130,7 @@ class StorySetupDraft {
           StoryChatMember(
             id: id,
             name: name,
+            voiceModel: snap['voice_model'],
             description: snap['description'] ?? '',
             personality: snap['personality'] ?? '',
             scenario: snap['scenario'] ?? '',
@@ -249,6 +250,7 @@ class StorySetupDraft {
         snapshots.add({
           'id': char.dbId!,
           'name': char.name,
+          if (char.ttsVoice?.isNotEmpty == true) 'voice_model': char.ttsVoice!,
           'description': char.description,
           'personality': char.personality,
           'scenario': char.scenario,

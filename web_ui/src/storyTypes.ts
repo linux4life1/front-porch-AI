@@ -257,6 +257,8 @@ export interface StoryBeat {
 }
 
 export interface BeatProse {
+  script?: boolean;
+  dialogue?: Record<string, { speaker: string; style: string | null }>;
   draft?: string;
   final?: string;
   fix?: ContinuityFix;

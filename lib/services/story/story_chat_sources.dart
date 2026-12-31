@@ -47,11 +47,13 @@ class StoryChatMember {
     this.firstMessage = '',
     this.systemPrompt = '',
     this.imagePath = '',
+    this.voiceModel,
   });
 
   factory StoryChatMember.fromGroupMember(GroupMember m, {String imagePath = ''}) => StoryChatMember(
     id: m.id,
     name: m.name,
+    voiceModel: m.ttsVoice,
     description: m.description,
     personality: m.personality,
     scenario: m.scenario,
@@ -69,6 +71,7 @@ class StoryChatMember {
   final String systemPrompt;
 
   final String imagePath;
+  final String? voiceModel;
 
   Map<String, String> snapshot(String role) => {
     'id': id,
@@ -79,6 +82,7 @@ class StoryChatMember {
     'first_message': firstMessage,
     'system_prompt': systemPrompt,
     'role': role,
+    if (voiceModel?.isNotEmpty == true) 'voice_model': voiceModel!,
   };
 
   Map<String, dynamic> toJson() => {'id': id, 'name': name};
@@ -147,6 +151,7 @@ List<StoryChatSourceRow> filterChatSources(List<StoryChatSourceRow> rows, String
 StoryChatMember storyMemberFromCard(CharacterCard card) => StoryChatMember(
   id: card.dbId ?? card.name,
   name: card.name,
+  voiceModel: card.ttsVoice,
   description: card.description,
   personality: card.personality,
   scenario: card.scenario,

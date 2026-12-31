@@ -78,6 +78,7 @@ class StorySnapshotBuilder {
         snapshots.add({
           'id': id,
           'name': card.name,
+          if (card.ttsVoice?.isNotEmpty == true) 'voice_model': card.ttsVoice!,
           'description': card.description,
           'personality': card.personality,
           'scenario': card.scenario,

@@ -363,16 +363,113 @@ class StoryBeat {
   );
 }
 
+/// A direction belongs to a quotation, never to the next speaker. Persist names,
+/// not the temporary numbers used in the prompt or engine-specific voice IDs.
+class StoryDialogue {
+  const StoryDialogue(this.speaker, this.style);
+  final String speaker;
+  final String? style;
+  static const styles = {'neutral', 'whisper', 'loud', 'slow', 'fast', 'happy', 'sad', 'angry', 'scared', 'confused', 'surprised', 'calm'};
+  static final quotes = RegExp(r'["“]([^"“”]+)["”]');
+  static final scriptLines = RegExp(r"^([A-Z][A-Z .'\-]{0,48}):[ \t]*(.*)$", multiLine: true);
+  static final _marker = RegExp(r'\[\[\s*voice\s*:\s*([^\]\n"“”]*)\]\]?[ \t]*', caseSensitive: false);
+  static final _partial = RegExp(r'\[\[(?:v(?:o(?:i(?:c(?:e(?:\s*:[^\]\n"“”]*)?)?)?)?)?)?\]?$', caseSensitive: false);
+  static String visible(String raw) => raw.contains('[[') ? raw.replaceAll(_marker, '').replaceFirst(_partial, '') : raw;
+
+  static String prompt(List<StoryCastMember> cast, {bool script = false}) {
+    if (cast.isEmpty) return '';
+    if (script) {
+      return '\nKeep the uppercase speaker labels. Immediately after each character label insert one private delivery code, '
+          'for example MARA: [[voice:0:whisper]]Stay close. Use 0 for every script line because the label identifies the speaker. '
+          'Choose one of ${styles.join(", ")}. Prefer neutral. Leave NARRATOR lines unmarked.';
+    }
+    final roster = [for (var i = 0; i < cast.length; i++) '${i + 1}=${cast[i].name}'].join(', ');
+    return '\nInside the prose prefix each spoken double-quoted passage with [[voice:ID:delivery]], directly before the opening quote. '
+        'Example: [[voice:1:whisper]]“Stay close.” Use the actual speaker even when unnamed in the sentence. '
+        'IDs: 0=other, $roster. Pick one delivery from ${styles.join(", ")}. Prefer neutral unless the scene calls for more. '
+        'Leave narration and non-speech unmarked. Keep the requested output format.';
+  }
+
+  static BeatProse decode(String raw, List<StoryCastMember> cast, {bool script = false}) {
+    final buffer = StringBuffer();
+    final cues = <int, StoryDialogue>{};
+    var cursor = 0;
+    final input = raw.trim().replaceFirst(_partial, '');
+    for (final m in _marker.allMatches(input)) {
+      buffer.write(input.substring(cursor, m.start));
+      cursor = m.end;
+      final fields = m[1]!.split(':');
+      final id = int.tryParse(fields.first.trim());
+      if (id == null || id < 0 || id > cast.length) continue;
+      final style = fields.length == 2 ? fields.last.trim().toLowerCase() : null;
+      cues[buffer.length] = StoryDialogue(id == 0 ? '' : cast[id - 1].name, styles.contains(style) ? style : null);
+    }
+    buffer.write(input.substring(cursor));
+    final text = buffer.toString().trimRight();
+    if (script) {
+      final lines = scriptLines.allMatches(text).toList();
+      return BeatProse(draft: text, script: true, dialogue: {for (var i = 0; i < lines.length; i++) i: ?cues[lines[i].end - lines[i][2]!.length]});
+    }
+    final lines = quotes.allMatches(text).toList();
+    return BeatProse(draft: text, dialogue: {for (var i = 0; i < lines.length; i++) i: ?cues[lines[i].start]});
+  }
+
+  static Map<int, StoryDialogue> read(dynamic data) {
+    final result = <int, StoryDialogue>{};
+    if (data is Map<String, dynamic>) {
+      for (final e in data.entries) {
+        final i = int.tryParse(e.key);
+        if (i == null || i < 0) continue;
+        if (e.value case {'speaker': final String who, 'style': final style}) {
+          result[i] = StoryDialogue(who, style is String && styles.contains(style) ? style : null);
+        }
+      }
+    }
+    return result;
+  }
+}
+
 class BeatProse {
   String? draft;
-  String? final_;
+  String? _final;
+  String? get final_ => _final;
+  final bool script;
+  RegExp get utterances => script ? StoryDialogue.scriptLines : StoryDialogue.quotes;
+  Map<int, StoryDialogue> dialogue;
+  set final_(String? value) {
+    if (dialogue.isNotEmpty) {
+      List<String> lines(String? s) => utterances.allMatches(s ?? '').map((m) => m[0]!).toList();
+      final old = lines(_final ?? draft), next = lines(value ?? draft);
+      // Insertions/deletions invalidate ordinal alignment, including repeated lines.
+      dialogue = {
+        if (old.length == next.length)
+          for (final e in dialogue.entries)
+            if (e.key >= 0 && e.key < old.length && old[e.key] == next[e.key]) e.key: e.value,
+      };
+    }
+    _final = value;
+  }
 
   ContinuityFix? fix;
 
-  BeatProse({this.draft, this.final_, this.fix});
+  BeatProse({this.draft, String? final_, this.fix, this.script = false, this.dialogue = const {}}) : _final = final_;
 
-  Map<String, dynamic> toJson() => {if (draft != null) 'draft': draft, if (final_ != null) 'final': final_, if (fix != null) 'fix': fix!.toJson()};
+  Map<String, dynamic> toJson() => {
+    if (draft != null) 'draft': draft,
+    if (final_ != null) 'final': final_,
+    if (fix != null) 'fix': fix!.toJson(),
+    if (script) 'script': true,
+    if (dialogue.isNotEmpty)
+      'dialogue': {
+        for (final e in dialogue.entries) '${e.key}': {'speaker': e.value.speaker, 'style': e.value.style},
+      },
+  };
 
-  factory BeatProse.fromJson(Map<String, dynamic> json) =>
-      BeatProse(draft: json['draft'], final_: json['final'], fix: json['fix'] is Map<String, dynamic> ? ContinuityFix.fromJson(json['fix']) : null);
+  factory BeatProse.fromJson(Map<String, dynamic> json) => BeatProse(
+    draft: json['draft'],
+    final_: json['final'],
+    script: json['script'] == true,
+    dialogue: StoryDialogue.read(json['dialogue']),
+    fix: json['fix'] is Map<String, dynamic> ? ContinuityFix.fromJson(json['fix']) : null,
+  );
 }

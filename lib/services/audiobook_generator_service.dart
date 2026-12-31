@@ -18,12 +18,14 @@
 
 import 'dart:async';
 import 'dart:io';
+
 import 'package:flutter/foundation.dart';
-import 'package:path/path.dart' as p;
+
+import 'story_narration_service.dart';
+
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/tts_service.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
-import 'package:front_porch_ai/utils/utils.dart';
 
 class FormattedAudiobook {
   final StoryProject project;
@@ -47,133 +49,84 @@ class AudiobookGeneratorService extends ChangeNotifier {
 
   AudiobookGeneratorService(this._ttsService, this._storageService);
 
+  bool _cancelled = false;
+  bool _disposed = false;
+  static final _jobs = Expando<bool>();
+
   void stop() {
-    if (_isGenerating) {
-      _isGenerating = false;
-      _status = 'Aborted.';
-      notifyListeners();
+    if (!_isGenerating || _cancelled) return;
+    _cancelled = true;
+    _status = 'Cancelling audiobook…';
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = _cancelled = true;
+    super.dispose();
+  }
+
+  static Iterable<StoryVoiceSegment> passages(StoryProject project) sync* {
+    yield StoryVoiceSegment(text: '${project.title}. A story by Front Porch A I.');
+    if (project.cast.isNotEmpty) yield StoryVoiceSegment(text: "Starring ${project.cast.map((c) => c.name).join(', ')}.");
+    for (int a = 0; a < project.acts.length; a++) {
+      final act = project.acts[a];
+      yield StoryVoiceSegment(text: 'Act ${act.number}. ${act.title}.');
+      final scenes = project.scenes[a] ?? const [];
+      for (int i = 0; i < scenes.length; i++) {
+        final text = StoryNarrationService.sceneText(project, a, i);
+        if (text.trim().isNotEmpty) {
+          yield* StoryNarrationService.parseVoiceSegments(text, project.cast, directions: StoryNarrationService.directionsFor(project, a, i));
+        }
+      }
     }
   }
+
+  bool get busy => _jobs[_ttsService] == true;
 
   Future<FormattedAudiobook?> generateAudiobook(StoryProject project) async {
-    if (_isGenerating || !_storageService.ttsSettings.ttsEnabled) return null;
-
+    if (_disposed || isGenerating) return null;
+    if (busy || !_storageService.ttsSettings.ttsEnabled) {
+      _status = busy ? 'Another audiobook is being generated.' : 'Enable text-to-speech to export an audiobook.';
+      return null;
+    }
+    _jobs[_ttsService] = true;
+    _cancelled = false;
     _isGenerating = true;
-    _progress = 0.0;
-    _status = 'Preparing structured story beats...';
+    _progress = 0;
+    _status = 'Preparing narration…';
     notifyListeners();
-
-    final compiledAudioParts = <File>[];
-
-    final sequentialTexts = <String>[];
-
-    sequentialTexts.add("${project.title}. A story by Front Porch A I.");
-    if (project.cast.isNotEmpty) {
-      sequentialTexts.add("Starring ${project.cast.map((c) => c.name).join(', ')}.");
-    }
-
-    for (int actIdx = 0; actIdx < project.acts.length; actIdx++) {
-      final act = project.acts[actIdx];
-      sequentialTexts.add("Act ${act.number}. ${act.title}.");
-
-      final scenes = project.scenes[actIdx] ?? [];
-      for (int sceneIdx = 0; sceneIdx < scenes.length; sceneIdx++) {
-        final beats = project.beats['$actIdx-$sceneIdx'] ?? [];
-        for (int beatIdx = 0; beatIdx < beats.length; beatIdx++) {
-          final beatProse = project.prose['$actIdx-$sceneIdx-$beatIdx'];
-          if (beatProse != null) {
-            final text = beatProse.final_ ?? beatProse.draft ?? '';
-            if (text.trim().isNotEmpty) {
-              sequentialTexts.add(text);
-            }
-          }
-        }
-      }
-    }
-
-    if (sequentialTexts.isEmpty) {
-      _status = 'No prose to generate.';
-      _isGenerating = false;
-      notifyListeners();
-      return null;
-    }
-
     try {
-      final stopwatch = Stopwatch()..start();
-
-      for (int i = 0; i < sequentialTexts.length; i++) {
-        if (!_isGenerating) throw Exception('Generation aborted by user.');
-
-        String eta = '';
-        if (i > 0) {
-          final avgMs = stopwatch.elapsedMilliseconds / i;
-          final remainingMs = (avgMs * (sequentialTexts.length - i)).round();
-          eta = ' • ~${_formatDuration(remainingMs)} remaining';
-        }
-
-        _status = 'Synthesizing block ${i + 1} of ${sequentialTexts.length}...$eta';
-        _progress = (i / sequentialTexts.length) * 0.85;
-        notifyListeners();
-
-        final wavPart = await _ttsService.generateAudioFile(sequentialTexts[i]);
-        if (wavPart != null && wavPart.existsSync()) {
-          compiledAudioParts.add(wavPart);
-        }
-      }
-
-      if (compiledAudioParts.isEmpty) {
-        throw Exception('No audio files generated.');
-      }
-
-      _status = 'Stitching ${compiledAudioParts.length} audio segments...';
-      _progress = 0.90;
-      notifyListeners();
-
-      final stitched = await WavUtils.concatenateWavFiles(compiledAudioParts);
-      if (stitched == null) {
-        throw Exception('Failed to stitch audio segments.');
-      }
-      final slug = project.title.replaceAll(RegExp(r'[^\w.-]+'), '_').replaceAll(RegExp(r'^_+|_+$'), '');
-      final outputWav = await stitched.rename(
-        p.join(Directory.systemTemp.path, 'audiobook_${slug.isEmpty ? 'story' : slug}_${DateTime.now().millisecondsSinceEpoch}.wav'),
+      final parts = passages(project).toList();
+      final total = parts.fold<int>(0, (sum, p) => sum + p.text.length);
+      int done = 0;
+      final audio = await StoryNarrationService.synthesize(
+        parts,
+        _ttsService,
+        current: () => !_cancelled,
+        timed: false,
+        progress: (i) {
+          done += parts[i - 1].text.length;
+          _progress = done / total;
+          _status = 'Recording passage $i of ${parts.length}';
+          if (!_disposed) notifyListeners();
+        },
       );
-
-      _progress = 1.0;
-      _status = 'Audiobook generation complete!';
-      _isGenerating = false;
-      notifyListeners();
-
-      _cleanupParts(compiledAudioParts);
-
-      return FormattedAudiobook(project: project, file: outputWav, format: 'wav');
-    } catch (e) {
-      print('Audiobook Generator Error: $e');
-      _status = 'Error: $e';
-      _isGenerating = false;
-      notifyListeners();
-      _cleanupParts(compiledAudioParts);
-      return null;
-    }
-  }
-
-  void _cleanupParts(List<File> parts) {
-    for (final f in parts) {
-      try {
-        if (f.existsSync()) f.deleteSync();
-      } catch (_) {
-        /* no-op */
+      if (audio == null) {
+        _status = _cancelled ? 'Aborted.' : 'No audio was generated.';
+        return null;
       }
+      _progress = 1;
+      _status = 'Audiobook generation complete!';
+      return FormattedAudiobook(project: project, file: audio.file, format: 'wav');
+    } catch (error) {
+      _status = _cancelled ? 'Aborted.' : 'Could not generate audiobook: $error';
+      debugPrint(_status);
+      return null;
+    } finally {
+      _jobs[_ttsService] = null;
+      _isGenerating = false;
+      if (!_disposed) notifyListeners();
     }
-  }
-
-  String _formatDuration(int ms) {
-    final seconds = (ms / 1000).round();
-    if (seconds < 60) return '${seconds}s';
-    final minutes = seconds ~/ 60;
-    final secs = seconds % 60;
-    if (minutes < 60) return '${minutes}m ${secs}s';
-    final hours = minutes ~/ 60;
-    final mins = minutes % 60;
-    return '${hours}h ${mins}m';
   }
 }

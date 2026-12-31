@@ -143,7 +143,7 @@ class ReadAloudButton extends StatelessWidget {
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (bufferedPageCount > 0) ...[StoryChip('$bufferedPageCount pg', tone: 'teal'), const SizedBox(width: 6)],
+          if (bufferedPageCount > 0) ...[StoryChip('Next ready', tone: 'teal'), const SizedBox(width: 6)],
           StoryButton.ghost('Stop', icon: Icons.stop, onPressed: onStop),
         ],
       );

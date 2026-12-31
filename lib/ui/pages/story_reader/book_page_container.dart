@@ -21,50 +21,15 @@ import 'package:front_porch_ai/ui/pages/story_reader/book_page.dart';
 import 'package:front_porch_ai/ui/pages/story_reader/book_page_content.dart';
 import 'package:front_porch_ai/ui/theme/book_page_colors.dart';
 
-const _gutterShadow = Color(0x26000000); // theme-keep: binding shadow
-
-class BookEndCover extends StatelessWidget {
-  const BookEndCover({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final book = BookPageColors.of(context);
-    return Container(
-      decoration: BoxDecoration(color: book.cover, borderRadius: BorderRadius.circular(4)),
-      child: Center(
-        child: Text(
-          '⸻ ✦ ⸻\nClosed',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontFamily: 'Georgia', fontSize: 24, color: book.inkFaint),
-        ),
-      ),
-    );
-  }
-}
-
-class BookSpreadView extends StatelessWidget {
-  final BookPage? leftPage;
-  final BookPage? rightPage;
-
-  const BookSpreadView({super.key, this.leftPage, this.rightPage});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(child: BookPageContainer(page: leftPage, isLeftSpread: true)),
-        Expanded(child: BookPageContainer(page: rightPage, isRightSpread: true)),
-      ],
-    );
-  }
-}
+import 'package:front_porch_ai/ui/theme/ink_colors.dart';
 
 class BookPageContainer extends StatelessWidget {
   final BookPage? page;
+  final int number;
   final bool isLeftSpread;
   final bool isRightSpread;
 
-  const BookPageContainer({super.key, required this.page, this.isLeftSpread = false, this.isRightSpread = false});
+  const BookPageContainer({super.key, required this.page, required this.number, this.isLeftSpread = false, this.isRightSpread = false});
 
   @override
   Widget build(BuildContext context) {
@@ -85,11 +50,15 @@ class BookPageContainer extends StatelessWidget {
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
           colors: isLeftSpread
-              ? [book.paperEdge, book.paper, book.paperInner]
+              ? [book.paperEdge, book.paper, book.paper, book.paperInner, book.cover]
               : isRightSpread
-              ? [book.paperInner, book.paper, book.paperEdge]
+              ? [book.cover, book.paperInner, book.paper, book.paper, book.paperEdge]
               : [book.paperEdge, book.paper, book.paperEdge],
-          stops: const [0.0, 0.5, 1.0],
+          stops: isLeftSpread
+              ? const [0, .1, .9, .96, 1]
+              : isRightSpread
+              ? const [0, .04, .1, .9, 1]
+              : const [0, .5, 1],
         ),
         borderRadius: BorderRadius.horizontal(left: Radius.circular(isRightSpread ? 0 : 4), right: Radius.circular(isLeftSpread ? 0 : 4)),
       ),
@@ -105,7 +74,7 @@ class BookPageContainer extends StatelessWidget {
                 width: 40,
                 child: Container(
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(begin: Alignment.centerRight, end: Alignment.centerLeft, colors: [_gutterShadow, Colors.transparent]),
+                    gradient: LinearGradient(begin: Alignment.centerRight, end: Alignment.centerLeft, colors: [InkColors.dim(.42), Colors.transparent]),
                   ),
                 ),
               ),
@@ -117,7 +86,7 @@ class BookPageContainer extends StatelessWidget {
                 width: 40,
                 child: Container(
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: [_gutterShadow, Colors.transparent]),
+                    gradient: LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: [InkColors.dim(.42), Colors.transparent]),
                   ),
                 ),
               ),
@@ -135,6 +104,16 @@ class BookPageContainer extends StatelessWidget {
                 ),
               ),
 
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 14,
+              child: Text(
+                '—  $number  —',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontFamily: 'Literata', fontSize: 12, color: book.inkMuted),
+              ),
+            ),
             Container(
               alignment: page.type == BookPageType.prose ? Alignment.topLeft : Alignment.center,
               padding: EdgeInsets.fromLTRB(
@@ -143,10 +122,7 @@ class BookPageContainer extends StatelessWidget {
                 isLeftSpread ? 40 : 32,
                 48,
               ),
-              child: SingleChildScrollView(
-                physics: const NeverScrollableScrollPhysics(),
-                child: BookPageContent(page: page),
-              ),
+              child: SingleChildScrollView(primary: false, child: BookPageContent(page: page)),
             ),
           ],
         ),

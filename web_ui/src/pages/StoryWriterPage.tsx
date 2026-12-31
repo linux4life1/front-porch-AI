@@ -118,6 +118,13 @@ export function StoryWriterPage() {
   const saveByHand = async (b: number, text: string) => {
     const edited: BeatProse = { ...proseOf(b), final: text };
     delete edited.fix;
+    const pattern = edited.script ? /^[A-Z][A-Z .'-]{0,48}:.*$/gm : /["“][^"“”]+["”]/g;
+    const quotes = (value: string) => value.match(pattern) ?? [];
+    const before = quotes(textOf(b)), after = quotes(text);
+    if (edited.dialogue) {
+      edited.dialogue = Object.fromEntries(Object.entries(edited.dialogue).filter(([key]) =>
+        before.length === after.length && Number(key) < after.length && before[Number(key)] === after[Number(key)]));
+    }
     setOpen(null);
     await save({ prose: { ...p.prose, [`${ai}-${si}-${b}`]: edited } });
   };

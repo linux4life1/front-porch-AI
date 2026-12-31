@@ -65,18 +65,21 @@ class StoryStudioProse {
       final lore = await _loreFor(project, act, index, beat, world);
       final small = project.promptTier == PromptTier.smallLocal;
 
-      String writePrompt(String? previous, String? feedback) => StudioProsePrompts.write(
-        project,
-        act,
-        index,
-        beat,
-        previousProse: previousProse,
-        lore: lore,
-        settingNow: settingNow,
-        directive: directive,
-        previous: previous,
-        feedback: feedback,
-      );
+      final script = project.storyFormat == StoryFormat.audioDrama;
+      String writePrompt(String? previous, String? feedback) =>
+          StudioProsePrompts.write(
+            project,
+            act,
+            index,
+            beat,
+            previousProse: previousProse,
+            lore: lore,
+            settingNow: settingNow,
+            directive: directive,
+            previous: previous,
+            feedback: feedback,
+          ) +
+          StoryDialogue.prompt(project.cast, script: script);
 
       final raw = await _agent.run(
         project,
@@ -86,13 +89,14 @@ class StoryStudioProse {
         params: StoryStageParams.prose,
         maxLength: small ? 2048 : 3072,
         attempts: 2,
-        validate: (output) => countWords(StudioParseProse.prose(output)) < _minBeatWords
+        validate: (output) => countWords(StoryDialogue.visible(StudioParseProse.prose(output))) < _minBeatWords
             ? 'The passage is far too short. Write the full beat, about '
                   '${StoryPacing.wordsPerBeat} words, inside <prose_text>.'
             : null,
         prompt: writePrompt,
       );
-      final draft = StudioParseProse.prose(raw);
+      var directed = StoryDialogue.decode(StudioParseProse.prose(raw), project.cast, script: script);
+      final draft = directed.draft!;
       var text = draft;
       ContinuityFix? fix;
 
@@ -128,13 +132,20 @@ class StoryStudioProse {
                 label: '$stage (rewrite)',
               ),
             );
-            if (countWords(again) >= _minBeatWords) text = again;
+            final rewrite = StoryDialogue.decode(again, project.cast, script: script);
+            if (countWords(rewrite.draft!) >= _minBeatWords) {
+              directed = rewrite;
+              text = rewrite.draft!;
+            }
           }
         }
         text = await _scrubBanned(project, stage, text);
       }
 
-      project.prose['$key-$beat'] = BeatProse(draft: draft, final_: text, fix: fix);
+      project.prose['$key-$beat'] = directed
+        ..final_ = text
+        ..draft = draft
+        ..fix = fix;
       await _ctx.repository.saveProject(project);
       _ctx.setStatus(stage, 'Beat ${beat + 1} complete!');
     } catch (e) {

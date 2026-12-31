@@ -18,7 +18,10 @@
 
 import 'package:flutter/material.dart';
 
-const TextStyle kStoryProseStyle = TextStyle(fontFamily: 'Georgia', fontSize: 15, height: 1.75, letterSpacing: 0.2);
+const TextStyle kStoryProseStyle = TextStyle(fontFamily: 'Literata', fontSize: 16, height: 1.65);
+
+const kSceneTitleStyle = TextStyle(fontFamily: 'Literata', fontSize: 18, fontWeight: FontWeight.bold, height: 1.4);
+const kSceneLocationStyle = TextStyle(fontFamily: 'Literata', fontSize: 12, fontStyle: FontStyle.italic, height: 1.5);
 
 enum BookPageType { title, actTitle, prose, end }
 
@@ -29,6 +32,7 @@ class BookPage {
   final String body;
   final int? actIndex;
   final int? sceneIndex;
+  final int sceneOffset;
 
-  const BookPage({required this.type, required this.title, this.subtitle, required this.body, this.actIndex, this.sceneIndex});
+  const BookPage({required this.type, required this.title, this.subtitle, required this.body, this.actIndex, this.sceneIndex, this.sceneOffset = 0});
 }

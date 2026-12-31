@@ -153,12 +153,16 @@ class StoryBeatCard extends StatelessWidget {
               children: [
                 TextSpan(
                   text: edit.find,
-                  style: const TextStyle(decoration: TextDecoration.lineThrough, color: StudioColors.diffDelFg, backgroundColor: StudioColors.diffDelBg),
+                  style: TextStyle(
+                    decoration: TextDecoration.lineThrough,
+                    color: StudioColors.inkOf(context),
+                    backgroundColor: StudioColors.badOf(context).withValues(alpha: .18),
+                  ),
                 ),
                 const TextSpan(text: ' '),
                 TextSpan(
                   text: edit.replace,
-                  style: const TextStyle(color: StudioColors.diffInsFg, backgroundColor: StudioColors.diffInsBg),
+                  style: TextStyle(color: StudioColors.inkOf(context), backgroundColor: StudioColors.tealOf(context).withValues(alpha: .18)),
                 ),
               ],
             ),

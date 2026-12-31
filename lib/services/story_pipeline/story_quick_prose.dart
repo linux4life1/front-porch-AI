@@ -99,10 +99,18 @@ ${nextBeat != null ? '## Next Beat Preview (end just before this)\n${nextBeat.de
 Write the prose now. Return ONLY the prose text, no commentary.''';
 
       final draft = StoryJson.stripThinkTags(
-        await _llm.callLLM(drafterPrompt, maxLength: 1024, stage: StoryStageParams.prose, project: project, role: StoryRole.prose, label: 'Drafter'),
+        await _llm.callLLM(
+          drafterPrompt + StoryDialogue.prompt(project.cast),
+          maxLength: 1024,
+          stage: StoryStageParams.prose,
+          project: project,
+          role: StoryRole.prose,
+          label: 'Drafter',
+        ),
       ).trim();
 
-      project.prose[bId] = BeatProse(draft: draft);
+      final prose = StoryDialogue.decode(draft, project.cast);
+      project.prose[bId] = prose;
       _ctx.notify();
 
       _ctx.setStatus('Editor', 'Polishing beat ${beatIndex + 1}...');
@@ -122,9 +130,18 @@ $draft
 Return ONLY the polished prose text.''';
 
       final edited = StoryJson.stripThinkTags(
-        await _llm.callLLM(editorPrompt, maxLength: 1024, stage: StoryStageParams.editing, project: project, role: StoryRole.prose, label: 'Editor'),
+        await _llm.callLLM(
+          editorPrompt + StoryDialogue.prompt(project.cast),
+          maxLength: 1024,
+          stage: StoryStageParams.editing,
+          project: project,
+          role: StoryRole.prose,
+          label: 'Editor',
+        ),
       ).trim();
-      project.prose[bId] = BeatProse(draft: draft, final_: edited);
+      final polished = StoryDialogue.decode(edited, project.cast);
+      prose.final_ = polished.draft;
+      prose.dialogue = {...prose.dialogue, ...polished.dialogue};
 
       await _ctx.repository.saveProject(project);
       _ctx.setStatus('Editor', 'Beat ${beatIndex + 1} complete!');

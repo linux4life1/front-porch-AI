@@ -24,6 +24,7 @@ import 'package:front_porch_ai/services/audiobook_generator_service.dart';
 import 'package:front_porch_ai/services/epub_generator_service.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/story_narration_service.dart';
+import 'package:front_porch_ai/services/story/story_audio.dart';
 import 'package:front_porch_ai/services/web/streaming/stream_hub.dart';
 
 class StoryExportFacade {
@@ -63,15 +64,15 @@ class StoryExportFacade {
     await _ensureLoaded();
     final p = _repo.getById(id);
     if (p == null || !_storage.ttsSettings.ttsEnabled) return false;
-    if (_audiobookService.isGenerating) return false;
+    if (_generatingId != null || _audiobookService.busy) return false;
 
     _generatingId = id;
-    await _disposeAudiobook(id);
 
     unawaited(() async {
       try {
         final book = await _audiobookService.generateAudiobook(p);
         if (book != null) {
+          await _disposeAudiobook(id);
           _audiobooks[id] = book.file;
           _hub?.broadcast({'event': 'story_audiobook_ready', 'id': id});
         } else {
@@ -86,12 +87,12 @@ class StoryExportFacade {
     return true;
   }
 
-  Map<String, dynamic> audiobookStatus() => {
+  Map<String, dynamic> audiobookStatus(String id) => {
     'generating': _audiobookService.isGenerating,
     'progress': _audiobookService.progress,
     'status': _audiobookService.status,
     'id': _generatingId,
-    'ready': _generatingId == null,
+    'ready': _generatingId != id && audiobookFile(id) != null,
   };
 
   File? audiobookFile(String id) {
@@ -101,9 +102,11 @@ class StoryExportFacade {
     return f;
   }
 
-  void cancelAudiobook() => _audiobookService.stop();
+  void cancelAudiobook(String id) {
+    if (_generatingId == id) _audiobookService.stop();
+  }
 
-  Future<File?> narrateScene(String id, int actIndex, int sceneIndex) async {
+  Future<StoryAudio?> narrateScene(String id, int actIndex, int sceneIndex, {bool scroll = false, int from = 0, bool Function()? cancelled}) async {
     await _ensureLoaded();
     if (!_storage.ttsSettings.ttsEnabled) return null;
     final p = _repo.getById(id);
@@ -112,23 +115,17 @@ class StoryExportFacade {
     final scenes = p.scenes[actIndex] ?? const [];
     if (sceneIndex < 0 || sceneIndex >= scenes.length) return null;
 
-    final text = _sceneProse(p, actIndex, sceneIndex);
-    if (text.trim().isEmpty) return null;
-    return StoryNarrationService.synthesizeStitchedWav(text, p.cast, _tts);
-  }
-
-  String _sceneProse(StoryProject p, int actIndex, int sceneIndex) {
-    final beats = p.beats['$actIndex-$sceneIndex'] ?? const [];
-    final buffer = StringBuffer();
-    for (int b = 0; b < beats.length; b++) {
-      final prose = p.prose['$actIndex-$sceneIndex-$b'];
-      final text = prose?.final_ ?? prose?.draft ?? '';
-      if (text.trim().isNotEmpty) {
-        if (buffer.isNotEmpty) buffer.write('\n\n');
-        buffer.write(text);
-      }
-    }
-    return buffer.toString();
+    if (_audiobookService.busy) throw StateError('Audiobook in progress');
+    final text = scroll ? p.sceneText(actIndex, sceneIndex) : StoryNarrationService.sceneText(p, actIndex, sceneIndex);
+    if (text.trim().isEmpty || from < 0 || from >= text.length) return null;
+    return StoryNarrationService.render(
+      text,
+      p.cast,
+      _tts,
+      from: from,
+      isCancelled: cancelled,
+      directions: StoryNarrationService.directionsFor(p, actIndex, sceneIndex, scroll: scroll),
+    );
   }
 
   void _onAudiobookProgress() {
