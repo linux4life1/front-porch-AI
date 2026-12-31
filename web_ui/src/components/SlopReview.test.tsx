@@ -9,24 +9,33 @@ import { expect, it } from 'vitest';
 import type { StoryProject } from '../storyTypes';
 import { ChatSlopReview, MarkedProse, replyCheckInput, storyCheckInput } from './SlopReview';
 
-it('shows one opt-in check at the end of the active transcript only after generation', () => {
+it('leaves the transcript unchanged by default and opens one review after generation', () => {
   const host = document.createElement('div');
   const root = createRoot(host);
   const noop = () => {};
   const messages = [{ index: 0, text: 'Evening.', sender: 'Mara', isUser: false, checkProse: true }];
-  const render = (streaming: string) => act(() => {
+  let closed = false;
+  const render = (streaming: string, enabled = false) => act(() => {
     root.render(<ChatMessageList messages={messages} castById={new Map()} multiCast={false}
       lastIndex={0} busy={!!streaming} canSpeak={false} onBeginEdit={noop}
       onSwipe={noop} onRegenerate={noop} onContinue={noop} onFork={noop} onDelete={noop}
       onReprocess={noop} onRevert={noop} streaming={streaming} genStatus={null}
-      scrollRef={createRef<HTMLDivElement>()} sessionId="harbor" />);
+      scrollRef={createRef<HTMLDivElement>()} sessionId="harbor"
+      onCloseSlopCheck={enabled ? () => { closed = true; } : undefined} />);
   });
   try {
-    render('Still writing…');
-    expect(host.querySelector('.slop-chat')).toBeNull();
     render('');
+    expect(host.querySelector('.slop-chat')).toBeNull();
+    expect(host.querySelector('.msg-row')?.textContent).toContain('Evening.');
+    render('Still writing…', true);
+    expect(host.querySelector('.slop-chat')).toBeNull();
+    render('', true);
     expect(host.querySelectorAll('.chat-messages .slop-chat button')).toHaveLength(1);
-    expect(host.querySelector('.slop-chat button')?.getAttribute('aria-expanded')).toBe('false');
+    expect(host.querySelector('.slop-review')?.textContent).toContain('Latest reply · Mara');
+    act(() => host.querySelector<HTMLButtonElement>('.slop-chat button')!.click());
+    expect(closed).toBe(true);
+    render('');
+    expect(host.querySelector('.slop-chat')).toBeNull();
   } finally {
     act(() => root.unmount());
   }
@@ -60,16 +69,16 @@ it('sends only finished prior beats, newest first, with script and cast context'
   expect(storyCheckInput(p, 1, 0, 0, 'Previous').history).toEqual(['Across acts']);
 });
 
-it('keeps the chat check closed until requested and separates speakers even with matching names', () => {
+it('only checks eligible replies and separates speakers even with matching names', () => {
   const first = { index: 0, sender: 'Mara', text: 'Previous', characterId: 'a', checkProse: true, isUser: false };
   const messages = [
     first, { ...first, index: 1, text: 'Other', characterId: 'b' },
     { ...first, index: 2, checkProse: false, text: 'Dream' },
     { ...first, index: 3, text: 'Current', thinkingContent: 'Hidden' },
   ];
-  const render = (hidden: boolean) => renderToStaticMarkup(<ChatSlopReview messages={messages} hidden={hidden} />);
-  expect(render(true)).toBe('');
-  expect(render(false)).toContain('aria-expanded="false"');
+  const render = (rows: typeof messages) => renderToStaticMarkup(<ChatSlopReview messages={rows} onClose={() => {}} />);
+  expect(render([messages[2]])).toBe('');
+  expect(render(messages)).toContain('Hide Slop Check');
   expect(replyCheckInput(messages, 3)).toEqual({ text: 'Current', history: ['Previous'], names: ['Mara'] });
   messages[0].text = 'Edited';
   expect(replyCheckInput(messages, 3).history).toEqual(['Edited']);

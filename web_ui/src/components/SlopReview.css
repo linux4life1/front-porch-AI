@@ -27,3 +27,18 @@
   font-weight: 600;
   cursor: pointer;
 }
+.slop-reroll { margin-top: 6px; scroll-margin-block-end: 24px; }
+.slop-reroll > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.slop-reroll button {
+  min-height: 40px;
+  padding: 6px 8px;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  color: var(--studio-amber);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.slop-reroll button:hover { background: var(--studio-bg); }
+.slop-reroll button:disabled { cursor: wait; color: var(--studio-muted); }

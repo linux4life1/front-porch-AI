@@ -442,9 +442,13 @@ export function ChatMessageList({
   onScroll,
   followStreamingReplies = true,
   revealTarget,
+  onCloseSlopCheck,
+  onPhraseApplied,
   ...transcript
 }: TranscriptProps & {
   sessionId?: string | null;
+  onCloseSlopCheck?: () => void;
+  onPhraseApplied?: () => void;
   streaming: string;
   streamingScenarioProse?: boolean;
   genStatus: GenStatus | null;
@@ -474,6 +478,8 @@ export function ChatMessageList({
   const settled = useRef(false);
   const readerIntent = useRef(false);
   const latestRequested = useRef(false);
+  const reviewOpen = useRef(false);
+  const revealReview = useRef(false);
   const [showLatest, setShowLatest] = useState(false);
   const [spanRevision, bump] = useState(0);
   const full = transcript.messages;
@@ -524,6 +530,14 @@ export function ChatMessageList({
     nearTop.current = false;
     wasNearTop.current = false;
   }
+  const checkingProse = !!onCloseSlopCheck;
+  if (checkingProse && !reviewOpen.current) {
+    revealReview.current = true;
+    readerIntent.current = false;
+    latestRequested.current = true;
+    revealLatestSpan(spanRef.current, full.length);
+  }
+  reviewOpen.current = checkingProse;
   trackedFull.current = full.length;
   spanTip.current = fullTip;
   spanHead.current = fullHead;
@@ -544,6 +558,17 @@ export function ChatMessageList({
     const extentAfter = el ? Math.max(0, el.scrollHeight - el.clientHeight - el.scrollTop) : 0;
     setShowLatest(shouldShowJumpToLatest(spanRef.current, trackedFull.current, extentAfter));
   }, [scrollRef]);
+  // The findings arrive after the first layout. A scroll event from the
+  // first pin can land between that render and the resize notification.
+  const showReview = useCallback(() => {
+    if (!revealReview.current) return;
+    revealReview.current = false;
+    if (scrollRef.current && !readerIntent.current) {
+      stickToLatest.current = true;
+      pinSelf(scrollRef.current);
+      syncLatestButton();
+    }
+  }, [pinSelf, scrollRef, syncLatestButton]);
   const jumpToLatest = () => {
     readerIntent.current = false;
     latestRequested.current = true;
@@ -610,7 +635,7 @@ export function ChatMessageList({
     prevHeight.current = el?.scrollHeight ?? 0;
     settled.current = true;
     syncLatestButton();
-  }, [sessionId, visible, scrollRef, streaming, followStreamingReplies, pinSelf, syncLatestButton, spanRevision]);
+  }, [sessionId, visible, scrollRef, streaming, followStreamingReplies, pinSelf, syncLatestButton, spanRevision, checkingProse]);
   useLayoutEffect(() => {
     if (streaming && !followStreamingReplies) stickToLatest.current = false;
   }, [streaming, followStreamingReplies]);
@@ -657,6 +682,7 @@ export function ChatMessageList({
     onScroll?.();
   };
   const readerTookOver = () => {
+    revealReview.current = false;
     readerIntent.current = true;
     stickToLatest.current = false;
   };
@@ -676,7 +702,9 @@ export function ChatMessageList({
           messages={visible}
           onChatImageLoad={onChatImageLoad}
         />
-        <ChatSlopReview key={sessionId} messages={full} hidden={!!streaming || !!genStatus || spanEnd < full.length} />
+        {onCloseSlopCheck && !transcript.busy && !streaming && !genStatus && spanEnd === full.length && (
+          <ChatSlopReview key={sessionId} messages={full} onClose={onCloseSlopCheck} onApplied={onPhraseApplied} onReady={showReview} />
+        )}
       </div>
       {streaming && (() => {
         const { prose, thinking } = splitStreamingReasoning(streaming);

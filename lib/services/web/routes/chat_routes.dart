@@ -26,6 +26,7 @@ import 'package:front_porch_ai/services/web/facade/chat_tools/chat_tools_chaos.d
 import 'package:front_porch_ai/services/web/util/util.dart';
 import 'chat_place_move_route.dart';
 import 'chat_host_turn_route.dart';
+import 'chat_slop_routes.dart';
 import 'chat_persona_routes.dart';
 
 class WebChatRoutes {
@@ -55,6 +56,7 @@ class WebChatRoutes {
     router.get('/api/chat/variants', _variants);
     router.post('/api/chat/select-variant', _selectVariant);
     router.post('/api/chat/edit', _edit);
+    router.post('/api/chat/slop-reroll', (r) => handleSlopReroll(_facade, r));
     router.post('/api/chat/delete', _delete);
     router.post('/api/chat/insert-image', _insertImage);
     router.post('/api/chat/image-review', _imageReview);

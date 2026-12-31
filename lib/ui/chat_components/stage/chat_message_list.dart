@@ -21,6 +21,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart' show ChatSlopReview;
+
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/chat_components/bubbles/message_bubble.dart';
@@ -48,6 +49,7 @@ class ChatMessageList extends StatefulWidget {
     this.onRequestImagePermission,
     this.aboveBubble,
     this.belowBubble,
+    this.onCloseSlopCheck,
     this.isGenerating,
     this.generatingAt,
     this.followStreamingReplies = true,
@@ -72,6 +74,7 @@ class ChatMessageList extends StatefulWidget {
   final Future<bool> Function()? onRequestImagePermission;
   final Widget? Function(ChatMessage message, int index)? aboveBubble;
   final Widget? Function(ChatMessage message, int index)? belowBubble;
+  final VoidCallback? onCloseSlopCheck;
   final bool? isGenerating;
   final bool Function(int index)? generatingAt;
 
@@ -107,7 +110,6 @@ class _ChatMessageListState extends State<ChatMessageList> {
   bool _openSettled = false;
   bool _nearTop = false;
   bool _loadingOlder = false;
-  bool _checkProse = false;
   bool _revealQueued = false;
   int _openPins = 0;
   bool _stickToLatest = false;
@@ -149,9 +151,12 @@ class _ChatMessageListState extends State<ChatMessageList> {
   @override
   void didUpdateWidget(ChatMessageList old) {
     super.didUpdateWidget(old);
-    if (old.sessionId != widget.sessionId) _checkProse = false;
     _applyWindow();
-    _noteGrowth();
+    if (old.onCloseSlopCheck == null && widget.onCloseSlopCheck != null) {
+      _jumpToLatest();
+    } else {
+      _noteGrowth();
+    }
   }
 
   void _applyWindow() {
@@ -479,8 +484,8 @@ class _ChatMessageListState extends State<ChatMessageList> {
           moodFramed: index == _latestReply,
         ),
         ?extra,
-        if (widget.chatService != null && !widget.replyStreaming && index == widget.messages.length - 1)
-          ChatSlopReview(messages: widget.messages, enabled: _checkProse, onChanged: (on) => setState(() => _checkProse = on)),
+        if (widget.onCloseSlopCheck != null && !widget.replyStreaming && index == widget.messages.length - 1)
+          ChatSlopReview(messages: widget.messages, onClose: widget.onCloseSlopCheck!),
       ],
     );
     return JumpFlash(

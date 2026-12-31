@@ -1,8 +1,8 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { useEffect, useState, type ReactNode } from 'react';
-import { api } from '../api/client';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { api, ApiError } from '../api/client';
 import type { StoryProject } from '../storyTypes';
 import { splitParagraphs } from '../pages/story/paragraphs';
 import type { Message } from './chatTypes';
@@ -91,7 +91,9 @@ export function MarkedProse({ text, findings }: { text: string; findings: Findin
   );
 }
 
-export function SlopReview({ input, speaker, onEdit, onRewrite, running }: {
+export function SlopReview({ input, speaker, onEdit, onRewrite, running, actions, onReady }: {
+  onReady?: () => void;
+  actions?: (finding: Finding) => ReactNode;
   input: CheckInput;
   speaker?: string;
   onEdit?: () => void;
@@ -99,6 +101,7 @@ export function SlopReview({ input, speaker, onEdit, onRewrite, running }: {
   running?: boolean;
 }) {
   const result = useFindings(input);
+  useLayoutEffect(() => { if (result) onReady?.(); }, [result, onReady]);
   const findings = result?.findings;
   const story = speaker === undefined;
   return (
@@ -115,6 +118,7 @@ export function SlopReview({ input, speaker, onEdit, onRewrite, running }: {
               <div key={f.start}>
                 <strong>{f.label}</strong>  “{input.text.slice(f.start, f.end)}”
                 <div className="slop-hint">{f.advice}</div>
+                {actions?.(f)}
               </div>
             ))}
           </div>
@@ -131,18 +135,87 @@ export function SlopReview({ input, speaker, onEdit, onRewrite, running }: {
   );
 }
 
-export function ChatSlopReview({ messages, hidden }: { messages: Message[]; hidden: boolean }) {
-  const [enabled, setEnabled] = useState(false);
-  if (hidden) return null;
+export function ChatSlopReview({ messages, onClose, onApplied, onReady }: {
+  messages: Message[]; onClose: () => void; onApplied?: () => void; onReady?: () => void;
+}) {
   let index = messages.length - 1;
   while (index >= 0 && !messages[index].checkProse) index--;
   if (index < 0) return null;
   return (
     <div className="slop-chat">
-      <button type="button" aria-expanded={enabled} onClick={() => setEnabled(!enabled)}>
-        <span aria-hidden="true">{enabled ? '⌃' : '⌄'}</span> Slop Check
+      <button type="button" onClick={onClose}>
+        <span aria-hidden="true">⌃</span> Hide Slop Check
       </button>
-      {enabled && <SlopReview input={replyCheckInput(messages, index)} speaker={messages[index].sender} />}
+      <ReplyFindings key={JSON.stringify([messages[index].speechRef, messages[index].text])}
+        reply={messages[index]} input={replyCheckInput(messages, index)} onApplied={onApplied} onReady={onReady} />
     </div>
   );
+}
+
+interface Preview { id: string; replacement: string }
+
+function ReplyFindings({ input, reply, onApplied, onReady }: {
+  input: CheckInput; reply: Message; onApplied?: () => void; onReady?: () => void;
+}) {
+  const [selected, setSelected] = useState<number>();
+  const [preview, setPreview] = useState<Preview>();
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const inFlight = useRef(false);
+  const selectedActions = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = selectedActions.current;
+    if (!el || busy) return;
+    const scroller = el.closest('.chat-messages');
+    if (!scroller) return;
+    const viewport = scroller.getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    // Reveal the new choices only if this finding is still in view.
+    if (box.top < viewport.bottom && box.bottom > viewport.bottom) {
+      el.scrollIntoView({ block: 'nearest' });
+    }
+  }, [busy, preview, error]);
+  const request = async (f: Finding, apply?: string) => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    setSelected(f.start);
+    setError('');
+    if (!apply) setPreview(undefined);
+    const target = { ref: reply.speechRef, text: input.text };
+    try {
+      if (apply) {
+        await api.post('/api/chat/slop-reroll', { ...target, apply });
+        setPreview(undefined);
+        onApplied?.();
+      } else {
+        setPreview(await api.post<Preview>('/api/chat/slop-reroll', { ...target, start: f.start, end: f.end }));
+      }
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Could not complete this edit. Check the current reply.');
+      setPreview(undefined);
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  };
+  const actions = (f: Finding) => {
+    if (!reply.speechRef) return null;
+    const active = selected === f.start;
+    const proposal = active && preview;
+    return (
+      <div className="slop-reroll" ref={active ? selectedActions : undefined}>
+        {active && error && <div role="alert">{error}</div>}
+        {proposal && <strong aria-live="polite">“{proposal.replacement}”</strong>}
+        {active && busy ? <div role="status">{proposal ? 'Saving…' : 'Finding new words…'}</div> : (
+          <div>
+            {proposal && <button type="button" onClick={() => void request(f, proposal.id)}>Use replacement</button>}
+            <button type="button" disabled={busy} onClick={() => void request(f)}>{proposal ? 'Try again' : 'Reroll phrase'}</button>
+            {proposal && <button type="button" onClick={() => setPreview(undefined)}>Keep original</button>}
+          </div>
+        )}
+      </div>
+    );
+  };
+  return <SlopReview input={input} speaker={reply.sender} actions={actions} onReady={onReady} />;
 }

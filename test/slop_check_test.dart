@@ -4,12 +4,16 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:front_porch_ai/services/chat/doors/edits/slop_reroll.dart';
 import 'package:front_porch_ai/services/story/story.dart';
 import 'package:front_porch_ai/services/web/routes/story_studio_routes.dart';
+import 'package:front_porch_ai/ui/pages/chat_page.input_actions.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:shelf/shelf.dart' as shelf;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/models/models.dart';
+
+import 'golden/support/fakes.dart';
 
 void main() {
   test('stories opt into Slop Check independently and keep that choice across reload', () {
@@ -113,6 +117,46 @@ void main() {
     expect(SlopCheck(history: ['“$phrase”', '“$phrase”']).guidance, isEmpty);
   });
 
+  test('reroll replaces only the chosen occurrence on the active swipe, keeping reasoning and dialogue', () {
+    const repeated = 'Only time would tell';
+    const original = '<think>Only time would tell.</think>  🌊 “Only time would tell.” *Only time would tell. Only time would tell.*  ';
+    final m = ChatMessage(sender: 'Mara', text: 'First version', isUser: false)
+      ..swipes.add(original)
+      ..swipeIndex = 1;
+    final range = SlopCheck.forReply([m], 0).last;
+    final target = SlopTarget.capture([m], m, m.displayText, range.start, range.end);
+    expect(
+      target.replace('The tide held the answer'),
+      original.replaceRange(original.lastIndexOf(repeated), original.lastIndexOf(repeated) + repeated.length, 'The tide held the answer'),
+    );
+    expect(m.swipes, ['First version', original]);
+    expect(target.prompt, isNot(contains('<think>')));
+    expect(() => target.replace('Only time would tell'), throwsA(isA<SlopRerollError>()));
+    expect(() => target.replace('Another reply.\nYou: My turn'), throwsA(isA<SlopRerollError>()));
+    expect(() => target.replace('<think>do not publish</think>'), throwsA(isA<SlopRerollError>()));
+    expect(() => SlopTarget.capture([m], m, m.displayText, 4, 24), throwsA(isA<SlopRerollError>()));
+  });
+
+  test('pending reroll expires on a changed speaker, revision, swipe, Continue or deleted reply', () {
+    ChatMessage bot(String id) => ChatMessage(sender: 'Mara', characterId: id, text: 'Only time would tell.', isUser: false);
+    final m = bot('first');
+    final other = bot('second');
+    final target = SlopTarget.capture([m], m, m.displayText, 0, 20);
+    expect(target.current([m]), isTrue);
+    expect(target.current([other]), isFalse);
+    expect(target.current([m, other]), isFalse);
+    expect(target.current([]), isFalse);
+    m.swipes.add(m.text);
+    m.swipeIndex = 1;
+    expect(target.current([m]), isFalse);
+    m.swipeIndex = 0;
+    m.text += ' The fog lifted.';
+    expect(target.current([m]), isFalse);
+    m.text = other.text;
+    m.editRevision++;
+    expect(target.current([m]), isFalse);
+  });
+
   for (final group in [false, true]) {
     testWidgets('${group ? "Group" : "One-to-one"} check follows active replies and stays read-only', (tester) async {
       ChatMessage bot(String text) => ChatMessage(sender: 'Mara', isUser: false, characterId: group ? 'm' : null, text: text);
@@ -130,13 +174,29 @@ void main() {
             {'is_dream': true},
           ],
       ];
+      // The menu remains usable during a turn. The transcript waits for
+      // generation to finish before displaying findings.
+      final chat = FakeChatService(isGenerating: true);
+      addTearDown(chat.dispose);
       var enabled = false;
       Future<void> show() async {
         await tester.pumpWidget(
           MaterialApp(
             home: Scaffold(
               body: StatefulBuilder(
-                builder: (context, redraw) => ChatSlopReview(messages: messages, enabled: enabled, onChanged: (value) => redraw(() => enabled = value)),
+                builder: (context, redraw) => Column(
+                  children: [
+                    ChatManagementMenu(
+                      chatService: chat,
+                      onImport: () {},
+                      onExport: () {},
+                      onConvertToGroup: () {},
+                      checkingProse: enabled,
+                      onToggleSlopCheck: () => redraw(() => enabled = !enabled),
+                    ),
+                    if (enabled) ChatSlopReview(messages: messages, onClose: () => redraw(() => enabled = false)),
+                  ],
+                ),
               ),
             ),
           ),
@@ -145,8 +205,11 @@ void main() {
 
       await show();
       expect(find.text('Latest reply · Mara'), findsNothing);
+      expect(find.text('Slop Check'), findsNothing);
+      await tester.tap(find.byTooltip('Chat Management'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Slop Check'));
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(find.text('No familiar patterns found.'), findsOneWidget);
       tip.text += ' *She smirks.*';
       await show();
@@ -169,6 +232,10 @@ void main() {
       messages.remove(tip);
       await show();
       expect(find.text('No familiar patterns found.'), findsOneWidget);
+      await tester.tap(find.text('Hide Slop Check'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ChatSlopReview), findsNothing);
+      expect(find.byTooltip('Chat Management'), findsOneWidget);
     });
   }
 }

@@ -153,6 +153,8 @@ export function ChatPage() {
   const [showPicker, setShowPicker] = useState(false);
   const [showBudget, setShowBudget] = useState(false);
   const [showStory, setShowStory] = useState(false);
+  const [reviewSession, setReviewSession] = useState<string | null>(null);
+  const checkingProse = reviewSession !== null && reviewSession === state?.sessionId;
   const [pinnedId, setPinnedId] = useState<string | null>(null);
   const [focusRealism, setFocusRealism] = useState<Realism | null>(null);
 
@@ -162,6 +164,7 @@ export function ChatPage() {
     setShowPicker(false);
     setShowBudget(false);
     setShowStory(false);
+    setReviewSession(null);
   }, [state?.sessionId]);
 
   // The sidebar follows the speaker until a chip is tapped, then the tapped
@@ -500,6 +503,8 @@ export function ChatPage() {
             <ChatMessageList
               sessionId={state.sessionId}
               messages={state.messages}
+              onCloseSlopCheck={checkingProse ? () => setReviewSession(null) : undefined}
+              onPhraseApplied={() => void refresh()}
               castById={castById}
               multiCast={multiCast}
               isDesktop
@@ -615,6 +620,10 @@ export function ChatPage() {
               label: '📊 Context budget — what the model was sent',
               className: 'budget-link',
               onClick: () => setShowBudget(true),
+            },
+            {
+              label: checkingProse ? 'Hide Slop Check' : 'Slop Check',
+              onClick: () => setReviewSession(checkingProse ? null : state.sessionId ?? null),
             },
             {
               label: 'Turn Into a Story',

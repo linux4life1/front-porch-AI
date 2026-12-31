@@ -35,7 +35,18 @@ import 'package:front_porch_ai/ui/pages/chat_page.session_dialogs.dart';
 import 'package:front_porch_ai/ui/pages/chat_page.regen_shortcut.dart';
 
 class ChatManagementMenu extends StatelessWidget {
-  const ChatManagementMenu({super.key, required this.chatService, required this.onImport, required this.onExport, required this.onConvertToGroup});
+  const ChatManagementMenu({
+    super.key,
+    required this.chatService,
+    required this.onImport,
+    required this.onExport,
+    required this.onConvertToGroup,
+    required this.checkingProse,
+    required this.onToggleSlopCheck,
+  });
+
+  final bool checkingProse;
+  final VoidCallback onToggleSlopCheck;
 
   final ChatService chatService;
   final VoidCallback onImport;
@@ -65,6 +76,8 @@ class ChatManagementMenu extends StatelessWidget {
             context: context,
             builder: (_) => ContextViewerDialog(chatService: chatService),
           );
+        } else if (value == 'slop_check') {
+          onToggleSlopCheck();
         } else if (value == 'to_story') {
           ChatToStoryDialog.show(context, chatService: chatService);
         } else if (value == 'fork_group') {
@@ -105,6 +118,10 @@ class ChatManagementMenu extends StatelessWidget {
                 Text('Context Budget'),
               ],
             ),
+          ),
+          PopupMenuItem(
+            value: 'slop_check',
+            child: Row(children: [const Icon(Icons.spellcheck, size: 20), const SizedBox(width: 12), Text(checkingProse ? 'Hide Slop Check' : 'Slop Check')]),
           ),
           if (chatService.activeCharacter != null || chatService.activeGroup != null)
             const PopupMenuItem(

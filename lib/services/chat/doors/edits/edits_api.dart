@@ -22,7 +22,13 @@ import 'package:front_porch_ai/services/chat_service.dart';
 
 export 'package:front_porch_ai/services/chat/doors/edits/reprocessor.dart' show FeelingsRescore;
 
+export 'slop_reroll.dart' show SlopPreview, SlopRerollError;
+
 extension ChatServiceMessageOps on ChatService {
+  Future<SlopPreview> rerollPhrase(ChatMessage message, String visible, int start, int end) => editsDoor.slop.preview(message, visible, start, end);
+
+  Future<void> applyPhrase(ChatMessage message, String previewId) => editsDoor.slop.apply(message, previewId);
+
   Future<void> swipeMessage(int messageIndex, int direction, {String? critique}) => editsDoor.swipes.swipeMessage(messageIndex, direction, critique: critique);
 
   Future<void> reloadCurrentSession() => editsDoor.editor.reloadCurrentSession();
