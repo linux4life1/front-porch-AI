@@ -97,13 +97,13 @@ Optional paid stuff if *you* turn it on: OpenRouter (cloud AI, pay per use), Ele
 
 ### Does it spy on me?
 
-No ads. No trackers. Chats stay on your computer.
+No ads or third-party tracking SDKs. Chats stay on your computer.
 
 The only internet bits, and only if you turn them on:
 
 1. Cloud AI (OpenRouter etc.) — your prompts go there.
 2. Cloud voices — the text being spoken goes there.
-3. [The Stoop](#what-is-the-stoop) — that's the only Front Porch account.
+3. [The Stoop](#what-is-the-stoop) — that's the only Front Porch account. The signed-in desktop app has optional, account-linked device analytics that you can turn off in Account.
 
 [Privacy Policy](https://github.com/linux4life1/front-porch-AI/blob/main/PRIVACY.md).
 
@@ -348,9 +348,11 @@ Sign-in → **Forgot password?** → email → link lasts **45 minutes**. 2FA st
 
 ### What data does The Stoop collect?
 
-Only if you sign in: email, name, 18+ tick, hashed password, optional profile, the cards you upload, votes/downloads, a hashed IP + install id for bans (90 days), optional anonymous “what GPU do people have” ping (off switch on signup).
+Account features use your email, name, 18+ tick, hashed password, optional profile, the cards you upload, votes/downloads, a hashed IP + install id for bans (90 days), optional desktop device analytics (on by default, with a switch on the policy acceptance screen or in Account).
 
-Never: your chats. Delete the account from the app to wipe Stoop data. [Privacy](https://github.com/linux4life1/front-porch-AI/blob/main/PRIVACY.md).
+Device analytics normally reports once per launch after sign-in and policy acceptance, if enabled: random install ID, platform, OS/app version, locale and, when available, GPU name and reported graphics memory. The server keeps the most recent account link and launch count/dates; the owner dashboard shows aggregates. No chats or character content are included in these reports.
+
+Turn off **Stoop device analytics** under the desktop app's Account (called **Share anonymous analytics** in v1.8.0) to stop future reports from that installation. Existing device records remain; account deletion removes the account link. [Privacy](https://github.com/linux4life1/front-porch-AI/blob/main/PRIVACY.md).
 
 ---
 

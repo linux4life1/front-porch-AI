@@ -16,7 +16,7 @@
 </head>
 <body>
   <h1>Privacy Policy</h1>
-  <p class="updated">Last updated: June 30, 2026</p>
+  <p class="updated">Last updated: December 30, 2026</p>
 
   <h2>The short version</h2>
   <p>Front Porch AI is a free, open-source desktop app (AGPL-3.0). <strong>The app itself is local-first: your characters, chats, lorebooks, settings, and models live on your device. Using the app offline collects nothing and sends us nothing.</strong></p>
@@ -46,11 +46,11 @@
   <ul>
     <li>On sign-up and sign-in we record a <strong>salted, one-way hash of your IP address</strong> (we do <strong>not</strong> store the raw IP) alongside a random per-install identifier. This is used <strong>only</strong> to enforce bans and to detect ban-evasion and coordinated vote-brigading. These signals are automatically deleted after a limited retention window (currently 90 days).</li>
   </ul>
-  <p><strong>Anonymous app analytics — opt-out, on by default</strong></p>
+  <p><strong>Stoop device analytics — opt-out, on by default</strong></p>
   <ul>
-    <li>So we can see what platforms, app versions, and hardware the community runs (and prioritize development accordingly), the app sends a once-per-launch, <strong>anonymous</strong> ping containing only coarse device facts: operating system + version, app version, language/locale, and a coarse GPU tier (e.g. "NVIDIA · 8–12 GB").</li>
-    <li>It contains <strong>no chats, no characters, and no IP address.</strong></li>
-    <li>It is <strong>opt-out</strong>: on by default, but you can turn it off right on the sign-up screen, or any time later in <strong>Account → "Share anonymous analytics."</strong> When it's off, no ping is ever sent.</li>
+    <li>To help prioritize development, the desktop app normally sends one report per launch when signed in, the Acceptable Use Policy has been accepted, and analytics are enabled. It includes a random installation ID, platform, operating system and app versions, language/locale, and, when available, the reported GPU name and graphics memory.</li>
+    <li>The server keeps one record per installation with the most recent signed-in account link, device details, a launch count, and first/last report dates. The owner dashboard shows aggregate statistics. The report payload contains <strong>no chats, character content, or IP address field.</strong></li>
+    <li>You can turn analytics off on the policy acceptance screen, or anytime in the desktop app's <strong>Account → "Stoop device analytics"</strong> (called <strong>"Share anonymous analytics"</strong> in v1.8.0). Turning it off stops future reports from that installation; it does not erase existing analytics records. Deleting your account removes its link to the installation record, not the record itself.</li>
   </ul>
 
   <h2>NSFW content</h2>

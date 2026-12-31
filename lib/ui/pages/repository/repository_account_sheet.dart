@@ -141,10 +141,10 @@ class _StoopAccountSheetState extends State<_StoopAccountSheet> {
               value: context.watch<AuthState>().analyticsEnabled,
               onChanged: (v) => context.read<AuthState>().setAnalyticsEnabled(v),
               secondary: Icon(Icons.insights_outlined, color: stoopMute(context)),
-              title: Text('Share anonymous analytics', style: TextStyle(color: stoopCream(context))),
+              title: Text('Stoop device analytics', style: TextStyle(color: stoopCream(context))),
               subtitle: Text(
-                'Coarse device info (platform, app version, GPU tier) to guide '
-                'development. Never your chats or characters. On by default.',
+                'Account-linked install ID, device/app and GPU details to guide '
+                'development. No chats or characters. On by default.',
                 style: TextStyle(color: stoopMute(context), fontSize: 12),
               ),
             ),
