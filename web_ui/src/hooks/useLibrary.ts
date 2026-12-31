@@ -112,6 +112,9 @@ export function useLibrary() {
   const [importing, setImporting] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
+  // A library_changed echo can arrive after a local save has already
+  // reloaded. Keep the current grid usable while refreshing the same query.
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const [gridMin, setGridMinState] = useState<number>(() => {
     try {
@@ -186,14 +189,14 @@ export function useLibrary() {
       if (!cancelled) setError('Could not load groups or folders. Refresh the library and try again.');
     });
     return () => { cancelled = true; };
-  }, [reloadKey]);
+  }, [reloadKey, refreshKey]);
 
   const [searchTerm, setSearchTerm] = useState('');
   // Select all must never act on the previous query during the debounce
   // or when the new folder's results have not arrived yet.
-  const [loadedFilter, setLoadedFilter] = useState<{ term: string; folderId: string | null; scope: SearchScope; reloadKey: number }>();
+  const [loadedFilter, setLoadedFilter] = useState<{ term: string; folderId: string | null; scope: SearchScope; sort: string; reloadKey: number }>();
   const filterPending = loadedFilter?.term !== search.trim() || loadedFilter.folderId !== folderId
-    || loadedFilter.scope !== activeScope || loadedFilter.reloadKey !== reloadKey;
+    || loadedFilter.scope !== activeScope || loadedFilter.sort !== sort || loadedFilter.reloadKey !== reloadKey;
   useEffect(() => {
     const timer = setTimeout(() => setSearchTerm(search), 250);
     return () => clearTimeout(timer);
@@ -213,7 +216,7 @@ export function useLibrary() {
       .then((r) => {
         if (cancelled) return;
         setChars(r);
-        setLoadedFilter({ term, folderId, scope: activeScope, reloadKey });
+        setLoadedFilter({ term, folderId, scope: activeScope, sort, reloadKey });
       })
       .catch((e) => {
         if (!cancelled) setError(e instanceof Error ? e.message : 'Failed to load characters');
@@ -224,14 +227,14 @@ export function useLibrary() {
     return () => {
       cancelled = true;
     };
-  }, [folderId, searchTerm, sort, activeScope, reloadKey]);
+  }, [folderId, searchTerm, sort, activeScope, reloadKey, refreshKey]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const socket = new ChatSocket((e) => {
       if (e.event === 'library_changed') {
         if (timer) clearTimeout(timer);
-        timer = setTimeout(reload, 400);
+        timer = setTimeout(() => setRefreshKey((k) => k + 1), 400);
       } else if (e.event === 'connected') {
         if (timer) clearTimeout(timer);
         reload();
@@ -367,8 +370,8 @@ export function useLibrary() {
     searching,
     gridMin,
     setGridMin,
-    loading: loading || searchTerm.trim() !== search.trim(),
-    selectionPending: loading || filterPending || loadedRoster !== reloadKey,
+    loading: (loading && filterPending) || searchTerm.trim() !== search.trim(),
+    selectionPending: filterPending || loadedRoster !== reloadKey,
     reload,
     error,
     setError,
