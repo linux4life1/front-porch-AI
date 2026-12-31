@@ -101,6 +101,9 @@ class StoryPipelineService extends ChangeNotifier {
   Future<void> rewriteBeat(StoryProject project, int actIndex, int sceneIndex, int beatIndex, {String directive = ''}) =>
       _run.rewriteBeat(project, actIndex, sceneIndex, beatIndex, directive: directive);
 
+  Future<String?> suggestNarration(StoryProject project, int act, int scene, int beat, String source, String note) =>
+      _run.suggestNarration(project, act, scene, beat, source, note);
+
   Future<void> autoWriteScene(StoryProject project, int actIndex, int sceneIndex) => _run.autoWriteScene(project, actIndex, sceneIndex);
 
   Future<void> generateFullAct(StoryProject project, int actIndex) => _run.generateFullAct(project, actIndex);

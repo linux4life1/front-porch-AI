@@ -18,12 +18,14 @@
 
 import '../../../chat/scenario_turn.dart';
 import 'message_speech_ref.dart';
+
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
+import 'package:front_porch_ai/services/story/story.dart' show SlopCheck;
 import 'package:front_porch_ai/services/chat/director/director.dart' show kDirectorQuickBeats;
 import 'package:front_porch_ai/services/chat/scene/scene_backdrop.dart';
 import 'package:front_porch_ai/services/chat/scene/scene_resolver.dart';
@@ -34,6 +36,7 @@ import 'package:front_porch_ai/services/web/facade/chat_realism_read.dart';
 import 'package:front_porch_ai/ui/theme/appearance_options.dart';
 import 'package:front_porch_ai/ui/theme/realism_colors.dart';
 import 'package:front_porch_ai/services/web/streaming/stream_hub.dart';
+
 import 'milestone_wire.dart';
 
 class ChatStateSnapshot {
@@ -70,6 +73,7 @@ class ChatStateSnapshot {
         'position': base + e.key,
         'sender': m.sender,
         'text': m.displayText,
+        if (SlopCheck.isReply(m)) 'checkProse': true,
         'isUser': m.isUser,
         if (m.isBotProse) 'botProse': true,
         if (m.isScenarioProse) 'scenarioProse': true,

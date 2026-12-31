@@ -24,6 +24,7 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/story/story.dart';
 import 'package:front_porch_ai/ui/story_studio/story_studio.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
+import 'package:front_porch_ai/ui/widgets/widgets.dart' show SlopReview;
 
 class StoryBeatCard extends StatelessWidget {
   final StoryProject project;
@@ -35,7 +36,7 @@ class StoryBeatCard extends StatelessWidget {
   final ValueChanged<String> onEditByHand;
   final VoidCallback onWrite;
   final VoidCallback onRewrite;
-  final VoidCallback onRewriteWithNote;
+  final ValueChanged<String> onRewriteWithNote;
 
   const StoryBeatCard({
     super.key,
@@ -58,7 +59,7 @@ class StoryBeatCard extends StatelessWidget {
     final prose = project.prose[StoryProjectShape.beatKey(actIndex, sceneIndex, b)];
     final text = prose?.final_ ?? prose?.draft ?? '';
     final written = project.beatsWritten(actIndex, sceneIndex);
-    final streaming = pipeline.isRunning && text.isEmpty && b == written && pipeline.streamingText.isNotEmpty;
+    final streaming = pipeline.isRunning && text.isEmpty && pipeline.currentStep != 'Slop Check' && b == written && pipeline.streamingText.isNotEmpty;
     final muted = StudioColors.mutedOf(context);
     final fix = prose?.fix;
     return StoryCard(
@@ -87,7 +88,7 @@ class StoryBeatCard extends StatelessWidget {
                 entries: [
                   StoryMenuEntry('Edit text by hand', enabled: text.isNotEmpty, onSelect: () => onEditByHand(text)),
                   StoryMenuEntry(text.isEmpty ? 'Write' : 'Rewrite', enabled: !pipeline.isRunning, onSelect: () => text.isEmpty ? onWrite() : onRewrite()),
-                  StoryMenuEntry('Rewrite with a note…', enabled: !pipeline.isRunning && text.isNotEmpty, onSelect: onRewriteWithNote),
+                  StoryMenuEntry('Rewrite with a note…', enabled: !pipeline.isRunning && text.isNotEmpty, onSelect: () => onRewriteWithNote('')),
                   StoryMenuEntry(
                     'Copy',
                     enabled: text.isNotEmpty,
@@ -111,6 +112,13 @@ class StoryBeatCard extends StatelessWidget {
               ],
             ),
             style: StudioType.prose(context),
+          )
+        else if (text.isNotEmpty && project.slopCheck)
+          SlopReview(
+            text: text,
+            findings: SlopCheck.forBeat(project, actIndex, sceneIndex, b).scan(text),
+            onRewrite: pipeline.isRunning ? null : onRewriteWithNote,
+            onEdit: pipeline.isRunning ? null : () => onEditByHand(text),
           )
         else if (text.isNotEmpty)
           SelectableText(text, style: StudioType.prose(context))

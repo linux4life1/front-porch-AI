@@ -83,6 +83,27 @@ class _StoryWriterPageState extends State<StoryWriterPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: StoryToggleRow(
+                        key: const ValueKey('story-slop-check'),
+                        label: 'Slop Check',
+                        detail: 'Mark familiar English prose and guide future drafts in this story.',
+                        value: project.slopCheck,
+                        onChanged: pipeline.isRunning
+                            ? null
+                            : (on) => _guarded(() async {
+                                setState(() => project.slopCheck = on);
+                                try {
+                                  await _save(project);
+                                } catch (_) {
+                                  project.slopCheck = !on;
+                                  if (mounted) setState(() {});
+                                  rethrow;
+                                }
+                              }),
+                      ),
+                    ),
                     if (beats.isEmpty)
                       StoryEmptyState(
                         title: 'No beats yet',
@@ -104,7 +125,7 @@ class _StoryWriterPageState extends State<StoryWriterPage> {
                           onEditByHand: (text) => _editByHand(project, b, text),
                           onWrite: () => _writeBeat(project, b, pipeline),
                           onRewrite: () => _rewriteBeat(project, b, pipeline),
-                          onRewriteWithNote: () => _rewriteWithNote(project, b, pipeline),
+                          onRewriteWithNote: (initial) => _rewriteWithNote(project, b, pipeline, initial),
                         ),
                         const SizedBox(height: 12),
                       ],
@@ -175,17 +196,32 @@ class _StoryWriterPageState extends State<StoryWriterPage> {
   Future<void> _rewriteBeat(StoryProject project, int b, StoryPipelineService pipeline) =>
       _guarded(() => pipeline.rewriteBeat(project, widget.actIndex, widget.sceneIndex, b));
 
-  Future<void> _rewriteWithNote(StoryProject project, int b, StoryPipelineService pipeline) async {
-    final note = await showStoryRewriteNoteDialog(context, b);
+  Future<void> _rewriteWithNote(StoryProject project, int b, StoryPipelineService pipeline, [String initial = '']) async {
+    final act = widget.actIndex, scene = widget.sceneIndex;
+    final original = project.prose[StoryProjectShape.beatKey(act, scene, b)];
+    final source = original?.final_ ?? original?.draft ?? '';
+    final note = await showStoryRewriteNoteDialog(context, b, initial: initial);
     if (note == null || !mounted) return;
-    await _guarded(() => pipeline.rewriteBeat(project, widget.actIndex, widget.sceneIndex, b, directive: note));
+    if (initial.isEmpty) return _guarded(() => pipeline.rewriteBeat(project, act, scene, b, directive: note));
+    await _guarded(() async {
+      final preview = await pipeline.suggestNarration(project, act, scene, b, source, note);
+      if (!mounted || widget.actIndex != act || widget.sceneIndex != scene || widget.projectId != project.dbId) return;
+      if (preview == null) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No usable suggestion. Your text is unchanged.')));
+        return;
+      }
+      await _editByHand(project, b, preview, source: source);
+    });
   }
 
-  Future<void> _editByHand(StoryProject project, int b, String text) async {
-    final edited = await showStoryEditBeatDialog(context, b, text);
-    if (edited == null || !mounted) return;
+  Future<void> _editByHand(StoryProject project, int b, String text, {String? source}) async {
     final key = StoryProjectShape.beatKey(widget.actIndex, widget.sceneIndex, b);
+    final edited = await showStoryEditBeatDialog(context, b, text, preview: source != null);
+    if (edited == null || !mounted) return;
     final prose = project.prose[key] ?? BeatProse();
+    if (source != null && (source != (prose.final_ ?? prose.draft) || !identical(project, context.read<StoryRepository>().getById(widget.projectId)))) {
+      throw StoryStageException('The passage changed. Open Slop Check again.');
+    }
     prose
       ..final_ = edited
       ..fix = null;

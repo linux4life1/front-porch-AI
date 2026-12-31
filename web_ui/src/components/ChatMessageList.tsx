@@ -18,6 +18,7 @@ import { moodAtmosphereOf, type MoodLook, type MoodPaints } from '../theme/moodA
 } from '../pages/chat/transcriptAutoScroll';
 import { applyTranscriptSpan, revealOlderSpan, revealAroundSpan, revealNewerSpan, revealLatestSpan, shouldShowJumpToLatest, type TranscriptSpan } from '../pages/chat/transcriptWindow';
 import { useFindSurface, markRanges } from './chatSearch';
+import { ChatSlopReview } from './SlopReview';
 import { MessageContent } from './MessageContent';
 import { ChipsRow } from './ChipsRow';
 import { MessageActions, BubbleActions, ReplyActions } from './MessageActions';
@@ -675,6 +676,7 @@ export function ChatMessageList({
           messages={visible}
           onChatImageLoad={onChatImageLoad}
         />
+        <ChatSlopReview key={sessionId} messages={full} hidden={!!streaming || !!genStatus || spanEnd < full.length} />
       </div>
       {streaming && (() => {
         const { prose, thinking } = splitStreamingReasoning(streaming);

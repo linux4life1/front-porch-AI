@@ -66,6 +66,8 @@ class StoryStudioProse {
       final small = project.promptTier == PromptTier.smallLocal;
 
       final script = project.storyFormat == StoryFormat.audioDrama;
+      final slop = project.slopCheck ? SlopCheck.forBeat(project, act, index, beat) : null;
+      final original = project.prose['$key-$beat'];
       String writePrompt(String? previous, String? feedback) =>
           StudioProsePrompts.write(
             project,
@@ -76,6 +78,8 @@ class StoryStudioProse {
             lore: lore,
             settingNow: settingNow,
             directive: directive,
+            original: original?.final_ ?? original?.draft ?? '',
+            guidance: StudioContext.join([slop?.guidance ?? '', if (previous != null) slop?.notes(StoryDialogue.visible(previous)) ?? '']),
             previous: previous,
             feedback: feedback,
           ) +
@@ -139,7 +143,7 @@ class StoryStudioProse {
             }
           }
         }
-        text = await _scrubBanned(project, stage, text);
+        text = await _scrubBanned(project, stage, text, slop);
       }
 
       project.prose['$key-$beat'] = directed
@@ -187,13 +191,13 @@ class StoryStudioProse {
     );
   }
 
-  Future<String> _scrubBanned(StoryProject project, String stage, String text) async {
+  Future<String> _scrubBanned(StoryProject project, String stage, String text, SlopCheck? slop) async {
     final banned = [...project.bannedPhrases, ...project.autoBannedPhrases];
     final found = StoryQuality.analyze(text, bannedPhrases: banned);
     if (found.bannedCount <= _bannedTolerance) return text;
     _ctx.setStatus(stage, 'Freshening worn-out phrases…');
     final call = await _llm.invoke(
-      StudioProsePrompts.bannedFix(prose: text, phrases: found.bannedMatches),
+      StudioProsePrompts.bannedFix(prose: text, phrases: found.bannedMatches, suggestions: slop?.notes(text) ?? ''),
       maxLength: 1536,
       stage: StoryStageParams.editing,
       project: project,

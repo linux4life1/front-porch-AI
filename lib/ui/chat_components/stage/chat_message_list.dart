@@ -20,7 +20,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-
+import 'package:front_porch_ai/ui/widgets/widgets.dart' show ChatSlopReview;
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/chat_components/bubbles/message_bubble.dart';
@@ -107,9 +107,9 @@ class _ChatMessageListState extends State<ChatMessageList> {
   bool _openSettled = false;
   bool _nearTop = false;
   bool _loadingOlder = false;
+  bool _checkProse = false;
   bool _revealQueued = false;
   int _openPins = 0;
-
   bool _stickToLatest = false;
   bool _selfJump = false;
   bool _repinQueued = false;
@@ -133,9 +133,7 @@ class _ChatMessageListState extends State<ChatMessageList> {
   @override
   void initState() {
     super.initState();
-    if (widget.controller == null) {
-      _owned = ScrollController(keepScrollOffset: false);
-    }
+    if (widget.controller == null) _owned = ScrollController(keepScrollOffset: false);
     if (widget.window == null) _ownedWindow = TranscriptWindow();
     _applyWindow();
     _noteGrowth();
@@ -151,6 +149,7 @@ class _ChatMessageListState extends State<ChatMessageList> {
   @override
   void didUpdateWidget(ChatMessageList old) {
     super.didUpdateWidget(old);
+    if (old.sessionId != widget.sessionId) _checkProse = false;
     _applyWindow();
     _noteGrowth();
   }
@@ -176,20 +175,9 @@ class _ChatMessageListState extends State<ChatMessageList> {
     _spanSession = widget.sessionId;
   }
 
-  int get _start {
-    final n = widget.messages.length;
-    if (n == 0) return 0;
-    final start = _window.start;
-    return start < 0 ? 0 : (start > n ? n : start);
-  }
+  int get _start => _window.start.clamp(0, widget.messages.length);
 
-  int get _end {
-    final n = widget.messages.length;
-    final start = _start;
-    final end = _window.end;
-    if (end < start) return start;
-    return end > n ? n : end;
-  }
+  int get _end => _window.end.clamp(_start, widget.messages.length);
 
   void _noteGrowth() {
     final start = _start;
@@ -298,12 +286,14 @@ class _ChatMessageListState extends State<ChatMessageList> {
     _readerScrollIntent = true;
     _stickToLatest = false;
   }
+
   void _syncLatestButton() {
     if (!mounted) return;
     final c = _controller;
     final awayFromTip = c != null && c.hasClients && c.position.hasContentDimensions && c.position.maxScrollExtent - c.offset > 12;
     _showLatest.value = widget.messages.isNotEmpty && (_window.hasNewer(widget.messages.length) || awayFromTip);
   }
+
   void _queueLatestButton() {
     if (_jumpStateQueued) return;
     _jumpStateQueued = true;
@@ -313,6 +303,7 @@ class _ChatMessageListState extends State<ChatMessageList> {
     });
     WidgetsBinding.instance.scheduleFrame();
   }
+
   void _jumpToLatest() {
     _anchors.cancel();
     _readerScrollIntent = false;
@@ -329,6 +320,7 @@ class _ChatMessageListState extends State<ChatMessageList> {
       _syncLatestButton();
     });
   }
+
   void _onMetrics(ScrollMetricsNotification n) {
     if (n.depth != 0) return;
     _queueLatestButton();
@@ -348,6 +340,7 @@ class _ChatMessageListState extends State<ChatMessageList> {
     });
     WidgetsBinding.instance.scheduleFrame();
   }
+
   void _onScroll(ScrollNotification notification) {
     if (notification.depth == 0) _queueLatestButton();
     if (notification is UserScrollNotification && notification.direction != ScrollDirection.idle && notification.depth == 0 && !_selfJump) {
@@ -460,7 +453,6 @@ class _ChatMessageListState extends State<ChatMessageList> {
   }
 
   int get _latestReply => widget.moodLook.bubblesOn ? widget.messages.lastIndexWhere((m) => !m.isUser && m.characterId != '__director__') : -1;
-
   Widget _row(ChatMessage msg, int index) {
     final (senderImage, senderColor) = widget.resolveSpeaker(msg);
     final above = widget.aboveBubble?.call(msg, index);
@@ -487,6 +479,8 @@ class _ChatMessageListState extends State<ChatMessageList> {
           moodFramed: index == _latestReply,
         ),
         ?extra,
+        if (widget.chatService != null && !widget.replyStreaming && index == widget.messages.length - 1)
+          ChatSlopReview(messages: widget.messages, enabled: _checkProse, onChanged: (on) => setState(() => _checkProse = on)),
       ],
     );
     return JumpFlash(

@@ -30,7 +30,7 @@ class StoryQuickProse {
   final StoryPipelineContext _ctx;
   final StoryLlmCaller _llm;
 
-  Future<void> draftAndEdit(StoryProject project, int actIndex, int sceneIndex, int beatIndex) async {
+  Future<void> draftAndEdit(StoryProject project, int actIndex, int sceneIndex, int beatIndex, {String directive = ''}) async {
     _ctx.running = true;
     final sId = '$actIndex-$sceneIndex';
     final bId = '$sId-$beatIndex';
@@ -66,6 +66,9 @@ class StoryQuickProse {
           })
           .join('\n');
 
+      final check = project.slopCheck ? SlopCheck.forBeat(project, actIndex, sceneIndex, beatIndex) : null;
+      final original = project.prose[bId];
+      final source = original?.final_ ?? original?.draft ?? '';
       final drafterPrompt =
           '''${StoryPrompts.drafter(project)}
 
@@ -91,6 +94,9 @@ ${lore.isEmpty ? '' : '\n## Relevant lore\n$lore\n'}
 ${project.style.writingGuide}
 
 ${StudioProsePrompts.bannedBlock(project)}
+${check?.guidance ?? ''}
+${directive.isEmpty ? '' : StudioContext.block('original_beat', source)}
+${StudioContext.block('author_directive', directive)}
 
 ${prevBeatText.isNotEmpty ? '## Previous Beat Text (continue from here)\n$prevBeatText' : '## This is the FIRST beat of the scene.'}
 
@@ -110,7 +116,8 @@ Write the prose now. Return ONLY the prose text, no commentary.''';
       ).trim();
 
       final prose = StoryDialogue.decode(draft, project.cast);
-      project.prose[bId] = prose;
+      if ((prose.draft ?? '').trim().isEmpty) throw StoryStageException('The drafter returned no prose. Try again.');
+      if (original == null) project.prose[bId] = prose;
       _ctx.notify();
 
       _ctx.setStatus('Editor', 'Polishing beat ${beatIndex + 1}...');
@@ -124,6 +131,8 @@ Beat: ${beat.description}
 Previous beat text: ${prevBeatText.isNotEmpty ? prevBeatText.substring(0, (prevBeatText.length).clamp(0, 500)) : 'Start of scene'}
 ${nextBeat != null ? 'Next beat plan: ${nextBeat.description}' : 'This is the final beat.'}
 
+${StudioContext.block('editor_suggestions', check?.notes(prose.draft!) ?? '')}
+${StudioContext.block('author_directive', directive)}
 ## Draft to Polish:
 $draft
 
@@ -140,9 +149,11 @@ Return ONLY the polished prose text.''';
         ),
       ).trim();
       final polished = StoryDialogue.decode(edited, project.cast);
+      if ((polished.draft ?? '').trim().isEmpty) throw StoryStageException('The editor returned no prose. Try again.');
       prose.final_ = polished.draft;
       prose.dialogue = {...prose.dialogue, ...polished.dialogue};
 
+      project.prose[bId] = prose;
       await _ctx.repository.saveProject(project);
       _ctx.setStatus('Editor', 'Beat ${beatIndex + 1} complete!');
     } catch (e) {

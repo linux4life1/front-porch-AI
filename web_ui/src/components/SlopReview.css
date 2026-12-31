@@ -1,0 +1,29 @@
+/* Copyright (C) 2026 Front Porch AI — SPDX-License-Identifier: AGPL-3.0-or-later */
+.slop-mark {
+  text-decoration: underline wavy var(--studio-honey);
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 1px;
+}
+.slop-review {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--studio-ink);
+  overflow-wrap: anywhere;
+}
+.slop-list {
+  padding: 4px 12px;
+  background: var(--studio-raise);
+  border-inline-start: 2px solid var(--studio-honey);
+}
+.slop-list > div { padding: 6px 0; }
+.slop-hint { font-size: 12.5px; color: var(--studio-muted); }
+.slop-chat > button {
+  color: var(--studio-amber);
+  background: transparent;
+  border: 0;
+  padding: 10px 12px;
+  font-weight: 600;
+  cursor: pointer;
+}

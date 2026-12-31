@@ -242,6 +242,8 @@ PASS when the beats are sound; note small suggestions without failing. FAIL only
     String lore = '',
     String settingNow = '',
     String directive = '',
+    String original = '',
+    String guidance = '',
     String? feedback,
     String? previous,
   }) {
@@ -269,6 +271,8 @@ PASS when the beats are sound; note small suggestions without failing. FAIL only
       StudioContext.continuity(p, act, index, cast: scene.castNames),
       StudioContext.block('relevant_lore', lore),
       bannedBlock(p),
+      StudioContext.block('narration_guidance', guidance),
+      if (directive.isNotEmpty) StudioContext.block('original_beat', original),
       StudioContext.block('author_directive', directive),
       StudioContext.block(
         'previous_prose',
@@ -364,7 +368,7 @@ Do NOT fail for taste: word choice, rhythm you would have done differently, or a
       'You are a surgical editor. Replace the worn-out phrases in the '
       'passage with fresh wording.';
 
-  static String bannedFix({required String prose, required List<String> phrases}) => StudioContext.join([
+  static String bannedFix({required String prose, required List<String> phrases, String suggestions = ''}) => StudioContext.join([
     bannedFixRole,
     StudioContext.block('edit_rules', '''
 - For each listed phrase that appears, rewrite just the clause around it so the phrase is gone and the meaning stays.
@@ -372,6 +376,18 @@ Do NOT fail for taste: word choice, rhythm you would have done differently, or a
 - Quote <find> exactly as written.'''),
     StudioContext.block('passage', prose),
     StudioContext.block('phrases', phrases.map((s) => '- $s').join('\n')),
+    StudioContext.block('editor_suggestions', suggestions),
+    _editFormat,
+  ]);
+
+  static String suggestNarration(String prose, String note) => StudioContext.join([
+    patchRole,
+    StudioContext.block('edit_rules', '''
+- Edit only the marked narration. Keep all dialogue, speaker labels, events and voice unchanged.
+- For each suggestion, quote a unique short span of narration containing the marked words in <find>, including enough context to identify a repeated word. Never include a spoken quote or a speaker label.
+- Supply a concrete substitute in <replace>. Keep each edit on one line. Do not add dialogue, markup or new events.'''),
+    StudioContext.block('passage', prose),
+    StudioContext.block('suggestions', note),
     _editFormat,
   ]);
 

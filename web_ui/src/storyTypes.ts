@@ -311,6 +311,7 @@ export interface StoryProject {
   /** Set while New Story is unfinished (the step to resume at); null/absent once done. */
   setup_step?: number | null;
   review_enabled?: boolean;
+  slop_check?: boolean;
   lenses_enabled?: boolean;
   sequences?: StorySequence[];
   relationships?: StoryRelationship[];
