@@ -3,15 +3,43 @@
 
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 
 import '../tts/zonos_reference.dart';
 
+// Zonos returns independent utterances with padding at both ends. Keep
+// consonant attack and decay, but do not stack two long quiet tails.
+// Only incremental playback uses this. Audiobook exports are unchanged.
+Stream<Uint8List> trimReadingEdges(Stream<Uint8List> input, int rate) async* {
+  final bytes = BytesBuilder(copy: false);
+  await for (final chunk in input) {
+    bytes.add(chunk);
+  }
+  final pcm = bytes.takeBytes();
+  final samples = Int16List.sublistView(pcm);
+  var peak = 0;
+  for (final sample in samples) {
+    peak = math.max(peak, sample.abs());
+  }
+  final gate = math.max(2, peak ~/ 100);
+  final first = samples.indexWhere((v) => v.abs() >= gate);
+  if (first < 0) {
+    yield pcm;
+    return;
+  }
+  final last = samples.lastIndexWhere((v) => v.abs() >= gate);
+  final start = math.max(0, first - rate * 30 ~/ 1000);
+  final end = math.min(samples.length, last + 1 + rate * 65 ~/ 1000);
+  yield Uint8List.sublistView(pcm, 2 * start, 2 * end);
+}
+
 typedef StoryCue = ({int ms, int start, int end});
 
 class StoryAudio {
-  StoryAudio(this.file, this.cues);
+  StoryAudio(this.file, this.cues, {this.next});
+  final int? next;
   final File file;
   final List<StoryCue> cues;
 
@@ -69,8 +97,26 @@ class _Envelope {
     int weight(RegExpMatch word) => 2 + (word.end - word.start).clamp(1, 12);
     final total = words.fold<int>(0, (sum, w) => sum + weight(w));
     int done = 0;
+    var previous = -1;
     for (final word in words) {
-      yield (ms: baseMs + voiced[done * voiced.length ~/ total] * 10, start: offset + word.start, end: offset + word.end);
+      final estimate = done * voiced.length ~/ total;
+      var index = estimate;
+      // Use a nearby onset after a measurable pause when available.
+      // Stay within half a word to avoid borrowing the next word's onset.
+      final radius = math.min(10, voiced.length ~/ (words.length * 2));
+      for (var d = 0; d <= radius && done != 0; d++) {
+        final early = estimate - d, late = estimate + d;
+        if (early > previous && early > 0 && voiced[early] - voiced[early - 1] >= 5) {
+          index = early;
+          break;
+        }
+        if (late > previous && late > 0 && late < voiced.length && voiced[late] - voiced[late - 1] >= 5) {
+          index = late;
+          break;
+        }
+      }
+      previous = math.max(previous, index);
+      yield (ms: baseMs + voiced[previous] * 10, start: offset + word.start, end: offset + word.end);
       done += weight(word);
     }
   }

@@ -19,7 +19,10 @@
 }
 .slop-list > div { padding: 6px 0; }
 .slop-hint { font-size: 12.5px; color: var(--studio-muted); }
+.slop-chat { margin-top: 8px; white-space: normal; }
 .slop-chat > button {
+  float: right;
+  font-size: 18px;
   color: var(--studio-amber);
   background: transparent;
   border: 0;
@@ -42,3 +45,17 @@
 }
 .slop-reroll button:hover { background: var(--studio-bg); }
 .slop-reroll button:disabled { cursor: wait; color: var(--studio-muted); }
+
+.chat-messages .slop-mark {
+  display: inline;
+  padding: 0;
+  margin: 0;
+  background: var(--studio-amber);
+  color: var(--studio-amber-ink);
+  border: 0;
+  font: inherit;
+  white-space: inherit;
+  cursor: pointer;
+  text-decoration: underline wavy currentColor;
+  text-underline-offset: 0.07em;
+}

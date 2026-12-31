@@ -126,6 +126,7 @@ class SettingsSnapshot {
         'nsfwCooldownDefault': _storage.realismSettings.nsfwCooldownDefault,
         'needsSimDefault': _storage.realismSettings.needsSimDefault,
         'timeSkipBridgeEnabled': _storage.realismSettings.timeSkipBridgeEnabled,
+        'chatSlopCheck': _storage.realismSettings.chatSlopCheck,
         'passageOfTimeDefault': _storage.realismSettings.passageOfTimeDefault,
         'standaloneClockEnabled':
             _storage.realismSettings.standaloneClockEnabled,

@@ -7,8 +7,10 @@ import type { StoryProject } from '../storyTypes';
 import { splitParagraphs } from '../pages/story/paragraphs';
 import type { Message } from './chatTypes';
 import './SlopReview.css';
+import { MessageContent } from './MessageContent';
+import type { FindSurface } from './chatSearch';
 
-interface Finding {
+export interface Finding {
   start: number;
   end: number;
   label: string;
@@ -135,27 +137,75 @@ export function SlopReview({ input, speaker, onEdit, onRewrite, running, actions
   );
 }
 
-export function ChatSlopReview({ messages, onClose, onApplied, onReady }: {
-  messages: Message[]; onClose: () => void; onApplied?: () => void; onReady?: () => void;
+// Keep one host scan in flight. Faster token updates coalesce, while a
+// growing reply can keep its marks as long as the checked prefix is intact.
+function useChatFindings(input: CheckInput) {
+  const history = JSON.stringify([input.history, input.names]);
+  const [result, setResult] = useState<{ text: string; history: string; findings?: Finding[] }>();
+  const latest = useRef(input);
+  const schedule = useRef<() => void>(() => {});
+  useEffect(() => {
+    let active = true;
+    let timer: number | undefined;
+    let busy = false;
+    let checked: string | undefined;
+    const scan = async () => {
+      timer = undefined;
+      const request = latest.current;
+      busy = true;
+      checked = request.text;
+      try {
+        const { findings } = await api.post<{ findings: Finding[] }>('/api/stories/slop-check', request);
+        if (active) setResult({ text: request.text, history, findings });
+      } catch {
+        if (active) setResult({ text: request.text, history });
+      } finally {
+        busy = false;
+        if (active) schedule.current();
+      }
+    };
+    schedule.current = () => {
+      if (!busy && timer === undefined && checked !== latest.current.text) {
+        timer = window.setTimeout(() => void scan(), checked === undefined ? 0 : 160);
+      }
+    };
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [history]);
+  useEffect(() => {
+    latest.current = input;
+    schedule.current();
+  }, [input]);
+  const valid = result && history === result.history && input.text.startsWith(result.text);
+  return { failure: valid && !result.findings, findings: valid ? result.findings ?? [] : [] };
+}
+
+export function ChatSlopReview({ input, reply, onApplied, plainProse, find }: {
+  input: CheckInput; reply?: Message; onApplied?: () => void; plainProse?: boolean; find?: FindSurface | null;
 }) {
-  let index = messages.length - 1;
-  while (index >= 0 && !messages[index].checkProse) index--;
-  if (index < 0) return null;
-  return (
-    <div className="slop-chat">
-      <button type="button" onClick={onClose}>
-        <span aria-hidden="true">⌃</span> Hide Slop Check
-      </button>
-      <ReplyFindings key={JSON.stringify([messages[index].speechRef, messages[index].text])}
-        reply={messages[index]} input={replyCheckInput(messages, index)} onApplied={onApplied} onReady={onReady} />
-    </div>
-  );
+  const { findings, failure } = useChatFindings(input);
+  const [selected, select] = useState<Finding>();
+  const current = findings.find(f => f.start === selected?.start && f.end === selected.end);
+  return <>
+    <MessageContent text={input.text} plainProse={plainProse} msgIndex={reply?.index} find={find}
+      findings={findings} onFinding={f => select(current === f ? undefined : f)} />
+    {failure && <div role="status" className="slop-hint">Slop Check unavailable.</div>}
+    {current && <div className="slop-chat">
+      <button type="button" aria-label="Close review" title="Close review" onClick={() => select(undefined)}>×</button>
+      {reply && <div>Latest reply · {reply.sender}</div>}
+      <div className="slop-review"><div className="slop-list"><div>
+        <strong>{current.label}</strong> “{input.text.slice(current.start, current.end)}”
+        <div className="slop-hint">{current.advice}</div>
+        {reply && <ReplyFindings key={JSON.stringify([reply.speechRef, current.start, input.text])}
+          reply={reply} input={input} onApplied={onApplied} finding={current} />}
+      </div></div></div>
+    </div>}
+  </>;
 }
 
 interface Preview { id: string; replacement: string }
 
-function ReplyFindings({ input, reply, onApplied, onReady }: {
-  input: CheckInput; reply: Message; onApplied?: () => void; onReady?: () => void;
+function ReplyFindings({ input, reply, onApplied, finding }: {
+  input: CheckInput; reply: Message; onApplied?: () => void; finding: Finding;
 }) {
   const [selected, setSelected] = useState<number>();
   const [preview, setPreview] = useState<Preview>();
@@ -217,5 +267,5 @@ function ReplyFindings({ input, reply, onApplied, onReady }: {
       </div>
     );
   };
-  return <SlopReview input={input} speaker={reply.sender} actions={actions} onReady={onReady} />;
+  return actions(finding);
 }

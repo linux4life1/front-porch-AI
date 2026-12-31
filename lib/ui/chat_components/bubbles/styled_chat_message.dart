@@ -123,12 +123,14 @@ class _StyledChatMessageState extends State<StyledChatMessage> {
   TextStyle? _dialogueStyle;
   TextStyle? _actionStyle;
   TextStyle? _rootStyle;
+  late Color _bubble;
 
   List<({int start, int end, String matchText, StyledTokenType type})> _tokensFor(String segment) =>
       _tokenCache.putIfAbsent(segment, () => tokenizeChat(segment).toList());
 
   void _refreshStyles(StorageService storageService) {
     final character = widget.character;
+    _bubble = storageService.uiSettings.getAiBubbleColor(character, themePreset: widget.themePreset, themeOverrides: widget.themeOverrides);
     final fontFamily = storageService.uiSettings.getChatFontFamily(character, themePreset: widget.themePreset, themeOverrides: widget.themeOverrides);
     final textColor = widget.isUser
         ? storageService.uiSettings.getUserTextColor(character, themePreset: widget.themePreset, themeOverrides: widget.themeOverrides)
@@ -235,7 +237,7 @@ class _StyledChatMessageState extends State<StyledChatMessage> {
     }
 
     return Text.rich(
-      TextSpan(style: _rootStyle, children: spans),
+      TextSpan(style: _rootStyle, children: SlopMarks.decorate(context, spans, segmentOffset, _bubble)),
       textScaler: readingScaler,
     );
   }

@@ -2,12 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 import 'package:provider/provider.dart';
 import 'package:front_porch_ai/services/services.dart' show ChatService, ChatServiceMessageOps, SlopPreview, SlopRerollError;
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/story/story.dart';
 import 'package:front_porch_ai/ui/story_studio/story_studio.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
+import 'package:front_porch_ai/ui/theme/accent_fit.dart' show contrastRatio;
 
 class SlopReview extends StatelessWidget {
   const SlopReview({super.key, required this.text, required this.findings, this.onRewrite, this.onEdit, this.speaker, this.actions});
@@ -106,34 +108,120 @@ class SlopReview extends StatelessWidget {
   }
 }
 
-/// Chat Management owns the switch so a new row or swipe cannot reset it.
-/// Only inspect the active, visible versions of this speaker's replies.
-class ChatSlopReview extends StatelessWidget {
-  const ChatSlopReview({super.key, required this.messages, required this.onClose});
+/// The text renderer uses the original UTF-16 offsets, even when a finding
+/// crosses a search highlight or roleplay style boundary.
+class SlopMarks extends InheritedWidget {
+  const SlopMarks({super.key, required super.child, required this.findings, required this.tap});
+  final List<SlopFinding> findings;
+  final GestureRecognizer Function(SlopFinding) tap;
+
+  @override
+  bool updateShouldNotify(SlopMarks oldWidget) => true;
+
+  static (Color, Color) colors(BuildContext context, Color bubble) {
+    final accent = StudioColors.amberOf(context);
+    final ink = StudioColors.amberInkOf(context);
+    if (contrastRatio(accent, bubble) >= 3 && contrastRatio(accent, ink) >= 4.5) return (accent, ink);
+    final bg = StudioColors.bgOf(context);
+    final text = StudioColors.inkOf(context);
+    return contrastRatio(bg, bubble) > contrastRatio(text, bubble) ? (bg, text) : (text, bg);
+  }
+
+  static List<TextSpan> decorate(BuildContext context, List<TextSpan> spans, int offset, Color bubble) {
+    final marks = context.dependOnInheritedWidgetOfExactType<SlopMarks>();
+    if (marks == null || marks.findings.isEmpty) return spans;
+    final (fill, ink) = colors(context, bubble);
+    final out = <TextSpan>[];
+    for (final span in spans) {
+      final text = span.text!;
+      var pos = 0;
+      for (final f in marks.findings) {
+        if (f.end <= offset || f.start >= offset + text.length) continue;
+        final start = (f.start - offset).clamp(pos, text.length);
+        final end = (f.end - offset).clamp(start, text.length);
+        if (start > pos) out.add(TextSpan(text: text.substring(pos, start), style: span.style));
+        out.add(
+          TextSpan(
+            text: text.substring(start, end),
+            recognizer: marks.tap(f),
+            style: (span.style ?? const TextStyle()).copyWith(
+              decoration: TextDecoration.underline,
+              decorationStyle: TextDecorationStyle.wavy,
+              backgroundColor: fill,
+              color: ink,
+              decorationColor: ink,
+            ),
+          ),
+        );
+        pos = end;
+      }
+      if (pos < text.length) out.add(TextSpan(text: text.substring(pos), style: span.style));
+      offset += text.length;
+    }
+    return out;
+  }
+}
+
+class ChatSlopReview extends StatefulWidget {
+  const ChatSlopReview({super.key, required this.messages, required this.streaming, required this.child});
   final List<ChatMessage> messages;
-  final VoidCallback onClose;
+  final bool streaming;
+  final Widget child;
+  @override
+  State<ChatSlopReview> createState() => _ChatSlopReviewState();
+}
+
+class _ChatSlopReviewState extends State<ChatSlopReview> {
+  final _taps = <int, TapGestureRecognizer>{};
+  (ChatMessage, int, int, int, String)? _selection;
+
+  @override
+  void dispose() {
+    for (final tap in _taps.values) {
+      tap.dispose();
+    }
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final messages = widget.messages;
     final index = messages.lastIndexWhere(SlopCheck.isReply);
-    if (index < 0) return const SizedBox.shrink();
+    if (index < 0) return widget.child;
     final reply = messages[index];
+    final findings = SlopCheck.forReply(messages, index);
+    (ChatMessage, int, int, int, String) identity(SlopFinding f) =>
+        (reply, reply.swipeIndex, reply.editRevision, f.start, reply.displayText.substring(f.start, f.end));
+    final selected = findings.where((f) => _selection == identity(f)).firstOrNull;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextButton.icon(onPressed: onClose, icon: const Icon(Icons.expand_less, size: 16), label: const Text('Hide Slop Check')),
-        _ReplyFindings(
-          key: ValueKey((reply, reply.swipeIndex, reply.editRevision, reply.displayText)),
-          reply: reply,
-          findings: SlopCheck.forReply(messages, index),
+        SlopMarks(
+          findings: findings,
+          tap: (finding) {
+            final key = identity(finding);
+            return _taps.putIfAbsent(finding.start, TapGestureRecognizer.new)..onTap = () => setState(() => _selection = _selection == key ? null : key);
+          },
+          child: widget.child,
         ),
+        if (selected != null)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _ReplyFindings(key: ValueKey((_selection, reply.displayText)), reply: reply, findings: [selected], streaming: widget.streaming),
+              ),
+              IconButton(tooltip: 'Close review', onPressed: () => setState(() => _selection = null), icon: const Icon(Icons.close)),
+            ],
+          ),
       ],
     );
   }
 }
 
 class _ReplyFindings extends StatefulWidget {
-  const _ReplyFindings({super.key, required this.reply, required this.findings});
+  const _ReplyFindings({super.key, required this.reply, required this.findings, required this.streaming});
+  final bool streaming;
   final ChatMessage reply;
   final List<SlopFinding> findings;
 
@@ -225,5 +313,6 @@ class _ReplyFindingsState extends State<_ReplyFindings> {
   }
 
   @override
-  Widget build(BuildContext context) => SlopReview(text: widget.reply.displayText, findings: widget.findings, speaker: widget.reply.sender, actions: _actions);
+  Widget build(BuildContext context) =>
+      SlopReview(text: widget.reply.displayText, findings: widget.findings, speaker: widget.reply.sender, actions: widget.streaming ? null : _actions);
 }

@@ -4,11 +4,19 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:front_porch_ai/services/storage_service.dart';
+import 'package:front_porch_ai/ui/chat_components/bubbles/styled_chat_message.dart';
+import 'package:front_porch_ai/ui/settings/tabs/porch_life_groups.dart';
 import 'package:front_porch_ai/services/chat/doors/edits/slop_reroll.dart';
 import 'package:front_porch_ai/services/story/story.dart';
 import 'package:front_porch_ai/services/web/routes/story_studio_routes.dart';
 import 'package:front_porch_ai/ui/pages/chat_page.input_actions.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
+import 'package:front_porch_ai/ui/theme/accent_fit.dart' show contrastRatio;
+import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 import 'package:shelf/shelf.dart' as shelf;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/models/models.dart';
@@ -174,28 +182,35 @@ void main() {
             {'is_dream': true},
           ],
       ];
-      // The menu remains usable during a turn. The transcript waits for
-      // generation to finish before displaying findings.
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = StorageService();
+      storage.realismSettings
+        ..initializeBase(prefs, storage.notifyListeners)
+        ..load();
       final chat = FakeChatService(isGenerating: true);
       addTearDown(chat.dispose);
-      var enabled = false;
+      addTearDown(storage.dispose);
+      var streaming = true;
       Future<void> show() async {
         await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: StatefulBuilder(
-                builder: (context, redraw) => Column(
-                  children: [
-                    ChatManagementMenu(
-                      chatService: chat,
-                      onImport: () {},
-                      onExport: () {},
-                      onConvertToGroup: () {},
-                      checkingProse: enabled,
-                      onToggleSlopCheck: () => redraw(() => enabled = !enabled),
-                    ),
-                    if (enabled) ChatSlopReview(messages: messages, onClose: () => redraw(() => enabled = false)),
-                  ],
+          ChangeNotifierProvider.value(
+            value: storage,
+            child: MaterialApp(
+              home: Scaffold(
+                body: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      ChatManagementMenu(chatService: chat, onImport: () {}, onExport: () {}, onConvertToGroup: () {}),
+                      PorchLifeWritingGroup(storage: storage),
+                      if (storage.realismSettings.chatSlopCheck)
+                        ChatSlopReview(
+                          messages: messages,
+                          streaming: streaming,
+                          child: StyledChatMessage(text: tip.displayText, isUser: false),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -203,37 +218,60 @@ void main() {
         );
       }
 
+      List<TextSpan> marked() => tester
+          .widgetList<Text>(find.descendant(of: find.byType(StyledChatMessage), matching: find.byType(Text)))
+          .expand((t) => (t.textSpan as TextSpan?)?.children ?? const <InlineSpan>[])
+          .whereType<TextSpan>()
+          .where((s) => s.style?.decorationStyle == TextDecorationStyle.wavy)
+          .toList();
       await show();
-      expect(find.text('Latest reply · Mara'), findsNothing);
-      expect(find.text('Slop Check'), findsNothing);
+      expect(storage.realismSettings.chatSlopCheck, isFalse);
       await tester.tap(find.byTooltip('Chat Management'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Slop Check'));
+      expect(find.text('Slop Check'), findsOneWidget, reason: 'The persistent switch belongs only in Porch Life');
+      Navigator.of(tester.element(find.byType(ChatManagementMenu))).pop();
       await tester.pumpAndSettle();
-      expect(find.text('No familiar patterns found.'), findsOneWidget);
+      await tester.tap(find.byType(Switch).first);
+      await tester.pumpAndSettle();
+      storage.realismSettings.load();
+      expect(storage.realismSettings.chatSlopCheck, isTrue);
       tip.text += ' *She smirks.*';
       await show();
-      expect(find.text('No familiar patterns found.'), findsOneWidget);
+      expect(marked(), isEmpty);
       tip.text += ' *She smirked again.*';
       await show();
+      expect(marked(), isNotEmpty);
+      (marked().first.recognizer! as TapGestureRecognizer).onTap!();
+      await tester.pump();
       expect(find.textContaining('Repeated gesture', findRichText: true), findsOneWidget);
+      expect(find.text('Reroll phrase'), findsNothing);
+      streaming = false;
+      await show();
+      expect(find.text('Reroll phrase'), findsOneWidget);
       tip.swipes.add('*She stops.*');
       tip.swipeIndex = 1;
       await show();
-      expect(find.text('No familiar patterns found.'), findsOneWidget);
+      expect(marked(), isEmpty);
       tip.swipeIndex = 0;
       messages.removeAt(0);
       await show();
-      expect(find.text('No familiar patterns found.'), findsOneWidget);
+      expect(marked(), isEmpty);
       tip.text = 'Only time would tell.';
       await show();
-      expect(find.textContaining('Stock transition', findRichText: true), findsOneWidget);
+      final context = tester.element(find.byType(StyledChatMessage));
+      final bubble = StudioColors.amberOf(context);
+      final (fill, ink) = SlopMarks.colors(context, bubble);
+      expect(contrastRatio(fill, bubble), greaterThanOrEqualTo(3));
+      expect(contrastRatio(fill, ink), greaterThanOrEqualTo(4.5));
+      expect(marked().single.style!.backgroundColor, isNotNull);
+      expect(marked().single.style!.color, isNot(marked().single.style!.backgroundColor));
+      expect(marked().single.text, 'Only time would tell');
       expect(tip.text, 'Only time would tell.');
       messages.remove(tip);
       await show();
-      expect(find.text('No familiar patterns found.'), findsOneWidget);
-      await tester.tap(find.text('Hide Slop Check'));
-      await tester.pumpAndSettle();
+      expect(marked(), isEmpty);
+      await storage.realismSettings.setChatSlopCheck(false);
+      await show();
       expect(find.byType(ChatSlopReview), findsNothing);
       expect(find.byTooltip('Chat Management'), findsOneWidget);
     });

@@ -48,10 +48,7 @@ class PorchLifeMemoryGroup extends StatelessWidget {
     final memory = storage.memorySettings;
     final timeOn = realism.passageOfTimeDefault;
     final journalOn = memory.journalEnabled;
-    final objectivesOn = realism.objectivesEnabled;
     final pocketsOn = realism.pocketsEnabled;
-    final growthOn = memory.characterEvolutionEnabled;
-    final boonsBogiesOn = growthOn && memory.boonsBogiesEnabled;
 
     return FeatureGroupCard(
       title: 'Memory & Heart',
@@ -194,6 +191,44 @@ class PorchLifeMemoryGroup extends StatelessWidget {
             ),
           ],
         ),
+      ],
+    );
+  }
+}
+
+class PorchLifeGrowthGroup extends StatelessWidget {
+  const PorchLifeGrowthGroup({
+    super.key,
+    required this.storage,
+    required this.expandDetailsSignal,
+    required this.forceExpandVersion,
+    required this.highlightedId,
+    required this.rowKeyFor,
+    required this.onJumpTo,
+  });
+
+  final StorageService storage;
+  final ExpandSignal? expandDetailsSignal;
+  final int forceExpandVersion;
+  final String? highlightedId;
+  final Key Function(String id) rowKeyFor;
+  final ValueChanged<String> onJumpTo;
+
+  @override
+  Widget build(BuildContext context) {
+    final realism = storage.realismSettings;
+    final memory = storage.memorySettings;
+    final timeOn = realism.passageOfTimeDefault;
+    final journalOn = memory.journalEnabled;
+    final objectivesOn = realism.objectivesEnabled;
+    final growthOn = memory.characterEvolutionEnabled;
+    final boonsBogiesOn = growthOn && memory.boonsBogiesEnabled;
+    return FeatureGroupCard(
+      title: 'Growth & Goals',
+      subtitle: 'how characters change',
+      accentTint: AppColors.journalAccentOf(context),
+      forceExpandVersion: forceExpandVersion,
+      rows: [
         FeatureTreeNode(
           active: growthOn,
           parent: FeatureRow(

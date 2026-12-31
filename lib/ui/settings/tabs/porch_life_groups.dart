@@ -164,6 +164,32 @@ class PorchLifeTimeGroup extends StatelessWidget {
   }
 }
 
+class PorchLifeWritingGroup extends StatelessWidget {
+  const PorchLifeWritingGroup({super.key, required this.storage, this.expandDetailsSignal});
+  final StorageService storage;
+  final ExpandSignal? expandDetailsSignal;
+
+  @override
+  Widget build(BuildContext context) => FeatureGroupCard(
+    title: 'Writing',
+    subtitle: 'chat replies',
+    accentTint: AppColors.porchHoneyOf(context),
+    rows: [
+      FeatureRow(
+        icon: Icons.spellcheck,
+        label: 'Slop Check',
+        subtitle: 'Highlight stock phrases and repetition as the latest reply streams in.',
+        need: FeatureNeed.alone,
+        expandDetailsSignal: expandDetailsSignal,
+        blurb:
+            'Tap a highlight to review the phrase. Once the reply finishes, you can preview a replacement. Checks run locally in individual and group chats.',
+        value: storage.realismSettings.chatSlopCheck,
+        onChanged: storage.realismSettings.setChatSlopCheck,
+      ),
+    ],
+  );
+}
+
 class PorchLifePresenceGroup extends StatelessWidget {
   const PorchLifePresenceGroup({super.key, required this.storage, required this.expandDetailsSignal});
 

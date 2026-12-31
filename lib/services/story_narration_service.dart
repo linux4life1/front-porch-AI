@@ -65,12 +65,17 @@ class StoryNarrationService {
     );
   }
 
-  static List<StoryVoiceSegment> parseVoiceSegments(String text, List<StoryCastMember> cast, {Map<int, StoryDialogue> directions = const {}}) {
+  static List<StoryVoiceSegment> parseVoiceSegments(
+    String text,
+    List<StoryCastMember> cast, {
+    Map<int, StoryDialogue> directions = const {},
+    bool splitQuotes = false,
+  }) {
     final script = parseScriptSegments(text, cast, directions: directions);
     if (script != null) return script;
     final names = cast.expand((c) => [c.name.trim(), c.name.trim().split(RegExp(r'\s+')).first]).where((name) => name.isNotEmpty).toSet().toList()
       ..sort((a, b) => b.length.compareTo(a.length));
-    if (names.isEmpty) return [_line(text, 0)];
+    if (names.isEmpty && !splitQuotes) return [_line(text, 0)];
     final name = '(${names.map(RegExp.escape).join('|')})';
     const verb =
         r'(?:said|says|asked|asks|answered|replied|replies|whispered|whispers|shouted|cried|murmured|muttered|called|yelled|added|sighed|laughed|warned|insisted|continued|exclaimed)';
@@ -83,7 +88,7 @@ class StoryNarrationService {
       final intro = text.substring(last, quote.start);
       if (intro.trim().isNotEmpty) segments.add(_line(intro, last));
       final next = text.substring(quote.end, (quote.end + 160).clamp(0, text.length));
-      final match = after.firstMatch(next) ?? before.firstMatch(intro);
+      final match = names.isEmpty ? null : after.firstMatch(next) ?? before.firstMatch(intro);
       final cue = directions[quote.start];
       final exact = cue == null ? null : cast.where((c) => c.name == cue.speaker && c.name.isNotEmpty);
       final who = exact != null
@@ -145,12 +150,47 @@ class StoryNarrationService {
         .join('\n\n');
   }
 
+  // Parse the whole scene first. A cut inside dialogue must keep the
+  // attribution (which may follow the closing quote) and delivery style.
+  static Iterable<StoryVoiceSegment> readingClips(List<StoryVoiceSegment> parts, int from) sync* {
+    final boundary = RegExp(r'(?:[.!?…。！？]+[”"’)]*(?=\s|$)|\n+)');
+    for (final part in parts) {
+      final text = part.text;
+      var start = (from - part.offset).clamp(0, text.length);
+      while (start < text.length) {
+        final limit = (start + 180).clamp(0, text.length);
+        var end = limit;
+        final match = boundary.firstMatch(text.substring(start, (limit + 1).clamp(0, text.length)));
+        if (match != null) {
+          end = start + match.end;
+        } else if (end < text.length) {
+          final space = text.lastIndexOf(RegExp(r'\s'), end);
+          if (space > start) end = space;
+          if (text.codeUnitAt(end) >> 10 == 0x37) end--;
+        }
+        final raw = text.substring(start, end);
+        if (raw.trim().isNotEmpty) {
+          yield StoryVoiceSegment(
+            text: raw.trim(),
+            offset: part.offset + start + raw.length - raw.trimLeft().length,
+            voiceKey: part.voiceKey,
+            dialogue: part.dialogue,
+            characterName: part.characterName,
+            style: part.style,
+          );
+        }
+        start = end;
+      }
+    }
+  }
+
   static Future<StoryAudio?> render(
     String text,
     List<StoryCastMember> cast,
     TtsService tts, {
     bool Function()? isCancelled,
     int from = 0,
+    bool incremental = false,
     Map<int, StoryDialogue> directions = const {},
   }) async {
     if (text.trim().isEmpty) return null;
@@ -164,7 +204,19 @@ class StoryNarrationService {
       }
       return StoryAudio(file, const []);
     }
-    final parts = parseVoiceSegments(text, cast, directions: directions);
+    final parts = parseVoiceSegments(text, cast, directions: directions, splitQuotes: incremental);
+    if (incremental) {
+      final settings = tts.castSettings;
+      final clips = readingClips(
+        parts,
+        from,
+      ).where((part) => tts.audible(part.spokenText(quotedOnly: settings.ttsNarrateQuotedOnly, mode: settings.speechMode))).iterator;
+      if (!clips.moveNext()) return null;
+      final first = clips.current;
+      final next = clips.moveNext() ? clips.current.offset : null;
+      final audio = await synthesize([first], tts, current: current, timed: true, trimEdges: true);
+      return audio == null ? null : StoryAudio(audio.file, audio.cues, next: next);
+    }
     return synthesize(
       [
         for (final part in parts)
@@ -192,6 +244,7 @@ class StoryNarrationService {
     TtsService tts, {
     required bool Function() current,
     required bool timed,
+    bool trimEdges = false,
     void Function(int)? progress,
   }) async {
     final engine = tts.castSettings.ttsEngine;
@@ -212,7 +265,7 @@ class StoryNarrationService {
             final stream = tts.streamZonos(spoken, voiceKey: part.voiceKey, rate: rate, isCurrent: current);
             final settings = tts.castSettings;
             final whisper = part.style == 'whisper' && settings.speechMode != SpeechMode.off && settings.expressionIntensity > 0 && tts.supportsDelivery;
-            await writer.append(stream, rate, part.text, part.offset, current, whisper: whisper);
+            await writer.append(trimEdges ? trimReadingEdges(stream, rate) : stream, rate, part.text, part.offset, current, whisper: whisper);
           } else {
             final file = await tts.generateAudioFile(spoken, voiceKey: part.voiceKey);
             if (file == null) throw StateError('The speech engine could not render passage ${i + 1}.');

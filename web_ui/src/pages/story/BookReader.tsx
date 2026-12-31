@@ -158,8 +158,8 @@ export function BookReader({ id, project, chrome }: { id: string; project: Story
   return (
     <div>
       <ReaderBar chrome={chrome} where={`Page ${label} of ${totalPages}`}
-        reading={narration.reading} canRead={proseScenes.length > 0}
-        onRead={readVisible} onStop={narration.stop}
+        narration={narration} canRead={proseScenes.length > 0}
+        onRead={readVisible}
         onContents={() => setTocOpen(true)} />
       <ReaderStatus chrome={chrome} narration={narration} />
 

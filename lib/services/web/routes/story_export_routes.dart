@@ -112,6 +112,7 @@ class WebStoryExportRoutes {
         actIndex,
         sceneIndex,
         scroll: body['scroll'] == true,
+        incremental: body['timed'] == true && body['incremental'] == true,
         from: body['from'] is int ? body['from'] as int : 0,
         cancelled: cancelled,
       );
@@ -125,6 +126,7 @@ class WebStoryExportRoutes {
     } finally {
       if (key != null && !cancelled()) _requests.remove(key);
     }
+    if (clip == null && body['incremental'] == true && _facade.quotedOnly) return shelf.Response(204);
     if (clip == null) return JsonResponse.error(404, 'No speech could be generated for that scene.');
     final audio = clip;
     final timed = body['timed'] == true;
@@ -137,6 +139,7 @@ class WebStoryExportRoutes {
           final meta = utf8.encode(
             jsonEncode({
               'type': type,
+              if (audio.next != null) 'next': audio.next,
               'cues': [
                 for (final c in audio.cues) [c.ms, c.start, c.end],
               ],

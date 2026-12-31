@@ -458,7 +458,6 @@
 
 .studio-scope mark.story-word {
   border-radius: .16em;
-  background-color: color-mix(in srgb, var(--studio-amber) 32%, transparent);
-  color: inherit;
-  box-shadow: 0 .07em var(--studio-amber);
+  background-color: var(--studio-amber);
+  color: var(--studio-amber-ink);
 }

@@ -35,7 +35,6 @@ class ChatSurface extends StatelessWidget {
   const ChatSurface({
     super.key,
     required GlobalKey transcriptListKey,
-    this.onCloseSlopCheck,
     required this.character,
     required this.isGroup,
     required this.controller,
@@ -51,7 +50,6 @@ class ChatSurface extends StatelessWidget {
   }) : _transcriptListKey = transcriptListKey;
 
   final GlobalKey _transcriptListKey;
-  final VoidCallback? onCloseSlopCheck;
   final CharacterCard? character;
   final bool isGroup;
 
@@ -213,7 +211,7 @@ class ChatSurface extends StatelessWidget {
                 window: window,
                 onNeedOlderHistory: chatService.hasOlderHistory ? () => chatService.loadOlderHistory() : null,
                 replyStreaming: chatService.isGenerating,
-                onCloseSlopCheck: onCloseSlopCheck,
+                checkProse: storageService.realismSettings.chatSlopCheck,
                 followStreamingReplies: storageService.uiSettings.followStreamingReplies,
                 resolveSpeaker: (msg) => resolveSpeaker(chatService, msg),
                 characterFor: (msg) => isGroup && !msg.isUser ? resolveGroupSpeakerForMessage(chatService.groupCharacters, msg) : character,

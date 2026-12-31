@@ -9,6 +9,28 @@ import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/custom_page_flip.dart';
 
 void main() {
+  testWidgets('reading controls distinguish preparing, playing, paused and stopped with a bookmark', (tester) async {
+    var toggles = 0;
+    Future<void> show({bool preparing = false, bool resume = false, bool reading = true}) => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ReadAloudButton(preparing: preparing, resume: resume, isReadingAlong: reading, onReadAloud: () => toggles++, onStop: () {}),
+        ),
+      ),
+    );
+    await show(preparing: true);
+    expect(find.text('Preparing audio…'), findsOneWidget);
+    expect(find.text('Stop'), findsOneWidget);
+    await show();
+    await tester.tap(find.text('Pause'));
+    await show(resume: true);
+    expect(find.text('Stop'), findsOneWidget);
+    await tester.tap(find.text('Resume'));
+    expect(toggles, 2);
+    await show(resume: true, reading: false);
+    expect(find.text('Resume'), findsOneWidget);
+    expect(find.text('Stop'), findsNothing);
+  });
   testWidgets('read along paints only the spoken word on its matching page', (tester) async {
     final word = ValueNotifier<SpokenWord?>((act: 0, scene: 1, start: 15, end: 20));
     addTearDown(word.dispose);

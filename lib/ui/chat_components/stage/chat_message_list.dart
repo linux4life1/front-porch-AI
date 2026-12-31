@@ -21,6 +21,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart' show ChatSlopReview;
+import 'package:front_porch_ai/services/story/story.dart' show SlopCheck;
 
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
@@ -49,7 +50,7 @@ class ChatMessageList extends StatefulWidget {
     this.onRequestImagePermission,
     this.aboveBubble,
     this.belowBubble,
-    this.onCloseSlopCheck,
+    this.checkProse = false,
     this.isGenerating,
     this.generatingAt,
     this.followStreamingReplies = true,
@@ -74,7 +75,7 @@ class ChatMessageList extends StatefulWidget {
   final Future<bool> Function()? onRequestImagePermission;
   final Widget? Function(ChatMessage message, int index)? aboveBubble;
   final Widget? Function(ChatMessage message, int index)? belowBubble;
-  final VoidCallback? onCloseSlopCheck;
+  final bool checkProse;
   final bool? isGenerating;
   final bool Function(int index)? generatingAt;
 
@@ -152,11 +153,7 @@ class _ChatMessageListState extends State<ChatMessageList> {
   void didUpdateWidget(ChatMessageList old) {
     super.didUpdateWidget(old);
     _applyWindow();
-    if (old.onCloseSlopCheck == null && widget.onCloseSlopCheck != null) {
-      _jumpToLatest();
-    } else {
-      _noteGrowth();
-    }
+    _noteGrowth();
   }
 
   void _applyWindow() {
@@ -484,14 +481,14 @@ class _ChatMessageListState extends State<ChatMessageList> {
           moodFramed: index == _latestReply,
         ),
         ?extra,
-        if (widget.onCloseSlopCheck != null && !widget.replyStreaming && index == widget.messages.length - 1)
-          ChatSlopReview(messages: widget.messages, onClose: widget.onCloseSlopCheck!),
       ],
     );
+    final checked = widget.checkProse && index == widget.messages.lastIndexWhere(SlopCheck.isReply);
+    final row = checked ? ChatSlopReview(messages: widget.messages, streaming: widget.replyStreaming, child: bubble) : bubble;
     return JumpFlash(
       key: identityKey ?? ValueKey('bubble-$index-${msg.isUser}'),
       flashed: identical(msg, widget.jumpFlash),
-      child: TranscriptAnchorRow(anchors: _anchors, message: msg, child: bubble),
+      child: TranscriptAnchorRow(anchors: _anchors, message: msg, child: row),
     );
   }
 }

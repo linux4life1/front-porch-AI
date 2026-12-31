@@ -19,6 +19,7 @@
 import 'dart:async';
 
 import 'package:front_porch_ai/services/story/story_audio.dart';
+import 'package:front_porch_ai/services/story/story_output.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
 import 'book_page.dart';
@@ -49,7 +50,40 @@ typedef SpokenWord = ({int act, int scene, int start, int end});
 
 class StoryReadAlong {
   bool isReading = false;
-  int bufferedPageCount = 0;
+  bool preparing = false;
+  bool paused = false;
+  bool stopped = false;
+  AudioPlayer? _player;
+  StoryOutput? _output;
+  bool _switching = false;
+
+  Future<void> togglePause(VoidCallback changed, {bool stopOnly = false}) async {
+    final output = _output;
+    if (output != null) {
+      paused = stopOnly || !paused;
+      stopped = stopOnly;
+      output.pause(paused);
+      changed();
+      return;
+    }
+    final player = _player;
+    if (player == null || _switching) return;
+    _switching = true;
+    try {
+      if (!paused) {
+        await player.pause();
+      } else if (!stopOnly) {
+        await player.resume();
+      }
+      if (!identical(player, _player)) return;
+      paused = stopOnly || !paused;
+      stopped = stopOnly;
+      changed();
+    } finally {
+      _switching = false;
+    }
+  }
+
   int _session = 0;
   final word = ValueNotifier<SpokenWord?>(null);
   Completer<void>? _end;
@@ -59,22 +93,25 @@ class StoryReadAlong {
     required List<StoryCastMember> cast,
     required List<ReadingSection> sections,
     required VoidCallback changed,
+    required void Function(SpokenWord?) bookmark,
+    int? resumeOffset,
     required void Function(BookPage page, int offset) follow,
   }) async {
     final id = ++_session;
     bool active() => id == _session;
     isReading = true;
-    bufferedPageCount = 0;
+    preparing = true;
     changed();
     Object? failure;
-    Future<StoryAudio?> prepare(ReadingSection s) async {
+    Future<StoryAudio?> prepare(ReadingSection s, int offset) async {
       try {
         final audio = await StoryNarrationService.render(
           s.text,
           s.page.type == BookPageType.prose ? cast : const [],
           tts,
           isCancelled: () => !active(),
-          from: s.page.sceneOffset,
+          from: offset,
+          incremental: true,
           directions: s.directions,
         );
         if (!active() && audio != null) {
@@ -89,36 +126,63 @@ class StoryReadAlong {
     }
 
     Future<StoryAudio?>? pending;
+    final zonos = tts.usesZonos;
+    StoryOutput? output;
     try {
-      for (int i = 0; active() && i < sections.length; i++) {
+      var i = 0;
+      var offset = resumeOffset ?? (sections.isEmpty ? 0 : sections.first.page.sceneOffset);
+      while (active() && i < sections.length) {
         final s = sections[i];
-        final audio = await (pending ?? prepare(s));
+        final audio = await (pending ?? prepare(s, offset));
         pending = null;
         if (audio == null) {
           if (!active()) break;
           if (failure != null) throw failure!;
-          if (tts.castSettings.ttsNarrateQuotedOnly) continue;
-          throw StateError('No audio was generated for this passage.');
+          if (!tts.castSettings.ttsNarrateQuotedOnly) throw StateError('No audio was generated for this passage.');
+          i++;
+          if (i < sections.length) offset = sections[i].page.sceneOffset;
+          continue;
         }
         try {
           if (!active()) break;
-          bufferedPageCount = 0;
-          changed();
-          follow(s.page, s.page.sceneOffset);
-          if (i + 1 < sections.length) {
-            pending = prepare(sections[i + 1]).then((next) {
-              if (active() && next != null) {
-                bufferedPageCount = 1;
-                changed();
+          final start = offset;
+          if (audio.next != null) {
+            offset = audio.next!;
+          } else {
+            i++;
+            if (i < sections.length) offset = sections[i].page.sceneOffset;
+          }
+          if (i < sections.length) pending = prepare(sections[i], offset);
+          if (zonos != tts.usesZonos) throw StateError('Speech settings changed. Restart narration.');
+          if (zonos) output ??= StoryOutput.open(tts.zonosRate);
+          if (output != null) {
+            _output = output;
+            await output.append(audio, active, (cue) {
+              if (!active()) return;
+              if (cue == null) {
+                if (preparing) {
+                  preparing = false;
+                  changed();
+                }
+                word.value = null;
+                if (start == 0 || s.page.type != BookPageType.prose) follow(s.page, start);
+              } else if (s.page.type == BookPageType.prose) {
+                final next = (act: s.page.actIndex!, scene: s.page.sceneIndex!, start: cue.start, end: cue.end);
+                follow(s.page, cue.start);
+                word.value = next;
+                bookmark(next);
               }
-              return next;
             });
+            continue;
           }
           final player = await AudioPlayback.create();
           if (player == null) throw StateError(AudioPlayback.missingMessage);
           if (!active()) {
             await player.dispose();
             break;
+          }
+          if (s.page.type != BookPageType.prose || word.value?.act != s.page.actIndex || word.value?.scene != s.page.sceneIndex) {
+            follow(s.page, start);
           }
           final done = _end = Completer<void>();
           final complete = player.onPlayerComplete.listen((_) {
@@ -132,11 +196,22 @@ class StoryReadAlong {
             if (word.value == next) return;
             follow(s.page, cue.start);
             word.value = next;
+            bookmark(next);
           });
           try {
             await player.play(DeviceFileSource(audio.file.path));
+            if (!active()) break;
+            _player = player;
+            preparing = false;
+            changed();
             await done.future;
           } finally {
+            if (active()) {
+              _player = null;
+              paused = stopped = false;
+              preparing = true;
+              changed();
+            }
             await position.cancel();
             await complete.cancel();
             if (identical(_end, done)) _end = null;
@@ -147,11 +222,14 @@ class StoryReadAlong {
           await discardStoryAudio(audio.file);
         }
       }
+      await output?.drain(active);
+      if (active()) bookmark(null);
     } finally {
       if (active()) {
         stop();
         changed();
       }
+      output?.close();
       final unused = await pending;
       if (unused != null) await discardStoryAudio(unused.file);
     }
@@ -159,8 +237,11 @@ class StoryReadAlong {
 
   void stop() {
     _session++;
+    _output?.pause(true);
+    _output = null;
     isReading = false;
-    bufferedPageCount = 0;
+    preparing = paused = stopped = false;
+    _player = null;
     word.value = null;
     if (_end?.isCompleted == false) _end!.complete();
     _end = null;

@@ -96,8 +96,8 @@ export function ScrollReader({ id, project, chrome }: { id: string; project: Sto
       {hud && (
         <>
           <ReaderBar chrome={chrome} where={chapters.length > 0 ? `Ch. ${chapter + 1} · ${percent}%` : ''}
-            reading={narration.reading} canRead={chapters.length > 0}
-            onRead={() => { void narration.start(chapter); }} onStop={narration.stop} onContents={() => setTocOpen(true)} />
+            narration={narration} canRead={chapters.length > 0}
+            onRead={() => { void narration.start(chapter); }} onContents={() => setTocOpen(true)} />
           <ReaderStatus chrome={chrome} narration={narration} />
         </>
       )}

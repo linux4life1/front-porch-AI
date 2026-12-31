@@ -67,7 +67,6 @@ class _ChatPageState extends State<ChatPage> {
   double _sidebarWidth = SidebarTokens.widthFromEnvironment();
   late final ComposerHeight _composerHeight = ComposerHeight(update: setState);
   bool _isCallActive = false;
-  bool _checkProse = false;
   late final PendingImageSlot _pendingImage = PendingImageSlot(update: setState);
   late final ExternalImageConsent _imageConsent = ExternalImageConsent(onDecided: () => setState(() {}));
   late final ChatSpeakerResolver _speakers = ChatSpeakerResolver(
@@ -269,7 +268,6 @@ class _ChatPageState extends State<ChatPage> {
 
         if (_anchors.syncSession(chatService.currentSessionId)) {
           _isCallActive = false;
-          _checkProse = false;
         }
 
         if (character == null && !isGroup) {
@@ -312,7 +310,6 @@ class _ChatPageState extends State<ChatPage> {
                             controller: _find,
                             transcript: ChatSurface(
                               transcriptListKey: _transcriptListKey,
-                              onCloseSlopCheck: _checkProse ? () => setState(() => _checkProse = false) : null,
                               character: character,
                               isGroup: isGroup,
                               controller: _controller,
@@ -373,8 +370,6 @@ class _ChatPageState extends State<ChatPage> {
         onResize: _composerHeight.drag,
         menu: ChatManagementMenu(
           chatService: chatService,
-          checkingProse: _checkProse,
-          onToggleSlopCheck: () => setState(() => _checkProse = !_checkProse),
           onImport: () => importChatPackageFile(context),
           onExport: () => exportChatFile(context),
           onConvertToGroup: () => showConvertToGroupPicker(context, chatService, coverFor: _speakers.coverFor),

@@ -69,6 +69,9 @@ public:
 
     void write(std::span<const float> samples);
     void drain();
+    int enqueue(std::span<const int16_t> samples);
+    void pause(bool paused);
+    int64_t position() const;
 
 private:
     struct State;

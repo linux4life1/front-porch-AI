@@ -7,21 +7,21 @@ import { ChatMessageList } from './ChatMessageList';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import type { StoryProject } from '../storyTypes';
-import { ChatSlopReview, MarkedProse, replyCheckInput, storyCheckInput } from './SlopReview';
+import { MessageContent } from './MessageContent';
+import { MarkedProse, replyCheckInput, storyCheckInput } from './SlopReview';
 
-it('leaves the transcript unchanged by default and opens one review after generation', () => {
+it('keeps review panels closed until a marked phrase is selected', () => {
   const host = document.createElement('div');
   const root = createRoot(host);
   const noop = () => {};
   const messages = [{ index: 0, text: 'Evening.', sender: 'Mara', isUser: false, checkProse: true }];
-  let closed = false;
   const render = (streaming: string, enabled = false) => act(() => {
     root.render(<ChatMessageList messages={messages} castById={new Map()} multiCast={false}
       lastIndex={0} busy={!!streaming} canSpeak={false} onBeginEdit={noop}
       onSwipe={noop} onRegenerate={noop} onContinue={noop} onFork={noop} onDelete={noop}
       onReprocess={noop} onRevert={noop} streaming={streaming} genStatus={null}
       scrollRef={createRef<HTMLDivElement>()} sessionId="harbor"
-      onCloseSlopCheck={enabled ? () => { closed = true; } : undefined} />);
+      checkProse={enabled} />);
   });
   try {
     render('');
@@ -30,10 +30,8 @@ it('leaves the transcript unchanged by default and opens one review after genera
     render('Still writing…', true);
     expect(host.querySelector('.slop-chat')).toBeNull();
     render('', true);
-    expect(host.querySelectorAll('.chat-messages .slop-chat button')).toHaveLength(1);
-    expect(host.querySelector('.slop-review')?.textContent).toContain('Latest reply · Mara');
-    act(() => host.querySelector<HTMLButtonElement>('.slop-chat button')!.click());
-    expect(closed).toBe(true);
+    expect(host.querySelector('.slop-chat')).toBeNull();
+    expect(host.querySelector('.msg-row')?.textContent).toContain('Evening.');
     render('');
     expect(host.querySelector('.slop-chat')).toBeNull();
   } finally {
@@ -76,12 +74,30 @@ it('only checks eligible replies and separates speakers even with matching names
     { ...first, index: 2, checkProse: false, text: 'Dream' },
     { ...first, index: 3, text: 'Current', thinkingContent: 'Hidden' },
   ];
-  const render = (rows: typeof messages) => renderToStaticMarkup(<ChatSlopReview messages={rows} onClose={() => {}} />);
-  expect(render([messages[2]])).toBe('');
-  expect(render(messages)).toContain('Hide Slop Check');
   expect(replyCheckInput(messages, 3)).toEqual({ text: 'Current', history: ['Previous'], names: ['Mara'] });
   messages[0].text = 'Edited';
   expect(replyCheckInput(messages, 3).history).toEqual(['Edited']);
   messages.shift();
   expect(replyCheckInput(messages, 2).history).toEqual([]);
+});
+
+it('marks and selects the exact repeated phrase inside live roleplay styling', () => {
+  const text = '🌊 “Only time would tell.” *Only time would tell.*';
+  const start = text.lastIndexOf('Only');
+  const f = { start, end: start + 20, label: 'Stock transition', advice: '', note: '' };
+  const host = document.createElement('div');
+  const root = createRoot(host);
+  let selected = -1;
+  try {
+    act(() => root.render(<MessageContent text={text} findings={[f]} onFinding={hit => { selected = hit.start; }} />));
+    expect(host.querySelectorAll('.slop-mark')).toHaveLength(1);
+    const button = host.querySelector<HTMLElement>('.slop-mark[role="button"]')!;
+    expect(button.textContent).toBe('Only time would tell');
+    act(() => button.click());
+    expect(selected).toBe(start);
+    act(() => root.render(<MessageContent text="Updated" findings={[]} />));
+    expect(host.querySelector('.slop-mark')).toBeNull();
+  } finally {
+    act(() => root.unmount());
+  }
 });

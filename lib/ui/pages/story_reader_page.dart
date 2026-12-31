@@ -55,6 +55,9 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
   bool _isAudioMuted = true; // explicitly muted by default per user request
 
   final _readAlong = StoryReadAlong();
+  SpokenWord? _bookmark;
+  late final void Function(SpokenWord?) _saveBookmark;
+  bool _resumeAvailable = false;
 
   final _scroll = StoryScrollTracker();
   int _scrollChapter = 0;
@@ -64,6 +67,21 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
   @override
   void initState() {
     super.initState();
+    final settings = context.read<StorageService>().ttsSettings;
+    final prefs = settings.prefs;
+    final key = settings.k('story_narration_${widget.projectId}');
+    final saved = prefs?.getStringList(key)?.map(int.tryParse).whereType<int>().toList();
+    if (saved != null && saved.length == 3) {
+      _bookmark = (act: saved[0], scene: saved[1], start: saved[2], end: saved[2]);
+      _resumeAvailable = true;
+    }
+    _saveBookmark = (mark) {
+      if (mark == null) {
+        prefs?.remove(key);
+      } else {
+        prefs?.setStringList(key, [mark.act, mark.scene, mark.start].map((v) => v.toString()).toList());
+      }
+    };
     _initAudio();
   }
 
@@ -115,6 +133,7 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
   void dispose() {
     _ambientPlayer?.dispose();
     _sfxPlayer?.dispose();
+    _saveBookmark(_bookmark);
     _readAlong.dispose();
     _scroll.dispose();
     super.dispose();
@@ -150,7 +169,7 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
   List<ReadingSection> _sections(StoryProject project) {
     if (project.readerMode == 'scroll') {
       return [
-        for (final ref in storyChapters(project).skip(_scrollChapter))
+        for (final ref in storyChapters(project).skip(_bookmark == null ? _scrollChapter : 0))
           (
             page: BookPage(type: BookPageType.prose, title: ref.scene.title, body: '', actIndex: ref.act, sceneIndex: ref.index),
             text: project.sceneText(ref.act, ref.index),
@@ -159,7 +178,7 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
       ];
     }
     final result = <ReadingSection>[];
-    final first = _currentPage * (_lastIsTwoPageSpread ? 2 : 1);
+    final first = _bookmark != null ? 0 : _currentPage * (_lastIsTwoPageSpread ? 2 : 1);
     for (final page in _pages!.skip(first)) {
       if (page.type == BookPageType.prose) {
         if (result.isNotEmpty && page.sceneOffset > 0 && result.last.page.sceneIndex == page.sceneIndex && result.last.page.actIndex == page.actIndex) continue;
@@ -221,10 +240,31 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
     final project = _repo.getById(widget.projectId);
     if (project == null) return;
     try {
+      final sections = _sections(project);
+      final mark = _bookmark;
+      int? offset;
+      if (mark != null) {
+        final index = sections.indexWhere((s) => s.page.type == BookPageType.prose && s.page.actIndex == mark.act && s.page.sceneIndex == mark.scene);
+        if (index >= 0 && mark.start >= 0 && mark.start < sections[index].text.length) {
+          sections.removeRange(0, index);
+          offset = mark.start;
+        } else {
+          _bookmark = null;
+          sections
+            ..clear()
+            ..addAll(_sections(project));
+        }
+      }
       await _readAlong.run(
+        resumeOffset: offset,
+        bookmark: (mark) {
+          _bookmark = mark;
+          _resumeAvailable = mark != null;
+          if (mark == null) _saveBookmark(null);
+        },
         tts: tts,
         cast: project.cast,
-        sections: _sections(project),
+        sections: sections,
         follow: _follow,
         changed: () {
           if (mounted) setState(() {});
@@ -235,7 +275,26 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
     }
   }
 
+  Future<void> _pauseReading({bool stop = false}) async {
+    if (_readAlong.preparing) {
+      _readAlong.stop();
+      if (mounted) setState(() {});
+      return;
+    }
+    try {
+      await _readAlong.togglePause(() {
+        if (mounted) setState(() {});
+      }, stopOnly: stop);
+      _saveBookmark(_bookmark);
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Playback failed: $error')));
+    }
+  }
+
   void _stopReadAlong() {
+    _bookmark = null;
+    _resumeAvailable = false;
+    _saveBookmark(null);
     _followingPage = null;
     _readAlong.stop();
     if (mounted) setState(() {});
@@ -248,7 +307,10 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
   }
 
   Future<void> _setReaderMode(StoryProject project, String mode) async {
-    if (_readAlong.isReading) _stopReadAlong();
+    if (_readAlong.isReading) {
+      _saveBookmark(_bookmark);
+      _readAlong.stop();
+    }
     project.readerMode = mode;
     await _repo.saveProject(project);
     setState(() => _hudHidden = false);
@@ -269,7 +331,7 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
   }
 
   void _onTocSelect(int pageIndex, int flipPage) {
-    if (_readAlong.isReading) _stopReadAlong();
+    if (_readAlong.isReading || _resumeAvailable) _stopReadAlong();
     Navigator.pop(context); // Close drawer
     if (_flipKey.currentState == null) {
       final page = _pages![pageIndex.clamp(0, _pages!.length - 1)];
@@ -290,7 +352,7 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
   }
 
   void _onPageFlipped(int pageNumber, bool isTwoPageSpread) {
-    if (_readAlong.isReading && pageNumber != _followingPage) _stopReadAlong();
+    if ((_readAlong.isReading || (_resumeAvailable && pageNumber != _currentPage)) && pageNumber != _followingPage) _stopReadAlong();
     _followingPage = null;
     setState(() {
       _currentPage = pageNumber;
@@ -317,10 +379,11 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
     isAudioMuted: _isAudioMuted,
     onToggleAudio: _toggleAudio,
     onExport: _exportStory,
-    isReadingAlong: _readAlong.isReading,
-    bufferedPageCount: _readAlong.bufferedPageCount,
-    onReadAloud: _startReadAlong,
-    onStopReadAlong: _stopReadAlong,
+    isReadingAlong: _readAlong.isReading && !_readAlong.stopped,
+    preparing: _readAlong.preparing,
+    resume: _readAlong.paused || (!_readAlong.isReading && _resumeAvailable),
+    onReadAloud: _readAlong.isReading ? _pauseReading : _startReadAlong,
+    onStopReadAlong: () => _pauseReading(stop: true),
   );
 
   Widget _buildScrollMode(StoryProject project) {
@@ -354,7 +417,7 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
         onToggleHud: () => setState(() => _hudHidden = !_hudHidden),
         onScrolled: () => _saveScroll(project),
         onJumpToChapter: (i) {
-          if (_readAlong.isReading) _stopReadAlong();
+          if (_readAlong.isReading || _resumeAvailable) _stopReadAlong();
           _scroll.jumpToChapter(i);
         },
       ),

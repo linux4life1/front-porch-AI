@@ -55,7 +55,11 @@ class _PorchLifeTabState extends State<PorchLifeTab> {
     'story_weather': 'time',
     'journal': 'memory',
     'pockets': 'memory',
-    'objectives': 'memory',
+    'growth': 'growth',
+    'boons-bogies': 'growth',
+    'bogey-rolls': 'growth',
+    'milestone-popups': 'growth',
+    'objectives': 'growth',
   };
 
   @override
@@ -129,6 +133,16 @@ class _PorchLifeTabState extends State<PorchLifeTab> {
       onJumpTo: _jumpTo,
     );
 
+    final growthCard = PorchLifeGrowthGroup(
+      storage: storage,
+      expandDetailsSignal: detailsSignal,
+      forceExpandVersion: _forceExpandVersions['growth'] ?? 0,
+      highlightedId: _highlightedId,
+      rowKeyFor: _rowKeyFor,
+      onJumpTo: _jumpTo,
+    );
+
+    final writingCard = PorchLifeWritingGroup(storage: storage, expandDetailsSignal: detailsSignal);
     final presenceCard = PorchLifePresenceGroup(storage: storage, expandDetailsSignal: detailsSignal);
 
     final toolsCard = PorchLifeMcpWebCard(expandDetailsSignal: detailsSignal);
@@ -143,27 +157,29 @@ class _PorchLifeTabState extends State<PorchLifeTab> {
           children: [
             _PorchLifeHeaderBar(detailsExpanded: _detailsAllExpanded, onToggleDetails: _toggleAllDetails),
             const SizedBox(height: 16),
+            writingCard,
             if (twoColumns)
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [engineCard, timeCard, toolsCard]),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [engineCard, memoryCard, toolsCard]),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [memoryCard, presenceCard, ?afterDarkCard]),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [timeCard, growthCard, presenceCard]),
                   ),
                 ],
               )
             else ...[
               engineCard,
-              timeCard,
               memoryCard,
-              presenceCard,
               toolsCard,
-              ?afterDarkCard,
+              timeCard,
+              growthCard,
+              presenceCard,
             ],
+            ?afterDarkCard,
             const PorchLifeDefaultsNote(),
           ],
         );

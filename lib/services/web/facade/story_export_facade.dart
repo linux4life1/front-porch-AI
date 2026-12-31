@@ -58,6 +58,7 @@ class StoryExportFacade {
     return book?.bytes;
   }
 
+  bool get quotedOnly => _storage.ttsSettings.ttsNarrateQuotedOnly;
   bool get ttsAvailable => _storage.ttsSettings.ttsEnabled;
 
   Future<bool> startAudiobook(String id) async {
@@ -106,7 +107,15 @@ class StoryExportFacade {
     if (_generatingId == id) _audiobookService.stop();
   }
 
-  Future<StoryAudio?> narrateScene(String id, int actIndex, int sceneIndex, {bool scroll = false, int from = 0, bool Function()? cancelled}) async {
+  Future<StoryAudio?> narrateScene(
+    String id,
+    int actIndex,
+    int sceneIndex, {
+    bool scroll = false,
+    bool incremental = false,
+    int from = 0,
+    bool Function()? cancelled,
+  }) async {
     await _ensureLoaded();
     if (!_storage.ttsSettings.ttsEnabled) return null;
     final p = _repo.getById(id);
@@ -123,6 +132,7 @@ class StoryExportFacade {
       p.cast,
       _tts,
       from: from,
+      incremental: incremental,
       isCancelled: cancelled,
       directions: StoryNarrationService.directionsFor(p, actIndex, sceneIndex, scroll: scroll),
     );

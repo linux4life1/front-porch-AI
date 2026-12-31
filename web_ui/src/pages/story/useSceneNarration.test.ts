@@ -3,7 +3,7 @@
 // @vitest-environment jsdom
 
 import { expect, it } from 'vitest';
-import { markWord, paragraphRanges, unpackNarration, wordRange } from './useSceneNarration';
+import { resumePoint, markWord, paragraphRanges, unpackNarration, wordRange } from './useSceneNarration';
 
 it('reads the big-endian cue header without consuming any WAV bytes', async () => {
   const meta = new TextEncoder().encode(JSON.stringify({ type: 'audio/wav', cues: [[120, 3, 7]] }));
@@ -31,4 +31,21 @@ it('targets the correct instance of a repeated paragraph after trimming and Unic
   clear();
   expect(scene.lastElementChild?.childNodes.length).toBe(1);
   expect(scene.querySelector('mark')).toBeNull();
+});
+
+it('keeps the host continuation separate from the last spoken word', async () => {
+  const meta = new TextEncoder().encode(JSON.stringify({ type: 'audio/wav', cues: [[0, 2, 5]], next: 8 }));
+  const header = new DataView(new ArrayBuffer(4));
+  header.setUint32(0, meta.length);
+  const clip = await unpackNarration(new Blob([header, meta, 'RIFF'], { type: 'application/x-porch-narration' }));
+  expect(clip.next).toBe(8);
+  expect(clip.cues[0][1]).toBe(2);
+});
+
+it('restores a spoken word by act and scene and rejects removed or shortened passages', () => {
+  const scenes = [{ ai: 0, si: 0, text: 'First' }, { ai: 1, si: 0, text: '🌊 Last' }];
+  const mark = { ai: 1, si: 0, offset: 3 };
+  expect(resumePoint(scenes, mark)).toEqual({ index: 1, offset: 3 });
+  expect(resumePoint(scenes.slice(0, 1), mark)).toBeNull();
+  expect(resumePoint(scenes, { ...mark, offset: 7 })).toBeNull();
 });

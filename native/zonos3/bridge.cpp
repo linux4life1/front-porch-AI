@@ -344,3 +344,30 @@ API void fpai_zonos3_job_free(Job *job) noexcept {
     job->worker.join();
     delete job;
 }
+
+// Standalone story output. The synthesis runtime can render ahead while
+// this device plays buffered PCM from multiple speakers without reopening.
+struct StoryOutput {
+    Cancel cancel;
+    Playback playback;
+    explicit StoryOutput(int rate) : playback(cancel, rate) {}
+};
+
+API StoryOutput *fpai_zonos3_output_open(int rate) {
+    try {
+        return new StoryOutput(rate);
+    } catch (...) {
+        return nullptr;
+    }
+}
+
+API int fpai_zonos3_output_write(StoryOutput *out, const int16_t *data, int count) {
+    if (!out || !data || count < 0) return -1;
+    return out->playback.enqueue({data, static_cast<size_t>(count)});
+}
+
+API int64_t fpai_zonos3_output_position(StoryOutput *out) { return out->playback.position(); }
+
+API void fpai_zonos3_output_pause(StoryOutput *out, int paused) { out->playback.pause(paused != 0); }
+
+API void fpai_zonos3_output_close(StoryOutput *out) { delete out; }

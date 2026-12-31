@@ -128,6 +128,7 @@ class ChatStateSnapshot {
     return {
       'character': activeChar != null ? {'name': activeChar.name, 'id': activeChar.dbId} : null,
       'chatTitle': _chat.activeGroup?.name ?? activeChar?.name,
+      'chatSlopCheck': _chat.chatSlopCheck,
       'sessionId': _chat.currentSessionId,
       'sessionName': _chat.sessionName,
       'messages': messages,

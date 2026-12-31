@@ -14,6 +14,42 @@ import 'package:front_porch_ai/services/tts_playback/speech_direction.dart';
 
 void main() {
   final cast = [StoryCastMember(name: 'Mara Vell', voiceModel: 'a'), StoryCastMember(name: 'Joss', voiceModel: 'b')];
+  test('incremental narration resumes inside dialogue without losing its voice or UTF-16 offsets', () {
+    const text = '🌊 Rain. “Wait here. I will be back.” said Joss.';
+    final parts = StoryNarrationService.parseVoiceSegments(text, cast, directions: {text.indexOf('“'): const StoryDialogue('Mara Vell', 'whisper')});
+    final clips = StoryNarrationService.readingClips(parts, 0).toList();
+    expect(clips.map((c) => c.text), ['🌊 Rain.', 'Wait here.', 'I will be back.', 'said Joss.']);
+    final resumed = StoryNarrationService.readingClips(parts, text.indexOf('will')).first;
+    expect(resumed.text, 'will be back.');
+    expect(resumed.offset, text.indexOf('will'));
+    expect(resumed.voiceKey, 'a');
+    expect(resumed.style, 'whisper');
+    expect(resumed.dialogue, isTrue);
+  });
+  test('long unpunctuated prose bounds lookahead and keeps surrogate pairs intact', () {
+    final text = 'a' * 179 + '🌊' + 'b' * 360;
+    final clips = StoryNarrationService.readingClips([StoryVoiceSegment(text: text)], 0).toList();
+    expect(clips.first.text.length, 179);
+    expect(clips[1].text.startsWith('🌊'), isTrue);
+    expect(clips.map((c) => c.text).join(), text);
+    expect(clips.every((c) => c.text.length <= 180), isTrue);
+  });
+  test('reading trims edge padding but preserves the internal pause and aligns the second onset', () async {
+    final pcm = Int16List(1000)
+      ..fillRange(300, 420, 1000)
+      ..fillRange(520, 600, 1000);
+    final trimmed = await trimReadingEdges(Stream.value(pcm.buffer.asUint8List()), 1000).single;
+    expect(trimmed.length, (30 + 300 + 65) * 2);
+    bool active() => true;
+    final clip = (await StoryAudioWriter.render(
+      timed: true,
+      current: active,
+      write: (writer) => writer.append(Stream.value(trimmed), 1000, 'one two', 0, active),
+    ))!;
+    addTearDown(() => discardStoryAudio(clip.file));
+    expect(clip.at(249)?.start, 0);
+    expect(clip.at(250)?.start, 4);
+  });
   test('a saved direction follows the current cast voice and exact quotation across beats', () {
     final p = StoryProject(
       cast: cast,
