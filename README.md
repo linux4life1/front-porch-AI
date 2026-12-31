@@ -196,7 +196,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Linux ext
 
 ## Privacy
 
-Offline use collects nothing. The **only** account is **The Stoop**, and only if you sign in (signed in, it sends an anonymous analytics ping you can turn off in Account). Chats, cards, and models stay in a folder you control (`FrontPorchAI` in Documents; `FrontPorchAI-Beta` for nightlies). Remote APIs you configure receive *your* prompts — not a Front Porch server.
+Offline use collects nothing. The **only** account is **The Stoop**, and only if you sign in (when signed in and enabled, the desktop app sends account-linked device analytics you can turn off in Account). Chats, cards, and models stay in a folder you control (`FrontPorchAI` in Documents; `FrontPorchAI-Beta` for nightlies). Remote APIs you configure receive *your* prompts — not a Front Porch server.
 
 [Privacy Policy](PRIVACY.md)
 

@@ -127,15 +127,14 @@ class _StoopPolicyGateState extends State<StoopPolicyGate> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Share anonymous analytics',
+                          'Stoop device analytics',
                           style: TextStyle(color: stoopCream2(context), fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Coarse device info — platform, app version, GPU tier — '
-                          'to help guide development. Never your chats or '
-                          'characters. Optional, and changeable anytime in your '
-                          'account.',
+                          'Account-linked install ID, device/app and GPU details to guide '
+                          'development. No chats or characters. On by default; '
+                          'change anytime in Account.',
                           style: TextStyle(color: stoopMute(context), fontSize: 12.5, height: 1.4),
                         ),
                       ],
