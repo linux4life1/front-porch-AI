@@ -36,18 +36,14 @@
   --studio-teal: #4DB6AC;
   --studio-bad: #E57373;
   --studio-amber-ink: #2A1A08;
-  --studio-diff-del-bg: #3A1E1C;
-  --studio-diff-del-fg: #F0B3AE;
-  --studio-diff-ins-bg: #16302D;
-  --studio-diff-ins-fg: #A6E3DB;
   --studio-ui: 'Figtree', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --studio-serif: 'Literata', Georgia, 'Times New Roman', serif;
   --studio-mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
 }
 
 :root {
-  --studio-avatar-from: #6A4A2A;
-  --studio-cover-from: #4A3421;
+  --studio-avatar-from: #251E17;
+  --studio-cover-from: #30271E;
 }
 
 /* ── Scope: every story page sits inside .studio-scope ─────────────── */
@@ -327,8 +323,8 @@
 .s-card > .s-btn-primary, .s-card > .s-btn-quiet, .s-card > .s-btn-ghost, .s-card > .s-btn-danger { align-self: flex-start; }
 
 /* ── Writer ────────────────────────────────────────────────────────── */
-.s-del { background: var(--studio-diff-del-bg); color: var(--studio-diff-del-fg); text-decoration: line-through; padding: 0 2px; border-radius: 3px; }
-.s-ins { background: var(--studio-diff-ins-bg); color: var(--studio-diff-ins-fg); padding: 0 2px; border-radius: 3px; }
+.s-del { background: color-mix(in srgb, var(--studio-bad) 18%, transparent); color: var(--studio-ink); text-decoration: line-through; padding: 0 2px; border-radius: 3px; }
+.s-ins { background: color-mix(in srgb, var(--studio-teal) 18%, transparent); color: var(--studio-ink); padding: 0 2px; border-radius: 3px; }
 .s-bottom { position: sticky; bottom: 0; z-index: 3; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 16px; background: var(--studio-bg); border-top: 1px solid var(--studio-line); }
 .s-bottom .s-btn-primary { margin-left: auto; }
 .s-cursor::after { content: '▍'; color: var(--studio-amber); }
@@ -381,12 +377,12 @@
 .s-scroll p { margin: 0 0 14px; }
 .s-scroll-bar { position: sticky; bottom: 0; z-index: 3; display: flex; justify-content: center; gap: 8px; padding: 8px; background: var(--studio-side); border-top: 1px solid var(--studio-line); }
 .s-read-status { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 6px 16px; color: var(--studio-muted); font-size: 12.5px; }
-/* The book: the paper stays as the legacy sheet draws it; the room around it is the studio's. */
-.s-reader-book { padding: 24px 16px 8px; background: var(--studio-side); }
-.s-pager { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 6px 16px 16px; background: var(--studio-side); }
-.s-pager-prog { width: min(580px, 100%); height: 3px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--studio-raise) 30%, transparent); }
-.s-pager-prog i { display: block; height: 100%; background: color-mix(in srgb, var(--studio-amber) 50%, transparent); }
-.s-pager-pill { display: flex; align-items: center; gap: 12px; padding: 4px 8px; border-radius: 20px; background: var(--studio-card); border: 1px solid var(--studio-line); }
+/* The pager sits below the binding, clear of the printed page. */
+.s-reader-book { padding: 18px 16px 10px; background: var(--studio-side); }
+.s-pager { display: flex; flex-direction: column; align-items: center; padding: 0 16px 6px; background: var(--studio-side); }
+.s-pager-prog { width: min(1160px, 100%); height: 2px; background: var(--studio-raise); }
+.s-pager-prog i { display: block; height: 100%; background: var(--studio-amber); }
+.s-pager-pill { display: flex; align-items: center; gap: 8px; min-height: 48px; }
 .s-pager-ind { font-family: var(--studio-serif); font-size: 13px; color: var(--studio-ink); min-width: 86px; text-align: center; }
 /* Contents drawer */
 .s-toc-scrim { position: fixed; inset: 0; z-index: 40; background: color-mix(in srgb, var(--scrim-ink) 50%, transparent); /* safe-area: a bare scrim, nothing to tap but itself */ }
@@ -459,3 +455,9 @@
   .s-fact-end { margin-left: auto; }
 }
 .s-logtext { margin: 0; padding: 10px 0; max-height: min(380px, 50vh); overflow: auto; font-family: var(--studio-mono); font-size: 11.5px; line-height: 1.5; color: var(--studio-ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.studio-scope mark.story-word {
+  border-radius: .16em;
+  background-color: var(--studio-amber);
+  color: var(--studio-amber-ink);
+}

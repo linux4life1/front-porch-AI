@@ -25,6 +25,7 @@ import 'package:front_porch_ai/services/chat/doors/edits/regen_controller.dart';
 import 'package:front_porch_ai/services/chat/doors/edits/reprocessor.dart';
 import 'package:front_porch_ai/services/chat/doors/edits/swipe_variants.dart';
 import 'package:front_porch_ai/services/chat/doors/edits/token_alts.dart';
+import 'slop_reroll.dart';
 
 export 'package:front_porch_ai/services/chat/doors/edits/edit_deps.dart';
 export 'package:front_porch_ai/services/chat/doors/edits/impersonator.dart';
@@ -40,6 +41,7 @@ class EditsDoor extends ChangeNotifier {
   final EditDeps _d;
 
   late final MessageEditor editor = MessageEditor(_d);
+  late final SlopReroll slop = SlopReroll(_d, editor);
   late final RegenController regen = RegenController(_d);
   late final SwipeVariants swipes = SwipeVariants(_d, regen);
   late final TokenAlts tokenAlts = TokenAlts(_d, regen);

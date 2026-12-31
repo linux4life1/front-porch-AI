@@ -85,6 +85,7 @@ class StoryProject {
   StoryLaneChoice proseLane;
   StoryLaneChoice reviewLane;
   bool reviewEnabled;
+  bool slopCheck;
   bool lensesEnabled;
   List<StorySequence> sequences;
   List<StoryRelationship> relationships;
@@ -154,6 +155,7 @@ class StoryProject {
     StoryLaneChoice? proseLane,
     StoryLaneChoice? reviewLane,
     this.reviewEnabled = true,
+    this.slopCheck = false,
     this.lensesEnabled = true,
     List<StorySequence>? sequences,
     List<StoryRelationship>? relationships,
@@ -240,6 +242,7 @@ class StoryProject {
     'story_format': storyFormat.name,
     'model_lanes': {'planning': planningLane.toJson(), 'prose': proseLane.toJson(), 'review': reviewLane.toJson()},
     'review_enabled': reviewEnabled,
+    'slop_check': slopCheck,
     'lenses_enabled': lensesEnabled,
     'sequences': sequences.map((s) => s.toJson()).toList(),
     'relationships': relationships.map((r) => r.toJson()).toList(),
@@ -295,6 +298,7 @@ class StoryProject {
       proseLane: lane('prose', StoryLaneChoice.chat()),
       reviewLane: lane('review', StoryLaneChoice.worker()),
       reviewEnabled: json['review_enabled'] ?? true,
+      slopCheck: json['slop_check'] == true,
       lensesEnabled: json['lenses_enabled'] ?? true,
       sequences: list('sequences', StorySequence.fromJson),
       relationships: list('relationships', StoryRelationship.fromJson),

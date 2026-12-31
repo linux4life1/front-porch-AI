@@ -172,11 +172,11 @@ class StoryAvatar extends StatelessWidget {
         child: path != null && path.isNotEmpty
             ? Image.file(File(path), fit: BoxFit.cover)
             : Container(
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [StudioColors.portraitStart, StudioColors.portraitEnd],
+                    colors: [StudioColors.cardOf(context), StudioColors.raiseOf(context)],
                   ),
                 ),
                 alignment: Alignment.center,

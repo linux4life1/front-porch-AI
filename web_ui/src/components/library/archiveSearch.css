@@ -44,6 +44,11 @@ button.ghost.archive-search-trigger, button.ghost.archive-search-close {
 .archive-search-kind { color: var(--text); border-radius: 6px; font-size: 11px; font-weight: 600; padding: 2px 7px; }
 mark.archive-search-hit { background: color-mix(in srgb, var(--porch-honey) 25%, transparent); color: inherit; font-weight: 600; border-radius: 3px; }
 .archive-search-snippet { overflow-wrap: anywhere; text-align: left; font-weight: normal; font-size: 14px; color: var(--text); }
+/* Reserve a compact, constant nine-character column for YYYY-MM-DD so
+   excerpts align across dates, including dates with several narrow ones. */
+.archive-search-date {
+  white-space: nowrap; font-variant-numeric: tabular-nums; letter-spacing: -0.1ch;
+}
 .archive-search-caption { font-size: 13px; }
 .archive-search p { margin: 0; }
 .archive-search-list > p { height: 100%; display: grid; align-content: center; text-align: center; }

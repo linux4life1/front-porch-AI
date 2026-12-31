@@ -19,6 +19,7 @@
 import 'package:shelf/shelf.dart' as shelf;
 import 'package:shelf_router/shelf_router.dart';
 
+import 'package:front_porch_ai/services/story/story.dart' show SlopCheck, StoryStageException;
 import 'package:front_porch_ai/services/web/facade/story_facade.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 
@@ -31,6 +32,8 @@ class WebStoryStudioRoutes {
     router.get('/api/stories/host-models', _hostModels);
     router.post('/api/stories/host-key', _hostKey);
     router.post('/api/stories/quality', _quality);
+    router.post('/api/stories/slop-check', slopCheck);
+    router.post('/api/stories/<id>/suggest-narration', _suggestNarration);
     router.get('/api/stories/world', _world);
     router.post('/api/stories/<id>/world/refresh', _refreshWorld);
     router.post('/api/stories/<id>/stop', _stop);
@@ -90,6 +93,51 @@ class WebStoryStudioRoutes {
     final body = await _json(r);
     final banned = (body['banned'] as List?)?.map((e) => '$e').toList() ?? [];
     return JsonResponse.ok(_facade.quality(body['text']?.toString() ?? '', banned));
+  }
+
+  static Future<shelf.Response> slopCheck(shelf.Request r) async {
+    final Map<String, dynamic> body;
+    try {
+      body = await RequestBody.readJsonMap(r);
+    } catch (_) {
+      return JsonResponse.badRequest('Expected a passage');
+    }
+    final text = body['text'];
+    final history = body['history'] ?? const [];
+    final names = body['names'] ?? const [];
+    final genre = body['genre'] ?? '';
+    if (text is! String ||
+        text.length > 65536 ||
+        genre is! String ||
+        genre.length > 1000 ||
+        history is! List ||
+        history.length > 8 ||
+        history.any((s) => s is! String || s.length > 65536) ||
+        names is! List ||
+        names.length > 500 ||
+        names.any((s) => s is! String || s.length > 256)) {
+      return JsonResponse.badRequest('Invalid passage or history');
+    }
+    final check = SlopCheck(history: history.cast<String>(), names: names.cast<String>(), genre: genre, script: body['script'] == true);
+    return JsonResponse.ok({
+      'findings': [for (final f in check.scan(text)) f.toJson(text)],
+    });
+  }
+
+  Future<shelf.Response> _suggestNarration(shelf.Request r, String id) async {
+    final body = await _json(r);
+    final a = body['actIndex'], s = body['sceneIndex'], b = body['beatIndex'];
+    final text = body['text'], note = body['note'];
+    if (a is! int || s is! int || b is! int || text is! String || note is! String || note.length > 4096 || text.length > 65536) {
+      return JsonResponse.badRequest('Expected a beat, passage and note');
+    }
+    try {
+      return JsonResponse.ok({'preview': await _facade.suggestNarration(id, a, s, b, text, note)});
+    } on StoryStageException catch (e) {
+      return JsonResponse.error(409, e.message);
+    } catch (e) {
+      return JsonResponse.error(502, 'Could not suggest edits. $e');
+    }
   }
 
   shelf.Response _stop(shelf.Request r, String id) => JsonResponse.ok(_facade.stop());

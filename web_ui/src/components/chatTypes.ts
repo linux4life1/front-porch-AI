@@ -65,6 +65,7 @@ export interface Message {
   sender: string;
   text: string;
   isUser: boolean;
+  checkProse?: boolean;
   botProse?: boolean;
   scenarioProse?: boolean;
   castSuggestion?: string;

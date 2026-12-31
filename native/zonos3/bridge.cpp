@@ -3,6 +3,10 @@
 #include "../voice_threads.h"
 #include "zonos_native.h"
 
+#if defined(__APPLE__)
+#import <Foundation/NSProcessInfo.h>
+#endif
+
 #include <algorithm>
 #include <bit>
 #include <cmath>
@@ -126,13 +130,28 @@ Embedding voice_for(Runtime &runtime, const std::string &voice) {
 
 template <class Function>
 void work(Job &job, Function operation) noexcept {
-    try {
-        if (!job.cancel.requested()) operation();
-    } catch (const std::exception &error) {
-        if (!job.cancel.requested()) job.error = error.what();
-    } catch (...) {
-        if (!job.cancel.requested()) job.error = "Unknown ZONOS3 error";
+    const auto execute = [&] {
+        try {
+            if (!job.cancel.requested()) operation();
+        } catch (const std::exception &error) {
+            if (!job.cancel.requested()) job.error = error.what();
+        } catch (...) {
+            if (!job.cancel.requested()) job.error = "Unknown ZONOS3 error";
+        }
+    };
+#if defined(__APPLE__)
+    // A phone can be listening while every host window is hidden. App Nap
+    // throttles the compute threads at their barriers. Keep only this job
+    // active, including cancellation, without preventing idle system sleep.
+    @autoreleasepool {
+        // PCM is drained in small chunks on a timer. Delaying that timer
+        // also blocks the producer when the queue fills.
+        [[NSProcessInfo processInfo] performActivityWithOptions:(NSActivityUserInitiatedAllowingIdleSystemSleep | NSActivityLatencyCritical)
+            reason:@"Generating local speech" usingBlock:^{ execute(); }];
     }
+#else
+    execute();
+#endif
     std::lock_guard lock(job.mutex);
     job.done = true;
 }
@@ -144,6 +163,10 @@ void run(Runtime &runtime, Job &job, const std::string &text, const std::string 
         if ((dose != 0 || strength != 0) && !runtime.bundle) {
             runtime.bundle = std::make_unique<AccentBundle>(utf8_path(runtime.pack / "steer.gguf").c_str());
         }
+        // Strong whisper steering on Mini erodes consonants and can turn
+        // short replies into hiss. Keep the full slider within 0..1.8.
+        const bool whisper = direction == "delivery.whisper";
+        if (whisper && strength > 0 && strength <= 3.f) strength *= .6f;
         const auto delta = strength == 0 ? std::optional<Delivery>{} : runtime.bundle->delivery(direction, strength);
         const auto base = candidate ? *candidate : voice_for(runtime, voice);
         const auto steered = dose == 0 ? base : runtime.bundle->apply(base, accent, dose);
@@ -152,9 +175,9 @@ void run(Runtime &runtime, Job &job, const std::string &text, const std::string 
         if (job.cancel.requested()) return;
         std::optional<Playback> output;
         if (play) output.emplace(job.cancel, output_rate);
-        // This checkpoint can increase the level even as voicing drops.
-        // Taper whispers equally for device playback, WAV and streaming.
-        const float gain = delta && direction == "delivery.whisper" ? std::exp2(-0.75f * std::max(0.f, strength)) : 1.f;
+        // Preserve the natural level change. Only taper an additional
+        // ~2 dB at full intensity, shared by device, WAV and streaming.
+        const float gain = delta && whisper ? std::exp2(-.2f * std::max(0.f, strength)) : 1.f;
         std::vector<float> quiet;
         const auto emit = [&](std::span<const float> chunk) {
             if (gain < 1.f) {
@@ -321,3 +344,30 @@ API void fpai_zonos3_job_free(Job *job) noexcept {
     job->worker.join();
     delete job;
 }
+
+// Standalone story output. The synthesis runtime can render ahead while
+// this device plays buffered PCM from multiple speakers without reopening.
+struct StoryOutput {
+    Cancel cancel;
+    Playback playback;
+    explicit StoryOutput(int rate) : playback(cancel, rate) {}
+};
+
+API StoryOutput *fpai_zonos3_output_open(int rate) {
+    try {
+        return new StoryOutput(rate);
+    } catch (...) {
+        return nullptr;
+    }
+}
+
+API int fpai_zonos3_output_write(StoryOutput *out, const int16_t *data, int count) {
+    if (!out || !data || count < 0) return -1;
+    return out->playback.enqueue({data, static_cast<size_t>(count)});
+}
+
+API int64_t fpai_zonos3_output_position(StoryOutput *out) { return out->playback.position(); }
+
+API void fpai_zonos3_output_pause(StoryOutput *out, int paused) { out->playback.pause(paused != 0); }
+
+API void fpai_zonos3_output_close(StoryOutput *out) { delete out; }

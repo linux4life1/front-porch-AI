@@ -38,7 +38,8 @@ export function GoToSceneDialog({ refs, labelOf, onPick, onCancel }: {
 }
 
 /** The beat's prose in a serif box, saved exactly as typed (trimmed). */
-export function ByHandDialog({ beat, text, onSave, onCancel }: {
+export function ByHandDialog({ beat, text, onSave, onCancel, preview }: {
+  preview?: boolean;
   beat: number;
   text: string;
   onSave: (text: string) => void;
@@ -47,7 +48,7 @@ export function ByHandDialog({ beat, text, onSave, onCancel }: {
   const [value, setValue] = useState(text);
   const dirty = value !== text;
   return (
-    <Dialog title={`Beat ${beat + 1}`} onClose={onCancel} dirty={dirty} actions={(
+    <Dialog title={preview ? `Review edits to beat ${beat + 1}` : `Beat ${beat + 1}`} onClose={onCancel} dirty={dirty} actions={(
       <>
         {cancel(onCancel, dirty)}
         <button type="button" className="s-btn-primary" data-testid="story-dialog-confirm" onClick={() => onSave(value.trim())}>Save</button>

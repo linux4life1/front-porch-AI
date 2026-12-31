@@ -1,60 +1,79 @@
 /* Copyright (C) 2026 Front Porch AI
  * SPDX-License-Identifier: AGPL-3.0-or-later
  *
- * The paper book reader (Read · Book). Imported by StoryReaderPage only; the
- * reader bar, pager and Contents drawer are studio.css. The book is a prop —
- * parchment and ink in every theme, like the desktop's leather book — so its
- * colours are its own tokens rather than the studio palette. */
-
-:root {
-  --story-paper: #f5e6d3;
-  --story-paper-edge: #e8d5bd;
-  --story-ink: #3a2a1a;
-  --story-ink-soft: #6b5840;
-  --story-wood: #2c1810;
+ * Paper, ink, binding and lighting follow the active studio palette. */
+.s-reader-book {
+  container-type: inline-size;
+  --story-paper: var(--studio-card);
+  --story-ink: var(--studio-prose);
+  --story-ink-soft: var(--studio-muted);
+  --edge: color-mix(in srgb, var(--story-paper), var(--studio-ink) 12%);
+  --cloth: color-mix(in srgb, var(--studio-bg), var(--studio-amber) 32%);
 }
-
-/* ── Reader: paper book (the bar, pager and Contents are in studio.css) ──── */
 .book-wrap {
-  height: min(72vh, 880px); display: flex; align-items: stretch; justify-content: center;
-  background: var(--story-wood); border-radius: var(--radius); padding: 16px; overflow: hidden;
+  max-width: 1176px; margin: auto; height: clamp(360px, calc(100dvh - 200px), 940px);
+  background: linear-gradient(90deg, var(--cloth), var(--studio-bg), var(--cloth));
+  border-radius: 7px; padding: 6px 8px 10px;
+  box-shadow: 0 10px 24px rgba(0,0,0,.36);
 }
+@container (max-width: 768px) { .book-wrap { max-width: 596px; } }
 .book-page {
-  position: relative; width: 100%; max-width: 640px; height: 100%;
+  position: relative; height: 100%; perspective: 2400px;
+  border-radius: 3px; overflow: hidden; touch-action: pan-y; user-select: none;
   background: var(--story-paper);
-  background-image: linear-gradient(105deg, var(--story-paper-edge), var(--story-paper) 8%);
-  border-radius: 4px; overflow: hidden;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 1px var(--edge), 0 2px var(--story-paper), 0 3px var(--edge),
+              0 4px var(--story-paper), 0 5px var(--edge);
 }
+.book-spread {
+  position: absolute; inset: 0; overflow: hidden;
+  background: linear-gradient(90deg,var(--edge),var(--story-paper) 8%);
+}
+.book-page[data-step="2"] .book-spread {
+  background: linear-gradient(90deg,var(--edge),var(--story-paper) 5% 45%,var(--edge) 48%,var(--studio-bg) 50%,var(--edge) 52%,var(--story-paper) 55% 95%,var(--edge));
+}
+.book-page[data-step="2"] .book-spread::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent 47%, var(--studio-scrim) 50%,transparent 53%); opacity: .72;
+}
+.book-spread.turning { z-index: 2; will-change: transform; }
+.book-spread.turning::after {
+  content: ''; position: absolute; inset: 0; opacity: var(--lift);
+  background: linear-gradient(100deg, var(--studio-scrim),transparent 25%,
+    color-mix(in srgb,var(--studio-honey) 19%,transparent) var(--glint),var(--studio-scrim));
+}
+.book-folio {
+  position: absolute; bottom: 14px; left: 0; width: 100%; text-align: center;
+  font: 12px var(--studio-serif); color: var(--story-ink-soft);
+}
+.book-page[data-step="2"] .book-folio { width: 50%; }
+.book-folio + .book-folio { left: 50%; }
 .book-flow {
-  position: absolute; top: 32px; bottom: 32px; left: 36px; right: 36px;
-  color: var(--story-ink); font-family: Georgia, 'Times New Roman', serif;
-  font-size: 1rem; line-height: 1.7; transition: transform 0.32s ease;
-  overflow: visible; column-fill: auto;
+  position: absolute; top: 48px; bottom: 48px; left: 36px;
+  color: var(--story-ink); font: 16px/1.65 var(--studio-serif);
+  overflow: visible; column-fill: auto; overflow-wrap: anywhere;
 }
-.book-flow p { margin: 0 0 0.9em; text-indent: 1.3em; white-space: pre-wrap; }
+.book-flow p { white-space: pre-wrap; orphans: 2; widows: 2; }
+.book-flow p + p { margin-top: 1.65em; }
 .book-cover, .book-act, .book-end {
-  break-before: column; break-after: column; height: 100%;
+  break-before: column; break-after: column; min-height: 100%;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  text-align: center; gap: 10px;
+  text-align: center; gap: 16px;
 }
-.book-cover h1 { font-size: 1.8rem; margin: 0; }
-.book-cover .byline { font-style: italic; color: var(--story-ink-soft); }
-.book-cover .concept { font-size: 0.95rem; color: var(--story-ink-soft); text-indent: 0; }
-.book-act .act-kicker { letter-spacing: 3px; text-transform: uppercase; font-size: 0.8rem; color: var(--story-ink-soft); }
-.book-act h2 { font-size: 1.5rem; margin: 0; }
-.book-act .act-desc { font-style: italic; color: var(--story-ink-soft); text-indent: 0; }
-.book-end h2 { font-size: 1.6rem; margin: 0; }
+.book-cover::before, .book-end::before, .book-cover::after, .book-end::after {
+  content: '— ◆ —'; letter-spacing: 8px; font-size: 20px; color: var(--studio-amber);
+}
+.book-cover h1 { color: var(--studio-ink); font-size: 32px; line-height: 1.3; }
+.book-cover .byline { order: 2; font-size: 12px; letter-spacing: 3px; color: var(--story-ink-soft); }
+.book-cover .concept, .book-act .act-desc { font-size: 14px; font-style: italic; color: var(--story-ink-soft); margin: 0; }
+.book-plate { width: min(182px, 100%); height: 90px; color: var(--studio-amber); }
+.book-act .act-kicker { letter-spacing: 4px; color: var(--studio-amber); }
+.book-act .act-kicker::after, .book-scene .scene-h::after, .book-cover h1::after {
+  content: ''; display: block; margin: 16px auto 0; width: 40px; height: 1px; background: var(--studio-amber);
+}
+.book-act h2 { font-size: 26px; line-height: 1.3; color: var(--studio-ink); }
+.book-end h2 { font-size: 28px; font-style: italic; }
 .book-scene { break-before: column; }
-.book-scene .scene-h { text-align: center; margin: 0 0 0.4em; }
-.book-scene .scene-h h3 { margin: 0; font-size: 1.15rem; }
-.book-scene .scene-h .scene-loc { font-size: 0.8rem; color: var(--story-ink-soft); font-style: italic; }
-
-/* ── Phone book: the paper page takes the height ─────────────────────────── */
-@media (max-width: 768px) {
-  .book-wrap { height: 76vh; padding: 10px; }
-  .book-page { max-width: 100%; }
-  /* Tighter page margins + slightly larger type for comfortable phone reading
-     (.book-flow is absolutely inset, not padded). */
-  .book-flow { font-size: 1.08rem; line-height: 1.75; top: 22px; bottom: 22px; left: 20px; right: 20px; }
-}
+.book-scene .scene-h { break-inside: avoid; break-after: avoid; margin-bottom: 16px; }
+.book-scene .scene-h::after { margin: 4px 0 0; }
+.book-scene .scene-h h3 { font-size: 18px; line-height: 1.4; color: var(--studio-ink); }
+.book-scene .scene-loc { margin-top: 4px; font-size: 12px; color: var(--story-ink-soft); font-style: italic; }

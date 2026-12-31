@@ -16,6 +16,10 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:front_porch_ai/services/story/story_audio.dart';
 import 'package:shelf/shelf.dart' as shelf;
 import 'package:shelf_router/shelf_router.dart';
 
@@ -30,9 +34,14 @@ class WebStoryExportRoutes {
     router.get('/api/stories/<id>/audiobook/status', _audiobookStatus);
     router.post('/api/stories/<id>/audiobook/cancel', _cancelAudiobook);
     router.post('/api/stories/<id>/narrate', _narrate);
+    router.post('/api/stories/<id>/narrate/cancel/<token>', (shelf.Request r, String id, String token) {
+      _requests.remove((id, token));
+      return JsonResponse.ok({'status': 'cancelled'});
+    });
   }
 
   final StoryExportFacade _facade;
+  final _requests = <(String, String), Object>{};
 
   Future<shelf.Response> _ebook(shelf.Request r, String id) async {
     final bytes = await _facade.epub(id);
@@ -56,10 +65,10 @@ class WebStoryExportRoutes {
     return JsonResponse.ok({'status': 'started'});
   }
 
-  shelf.Response _audiobookStatus(shelf.Request r, String id) => JsonResponse.ok(_facade.audiobookStatus());
+  shelf.Response _audiobookStatus(shelf.Request r, String id) => JsonResponse.ok(_facade.audiobookStatus(id));
 
   shelf.Response _cancelAudiobook(shelf.Request r, String id) {
-    _facade.cancelAudiobook();
+    _facade.cancelAudiobook(id);
     return JsonResponse.ok({'status': 'cancelled'});
   }
 
@@ -68,10 +77,14 @@ class WebStoryExportRoutes {
     if (file == null) {
       return JsonResponse.error(404, 'Audiobook not ready');
     }
-    final bytes = await file.readAsBytes();
     return shelf.Response.ok(
-      bytes,
-      headers: {'Content-Type': 'audio/wav', 'Content-Disposition': 'attachment; filename="audiobook.wav"', 'Cache-Control': 'no-store'},
+      file.openRead(),
+      headers: {
+        'Content-Length': '${await file.length()}',
+        'Content-Type': 'audio/wav',
+        'Content-Disposition': 'attachment; filename="audiobook.wav"',
+        'Cache-Control': 'no-store',
+      },
     );
   }
 
@@ -87,11 +100,60 @@ class WebStoryExportRoutes {
     }
     final actIndex = body['actIndex'] is int ? body['actIndex'] as int : -1;
     final sceneIndex = body['sceneIndex'] is int ? body['sceneIndex'] as int : -1;
-    final file = await _facade.narrateScene(id, actIndex, sceneIndex);
-    if (file == null) {
-      return JsonResponse.error(404, 'No prose to read for that scene');
+    final token = body['requestId'];
+    final key = token is String && token.isNotEmpty && token.length <= 80 ? (id, token) : null;
+    final owner = Object();
+    if (key != null) _requests[key] = owner;
+    bool cancelled() => key != null && _requests[key] != owner;
+    final StoryAudio? clip;
+    try {
+      clip = await _facade.narrateScene(
+        id,
+        actIndex,
+        sceneIndex,
+        scroll: body['scroll'] == true,
+        incremental: body['timed'] == true && body['incremental'] == true,
+        from: body['from'] is int ? body['from'] as int : 0,
+        cancelled: cancelled,
+      );
+      if (cancelled()) {
+        if (clip != null) await discardStoryAudio(clip.file);
+        return shelf.Response(204);
+      }
+    } catch (_) {
+      if (cancelled()) return shelf.Response(204);
+      return JsonResponse.error(503, 'Unable to render narration. Check the selected voice and whether another speech job is running.');
+    } finally {
+      if (key != null && !cancelled()) _requests.remove(key);
     }
-    final bytes = await file.readAsBytes();
-    return shelf.Response.ok(bytes, headers: {'Content-Type': 'audio/wav', 'Cache-Control': 'no-store'});
+    if (clip == null && body['incremental'] == true && _facade.quotedOnly) return shelf.Response(204);
+    if (clip == null) return JsonResponse.error(404, 'No speech could be generated for that scene.');
+    final audio = clip;
+    final timed = body['timed'] == true;
+    final type = audio.file.path.endsWith('.mp3') ? 'audio/mpeg' : 'audio/wav';
+    Stream<List<int>> response() async* {
+      try {
+        // Opt-in framing keeps legacy WAV clients working. Offsets use
+        // UTF-16 code units on both Dart and browser text ranges.
+        if (timed) {
+          final meta = utf8.encode(
+            jsonEncode({
+              'type': type,
+              if (audio.next != null) 'next': audio.next,
+              'cues': [
+                for (final c in audio.cues) [c.ms, c.start, c.end],
+              ],
+            }),
+          );
+          yield (ByteData(4)..setUint32(0, meta.length)).buffer.asUint8List();
+          yield meta;
+        }
+        yield* audio.file.openRead();
+      } finally {
+        await discardStoryAudio(audio.file);
+      }
+    }
+
+    return shelf.Response.ok(response(), headers: {'Content-Type': timed ? 'application/x-porch-narration' : type, 'Cache-Control': 'no-store'});
   }
 }

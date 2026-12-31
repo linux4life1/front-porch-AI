@@ -29,6 +29,13 @@ export 'package:front_porch_ai/services/storage/settings/realism/realism_import_
 class RealismSettings extends RealismLivePrefs {
   bool _realismDefault = false;
   bool _nsfwCooldownDefault = false;
+  bool _chatSlopCheck = false;
+  bool get chatSlopCheck => _chatSlopCheck;
+  Future<void> setChatSlopCheck(bool value) {
+    _chatSlopCheck = value;
+    return _saveBool('chat_slop_check', value);
+  }
+
   bool _passageOfTimeDefault = true;
 
   bool _needsSimDefault = true;
@@ -123,6 +130,7 @@ class RealismSettings extends RealismLivePrefs {
 
   void load() {
     final s = RealismPrefsSnapshot.read(prefs, k);
+    _chatSlopCheck = prefs?.getBool(k('chat_slop_check')) ?? false;
     _realismDefault = s.realismDefault;
     _nsfwCooldownDefault = s.nsfwCooldownDefault;
     _passageOfTimeDefault = s.passageOfTimeDefault;

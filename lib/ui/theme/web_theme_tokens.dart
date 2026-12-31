@@ -31,18 +31,28 @@ class WebThemeTokens {
   static Map<String, Object> wire(AppThemePalettes palettes, {required bool isDark}) => {
     'mode': isDark ? 'dark' : 'light',
     if (palettes.chrome != AppChrome.flat) 'chrome': palettes.chrome.name,
-    'dark': {...resolve(palettes.dark, Brightness.dark), if (palettes.chrome == AppChrome.aero) ...aero(palettes.dark, Brightness.dark), if (palettes.chrome == AppChrome.aqua) ...aqua(palettes.dark, Brightness.dark), if (palettes.chrome == AppChrome.oxygen) ...oxygen(palettes.dark, Brightness.dark)},
-    'light': {...resolve(palettes.light, Brightness.light), if (palettes.chrome == AppChrome.aero) ...aero(palettes.light, Brightness.light), if (palettes.chrome == AppChrome.aqua) ...aqua(palettes.light, Brightness.light), if (palettes.chrome == AppChrome.oxygen) ...oxygen(palettes.light, Brightness.light)},
+    'dark': {
+      ...resolve(palettes.dark, Brightness.dark),
+      if (palettes.chrome == AppChrome.aero) ...aero(palettes.dark, Brightness.dark),
+      if (palettes.chrome == AppChrome.aqua) ...aqua(palettes.dark, Brightness.dark),
+      if (palettes.chrome == AppChrome.oxygen) ...oxygen(palettes.dark, Brightness.dark),
+    },
+    'light': {
+      ...resolve(palettes.light, Brightness.light),
+      if (palettes.chrome == AppChrome.aero) ...aero(palettes.light, Brightness.light),
+      if (palettes.chrome == AppChrome.aqua) ...aqua(palettes.light, Brightness.light),
+      if (palettes.chrome == AppChrome.oxygen) ...oxygen(palettes.light, Brightness.light),
+    },
   };
 
   /// Native geometry and gradient stops are the wire source of truth.
   static Map<String, String> aero(AppPalette p, Brightness brightness) {
-    String gradient(LinearGradient g, String direction) => 'linear-gradient($direction, ${[
-      for (var i = 0; i < g.colors.length; i++) '${css(g.colors[i])} ${(g.stops![i] * 100).toStringAsFixed(2)}%',
-    ].join(', ')})';
+    String gradient(LinearGradient g, String direction) =>
+        'linear-gradient($direction, ${[for (var i = 0; i < g.colors.length; i++) '${css(g.colors[i])} ${(g.stops![i] * 100).toStringAsFixed(2)}%'].join(', ')})';
     final ink = AeroChrome.skylineInk(p, brightness);
     final lights = AeroChrome.windowInk(p, brightness);
-    final skyline = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" preserveAspectRatio="none">'
+    final skyline =
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" preserveAspectRatio="none">'
         '<defs><filter id="soft"><feGaussianBlur stdDeviation="1.3"/></filter></defs><g filter="url(#soft)"><g fill="${css(ink.withValues(alpha: 1))}" fill-opacity="${ink.a}">'
         '${AeroChrome.towers.map((t) => '<rect x="${(t.$1 * 1000).round()}" y="${(t.$2 * 1000).round()}" width="${(t.$3 * 1000).round()}" height="${((1 - t.$2) * 1000).round()}"/>').join()}'
         '</g><g fill="${css(lights.withValues(alpha: 1))}" fill-opacity="${lights.a}">'
@@ -68,9 +78,8 @@ class WebThemeTokens {
   /// Aqua shares the exact original native stops and stripe geometry, with
   /// compact CSS tokens rather than a bitmap or SVG wallpaper.
   static Map<String, String> aqua(AppPalette p, Brightness brightness) {
-    String gradient(LinearGradient g) => 'linear-gradient(to bottom, ${[
-      for (var i = 0; i < g.colors.length; i++) '${css(g.colors[i])} ${(g.stops![i] * 100).toStringAsFixed(2)}%',
-    ].join(', ')})';
+    String gradient(LinearGradient g) =>
+        'linear-gradient(to bottom, ${[for (var i = 0; i < g.colors.length; i++) '${css(g.colors[i])} ${(g.stops![i] * 100).toStringAsFixed(2)}%'].join(', ')})';
     final stripe = css(AquaChrome.stripeInk(p, brightness));
     final width = AquaChrome.stripeThickness;
     final period = AquaChrome.stripePeriod;
@@ -92,9 +101,8 @@ class WebThemeTokens {
   }
 
   static Map<String, String> oxygen(AppPalette p, Brightness brightness) {
-    String gradient(LinearGradient g) => 'linear-gradient(to bottom, ${[
-      for (var i = 0; i < g.colors.length; i++) '${css(g.colors[i])} ${(g.stops![i] * 100).toStringAsFixed(2)}%',
-    ].join(', ')})';
+    String gradient(LinearGradient g) =>
+        'linear-gradient(to bottom, ${[for (var i = 0; i < g.colors.length; i++) '${css(g.colors[i])} ${(g.stops![i] * 100).toStringAsFixed(2)}%'].join(', ')})';
     return {
       'oxygen-sky': gradient(OxygenChrome.skyGradient(p, brightness)),
       'oxygen-card': gradient(OxygenChrome.panelGradient(p, brightness, base: p.card)),
@@ -177,10 +185,7 @@ class WebThemeTokens {
     'need-other': pick(Colors.grey, const Color(0xFF575757)),
     'bond-up': pick(Colors.pinkAccent, const Color(0xFF9D174D)),
     'bond-down': pick(Colors.redAccent, const Color(0xFFB71C1C)),
-    'negative-accent': pick(
-      AppColors.negativeAccent,
-      AppColors.negativeAccentLight,
-    ),
+    'negative-accent': pick(AppColors.negativeAccent, AppColors.negativeAccentLight),
     'trust-up': pick(AppColors.bondMid, const Color(0xFF1D4ED8)),
     'trust-down': pick(Colors.deepPurpleAccent, const Color(0xFF6D28D9)),
     'lust-up': pick(Colors.deepOrangeAccent, const Color(0xFFA3330F)),
@@ -208,8 +213,8 @@ class WebThemeTokens {
     'studio-teal': p.studioTeal,
     'studio-bad': p.studioBad,
     'studio-amber-ink': p.studioAmberInk,
-    'studio-avatar-from': StudioColors.portraitStart,
-    'studio-cover-from': StudioColors.coverStart,
+    'studio-avatar-from': p.studioCard,
+    'studio-cover-from': p.studioRaise,
   };
 
   static Map<String, Color> _kobold(AppPalette p, bool dark, Color wash) {

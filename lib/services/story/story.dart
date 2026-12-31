@@ -23,6 +23,7 @@ export 'prompts/studio_bible_prompts.dart';
 export 'prompts/studio_context.dart';
 export 'prompts/studio_prose_prompts.dart';
 export 'prompts/studio_structure_prompts.dart';
+export 'slop_check.dart';
 export 'story_archetypes.dart';
 export 'story_chat_memory.dart';
 export 'story_chat_sources.dart';

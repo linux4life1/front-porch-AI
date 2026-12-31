@@ -109,6 +109,7 @@
   --info: #3b82f6;
   --warn: #ffc107;
   --alert: #f87171;
+  --negative-accent: #ef5350;
   /* Director and narrator notes sit on the page in light mode (desktop
      StyledChatMessage.onPage): quotes and actions take page inks. */
   --quote-ink: #ffd740;

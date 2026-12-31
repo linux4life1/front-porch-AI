@@ -164,6 +164,22 @@ class StoryFacade {
     };
   }
 
+  Future<String?> suggestNarration(String id, int act, int scene, int beat, String source, String note) async {
+    await _ensureLoaded();
+    final project = _repo.getById(id);
+    if (project == null) throw StoryStageException('Story not found.');
+    if (_inFlight != null || _pipeline.isRunning) throw StoryStageException('Wait for the current writing task to finish.');
+    final pipeline = _inFlight = _pipeline;
+    void progress() => _hub?.broadcast({'event': 'story_status', ...status(pipeline)});
+    pipeline.addListener(progress);
+    try {
+      return await pipeline.suggestNarration(project, act, scene, beat, source, note);
+    } finally {
+      pipeline.removeListener(progress);
+      if (identical(_inFlight, pipeline)) _inFlight = null;
+    }
+  }
+
   Future<bool> runStage(String id, String stage, {int? actIndex, int? sceneIndex, int? beatIndex, Map<String, dynamic> args = const {}}) async {
     await _ensureLoaded();
     final p = _repo.getById(id);

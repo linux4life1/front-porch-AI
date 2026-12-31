@@ -33,7 +33,7 @@ class StoryReaderBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback onToggleAudio;
   final VoidCallback onExport;
   final bool isReadingAlong;
-  final int bufferedPageCount;
+  final bool preparing, resume;
   final VoidCallback onReadAloud;
   final VoidCallback onStopReadAlong;
 
@@ -49,7 +49,8 @@ class StoryReaderBar extends StatelessWidget implements PreferredSizeWidget {
     required this.onToggleAudio,
     required this.onExport,
     required this.isReadingAlong,
-    required this.bufferedPageCount,
+    required this.preparing,
+    required this.resume,
     required this.onReadAloud,
     required this.onStopReadAlong,
   });
@@ -98,7 +99,8 @@ class StoryReaderBar extends StatelessWidget implements PreferredSizeWidget {
               if (!compact) ...[Text(where, style: StudioType.mono(context)), const SizedBox(width: 8)],
               ReadAloudButton(
                 isReadingAlong: isReadingAlong,
-                bufferedPageCount: bufferedPageCount,
+                preparing: preparing,
+                resume: resume,
                 onReadAloud: onReadAloud,
                 onStop: onStopReadAlong,
                 compact: compact,
@@ -123,7 +125,7 @@ class StoryReaderBar extends StatelessWidget implements PreferredSizeWidget {
 
 class ReadAloudButton extends StatelessWidget {
   final bool isReadingAlong;
-  final int bufferedPageCount;
+  final bool preparing, resume;
   final VoidCallback onReadAloud;
   final VoidCallback onStop;
   final bool compact;
@@ -131,7 +133,8 @@ class ReadAloudButton extends StatelessWidget {
   const ReadAloudButton({
     super.key,
     required this.isReadingAlong,
-    required this.bufferedPageCount,
+    required this.preparing,
+    required this.resume,
     required this.onReadAloud,
     required this.onStop,
     this.compact = false,
@@ -139,18 +142,27 @@ class ReadAloudButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (isReadingAlong) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (bufferedPageCount > 0) ...[StoryChip('$bufferedPageCount pg', tone: 'teal'), const SizedBox(width: 6)],
-          StoryButton.ghost('Stop', icon: Icons.stop, onPressed: onStop),
-        ],
-      );
-    }
-    if (compact) {
-      return StoryIconButton(Icons.play_arrow, key: const ValueKey('reader-read-aloud'), tooltip: 'Read aloud', onPressed: onReadAloud);
-    }
-    return StoryButton.ghost('Read aloud', key: const ValueKey('reader-read-aloud'), icon: Icons.play_arrow, onPressed: onReadAloud);
+    final label = resume
+        ? 'Resume'
+        : isReadingAlong
+        ? 'Pause'
+        : 'Read aloud';
+    final icon = isReadingAlong && !resume ? Icons.pause : Icons.play_arrow;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (preparing)
+          if (compact)
+            const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, semanticsLabel: 'Preparing audio'))
+          else
+            const StoryChip('Preparing audio…', tone: 'teal')
+        else if (compact)
+          StoryIconButton(icon, key: const ValueKey('reader-read-aloud'), tooltip: label, onPressed: onReadAloud)
+        else
+          StoryButton.ghost(label, key: const ValueKey('reader-read-aloud'), icon: icon, onPressed: onReadAloud),
+        if (isReadingAlong)
+          if (compact) StoryIconButton(Icons.stop, tooltip: 'Stop', onPressed: onStop) else StoryButton.ghost('Stop', icon: Icons.stop, onPressed: onStop),
+      ],
+    );
   }
 }

@@ -18,6 +18,7 @@ import { moodAtmosphereOf, type MoodLook, type MoodPaints } from '../theme/moodA
 } from '../pages/chat/transcriptAutoScroll';
 import { applyTranscriptSpan, revealOlderSpan, revealAroundSpan, revealNewerSpan, revealLatestSpan, shouldShowJumpToLatest, type TranscriptSpan } from '../pages/chat/transcriptWindow';
 import { useFindSurface, markRanges } from './chatSearch';
+import { ChatSlopReview, replyCheckInput, type CheckInput } from './SlopReview';
 import { MessageContent } from './MessageContent';
 import { ChipsRow } from './ChipsRow';
 import { MessageActions, BubbleActions, ReplyActions } from './MessageActions';
@@ -114,6 +115,7 @@ function genStatusLabel(s: GenStatus): GenStatusView {
 }
 
 type TranscriptProps = {
+  review?: { reply: Message; input: CheckInput; onApplied?: () => void };
   messages: Message[];
   castById: Map<string, CastMember>;
   multiCast: boolean;
@@ -159,6 +161,7 @@ type TranscriptProps = {
 };
 
 const TranscriptRows = memo(function TranscriptRows({
+  review,
   messages,
   castById,
   multiCast,
@@ -303,7 +306,9 @@ const TranscriptRows = memo(function TranscriptRows({
                     />
                   )}
                   {m.text ? (
-                    <MessageContent text={m.text} plainProse={m.botProse || m.scenarioProse} find={find} msgIndex={m.index} />
+                    review?.reply === m
+                  ? <ChatSlopReview key={m.speechRef ?? m.index} {...review} plainProse={m.botProse || m.scenarioProse} find={find} />
+                  : <MessageContent text={m.text} plainProse={m.botProse || m.scenarioProse} find={find} msgIndex={m.index} />
                   ) : !m.isUser && m.thinkingContent && !(busy && m.index === lastIndex) ? (
                     <span className="muted small">
                       💭 Only thoughts this turn — Continue or Regenerate for a
@@ -375,7 +380,9 @@ const TranscriptRows = memo(function TranscriptRows({
                 />
               )}
               {m.text ? (
-                <MessageContent text={m.text} plainProse={m.botProse || m.scenarioProse} find={find} msgIndex={m.index} />
+                review?.reply === m
+                  ? <ChatSlopReview key={m.speechRef ?? m.index} {...review} plainProse={m.botProse || m.scenarioProse} find={find} />
+                  : <MessageContent text={m.text} plainProse={m.botProse || m.scenarioProse} find={find} msgIndex={m.index} />
               ) : !m.isUser && m.thinkingContent && !(busy && m.index === lastIndex) ? (
                 <span className="muted small">
                   💭 Only thoughts this turn — Continue or Regenerate for a
@@ -441,9 +448,15 @@ export function ChatMessageList({
   onScroll,
   followStreamingReplies = true,
   revealTarget,
+  checkProse, speakerId, speakerName,
+  onPhraseApplied,
   ...transcript
 }: TranscriptProps & {
   sessionId?: string | null;
+  checkProse?: boolean;
+  speakerId?: string | null;
+  speakerName?: string;
+  onPhraseApplied?: () => void;
   streaming: string;
   streamingScenarioProse?: boolean;
   genStatus: GenStatus | null;
@@ -659,6 +672,11 @@ export function ChatMessageList({
     readerIntent.current = true;
     stickToLatest.current = false;
   };
+  let latest = full.length - 1;
+  if (checkProse) while (latest >= 0 && !full[latest].checkProse) latest--;
+  const review = checkProse && !streaming && !transcript.busy && !genStatus && latest >= 0
+    ? { reply: full[latest], input: replyCheckInput(full, latest), onApplied: onPhraseApplied }
+    : undefined;
   return (<>
     <div
       className="chat-messages"
@@ -673,6 +691,7 @@ export function ChatMessageList({
         <TranscriptRows
           {...transcript}
           messages={visible}
+          review={review}
           onChatImageLoad={onChatImageLoad}
         />
       </div>
@@ -683,7 +702,10 @@ export function ChatMessageList({
             {thinking.trim() && (
               <LiveThinkBody text={thinking} followLatest={followStreamingReplies} />
             )}
-            {prose && <MessageContent text={prose} plainProse={streamingScenarioProse} />}
+            {prose && (checkProse
+              ? <ChatSlopReview key={sessionId} plainProse={streamingScenarioProse}
+                  input={replyCheckInput([...full, { index: full.length, sender: speakerName ?? '', characterId: speakerId ?? undefined, isUser: false, text: prose }], full.length)} />
+              : <MessageContent text={prose} plainProse={streamingScenarioProse} />)}
           </div>
         );
       })()}

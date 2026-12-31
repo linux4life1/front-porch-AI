@@ -35,7 +35,13 @@ import 'package:front_porch_ai/ui/pages/chat_page.session_dialogs.dart';
 import 'package:front_porch_ai/ui/pages/chat_page.regen_shortcut.dart';
 
 class ChatManagementMenu extends StatelessWidget {
-  const ChatManagementMenu({super.key, required this.chatService, required this.onImport, required this.onExport, required this.onConvertToGroup});
+  const ChatManagementMenu({
+    super.key,
+    required this.chatService,
+    required this.onImport,
+    required this.onExport,
+    required this.onConvertToGroup,
+  });
 
   final ChatService chatService;
   final VoidCallback onImport;

@@ -20,9 +20,9 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/pages/story_reader/book_page.dart';
 import 'package:front_porch_ai/ui/pages/story_reader/book_page_container.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
+import 'package:front_porch_ai/ui/theme/book_page_colors.dart';
+import 'package:front_porch_ai/ui/theme/ink_colors.dart';
 import 'package:front_porch_ai/ui/widgets/custom_page_flip.dart';
-
-const _coverShadow = Color(0x99000000); // theme-keep: book prop
 
 class BookReaderView extends StatelessWidget {
   final GlobalKey<ScaffoldState> scaffoldKey;
@@ -55,127 +55,80 @@ class BookReaderView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final List<Widget> flipPages = [];
-    for (int i = 0; i < flipCount; i++) {
-      if (isTwoPageSpread) {
-        final leftIndex = i * 2;
-        final rightIndex = leftIndex + 1;
-        flipPages.add(
-          BookSpreadView(leftPage: leftIndex < pages.length ? pages[leftIndex] : null, rightPage: rightIndex < pages.length ? pages[rightIndex] : null),
-        );
-      } else {
-        flipPages.add(BookPageContainer(page: pages[i]));
-      }
-    }
-
+    final book = BookPageColors.of(context);
+    final accent = StudioColors.amberOf(context);
+    final maxWidth = isTwoPageSpread ? 1160.0 : 580.0;
     return Scaffold(
       key: scaffoldKey,
-      backgroundColor: StudioColors.bgOf(context),
+      backgroundColor: StudioColors.sideOf(context),
       endDrawer: endDrawer,
       appBar: appBar,
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: Container(
-              color: StudioColors.sideOf(context),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
               child: Center(
                 child: Container(
-                  constraints: BoxConstraints(maxWidth: isTwoPageSpread ? 1200 : 600),
-                  margin: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+                  constraints: BoxConstraints(maxWidth: maxWidth + 16),
+                  margin: const EdgeInsets.fromLTRB(16, 18, 16, 10),
+                  padding: const EdgeInsets.fromLTRB(8, 6, 8, 10),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF4A2F1D), // theme-keep: book prop
-                    borderRadius: BorderRadius.circular(8),
-                    boxShadow: [
-                      BoxShadow(
-                        // theme-keep: book prop (a physical drop shadow
-                        color: _coverShadow,
-                        blurRadius: 20,
-                        offset: const Offset(0, 10),
+                    borderRadius: BorderRadius.circular(7),
+                    gradient: LinearGradient(colors: [book.cover, StudioColors.bgOf(context), book.cover]),
+                    boxShadow: [BoxShadow(color: InkColors.dim(.36), blurRadius: 24, offset: const Offset(0, 10))],
+                  ),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      boxShadow: [for (int i = 5; i > 0; i--) BoxShadow(color: i.isOdd ? book.paperInner : book.paper, offset: Offset(0, i.toDouble()))],
+                    ),
+                    child: CustomPageFlip(
+                      key: flipKey,
+                      initialPage: currentPage,
+                      count: flipCount,
+                      spread: isTwoPageSpread,
+                      onPageFlipped: onPageFlipped,
+                      onFlipStart: onFlipStart,
+                      leaf: (context, i) => BookPageContainer(
+                        page: i < pages.length ? pages[i] : null,
+                        number: i + 1,
+                        isLeftSpread: isTwoPageSpread && i.isEven,
+                        isRightSpread: isTwoPageSpread && i.isOdd,
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-
-          SafeArea(
-            child: Center(
-              child: Container(
-                constraints: BoxConstraints(maxWidth: isTwoPageSpread ? 1160 : 580),
-                margin: const EdgeInsets.symmetric(vertical: 32, horizontal: 24),
-                child: CustomPageFlip(
-                  key: flipKey,
-                  initialPage: currentPage,
-                  pages: flipPages,
-                  backCover: const BookEndCover(),
-                  onPageFlipped: onPageFlipped,
-                  onFlipStart: onFlipStart,
-                ),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxWidth),
+              child: LinearProgressIndicator(
+                value: flipCount > 1 ? currentPage / (flipCount - 1) : 1,
+                backgroundColor: StudioColors.raiseOf(context),
+                color: accent,
+                minHeight: 2,
               ),
             ),
-          ),
-
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 56,
-            child: Center(
-              child: Container(
-                constraints: BoxConstraints(maxWidth: isTwoPageSpread ? 1160 : 580),
-                margin: const EdgeInsets.symmetric(horizontal: 40),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(2),
-                  child: LinearProgressIndicator(
-                    value: flipCount > 1 ? currentPage / (flipCount - 1) : 1.0,
-                    backgroundColor: StudioColors.raiseOf(context).withValues(alpha: 0.3),
-                    valueColor: AlwaysStoppedAnimation<Color>(StudioColors.amberOf(context).withValues(alpha: 0.5)),
-                    minHeight: 3,
-                  ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                IconButton(
+                  tooltip: 'Previous page',
+                  icon: const Icon(Icons.chevron_left),
+                  onPressed: currentPage > 0 ? () => flipKey.currentState?.previousPage() : null,
                 ),
-              ),
-            ),
-          ),
-
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 16,
-            child: Center(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                decoration: BoxDecoration(color: StudioColors.sideOf(context).withValues(alpha: 0.8), borderRadius: BorderRadius.circular(20)),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    InkWell(
-                      onTap: () => flipKey.currentState?.previousPage(),
-                      borderRadius: BorderRadius.circular(16),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                        child: Icon(Icons.chevron_left, color: StudioColors.inkOf(context), size: 28),
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Text(
-                      'Page $pageLabel / ${pages.length}',
-                      style: TextStyle(color: StudioColors.inkOf(context), fontFamily: 'Georgia', fontSize: 13),
-                    ),
-                    const SizedBox(width: 16),
-                    InkWell(
-                      onTap: () => flipKey.currentState?.nextPage(),
-                      borderRadius: BorderRadius.circular(16),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                        child: Icon(Icons.chevron_right, color: StudioColors.inkOf(context), size: 28),
-                      ),
-                    ),
-                  ],
+                Text(
+                  'Page $pageLabel / ${pages.length}',
+                  style: TextStyle(color: StudioColors.inkOf(context), fontFamily: 'Literata', fontSize: 13),
                 ),
-              ),
+                IconButton(
+                  tooltip: 'Next page',
+                  icon: const Icon(Icons.chevron_right),
+                  onPressed: currentPage + 1 < flipCount ? () => flipKey.currentState?.nextPage() : null,
+                ),
+              ],
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

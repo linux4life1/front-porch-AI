@@ -67,7 +67,23 @@ class BookPageColors {
     inkFaint: Color(0xFF8B7355),
   );
 
-  static BookPageColors of(BuildContext context) => AppPalette.of(context).page;
+  static BookPageColors of(BuildContext context) {
+    final p = AppPalette.of(context);
+    final paper = p.studioCard;
+    Color tint(Color color, double amount) => Color.lerp(paper, color, amount)!;
+    return BookPageColors(
+      paperEdge: tint(p.ink, .06),
+      paper: paper,
+      paperInner: tint(p.ink, .12),
+      cover: Color.lerp(p.background, p.amber, .32)!,
+      edgeShade: p.ink.withValues(alpha: .12),
+      inkStrong: p.ink,
+      ink: p.studioProse,
+      inkWarm: p.amber,
+      inkMuted: p.muted,
+      inkFaint: p.muted,
+    );
+  }
 
   List<Color> get _roles => [paperEdge, paper, paperInner, cover, edgeShade, inkStrong, ink, inkWarm, inkMuted, inkFaint];
 

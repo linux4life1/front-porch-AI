@@ -65,18 +65,25 @@ class StoryStudioProse {
       final lore = await _loreFor(project, act, index, beat, world);
       final small = project.promptTier == PromptTier.smallLocal;
 
-      String writePrompt(String? previous, String? feedback) => StudioProsePrompts.write(
-        project,
-        act,
-        index,
-        beat,
-        previousProse: previousProse,
-        lore: lore,
-        settingNow: settingNow,
-        directive: directive,
-        previous: previous,
-        feedback: feedback,
-      );
+      final script = project.storyFormat == StoryFormat.audioDrama;
+      final slop = project.slopCheck ? SlopCheck.forBeat(project, act, index, beat) : null;
+      final original = project.prose['$key-$beat'];
+      String writePrompt(String? previous, String? feedback) =>
+          StudioProsePrompts.write(
+            project,
+            act,
+            index,
+            beat,
+            previousProse: previousProse,
+            lore: lore,
+            settingNow: settingNow,
+            directive: directive,
+            original: original?.final_ ?? original?.draft ?? '',
+            guidance: StudioContext.join([slop?.guidance ?? '', if (previous != null) slop?.notes(StoryDialogue.visible(previous)) ?? '']),
+            previous: previous,
+            feedback: feedback,
+          ) +
+          StoryDialogue.prompt(project.cast, script: script);
 
       final raw = await _agent.run(
         project,
@@ -86,13 +93,14 @@ class StoryStudioProse {
         params: StoryStageParams.prose,
         maxLength: small ? 2048 : 3072,
         attempts: 2,
-        validate: (output) => countWords(StudioParseProse.prose(output)) < _minBeatWords
+        validate: (output) => countWords(StoryDialogue.visible(StudioParseProse.prose(output))) < _minBeatWords
             ? 'The passage is far too short. Write the full beat, about '
                   '${StoryPacing.wordsPerBeat} words, inside <prose_text>.'
             : null,
         prompt: writePrompt,
       );
-      final draft = StudioParseProse.prose(raw);
+      var directed = StoryDialogue.decode(StudioParseProse.prose(raw), project.cast, script: script);
+      final draft = directed.draft!;
       var text = draft;
       ContinuityFix? fix;
 
@@ -128,13 +136,20 @@ class StoryStudioProse {
                 label: '$stage (rewrite)',
               ),
             );
-            if (countWords(again) >= _minBeatWords) text = again;
+            final rewrite = StoryDialogue.decode(again, project.cast, script: script);
+            if (countWords(rewrite.draft!) >= _minBeatWords) {
+              directed = rewrite;
+              text = rewrite.draft!;
+            }
           }
         }
-        text = await _scrubBanned(project, stage, text);
+        text = await _scrubBanned(project, stage, text, slop);
       }
 
-      project.prose['$key-$beat'] = BeatProse(draft: draft, final_: text, fix: fix);
+      project.prose['$key-$beat'] = directed
+        ..final_ = text
+        ..draft = draft
+        ..fix = fix;
       await _ctx.repository.saveProject(project);
       _ctx.setStatus(stage, 'Beat ${beat + 1} complete!');
     } catch (e) {
@@ -176,13 +191,13 @@ class StoryStudioProse {
     );
   }
 
-  Future<String> _scrubBanned(StoryProject project, String stage, String text) async {
+  Future<String> _scrubBanned(StoryProject project, String stage, String text, SlopCheck? slop) async {
     final banned = [...project.bannedPhrases, ...project.autoBannedPhrases];
     final found = StoryQuality.analyze(text, bannedPhrases: banned);
     if (found.bannedCount <= _bannedTolerance) return text;
     _ctx.setStatus(stage, 'Freshening worn-out phrases…');
     final call = await _llm.invoke(
-      StudioProsePrompts.bannedFix(prose: text, phrases: found.bannedMatches),
+      StudioProsePrompts.bannedFix(prose: text, phrases: found.bannedMatches, suggestions: slop?.notes(text) ?? ''),
       maxLength: 1536,
       stage: StoryStageParams.editing,
       project: project,

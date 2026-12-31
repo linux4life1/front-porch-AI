@@ -500,6 +500,10 @@ export function ChatPage() {
             <ChatMessageList
               sessionId={state.sessionId}
               messages={state.messages}
+              checkProse={state.chatSlopCheck}
+              speakerId={state.activeSpeakerId ?? state.character?.id}
+              speakerName={state.cast?.find(c => c.id === state.activeSpeakerId)?.name ?? state.character?.name}
+              onPhraseApplied={() => void refresh()}
               castById={castById}
               multiCast={multiCast}
               isDesktop

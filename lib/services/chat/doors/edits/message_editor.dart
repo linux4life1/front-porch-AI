@@ -42,7 +42,7 @@ class MessageEditor {
   Future<void> _saveChat({bool replaceAll = false}) => _d.saveChat(replaceAll: replaceAll);
   void notifyListeners() => _d.notify();
 
-  void edit(int index, String newText) async {
+  Future<void> edit(int index, String newText) async {
     if (index >= 0 && index < _session.messages.length) {
       final msg = _session.messages[index];
       if (msg.isScenarioProse && msg.text != newText) {

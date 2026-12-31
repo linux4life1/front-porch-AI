@@ -149,6 +149,10 @@ set_target_properties(fpai_zonos3 PROPERTIES
   LIBRARY_OUTPUT_DIRECTORY "$<1:${bin}>" RUNTIME_OUTPUT_DIRECTORY "$<1:${bin}>"
   CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
 if(APPLE)
+  enable_language(OBJCXX)
+  set_source_files_properties(bridge.cpp PROPERTIES LANGUAGE OBJCXX)
+  set_target_properties(fpai_zonos3 PROPERTIES OBJCXX_STANDARD 20 OBJCXX_STANDARD_REQUIRED ON)
+  target_link_libraries(fpai_zonos3 PRIVATE "-framework Foundation")
   target_link_options(fpai_zonos3 PRIVATE "LINKER:-exported_symbols_list,${CMAKE_CURRENT_SOURCE_DIR}/exports.macos")
   set_property(TARGET fpai_zonos3 APPEND PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/exports.macos")
 elseif(UNIX)
