@@ -26,6 +26,7 @@ import 'package:front_porch_ai/ui/widgets/warm_dialog.dart';
 
 import '../sidebar_tokens.dart';
 import 'growth_panel.actions.dart';
+import 'growth_receipt_bar.dart';
 import 'growth_panel.dart';
 
 class GrowthPastSection extends StatelessWidget {
@@ -117,45 +118,12 @@ class GrowthRingCard extends StatelessWidget {
             style: TextStyle(fontSize: 11.5, height: 1.3, color: AppColors.textPrimary(context)),
           ),
           if (!isPast || receipts.isNotEmpty) const SizedBox(height: 5),
-          Row(
-            children: [
-              if (!isPast)
-                Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(2),
-                    child: LinearProgressIndicator(
-                      value: ring.strength.clamp(0.0, 1.0),
-                      minHeight: 3,
-                      backgroundColor: AppColors.borderOf(context).withValues(alpha: 0.4),
-                      valueColor: AlwaysStoppedAnimation(AppColors.porchAmberOf(context)),
-                    ),
-                  ),
-                )
-              else
-                const Spacer(),
-              if (receipts.isNotEmpty) const SizedBox(width: 8),
-              for (final pos in receipts.take(3))
-                Padding(
-                  padding: const EdgeInsets.only(left: 3),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(4),
-                    onTap: onJumpToMessage == null ? null : () => onJumpToMessage!(pos),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
-                      decoration: BoxDecoration(color: AppColors.porchAmberOf(context).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(4)),
-                      child: Text(
-                        '#${pos + 1}',
-                        style: TextStyle(fontSize: 9, fontWeight: FontWeight.w600, color: AppColors.porchAmberOf(context)),
-                      ),
-                    ),
-                  ),
-                ),
-              if (receipts.length > 3)
-                Padding(
-                  padding: const EdgeInsets.only(left: 3),
-                  child: Text('+${receipts.length - 3}', style: TextStyle(fontSize: 9, color: AppColors.textTertiary(context))),
-                ),
-            ],
+          GrowthReceiptBar(
+            key: ValueKey(ring.id),
+            positions: receipts,
+            color: BoonsBogies.isBogey(ring) ? chipColor : (BoonsBogies.isBoon(ring) ? AppColors.porchHoneyOf(context) : AppColors.porchAmberOf(context)),
+            meter: isPast ? null : ring.strength,
+            onJumpToMessage: onJumpToMessage,
           ),
         ],
       ),

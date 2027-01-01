@@ -234,6 +234,9 @@ export function GrowthRingRow({
   if (isBogey && (r.cooldown ?? 0) > 0) meta.push(`cooldown ${r.cooldown}`);
   if (isBogey && (r.cooldown ?? 0) === 0) meta.push(`${r.pressure ?? 0}%`);
   const meter = isBogey ? Math.min(100, r.pressure ?? 0) / 100 : r.strength;
+  const [showAll, setShowAll] = useState(false);
+  const extra = r.receipts.length - 3;
+  const expanded = extra > 0 && showAll;
   const [confirm, setConfirm] = useState<ConfirmCopy | null>(null);
   const ask = (copy: ConfirmCopy, then: () => void) => setConfirm({ ...copy, then });
   const showMenu = act != null || setEditor != null;
@@ -308,13 +311,13 @@ export function GrowthRingRow({
       </div>
       <div className="growth-ring-text">{r.content}</div>
       {isBogey && !isPast && <BogeyLinkLine ring={r} boons={boons} act={act} />}
-      <div className="growth-ring-meta">
+      <div className={`growth-ring-meta growth-links${expanded ? ' expanded' : ''}`}>
         {!isPast && (
           <div className="growth-strength">
             <i style={{ width: `${Math.round(meter * 100)}%` }} />
           </div>
         )}
-        {r.receipts.slice(0, 3).map((p) => (
+        {(expanded ? r.receipts : r.receipts.slice(0, 3)).map((p) => (
           <button
             key={p}
             className="growth-receipt"
@@ -329,7 +332,17 @@ export function GrowthRingRow({
             #{p + 1}
           </button>
         ))}
-        {r.receipts.length > 3 && <span className="muted small">+{r.receipts.length - 3}</span>}
+        {extra > 0 && (
+          <button
+            type="button"
+            className="growth-receipt-toggle"
+            aria-expanded={expanded}
+            title={expanded ? 'Show fewer messages' : `Show all ${r.receipts.length} messages`}
+            onClick={() => setShowAll(!expanded)}
+          >
+            {expanded ? 'Show less' : `+${extra}`}
+          </button>
+        )}
       </div>
       {confirm && (
         <ConfirmDialog
