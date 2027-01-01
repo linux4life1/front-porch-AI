@@ -92,8 +92,7 @@ class RealismJudges {
     if (!_realismEnabled || _activeCharacter == null) return false;
     final charName = _activeCharacter!.name;
     final persona = _activeCharacter!.personality;
-    final recentCount = _messages.length < 10 ? _messages.length : 10;
-    final history = _messages.reversed.take(recentCount).toList().reversed.map((m) => '${m.sender}: ${m.displayText}').join('\n');
+    final history = recentExchange(_messages, take: 10);
 
     final prompt =
         'You are evaluating whether $charName should partially restore trust '

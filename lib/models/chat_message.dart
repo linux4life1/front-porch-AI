@@ -82,12 +82,15 @@ class ChatMessage {
   bool get isScenarioProse =>
       !isUser && activeMetadata?['presentation'] == scenarioPresentation;
 
+  bool get isDream => activeMetadata?['is_dream'] == true;
+
   bool get isStatusBanner => activeMetadata?[kStatusBannerMeta] == true;
 
   bool get isDirectorNarration => activeMetadata?[kDirectorNarrationMeta] == true;
 
   String toPromptHistoryLine() {
     if (isStatusBanner) return '';
+    if (isDream) return '[$sender dreamed: $promptText]';
     if (isScenarioProse) return 'Narrator: $promptText';
     if (characterId == '__director__') {
       return isDirectorNarration ? '[Narration: $text]' : '[Director: $text]';

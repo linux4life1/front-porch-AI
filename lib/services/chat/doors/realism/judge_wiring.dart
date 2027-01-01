@@ -112,6 +112,7 @@ extension RealismJudgeWiring on RealismGraph {
               (m) =>
                   !m.isUser &&
                   m.sender != 'System' &&
+                  !m.isDream &&
                   (session.activeGroup == null && m.characterId == null ||
                       owner != null && m.characterId == owner),
             )

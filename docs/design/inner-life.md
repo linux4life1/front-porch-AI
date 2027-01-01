@@ -4,7 +4,7 @@
 
 **Goal** — A character can celebrate your success, quietly dread what it means for them, and choose when to bring it up. The worry can ease without erasing the happiness. Ordinary conversation should still feel ordinary.
 
-**Cost contract** — Zero new model calls. Keep existing evaluation requests identical. Use only the accepted mood reading, the current speaker’s prior state and topic overlap for resolving a concern. Dart can add one short cue to the reply that was already scheduled.
+**Cost contract** — Zero new model calls. Both switch positions use the same evaluation prompts and schemas. Use only the accepted mood reading, the current speaker’s prior state and topic overlap for resolving a concern. Dart can add one short cue to the reply that was already scheduled.
 
 **Decision** — Retire both optional response formats. One prompted a retry. The other changed the primary emotional judgment even with equal request counts. The [local rules](#3-preserve-the-existing-judgment) avoid both sources of interference.
 
@@ -62,6 +62,10 @@ Counts below cover the pre-generation judges only. Existing verification, provid
 Preserve Auto/On/Off routing and existing local backend choices. Never turn on Realism, the clock, the Journal, verification or any other feature to satisfy Inner Life.
 
 ## 3. Preserve the existing judgment
+
+Standard, One-Shot and directed mood checks ask the judge to weigh both sides of a change when both matter. The same twelve-word `emotion_cause` can hold “proud of them but worried about the distance.” A held primary mood can keep its previous cause while Inner Life reads the new explanation. The [contrast rules](../../lib/services/chat/inner_life_language.dart) check either clause for the speaker’s feeling and prefer the side that contrasts with the dominant mood. A promotion or move alone triggers nothing. Enabling the feature never reinterprets an existing reply.
+
+Dreams stay in the transcript. Reply history labels them as dreams. Recent exchange windows for Realism skip them and use the preceding waking messages within the same speaker’s visible history. A dream also cannot break the chain of prior mood readings.
 
 Both switch positions use the same prompts, shared prefix, schemas, token limits, verification and recovery behavior. When a group window includes earlier user turns, standard and One-Shot judges receive a boundary immediately before the latest user message. This helps separate an updated plan from earlier proposals and other speakers’ choices. The group correction applies with Inner Life off too. A callback belongs to one session, attempt and speaker. It runs at most once on the accepted result. No private state is needed to score a relationship or mood.
 

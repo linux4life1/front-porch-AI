@@ -5,6 +5,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/services/chat/eval_json_merge.dart';
+import 'package:front_porch_ai/services/chat/inner_life_language.dart';
 import 'package:front_porch_ai/services/chat/mood_physics.dart';
 
 const innerLifeKey = 'innerLife';
@@ -186,7 +187,8 @@ class InnerLife {
     final main = _feelingLabel(lead.label);
     final next = <String, Feeling>{};
     final fresh = <String>{};
-    final candidate = evidence.secondary(main);
+    final contrast = contrastedFeeling(evidence.text, main);
+    final candidate = contrast?.label ?? evidence.secondary(main);
     for (final e in _slots.entries) {
       final f = e.value;
       if (f.label == main || evidence.resolves(f, scene, main)) continue;
@@ -221,7 +223,7 @@ class InnerLife {
         previous.intensityRank == 3 &&
         !_ambiguous(previous.label) &&
         !_ambiguous(lead.label) &&
-        _opposite(old, main) &&
+        opposingFeelings(old, main) &&
         !evidence.endsPrior(old) &&
         !evidence.denies(old) &&
         main != 'relief' &&
@@ -229,7 +231,7 @@ class InnerLife {
     final add = evidence.disclosureOnly ? null : (carry ? old : candidate);
     final reason = carry
         ? previous.cause.split(' ').take(8).join(' ')
-        : evidence.causeFor(add);
+        : contrast?.clause ?? evidence.causeFor(add);
     if (add != null &&
         !_slots.values.any((f) => f.label == add) &&
         Feeling.validCause(reason)) {
@@ -284,17 +286,6 @@ bool _ambiguous(String label) => const {
   'tearful_smile',
 }.contains(label.toLowerCase().trim().replaceAll(' ', '_'));
 
-bool _opposite(String a, String b) {
-  int tone(String label) => switch (moodToneOf(label)) {
-    MoodTone.lifted || MoodTone.warm => 1,
-    MoodTone.low || MoodTone.anxious || MoodTone.sour => -1,
-    _ => 0,
-  };
-  // Reassurance can lift the tone while a concern remains unresolved.
-  final current = b == 'reassured' ? 1 : tone(b);
-  return tone(a) * current < 0;
-}
-
 /// Conservative English evidence from the character's own mood explanation.
 /// Other languages still support cross-turn inertia and decay.
 class _Evidence {
@@ -340,7 +331,9 @@ class _Evidence {
     for (final match in _change.allMatches(text)) {
       final before = _before.firstMatch(text.substring(0, match.start))?[1];
       final after = _after.firstMatch(text.substring(match.end))?[1];
-      if (_feelings[before] != label && _feelings[after] != label) continue;
+      if (feelingWords[before] != label && feelingWords[after] != label) {
+        continue;
+      }
       return switch (match[0]) {
         'easing' ||
         'eased' ||
@@ -354,41 +347,16 @@ class _Evidence {
     return 0;
   }
 
-  static const _feelings = {
-    'fear': 'fear',
-    'terror': 'fear',
-    'afraid': 'fear',
-    'worry': 'nervousness',
-    'anxiety': 'nervousness',
-    'pride': 'pride',
-    'proud': 'pride',
-    'anger': 'anger',
-    'angry': 'anger',
-    'grief': 'grief',
-    'sadness': 'sadness',
-    'guilt': 'remorse',
-    'shame': 'embarrassment',
-    'hope': 'optimism',
-    'gratitude': 'gratitude',
-    'affection': 'affection',
-    'love': 'love',
-    'joy': 'joy',
-    'relief': 'relief',
-    'regret': 'remorse',
-    'excitement': 'excitement',
-    'disappointment': 'disappointment',
-    'resentment': 'anger',
-  };
   Iterable<String> get labels sync* {
     for (final word in RegExp(r'\b[a-z]+\b').allMatches(text)) {
-      final label = _feelings[word[0]];
+      final label = feelingWords[word[0]];
       if (label != null) yield label;
     }
   }
 
   String causeFor(String? label) {
     final words = text.split(' ');
-    final at = words.indexWhere((w) => _feelings[w] == label);
+    final at = words.indexWhere((w) => feelingWords[w] == label);
     // Keep the relevant clause if the judge put it late in the explanation.
     final start = words.length <= 8 ? 0 : at.clamp(0, words.length - 8);
     return words.skip(start).take(8).join(' ');
@@ -400,7 +368,7 @@ class _Evidence {
         .map((m) => m[0]!)
         .where(
           (s) =>
-              !_feelings.containsKey(s) &&
+              !feelingWords.containsKey(s) &&
               !const {
                 'with',
                 'their',
@@ -462,13 +430,6 @@ class _Evidence {
   });
 
   String? secondary(String main) {
-    // In "the opportunity is gone, but I am proud", pride is still present.
-    final contrast = RegExp(
-      r"\b(?:but|yet|though|although) (?:i am|i['’]m|i feel|i still feel|i remain) (.+)",
-    ).firstMatch(text);
-    if (contrast != null) {
-      return _Evidence('privately ' + contrast[1]!).secondary(main);
-    }
     if (ended ||
         has(
           r"\b(no|not|never|without|pretend|pretending|denied|his|her|their own|your|isn't|wasn't|didn't)\b",

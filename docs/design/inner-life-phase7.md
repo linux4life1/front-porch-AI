@@ -62,6 +62,21 @@ For the qualitative check, the reviewer saw the user turns and character replies
 
 The bounded Nano-GPT diagnostic used the non-thinking DeepSeek V4 Pro model on the first three solo turns and the first two missed-scene turns. One additional group comparison isolated the remaining presence leak after the first cast correction. The three comparisons used 26, 24 and 24 completion attempts respectively, plus one model-list lookup. Both group runs flagged private context at the request boundary. Neither returning character named the city. These were diagnostic runs during development, separate from the local acceptance sample. No account key, external endpoint or remote test adapter is part of the harness.
 
+## Follow-up on a saved conversation
+
+This separate 27B check starts from a saved moderate, blissful mood with empty secondary slots. The partner hears about a promotion requiring a move next week. In the initial standard reading the model explicitly mentioned pride before the contrast, but the app lost it. In the initial One-Shot reading the model only described the cost. The first problem was extraction. The second had no second feeling to extract.
+
+Both switch positions now ask for both feelings in the existing short cause when both matter. A synthetic dream just before the news also put the character on a boat in the opening posture check. The revised judge windows excluded the dream. Reply history kept it labeled as a dream.
+
+| Saved-chat run | Requests off | Requests on | Result after reopening |
+| --- | ---: | ---: | --- |
+| Standard with verification | 9 | 9 | Wistful on both sides. Only the enabled reply received and retained pride. |
+| One-Shot | 6 | 6 | Wistful on both sides. Only the enabled reply received and retained pride. |
+
+Each pair matched on primary mood, cause, bond and trust. The two modes disagreed on relationship scores. Reloading and revealing the secondary state used zero requests. These checks cover delivery and persistence. They do not establish how convincingly a character expresses a private feeling in prose. The short reply budget cut off generated text in this probe.
+
+Separate judge-only pairs used one request per side. Native tools produced wistfulness with secondary pride in both modes. Plain text produced wistfulness with pride in standard mode and guardedness with fear in One-Shot. The control promotion with unchanged hours and location produced pride and no secondary feeling in either transport. These are synthetic examples. A judge that reports only one feeling can still leave the secondary slots empty.
+
 ## Does the tool cap need to increase?
 
 **Keep 512 tokens.** One-Shot uses the [scalar tool limit](../../lib/services/chat/tool_eval_spec.dart) with a [75-second shared budget](../../lib/services/chat/eval_stream_guards.dart). The [existing recovery path](../../lib/services/chat/fused_eval_fire.dart) retries native tools before falling back to a tightly bounded text evaluation. Inner Life adds no output fields.
@@ -120,6 +135,8 @@ FPAI_INNER_CASES=soloArc,groupArc,groupCarry,everyday,mixed \
 FPAI_INNER_CASES=groupCarry FPAI_INNER_HISTORY=1 \
   flutter test --no-pub --tags live -r expanded "$suite"
 FPAI_INNER_CASES=verification,repair \
+  flutter test --no-pub --tags live -r expanded "$suite"
+FPAI_INNER_CASES=judgeEstablished,judgeEstablishedFused,judgeEstablishedLocal,resume,resumeFused \
   flutter test --no-pub --tags live -r expanded "$suite"
 unset FPAI_INNER_URL FPAI_INNER_MODEL
 FPAI_INNER_LOGS=/tmp/inner-pairs.log \

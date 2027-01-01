@@ -151,6 +151,24 @@ void main() {
           arousalLevel: 10,
         );
 
+    test('mixed news fits in the existing cause even when the mood holds', () {
+      final emotion = RealismPromptBuilder.emotionalEvalPrompt(
+        charName: 'Vera',
+        userName: 'User',
+        dossier: '',
+        standing: '',
+        recent: 'User: hey',
+        arousalEnabled: true,
+        arousalLevel: 10,
+        toolsMode: true,
+      );
+      for (final prompt in [emotion, oneShot(arousal: true)]) {
+        expect(prompt, contains('even when the mood holds'));
+        expect(prompt, contains('both feelings'));
+        expect(prompt, isNot(contains('"secondary_emotion"')));
+      }
+    });
+
     test('judges distinguish a painful situation from a new offense', () {
       final emotion = RealismPromptBuilder.emotionalEvalPrompt(
         charName: 'Vera',

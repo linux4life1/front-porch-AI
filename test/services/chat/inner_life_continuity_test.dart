@@ -10,6 +10,92 @@ import 'package:front_porch_ai/services/chat/llm_eval_engine/eval_window.dart';
 import 'package:front_porch_ai/services/group_turn_manager.dart';
 
 void main() {
+  test('a held mood can gain a different feeling from fresh evidence', () {
+    const old = MoodState(
+      label: 'blissful',
+      intensity: 'moderate',
+      cause: 'A peaceful morning together',
+    );
+    final held = old.copyWith(held: 1);
+    InnerLife read(String cause) => const InnerLife.empty().accept(
+      old,
+      held,
+      '{"emotion":"blissful","emotion_intensity":"moderate",'
+      '"emotion_change":"held","emotion_cause":"$cause"}',
+      scene: 'My promotion requires a move next week.',
+    );
+    final life = read(
+      'Proud of their promotion but worried about the distance',
+    );
+    expect(life.cue?.label, 'nervousness');
+    expect(life.feelings.single.why, contains('distance'));
+    expect(life.cue?.open, isFalse);
+    expect(InnerLife.read(life.encoded).feelings.single.label, 'nervousness');
+    expect(
+      read('Proud of her, yet terrified of separation').cue?.label,
+      'fear',
+    );
+    expect(
+      read('Proud but no longer worried about distance').feelings,
+      isEmpty,
+    );
+    expect(read('Proud but they are worried about distance').feelings, isEmpty);
+    expect(read('Proud but I feel their fear of failure').feelings, isEmpty);
+    expect(read('Proud of their promotion').feelings, isEmpty);
+    expect(read(old.cause).feelings, isEmpty);
+  });
+
+  test('mixed reactions respect which emotion already leads', () {
+    const lead = MoodState(label: 'afraid', intensity: 'strong');
+    final mixed = const InnerLife.empty().advance(
+      MoodState.neutral,
+      lead,
+      'Proud of his achievement but scared of losing him',
+    );
+    expect(mixed.cue?.label, 'pride');
+    expect(mixed.feelings.single.why, contains('achievement'));
+    final wistful = const InnerLife.empty().advance(
+      MoodState.neutral,
+      const MoodState(label: 'wistful', intensity: 'moderate'),
+      'Proud of them, but the distance is already closing in',
+    );
+    expect(wistful.cue?.label, 'pride');
+    expect(wistful.cue?.why, 'proud of them');
+    final mixedLoss = const InnerLife.empty().advance(
+      MoodState.neutral,
+      const MoodState(label: 'wistful', intensity: 'moderate'),
+      'Proud of them but scared of losing them',
+    );
+    expect(mixedLoss.cue?.label, 'pride');
+  });
+
+  test('a dream is not dialogue in the user scoring window', () {
+    final scene = [
+      ChatMessage(sender: 'Alex', isUser: true, text: 'I have news.'),
+      ChatMessage(sender: 'Rae', isUser: false, text: 'Tell me.'),
+      ChatMessage(
+        sender: 'Rae',
+        isUser: false,
+        text: 'We sailed to the moon.',
+        metadata: {'is_dream': true},
+      ),
+      ChatMessage(sender: 'Alex', isUser: true, text: 'My offer just arrived.'),
+    ];
+    for (final group in [false, true]) {
+      final window = recentExchangeThroughLastUser(scene, group: group);
+      expect(window, isNot(contains('sailed')));
+      expect(window, contains('I have news.'));
+      expect(window, endsWith('Alex: My offer just arrived.'));
+    }
+    expect(recentExchange(scene), isNot(contains('sailed')));
+    expect(recentExchange(scene), contains('I have news.'));
+    expect(
+      scene[2].toPromptHistoryLine(),
+      '[Rae dreamed: We sailed to the moon.]',
+    );
+    expect(scene, hasLength(4));
+  });
+
   test('a contrast keeps its meaning with a contracted first person', () {
     const loss = MoodState(label: 'wistful', intensity: 'moderate');
     InnerLife read(String clause) => const InnerLife.empty().advance(
@@ -22,6 +108,8 @@ void main() {
       expect(read('$form not proud of them').feelings, isEmpty);
     }
     expect(read('they are proud of me').feelings, isEmpty);
+    expect(read('I remain proud of them').cue?.label, 'pride');
+    expect(read('I still feel thrilled for them').cue?.label, 'excitement');
   });
 
   test('strength changes must describe the feeling itself', () {

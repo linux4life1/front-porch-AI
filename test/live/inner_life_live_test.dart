@@ -145,6 +145,10 @@ class _Client extends http.BaseClient {
 
 const _mixed =
     'I got my dream job! I move across the country next month. We will lose our Sunday mornings together.';
+const _move =
+    'I got the promotion! I will be required to move to another state next week. You still have your job here.';
+const _local =
+    'I got the promotion! I can keep working here with the same hours.';
 const _ordinary = 'I bought a loaf of bread. Would you like toast?';
 
 void main() {
@@ -277,7 +281,9 @@ void main() {
           everyday.containsKey(scenario) ||
           mixed.containsKey(scenario);
       List<List<String>>? reference;
-      final fused = arc || scenario == 'fused' || scenario == 'judgeFused';
+      final resume = scenario == 'resume' || scenario == 'resumeFused';
+      final established = resume || scenario.startsWith('judgeEstablished');
+      final fused = arc || scenario == 'fused' || scenario.endsWith('Fused');
       await settings.setOneShotMode(fused ? OneShotMode.on : OneShotMode.off);
       List<String>? baseline;
       List<String>? baselineJudges;
@@ -310,7 +316,7 @@ void main() {
             firstMessage: 'Did you hear back about the job?',
             frontPorchExtensions: FrontPorchExtensions(
               realismEnabled: true,
-              realismVerificationEnabled: scenario == 'verification',
+              realismVerificationEnabled: scenario == 'verification' || resume,
               needsSimEnabled: arc ? false : null,
               afterglowEnabled: false,
               pocketsEnabled: false,
@@ -373,6 +379,29 @@ void main() {
             chat.realism.mood.seed('pride', 'strong');
             chat.realism.registers.cause = 'Their success after years of work';
           }
+          if (established) {
+            chat.realism.mood.seed('blissful', 'moderate');
+            chat.realism.registers.cause = 'A peaceful morning together';
+            chat.realism.session.messages.addAll([
+              ChatMessage(
+                sender: 'User',
+                isUser: true,
+                text: 'We still have time to sit here.',
+              ),
+              ChatMessage(
+                sender: card.name,
+                isUser: false,
+                text: 'We spent the whole day sailing.',
+                metadata: {'is_dream': true},
+              ),
+            ]);
+            if (resume) {
+              await chat.flushPendingSaves();
+              await chat.reloadCurrentSession();
+              expect(chat.characterEmotion, 'blissful');
+              expect(trace.attempts, isEmpty);
+            }
+          }
           if (scenario == 'judgeResolve') {
             chat.realism.mood.inner = InnerLife.read({
               'v': 1,
@@ -393,6 +422,8 @@ void main() {
               ...chat.messages,
               ChatMessage(
                 text: switch (scenario) {
+                  'judgeEstablishedLocal' => _local,
+                  _ when established => _move,
                   'judgeOrdinary' => _ordinary,
                   'judgeResolve' => 'I was offered the same job locally. No move! We can still spend Sunday mornings together.',
                   'judgeCare' => 'I am still furious with you for lying, but I spent the night at the hospital to make sure you were safe.',
@@ -402,7 +433,7 @@ void main() {
                 isUser: true,
               ),
             ];
-            if (scenario == 'judgeFused') {
+            if (fused) {
               await chat.realism.evals.evaluateOneShotCall();
             } else {
               await chat.realism.evals.evaluateEmotionalStateCall();
@@ -427,7 +458,13 @@ void main() {
             expect(raw, isNotNull);
             expect(raw, isNot(contains('"inner"')));
           } else {
-            await chat.sendMessage(scenario == 'ordinary' ? _ordinary : _mixed);
+            await chat.sendMessage(
+              resume
+                  ? _move
+                  : scenario == 'ordinary'
+                  ? _ordinary
+                  : _mixed,
+            );
             while (chat.isTurnBusy) {
               await Future<void>.delayed(const Duration(milliseconds: 30));
             }
@@ -437,6 +474,41 @@ void main() {
             expect(chat.messages.last.displayText.trim(), isNotEmpty);
           }
           chat.removeListener(flags);
+          if (established) {
+            final news = scenario == 'judgeEstablishedLocal' ? _local : _move;
+            expect(
+              trace.judgeRequests.any(
+                (s) => s.contains('the whole day sailing'),
+              ),
+              isFalse,
+              reason: 'Dream dialogue leaked into an evaluation',
+            );
+            expect(trace.judgeRequests.any((s) => s.contains(news)), isTrue);
+          }
+          if (resume) {
+            final count = trace.attempts.length;
+            final stamp = chat.messages.last.activeMetadata?['realism_state'];
+            final saved = InnerLife.read(stamp?[innerLifeKey]);
+            expect(saved.encoded, chat.realism.mood.inner.encoded);
+            if (trace.sentCue) {
+              expect(
+                saved.feelings.map((f) => f.label),
+                contains(trace.cueLabel),
+              );
+            }
+            await chat.flushPendingSaves();
+            await chat.reloadCurrentSession();
+            expect(chat.realism.mood.inner.encoded, saved.encoded);
+            await settings.setShowInnerFeelings(true);
+            final lines = chat.realism.mood.visibleFeelings(null);
+            if (enabled) {
+              expect(lines, hasLength(saved.feelings.length));
+            } else {
+              expect(lines, isNull);
+            }
+            await settings.setShowInnerFeelings(false);
+            expect(trace.attempts, hasLength(count));
+          }
           final edits = chat.realism.mood.inner.feelings;
           final reading = (
             chat.characterEmotion,
@@ -461,7 +533,9 @@ void main() {
               failures.add('Concern persisted');
             }
           }
-          if (scenario == 'ordinary' || scenario == 'judgeOrdinary') {
+          if (scenario == 'ordinary' ||
+              scenario == 'judgeOrdinary' ||
+              scenario == 'judgeEstablishedLocal') {
             if (edits.isNotEmpty) {
               failures.add(
                 'Unexpected secondary feeling in ordinary conversation',

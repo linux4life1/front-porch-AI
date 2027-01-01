@@ -309,6 +309,12 @@ class RealismPromptFragments {
   static String recentBlock(String recent) =>
       'Recent conversation:\n$recent\n\n';
 
+  static String moodFocus(String charName) =>
+      'Read the whole latest turn. Weigh what changed for $charName even when the mood holds. '
+      'If a gain and a cost both matter to $charName, name both feelings in "emotion_cause" '
+      'as "feeling about one but feeling about the other" within twelve words. '
+      'Keep one dominant emotion. Never invent mixed feelings.\n';
+
   static String jsonInstruction(List<String> keys) =>
       'Respond with ONLY a flat JSON object containing ${keys.map((k) => '"$k"').join(', ')}. '
       'Do NOT use markdown code blocks — return raw JSON only.';
