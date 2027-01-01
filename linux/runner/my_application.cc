@@ -77,13 +77,16 @@ static void audio_support_method_cb(FlMethodChannel *channel,
   }
 }
 
-// window_manager's setTitle only changes the window title, and a header bar
-// with an explicit title ignores it. Mirror the window title into the bar so
-// the Dart-side title (e.g. the Rawhide channel name) shows on GNOME.
+// Keep the header bar in sync with the window title. GTK can emit another
+// notify::title when the header bar is updated, even for the same title;
+// window_manager also updates the header bar. Avoid a notification loop.
 static void sync_header_bar_title(GObject *window, GParamSpec *pspec,
                                   gpointer header_bar) {
-  gtk_header_bar_set_title(GTK_HEADER_BAR(header_bar),
-                           gtk_window_get_title(GTK_WINDOW(window)));
+  const gchar *title = gtk_window_get_title(GTK_WINDOW(window));
+  GtkHeaderBar *bar = GTK_HEADER_BAR(header_bar);
+  if (g_strcmp0(gtk_header_bar_get_title(bar), title) != 0) {
+    gtk_header_bar_set_title(bar, title);
+  }
 }
 
 // Implements GApplication::activate.
