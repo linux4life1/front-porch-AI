@@ -26,7 +26,7 @@ import 'package:front_porch_ai/services/chat/prompt_injection/prompt_injection.d
 import 'package:front_porch_ai/services/storage_service.dart';
 
 extension RealismMemoryWiring on RealismGraph {
-  SpeakerHistory? _memorySpeakerHistory(CharacterCard owner) {
+  SpeakerHistory? memorySpeakerHistory(CharacterCard owner) {
     if (session.activeGroup == null ||
         !deps.doors.cast().memory.needsView ||
         !session.groupCharacters.any((m) => session.characterIdFor(m) == session.characterIdFor(owner))) {
@@ -98,7 +98,7 @@ extension RealismMemoryWiring on RealismGraph {
       getCharacterIdFromCard: session.characterIdFor,
       getMessages: () => session.messages,
       getUserName: () => deps.services.personas.persona.name,
-      getSpeakerHistory: _memorySpeakerHistory,
+      getSpeakerHistory: memorySpeakerHistory,
       getCursor: () => _sessions.summaryLastIndex,
       setCursor: (i) => _sessions.summaryLastIndex = i,
       getRecap: () => _sessions.summary,
@@ -204,7 +204,7 @@ extension RealismMemoryWiring on RealismGraph {
         for (final c in await journalStore.cardsFor(sessionId, charId))
           cooledForStoryDay(c, time.dayCount),
       ],
-      getSpeakerHistory: _memorySpeakerHistory,
+      getSpeakerHistory: memorySpeakerHistory,
       getGrowthEnabled: () =>
           _storageService.memorySettings.characterEvolutionEnabled,
       getReviewFirst: () => _storageService.memorySettings.growthReviewFirst,

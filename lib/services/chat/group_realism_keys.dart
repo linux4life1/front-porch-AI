@@ -86,6 +86,7 @@ abstract final class GroupRealismKeys {
   static const emotionIntensity = 'emotionIntensity';
 
   static const emotionCause = 'emotionCause';
+  static const innerLife = 'innerLife';
   static const emotionHeldTurns = 'emotionHeldTurns';
   static const needs = 'needs';
 
@@ -99,6 +100,7 @@ abstract final class GroupRealismKeys {
 
   static const realismSwitch = 'realism_switch';
   static const needsSwitch = 'needs_switch';
+  static const innerLifeSwitch = 'inner_life_switch';
   static const afterglowSwitch = 'afterglow_switch';
   static const objectivesSwitch = 'objectives_switch';
 
@@ -142,6 +144,7 @@ abstract final class GroupRealismKeys {
     emotionIntensity,
     emotionCause,
     emotionHeldTurns,
+    innerLife,
     needs,
     awayCare,
     povMemory,

@@ -37,7 +37,7 @@ class RealismEvalSupport {
 
   RealismEvalSupport(this.evals);
 
-  Future<void> applyEmotionalResults(String text, {required bool applyArousal}) async {
+  Future<void> applyEmotionalResults(String text, {required bool applyArousal, AcceptedMood? accept}) async {
     if (evals.isEvalCancelled()) return;
     final emotionMatch = RegExp(r'"emotion"\s*:\s*"([^"]+)"').firstMatch(text);
     final intensityMatch = RegExp(
@@ -69,6 +69,7 @@ class RealismEvalSupport {
       evals.setEmotionIntensity(next.intensity);
       evals.setEmotionCause?.call(next.cause);
       evals.setEmotionHeldTurns?.call(next.held);
+      accept?.call(stored, next, text);
     } else if (intensityMatch != null) {
       evals.setEmotionIntensity(intensityMatch.group(1)!.toLowerCase().trim());
     }

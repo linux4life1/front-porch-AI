@@ -244,6 +244,12 @@ class ChatService extends ChangeNotifier {
   void abandonToday() => sessionStore.today.abandonToday();
 
   PromptAssembler get promptAssembler => _wiring.promptAssembler;
+  String? innerLifePromptNote(ContextViewerSnapshot? reply) {
+    final snapshot = reply ?? (promptBudgetSource == ContextBudgetSource.lastSend ? promptAssembler.budget.store.lastSend : null);
+    if (snapshot == null || (!realism.mood.allowed && snapshot.innerLifeCueSent != true)) return null;
+    return snapshot.innerLifeNote;
+  }
+
   Map<String, int> get lastPromptBudget => promptAssembler.budget.budget;
   Map<String, String> get lastPromptSections => promptAssembler.budget.sections;
   ContextBudgetSource get promptBudgetSource => promptAssembler.budget.source;

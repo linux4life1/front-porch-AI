@@ -16,6 +16,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// Uses the shared Material context viewer and its inherited theme.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/services/services.dart';
@@ -210,6 +212,11 @@ class _ContextViewerDialogState extends State<ContextViewerDialog> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
                     child: Text(droppedMessagesNote(dropped), style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
+                  ),
+                if (chat.innerLifePromptNote(snap) case final note?)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                    child: Text(note, style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
                   ),
                 if (textPruned)
                   Padding(

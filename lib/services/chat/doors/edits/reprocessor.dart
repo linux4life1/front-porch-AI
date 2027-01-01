@@ -21,6 +21,7 @@ import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/database/database.dart' show AppDatabaseMemoryQueries, Objective;
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
+import 'package:front_porch_ai/services/chat/inner_life_days.dart';
 import 'package:front_porch_ai/services/chat/doors/edits/edit_deps.dart';
 import 'package:front_porch_ai/services/chat/doors/edits/reprocess_targets.dart';
 import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
@@ -43,6 +44,7 @@ const List<String> _kJudgedRegisters = [
   'emotionIntensity',
   'emotionCause',
   'emotionHeldTurns',
+  'innerLife',
 ];
 
 const List<String> _kJudgedMetaKeys = [
@@ -201,6 +203,11 @@ class Reprocessor {
       groupSid,
       heat: stamp['heatLevel'],
     );
+    final before = InnerLifeDays.beforeReading(msg, groupSid ?? '');
+    if (before is Map) {
+      _s.graph().mood.restoreFromStamp({'innerLife': before});
+      if (groupSid != null) _s.graph().mood.writeMemberFromStamp(groupSid, {'innerLife': before});
+    }
     _s.graph().restores.applyMoodDecay();
     if (groupSid != null) _s.graph().dance.loadIntoScalars(groupSid);
     final stanceBefore = msg.activeMetadata?[kSpatialStancePreTurn] ?? stamp['spatialStance'];
@@ -215,8 +222,19 @@ class Reprocessor {
     notifyListeners();
     final idle = _d.services.lanes.mouthIdle();
     if (idle != null) await idle;
-    await _s.graph().judges.runPreGenJudges(onChunk: _s.graph().evalStatus.onChunk, logSpeakerName: speaker.name);
-    rescoringFeelings = false;
+    // Recreate the pre-reply view. A rescore must not show the judge a
+    // scene this member missed or the reply it is about to re-evaluate.
+    final graph = _s.graph();
+    final previousView = graph.turnTranscript;
+    final history = graph.memorySpeakerHistory(speaker);
+    final view = (history?.visibleMessages ?? _session.messages).takeWhile((m) => !identical(m, msg)).toList();
+    graph.turnTranscript = view;
+    try {
+      await graph.judges.runPreGenJudges(onChunk: graph.evalStatus.onChunk, logSpeakerName: speaker.name);
+    } finally {
+      if (identical(graph.turnTranscript, view)) graph.turnTranscript = previousView;
+      rescoringFeelings = false;
+    }
 
     final pending = _pendingRealismMetadata ?? const <String, dynamic>{};
     final scored =
@@ -233,6 +251,15 @@ class Reprocessor {
     }
 
     final meta = Map<String, dynamic>.from(msg.activeMetadata!);
+    // A bond-only rescore (including a disabled Inner Life) must not
+    // replace the accepted variant's feelings with its pre-turn state.
+    if (pending.containsKey('innerLifeBefore')) {
+      meta['innerLifeBefore'] = pending['innerLifeBefore'];
+      final mood = _s.graph().mood;
+      mood.inner = InnerLifeDays.replay(meta, groupSid ?? '', mood.inner);
+    } else {
+      _s.graph().mood.restoreFromStamp({'innerLife': now['innerLife']});
+    }
     final nowArousal = (now['arousalLevel'] as num?)?.toInt() ?? 0;
     final oldArousal = (meta['arousal_delta'] as num?)?.toInt() ?? 0;
     final newArousal = (pending['arousal_delta'] as num?)?.toInt() ?? 0;
@@ -251,7 +278,13 @@ class Reprocessor {
     _s.graph().mood.stampCause(meta);
     final verdict = pending[RealismVerification.kMetaKey];
     if (verdict is Map) {
-      meta[RealismVerification.kMetaKey] = {...?(meta[RealismVerification.kMetaKey] as Map?), ...verdict};
+      // The bubble and Needs reprocessor read this before a JSON round trip.
+      // Keep independent notes, but never reuse the prior verdict's reason.
+      final previous = meta[RealismVerification.kMetaKey];
+      final updated = previous is Map ? Map<String, dynamic>.from(previous) : <String, dynamic>{};
+      updated.remove('reason');
+      updated.addAll(verdict.cast<String, dynamic>());
+      meta[RealismVerification.kMetaKey] = updated;
     }
     final live = _s.graph().snapshot.capture();
     meta['realism_state'] = {

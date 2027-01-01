@@ -165,6 +165,7 @@ class SessionSaver {
         characterEmotion: drift.Value(_scope.emotion()),
         emotionIntensity: drift.Value(_scope.intensity()),
         emotionCause: drift.Value(_scope.cause()),
+        innerLife: drift.Value(_activeGroup == null ? _session.innerLife.encodeSession(_session.innerLifeSwitch) : null),
         emotionHeldTurns: drift.Value(_scope.heldTurns()),
         timeOfDay: drift.Value(_timeService.timeOfDay),
         dayCount: drift.Value(_timeService.dayCount),

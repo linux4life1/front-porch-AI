@@ -21,6 +21,7 @@ import 'dart:async';
 import 'package:front_porch_ai/services/chat/scenario_opening.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
+import 'package:front_porch_ai/services/chat/inner_life_days.dart';
 import 'package:front_porch_ai/services/chat/doors/edits/edit_deps.dart';
 import 'package:front_porch_ai/services/chat/doors/edits/regen_controller.dart';
 import 'package:front_porch_ai/services/macro_resolver.dart';
@@ -74,6 +75,9 @@ class SwipeVariants {
     final isTip = !isGuestMsg && _session.messages.skip(messageIndex + 1).every(_isGuestAuthoredMessage);
     final isGuestTip = isGuestMsg && messageIndex == _session.messages.length - 1;
 
+    // Undo the old variant's clock event for bystanders, even if the
+    // replacement no longer advances the clock or this is an older turn.
+    if (!msg.isPrivateCutaway) InnerLifeDays.restore(_scope, msg, before: true);
     msg.swipeIndex = newIndex;
     if (msg.isPrivateCutaway) {
       _s.graph().timeline.invalidateFrom(persistMessagePosition(base: _s.history().basePosition, index: messageIndex));
@@ -84,7 +88,13 @@ class SwipeVariants {
     if (isTip || isGuestTip) {
       _s.graph().clockReader.applyTipClock();
     }
-    if (isTip) _syncRealismStateForSwipe(msg);
+    if (isTip) {
+      _syncRealismStateForSwipe(msg);
+      InnerLifeDays.restore(_scope, msg);
+    }
+    if (!isTip && !isGuestTip) {
+      _s.graph().restores.rewindInner(messageIndex + 1, selected: msg);
+    }
     if (isGuestTip) {
       _s.graph().needsRewinds.restoreWornBodiesExceptSpeaker(msg, msg.characterId ?? '');
     }
@@ -102,7 +112,10 @@ class SwipeVariants {
   }
 
   void _syncRealismStateForSwipe(ChatMessage msg) {
-    if (!_realismEnabled) return;
+    if (!_realismEnabled) {
+      _s.graph().restores.restoreInnerForSpeaker(msg);
+      return;
+    }
 
     _s.graph().restores.forSpeaker(msg, restoreClock: false);
     final speaker = resolveGroupSpeakerForMessage(_session.groupCharacters, msg);

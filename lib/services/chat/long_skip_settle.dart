@@ -23,7 +23,12 @@ class LongSkipSettle {
   void settle() {
     final rel = _scope.relationship();
     final ext = _scope.session.activeCharacter?.frontPorchExtensions;
-    MoodRegisters(_scope).seed(ext?.characterEmotion ?? '', ext?.emotionIntensity ?? '');
+    final mood = MoodRegisters(_scope);
+    final inner = mood.inner;
+    mood.seed(ext?.characterEmotion ?? '', ext?.emotionIntensity ?? '');
+    // The clock already aged each speaker's feelings for the days crossed.
+    // Regen also restores the post-skip, pre-judgment snapshot.
+    mood.inner = inner;
     rel.updateFixationFromEvalResult('none');
     rel.setSpatialStance('');
     _scope.nsfw().setHeatLevel(0);

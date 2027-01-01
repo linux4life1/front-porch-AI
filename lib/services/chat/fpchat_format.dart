@@ -41,6 +41,7 @@ const Set<String> kFpchatRealismStateCoreKeys = {
   'emotionIntensity',
   'emotionCause',
   'emotionHeldTurns',
+  'innerLife',
   'timeOfDay',
   'dayCount',
   'startDayOfWeek',

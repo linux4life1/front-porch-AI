@@ -67,6 +67,7 @@ class DesireEval {
       '${scoreDesire ? RealismPromptFragments.arousalSection(charName, userName, arousalLevel, refractoryMinutesLeft, clockRunning, refractorySoft: refractorySoft, warmthTailMinutes: warmthTailMinutes, heatOn: heatEnabled, directorScene: true) : ''}'
       'Do not score bond, trust, fixation, or objectives - those stay held.\n'
       '\n${RealismPromptFragments.recentBlock(recent)}'
+      '${RealismPromptFragments.moodFocus(charName)}'
       '${toolsMode ? RealismPromptFragments.toolInstruction(kDesireTool) : RealismPromptFragments.jsonInstruction([
               'emotion',
               'emotion_intensity',

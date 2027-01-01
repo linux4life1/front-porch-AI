@@ -22,6 +22,8 @@ import 'package:flutter/foundation.dart';
 
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
+import 'package:front_porch_ai/services/chat/inner_life_days.dart';
+import 'package:front_porch_ai/services/chat/inner_life.dart';
 import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
 
 class RealismRestores {
@@ -73,6 +75,101 @@ class RealismRestores {
       'timeOfDay': 'morning',
       'dayCount': 1,
     };
+  }
+
+  void restoreInnerForSpeaker(ChatMessage msg) {
+    final state = msg.activeMetadata?['realism_state'];
+    final life = InnerLife.read(state is Map ? state[innerLifeKey] : null);
+    if (_activeGroup == null) {
+      _g.mood.inner = life;
+      return;
+    }
+    final card = _g.speakerFor(msg);
+    if (card == null) return;
+    final id = _getCharacterIdFromCard(card);
+    _groupStore.memberForWrite(id).innerLife = life;
+    if (_groupStore.currentSpeakerId() == id) _g.mood.inner = life;
+  }
+
+  // A rewritten input may have influenced every later speaker. Remove
+  // private snapshots from inactive swipes too, without replaying judges.
+  void rewindInner(int firstChanged, {ChatMessage? deleted, ChatMessage? selected}) {
+    final messages = _session.messages;
+    final group = _activeGroup != null;
+    final affected = <String>{};
+    String? owner(ChatMessage msg) {
+      if (msg.isUser || msg.sender == 'System' || msg.isPrivateCutaway) return null;
+      if (!group) return '';
+      final card = _g.speakerFor(msg);
+      return card == null ? msg.characterId : _getCharacterIdFromCard(card);
+    }
+
+    void track(ChatMessage msg) {
+      affected.addAll(InnerLifeDays.states(msg).keys);
+      final id = owner(msg);
+      if (id != null) affected.add(id);
+    }
+
+    if (deleted != null) track(deleted);
+    // A buried swipe changes its author and clock participants even if
+    // nobody in that set spoke again. Keep the selected stamp itself.
+    if (selected != null) track(selected);
+    for (final msg in messages.skip(firstChanged)) {
+      track(msg);
+      for (final meta in [msg.metadata, ...msg.swipeMetadata]) {
+        if (meta == null) continue;
+        meta.remove(InnerLifeDays.key);
+        meta.remove(innerBeforeKey);
+        for (final key in ['realism_state', kRealismPreTurn]) {
+          final state = meta[key];
+          if (state is Map && state.containsKey(innerLifeKey)) {
+            meta[key] = Map<String, dynamic>.from(state)..remove(innerLifeKey);
+          }
+        }
+        final bySpeaker = meta[kRealismPreTurnBySpeaker];
+        if (bySpeaker is Map) {
+          for (final stamp in bySpeaker.values.whereType<Map>()) {
+            if (stamp.containsKey(innerLifeKey)) stamp.remove(innerLifeKey);
+          }
+        }
+      }
+    }
+    if (firstChanged == 0 && messages.isEmpty) {
+      _g.mood.inner = const InnerLife.empty();
+      affected.addAll(_groupStore.members.keys);
+    }
+    for (final id in affected) {
+      Object? raw;
+      for (final msg in messages.take(firstChanged).toList().reversed) {
+        final day = InnerLifeDays.states(msg)[id];
+        if (day != null) {
+          raw = day.json;
+          break;
+        }
+        if (owner(msg) != id) continue;
+        final state = msg.activeMetadata?['realism_state'];
+        if (state is! Map) continue;
+        raw = state[innerLifeKey];
+        break;
+      }
+      if (deleted != null &&
+          firstChanged == messages.length &&
+          owner(deleted) == id) {
+        raw = deleted.activeMetadata?[innerBeforeKey] ?? raw;
+      }
+      if (deleted != null &&
+          firstChanged == messages.length &&
+          owner(deleted) != id) {
+        raw = InnerLifeDays.states(deleted, before: true)[id]?.json ?? raw;
+      }
+      final life = InnerLife.read(raw);
+      if (group) {
+        _groupStore.memberForWrite(id).innerLife = life;
+        if (_groupStore.currentSpeakerId() == id) _g.mood.inner = life;
+      } else {
+        _g.mood.inner = life;
+      }
+    }
   }
 
   void keepingLiveSpeaker(void Function() body) {
@@ -133,6 +230,7 @@ class RealismRestores {
     }
 
     if (state == null) {
+      _g.mood.inner = const InnerLife.empty();
       debugPrint(
         '[Realism] No time-travel snapshot found in message. Legacy state kept.',
       );

@@ -18,7 +18,7 @@
 
 import 'package:front_porch_ai/models/models.dart' show CharacterCard;
 import 'package:front_porch_ai/services/chat/chat.dart'
-    show HeatMeter, NeedsSimulation, RelationshipService, RelationshipTiers, moodDisplayLine, visibleNeedsFor;
+    show HeatMeter, NeedsSimulation, RelationshipService, RelationshipTiers, moodDisplayLine, moodIntensityRank, visibleNeedsFor;
 import 'package:front_porch_ai/services/avatar_gallery.dart'
     show expressionsFrom;
 import 'package:front_porch_ai/services/chat/relationship_service/trust_ladder.dart';
@@ -28,6 +28,25 @@ class ChatRealismRead {
   ChatRealismRead(this._chat);
 
   final ChatService _chat;
+
+  Map<String, dynamic> _innerLife(String? memberId) {
+    final mood = _chat.realism.mood;
+    if (!mood.allowed) return const {};
+    final feelings = mood.visibleFeelings(memberId);
+    return {
+      'innerLifeSwitch': mood.switchFor(memberId),
+      'innerLifeMemberId': ?memberId,
+      'innerLifeBusy': _chat.isTurnBusy,
+      if (feelings != null) ...{
+        // Cached clients still read the original text list.
+        'innerLife': [for (final f in feelings) f.line],
+        'innerLifeDetails': [
+          for (final f in feelings)
+            {'name': f.name, 'strength': f.strength, 'level': f.level, 'open': f.open, 'explanation': f.explanation},
+        ],
+      },
+    };
+  }
 
   Map<String, dynamic>? participantRealism(String participantId) {
     for (final p in _chat.cast) {
@@ -65,8 +84,10 @@ class ChatRealismRead {
         'trust': _shortTermTrustJson(rel, trustLevel),
         'classicTrustEnabled': !rel.trustSplitEnabled,
         if (rel.trustSplitEnabled) 'longTermTrust': _longTermTrustJson(rel.longTermTrustForMember(memberId)),
+        if (!card.isLite) ..._innerLife(memberId),
         'emotion': emotion,
         'emotionIntensity': intensity,
+        'emotionLevel': moodIntensityRank(intensity),
         'mood': intensity.isNotEmpty ? '$emotion ($intensity)' : emotion,
         'emotionCause': memberMood?.cause ?? '',
         'emotionHeld': memberMood?.held ?? 0,
@@ -109,8 +130,10 @@ class ChatRealismRead {
       'trust': _shortTermTrustJson(rel, rel.trustLevel),
       'classicTrustEnabled': !rel.trustSplitEnabled,
       if (rel.trustSplitEnabled) 'longTermTrust': _longTermTrustJson(rel.longTermTrust),
+      if (!_chat.isGroupMode) ..._innerLife(null),
       'emotion': _chat.characterEmotion,
       'emotionIntensity': _chat.emotionIntensity,
+      'emotionLevel': moodIntensityRank(_chat.emotionIntensity),
       'mood': _chat.moodLabel,
       'emotionCause': _chat.emotionCause,
       'emotionHeld': _chat.emotionHeldTurns,

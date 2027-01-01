@@ -31,6 +31,8 @@ class RealismPrefsSnapshot {
   final bool objectivesEnabled;
   final bool pocketsEnabled;
   final bool standingMoodEnabled;
+  final bool showInnerFeelings;
+  final bool innerLifeEnabled;
   final bool intimateAgencyEnabled;
   final bool chaosModeDefault;
   final ChaosFrequency chaosFrequency;
@@ -62,6 +64,8 @@ class RealismPrefsSnapshot {
       objectivesEnabled = prefs?.getBool(k('objectives_enabled')) ?? true,
       pocketsEnabled = prefs?.getBool(k('pockets_enabled')) ?? false,
       standingMoodEnabled = prefs?.getBool(k('standing_mood_enabled')) ?? false,
+      showInnerFeelings = prefs?.getBool(k('show_inner_feelings')) ?? false,
+      innerLifeEnabled = prefs?.getBool(k('inner_life_enabled')) ?? false,
       intimateAgencyEnabled = prefs?.getBool(k('intimate_agency_enabled')) ?? false,
       chaosModeDefault = prefs?.getBool(k('chaos_mode_default')) ?? false,
       chaosFrequency = ChaosFrequency.fromName(prefs?.getString(k('chaos_frequency'))),

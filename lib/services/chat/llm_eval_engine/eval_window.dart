@@ -21,20 +21,42 @@ import 'package:front_porch_ai/utils/reasoning_markers.dart';
 
 List<ChatMessage> messagesThroughLastUser(List<ChatMessage> msgs) {
   final i = msgs.lastIndexWhere((m) => m.isUser);
-  return i < 0 ? msgs : msgs.sublist(0, i + 1);
+  return i < 0 || i == msgs.length - 1 ? msgs : msgs.sublist(0, i + 1);
 }
 
-String recentExchangeThroughLastUser(List<ChatMessage> msgs, {int take = 3}) => recentExchange(messagesThroughLastUser(msgs), take: take);
+// A prefetched dream can sit just before the latest user message. It
+// wasn't spoken and must not displace a waking turn in any judge's window.
+Iterable<ChatMessage> _recentTurns(List<ChatMessage> msgs, int count) =>
+    msgs.reversed.where((m) => !m.isDream).take(count).where((m) => !m.isPrivateCutaway).toList().reversed;
+
+String _format(Iterable<ChatMessage> turns) =>
+    turns.map((m) => '${m.sender}: ${clampEvalMessage(m.promptText)}').join('\n');
+
+String recentExchangeThroughLastUser(List<ChatMessage> msgs, {int take = 3, bool group = false}) {
+  if (take < 1) return '';
+  final throughUser = messagesThroughLastUser(msgs);
+  if (!group || throughUser.isEmpty || !throughUser.last.isUser) {
+    return recentExchange(throughUser, take: take);
+  }
+  final turns = throughUser.reversed.where((m) => !m.isDream).take(take + 1).toList().reversed;
+  if (turns.isEmpty) return '';
+  final window = turns.skip(turns.length > take ? 1 : 0).where((m) => !m.isPrivateCutaway);
+  final history = window.take(window.length - 1);
+  if (!history.any((m) => m.isUser)) return _format(window);
+  // Preserve the speaker-visible window. Separate the decision being
+  // scored from earlier proposals and the other participants' reactions.
+  return [
+    _format(history),
+    '[Latest user turn to score. Earlier lines are context. Respect changes of plan. '
+    'Do not attribute another speaker’s choices to the user.]',
+    if (turns.length > take)
+      '[Give one assessment for the current character only. Keep each reason to a short phrase.]',
+    _format([turns.last]),
+  ].join('\n');
+}
 
 String recentExchange(List<ChatMessage> msgs, {int take = 3}) {
-  final n = msgs.length < take ? msgs.length : take;
-  return msgs.reversed
-      .take(n)
-      .where((m) => !m.isPrivateCutaway)
-      .toList()
-      .reversed
-      .map((m) => '${m.sender}: ${clampEvalMessage(m.promptText)}')
-      .join('\n');
+  return _format(_recentTurns(msgs, take));
 }
 
 const int kEvalMessageCharCap = 4000;

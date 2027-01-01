@@ -69,7 +69,10 @@ class RealismPromptFragments {
       'negative no matter how kindly it was meant.\n'
       'What genuinely reaches someone is what THEY value: for one person open tenderness; for another, '
       'respect on their terms, competence, wit, backbone, obedience, patience, or being challenged.\n'
-      '$preferences';
+      '$preferences'
+      'Separate existing distress from what $userName just did. A caring question can bring up pain '
+      'without causing it. Ground conflict in actual events. Betrayal needs evidence of a broken commitment '
+      'or breach of trust. Never invent a fight or an obligation to explain a mood.\n';
 
   static String bondSurgeClause(String charName, String userName) =>
       'If the climax was wanted and $charName holds real warmth toward '
@@ -305,6 +308,12 @@ class RealismPromptFragments {
 
   static String recentBlock(String recent) =>
       'Recent conversation:\n$recent\n\n';
+
+  static String moodFocus(String charName) =>
+      'Read the whole latest turn. Weigh what changed for $charName even when the mood holds. '
+      'If a gain and a cost both matter to $charName, name both feelings in "emotion_cause" '
+      'as "feeling about one but feeling about the other" within twelve words. '
+      'Keep one dominant emotion. Never invent mixed feelings.\n';
 
   static String jsonInstruction(List<String> keys) =>
       'Respond with ONLY a flat JSON object containing ${keys.map((k) => '"$k"').join(', ')}. '

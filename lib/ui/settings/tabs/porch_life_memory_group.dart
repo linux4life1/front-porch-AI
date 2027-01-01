@@ -24,6 +24,8 @@ import 'package:front_porch_ai/ui/settings/widgets/widgets.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
+import 'inner_life_settings.dart';
+
 class PorchLifeMemoryGroup extends StatelessWidget {
   const PorchLifeMemoryGroup({
     super.key,
@@ -399,6 +401,13 @@ class PorchLifeGrowthGroup extends StatelessWidget {
               'doing. Costs nothing — no extra AI request.',
           value: realism.standingMoodEnabled,
           onChanged: realism.setStandingMoodEnabled,
+        ),
+        InnerLifeSettings(
+          enabled: realism.innerLifeEnabled,
+          reveal: realism.showInnerFeelings,
+          signal: expandDetailsSignal,
+          onEnable: realism.setInnerLifeEnabled,
+          onReveal: realism.setShowInnerFeelings,
         ),
       ],
     );

@@ -29,12 +29,7 @@ import 'package:front_porch_ai/services/web/facade/settings_worker.dart';
 import 'package:front_porch_ai/ui/theme/appearance_options.dart';
 
 class SettingsWriter {
-  SettingsWriter(
-    this._storage,
-    this._llm,
-    this._reasoning, {
-    UpdateService? update,
-  }) : _update = update;
+  SettingsWriter(this._storage, this._llm, this._reasoning, {this._update});
 
   final StorageService _storage;
   final LLMProvider _llm;
@@ -191,6 +186,14 @@ class SettingsWriter {
       final mood = realism['standingMoodEnabled'];
       if (mood is bool) {
         await _storage.realismSettings.setStandingMoodEnabled(mood);
+      }
+      final innerLifeEnabled = realism['innerLifeEnabled'];
+      if (innerLifeEnabled is bool) {
+        await _storage.realismSettings.setInnerLifeEnabled(innerLifeEnabled);
+      }
+      final showInnerFeelings = realism['showInnerFeelings'];
+      if (showInnerFeelings is bool) {
+        await _storage.realismSettings.setShowInnerFeelings(showInnerFeelings);
       }
       final agency = realism['intimateAgencyEnabled'];
       if (agency is bool) {

@@ -90,7 +90,10 @@ class PromptAssembler {
 
   Future<void> retrieveMemories(GenTurn t) => _ragPhase.retrieve(t);
 
-  Future<void> dispatch(GenTurn t) => _requestPhase.dispatch(t);
+  Future<void> dispatch(GenTurn t) {
+    _planPhase.addInnerCue(t);
+    return _requestPhase.dispatch(t);
+  }
 
   MacroContext macroContext(CharacterCard speaking, {String? scenario}) => blocks.macroContext(speaking, scenario: scenario);
 

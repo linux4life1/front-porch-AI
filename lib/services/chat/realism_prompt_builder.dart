@@ -194,6 +194,7 @@ class RealismPromptBuilder {
       '${arousalEnabled ? RealismPromptFragments.arousalSection(charName, userName, arousalLevel, refractoryMinutesLeft, clockRunning, refractorySoft: refractorySoft, warmthTailMinutes: warmthTailMinutes, mutualOpening: mutualOpening, heatOn: heatEnabled) : ''}'
       '\n'
       '${RealismPromptFragments.recentBlock(recent)}'
+      '${RealismPromptFragments.moodFocus(charName)}'
       '${toolsMode ? RealismPromptFragments.toolInstruction('report_emotional_state') : RealismPromptFragments.jsonInstruction([
               'emotion',
               'emotion_intensity',
@@ -260,6 +261,7 @@ class RealismPromptBuilder {
       '${RealismPromptFragments.reasonSection()}'
       '\n'
       '${RealismPromptFragments.recentBlock(recent)}'
+      '${RealismPromptFragments.moodFocus(charName)}'
       '${toolsMode ? RealismPromptFragments.toolInstruction('report_realism') : RealismPromptFragments.jsonInstruction([
               'relationship_delta',
               'bond_reason',

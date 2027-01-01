@@ -5,6 +5,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/models/models.dart';
+import 'package:front_porch_ai/utils/character_id.dart';
 
 typedef TurnRotation = ({int index, String? forcedId, String? previewId, String? queuedId});
 
@@ -110,7 +111,7 @@ class GroupTurnManager extends ChangeNotifier {
   void setNextSpeaker(CharacterCard character) {
     if (!isActive) return;
 
-    final idx = _characters.indexWhere((c) => c.name == character.name);
+    final idx = _characters.indexWhere((c) => _sameMember(c, character));
     if (idx >= 0) {
       _turnIndex = idx;
       _forcedNextSpeakerId = _getId(character);
@@ -268,10 +269,7 @@ class GroupTurnManager extends ChangeNotifier {
     return _getId(a) == _getId(b);
   }
 
-  String _getId(CharacterCard card) {
-    if (card.imagePath != null) {
-      return card.imagePath!.split('/').last.split('\\').last.split('.').first;
-    }
-    return card.name.replaceAll(RegExp(r'[^\w\s]'), '').replaceAll(' ', '_');
-  }
+  // Use the same owner as the Realism registers. Avatarless members
+  // have an empty image path and can also share a display name.
+  String _getId(CharacterCard card) => groupMemberStoreId(card);
 }

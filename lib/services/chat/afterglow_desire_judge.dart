@@ -23,6 +23,7 @@ import 'package:front_porch_ai/services/chat/desire_eval.dart';
 import 'package:front_porch_ai/services/chat/llm_eval_engine/eval_window.dart';
 import 'package:front_porch_ai/services/chat/mood_effects.dart';
 import 'package:front_porch_ai/services/chat/mood_physics.dart';
+import 'package:front_porch_ai/services/chat/mood_registers.dart';
 import 'package:front_porch_ai/services/chat/realism_evals/heat_apply.dart';
 import 'package:front_porch_ai/services/chat/realism_prompt_builder.dart';
 import 'package:front_porch_ai/services/chat/realism_scope.dart';
@@ -96,6 +97,7 @@ class AfterglowDesireJudge {
     } else if (intensity.isNotEmpty) {
       next = stored.copyWith(intensity: intensity);
     }
+    MoodRegisters(_scope).accept(stored, next, text, memberId: id, scene: '');
     if (next != stored) {
       _scope
         ..setEmotion(next.label)
@@ -124,6 +126,7 @@ class AfterglowDesireJudge {
       take: 4,
     );
     final userName = getUserName().trim();
+    final sessionId = _scope.session.currentSessionId;
     final raw = await eval.detect(
       charName: speaker.name,
       userName: userName.isEmpty ? 'the user' : userName,
@@ -138,14 +141,18 @@ class AfterglowDesireJudge {
       heatEnabled: nsfw.heatOn,
       scoreDesire: scoreDesire,
     );
-    if (raw == null || isCancelled()) return;
+    if (raw == null ||
+        isCancelled() ||
+        sessionId != _scope.session.currentSessionId) {
+      return;
+    }
     // A switch flipped or the Director left while the judge was out.
     if (!runsFor(speaker) || nsfw.loadedMemberId != id) return;
 
     final stripped = stripThinkBlocks(raw).trim();
     final text = stripped.isNotEmpty ? stripped : raw;
-    final pending = Map<String, dynamic>.from(_scope.pending() ?? const {});
     _applyMood(text, id);
+    final pending = Map<String, dynamic>.from(_scope.pending() ?? const {});
     var arousalDelta = 0;
     if (_desireAllowedFor(id)) {
       final deltaRaw = extractJsonInt(text, 'arousal_delta');

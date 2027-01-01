@@ -78,6 +78,7 @@ class Sessions extends Table {
   TextColumn get emotionIntensity => text().withDefault(const Constant(''))(); // mild/moderate/strong
   TextColumn get emotionCause => text().withDefault(const Constant(''))();
   IntColumn get emotionHeldTurns => integer().withDefault(const Constant(0))();
+  TextColumn get innerLife => text().nullable()();
   TextColumn get timeOfDay => text().withDefault(const Constant('morning'))(); // dawn/morning/etc
   IntColumn get dayCount => integer().withDefault(const Constant(1))(); // starts at Day 1
   IntColumn get startDayOfWeek =>

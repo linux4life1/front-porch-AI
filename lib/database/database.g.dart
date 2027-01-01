@@ -1302,6 +1302,15 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _innerLifeMeta = const VerificationMeta('innerLife');
+  @override
+  late final GeneratedColumn<String> innerLife = GeneratedColumn<String>(
+    'inner_life',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _timeOfDayMeta = const VerificationMeta('timeOfDay');
   @override
   late final GeneratedColumn<String> timeOfDay = GeneratedColumn<String>(
@@ -1886,6 +1895,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     emotionIntensity,
     emotionCause,
     emotionHeldTurns,
+    innerLife,
     timeOfDay,
     dayCount,
     startDayOfWeek,
@@ -2041,6 +2051,9 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     }
     if (data.containsKey('emotion_held_turns')) {
       context.handle(_emotionHeldTurnsMeta, emotionHeldTurns.isAcceptableOrUnknown(data['emotion_held_turns']!, _emotionHeldTurnsMeta));
+    }
+    if (data.containsKey('inner_life')) {
+      context.handle(_innerLifeMeta, innerLife.isAcceptableOrUnknown(data['inner_life']!, _innerLifeMeta));
     }
     if (data.containsKey('time_of_day')) {
       context.handle(_timeOfDayMeta, timeOfDay.isAcceptableOrUnknown(data['time_of_day']!, _timeOfDayMeta));
@@ -2261,6 +2274,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
       emotionIntensity: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}emotion_intensity'])!,
       emotionCause: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}emotion_cause'])!,
       emotionHeldTurns: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}emotion_held_turns'])!,
+      innerLife: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}inner_life']),
       timeOfDay: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}time_of_day'])!,
       dayCount: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}day_count'])!,
       startDayOfWeek: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}start_day_of_week'])!,
@@ -2355,6 +2369,7 @@ class Session extends DataClass implements Insertable<Session> {
   final String emotionIntensity;
   final String emotionCause;
   final int emotionHeldTurns;
+  final String? innerLife;
   final String timeOfDay;
   final int dayCount;
   final int startDayOfWeek;
@@ -2440,6 +2455,7 @@ class Session extends DataClass implements Insertable<Session> {
     required this.emotionIntensity,
     required this.emotionCause,
     required this.emotionHeldTurns,
+    this.innerLife,
     required this.timeOfDay,
     required this.dayCount,
     required this.startDayOfWeek,
@@ -2544,6 +2560,9 @@ class Session extends DataClass implements Insertable<Session> {
     map['emotion_intensity'] = Variable<String>(emotionIntensity);
     map['emotion_cause'] = Variable<String>(emotionCause);
     map['emotion_held_turns'] = Variable<int>(emotionHeldTurns);
+    if (!nullToAbsent || innerLife != null) {
+      map['inner_life'] = Variable<String>(innerLife);
+    }
     map['time_of_day'] = Variable<String>(timeOfDay);
     map['day_count'] = Variable<int>(dayCount);
     map['start_day_of_week'] = Variable<int>(startDayOfWeek);
@@ -2675,6 +2694,7 @@ class Session extends DataClass implements Insertable<Session> {
       emotionIntensity: Value(emotionIntensity),
       emotionCause: Value(emotionCause),
       emotionHeldTurns: Value(emotionHeldTurns),
+      innerLife: innerLife == null && nullToAbsent ? const Value.absent() : Value(innerLife),
       timeOfDay: Value(timeOfDay),
       dayCount: Value(dayCount),
       startDayOfWeek: Value(startDayOfWeek),
@@ -2765,6 +2785,7 @@ class Session extends DataClass implements Insertable<Session> {
       emotionIntensity: serializer.fromJson<String>(json['emotionIntensity']),
       emotionCause: serializer.fromJson<String>(json['emotionCause']),
       emotionHeldTurns: serializer.fromJson<int>(json['emotionHeldTurns']),
+      innerLife: serializer.fromJson<String?>(json['innerLife']),
       timeOfDay: serializer.fromJson<String>(json['timeOfDay']),
       dayCount: serializer.fromJson<int>(json['dayCount']),
       startDayOfWeek: serializer.fromJson<int>(json['startDayOfWeek']),
@@ -2855,6 +2876,7 @@ class Session extends DataClass implements Insertable<Session> {
       'emotionIntensity': serializer.toJson<String>(emotionIntensity),
       'emotionCause': serializer.toJson<String>(emotionCause),
       'emotionHeldTurns': serializer.toJson<int>(emotionHeldTurns),
+      'innerLife': serializer.toJson<String?>(innerLife),
       'timeOfDay': serializer.toJson<String>(timeOfDay),
       'dayCount': serializer.toJson<int>(dayCount),
       'startDayOfWeek': serializer.toJson<int>(startDayOfWeek),
@@ -2943,6 +2965,7 @@ class Session extends DataClass implements Insertable<Session> {
     String? emotionIntensity,
     String? emotionCause,
     int? emotionHeldTurns,
+    Value<String?> innerLife = const Value.absent(),
     String? timeOfDay,
     int? dayCount,
     int? startDayOfWeek,
@@ -3028,6 +3051,7 @@ class Session extends DataClass implements Insertable<Session> {
     emotionIntensity: emotionIntensity ?? this.emotionIntensity,
     emotionCause: emotionCause ?? this.emotionCause,
     emotionHeldTurns: emotionHeldTurns ?? this.emotionHeldTurns,
+    innerLife: innerLife.present ? innerLife.value : this.innerLife,
     timeOfDay: timeOfDay ?? this.timeOfDay,
     dayCount: dayCount ?? this.dayCount,
     startDayOfWeek: startDayOfWeek ?? this.startDayOfWeek,
@@ -3115,6 +3139,7 @@ class Session extends DataClass implements Insertable<Session> {
       emotionIntensity: data.emotionIntensity.present ? data.emotionIntensity.value : this.emotionIntensity,
       emotionCause: data.emotionCause.present ? data.emotionCause.value : this.emotionCause,
       emotionHeldTurns: data.emotionHeldTurns.present ? data.emotionHeldTurns.value : this.emotionHeldTurns,
+      innerLife: data.innerLife.present ? data.innerLife.value : this.innerLife,
       timeOfDay: data.timeOfDay.present ? data.timeOfDay.value : this.timeOfDay,
       dayCount: data.dayCount.present ? data.dayCount.value : this.dayCount,
       startDayOfWeek: data.startDayOfWeek.present ? data.startDayOfWeek.value : this.startDayOfWeek,
@@ -3205,6 +3230,7 @@ class Session extends DataClass implements Insertable<Session> {
           ..write('emotionIntensity: $emotionIntensity, ')
           ..write('emotionCause: $emotionCause, ')
           ..write('emotionHeldTurns: $emotionHeldTurns, ')
+          ..write('innerLife: $innerLife, ')
           ..write('timeOfDay: $timeOfDay, ')
           ..write('dayCount: $dayCount, ')
           ..write('startDayOfWeek: $startDayOfWeek, ')
@@ -3295,6 +3321,7 @@ class Session extends DataClass implements Insertable<Session> {
     emotionIntensity,
     emotionCause,
     emotionHeldTurns,
+    innerLife,
     timeOfDay,
     dayCount,
     startDayOfWeek,
@@ -3384,6 +3411,7 @@ class Session extends DataClass implements Insertable<Session> {
           other.emotionIntensity == this.emotionIntensity &&
           other.emotionCause == this.emotionCause &&
           other.emotionHeldTurns == this.emotionHeldTurns &&
+          other.innerLife == this.innerLife &&
           other.timeOfDay == this.timeOfDay &&
           other.dayCount == this.dayCount &&
           other.startDayOfWeek == this.startDayOfWeek &&
@@ -3471,6 +3499,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
   final Value<String> emotionIntensity;
   final Value<String> emotionCause;
   final Value<int> emotionHeldTurns;
+  final Value<String?> innerLife;
   final Value<String> timeOfDay;
   final Value<int> dayCount;
   final Value<int> startDayOfWeek;
@@ -3557,6 +3586,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     this.emotionIntensity = const Value.absent(),
     this.emotionCause = const Value.absent(),
     this.emotionHeldTurns = const Value.absent(),
+    this.innerLife = const Value.absent(),
     this.timeOfDay = const Value.absent(),
     this.dayCount = const Value.absent(),
     this.startDayOfWeek = const Value.absent(),
@@ -3644,6 +3674,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     this.emotionIntensity = const Value.absent(),
     this.emotionCause = const Value.absent(),
     this.emotionHeldTurns = const Value.absent(),
+    this.innerLife = const Value.absent(),
     this.timeOfDay = const Value.absent(),
     this.dayCount = const Value.absent(),
     this.startDayOfWeek = const Value.absent(),
@@ -3731,6 +3762,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     Expression<String>? emotionIntensity,
     Expression<String>? emotionCause,
     Expression<int>? emotionHeldTurns,
+    Expression<String>? innerLife,
     Expression<String>? timeOfDay,
     Expression<int>? dayCount,
     Expression<int>? startDayOfWeek,
@@ -3818,6 +3850,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       if (emotionIntensity != null) 'emotion_intensity': emotionIntensity,
       if (emotionCause != null) 'emotion_cause': emotionCause,
       if (emotionHeldTurns != null) 'emotion_held_turns': emotionHeldTurns,
+      if (innerLife != null) 'inner_life': innerLife,
       if (timeOfDay != null) 'time_of_day': timeOfDay,
       if (dayCount != null) 'day_count': dayCount,
       if (startDayOfWeek != null) 'start_day_of_week': startDayOfWeek,
@@ -3907,6 +3940,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     Value<String>? emotionIntensity,
     Value<String>? emotionCause,
     Value<int>? emotionHeldTurns,
+    Value<String?>? innerLife,
     Value<String>? timeOfDay,
     Value<int>? dayCount,
     Value<int>? startDayOfWeek,
@@ -3994,6 +4028,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       emotionIntensity: emotionIntensity ?? this.emotionIntensity,
       emotionCause: emotionCause ?? this.emotionCause,
       emotionHeldTurns: emotionHeldTurns ?? this.emotionHeldTurns,
+      innerLife: innerLife ?? this.innerLife,
       timeOfDay: timeOfDay ?? this.timeOfDay,
       dayCount: dayCount ?? this.dayCount,
       startDayOfWeek: startDayOfWeek ?? this.startDayOfWeek,
@@ -4138,6 +4173,9 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     }
     if (emotionHeldTurns.present) {
       map['emotion_held_turns'] = Variable<int>(emotionHeldTurns.value);
+    }
+    if (innerLife.present) {
+      map['inner_life'] = Variable<String>(innerLife.value);
     }
     if (timeOfDay.present) {
       map['time_of_day'] = Variable<String>(timeOfDay.value);
@@ -4346,6 +4384,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
           ..write('emotionIntensity: $emotionIntensity, ')
           ..write('emotionCause: $emotionCause, ')
           ..write('emotionHeldTurns: $emotionHeldTurns, ')
+          ..write('innerLife: $innerLife, ')
           ..write('timeOfDay: $timeOfDay, ')
           ..write('dayCount: $dayCount, ')
           ..write('startDayOfWeek: $startDayOfWeek, ')

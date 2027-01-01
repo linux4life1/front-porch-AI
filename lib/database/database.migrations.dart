@@ -129,5 +129,11 @@ extension _AppDatabaseMigrationLadder on AppDatabase {
     if (from < 77) await customStatement(createCharacterVoiceReceipts);
     if (from < 78) await customStatement(createCharacterImageRevisionReceipts);
     if (from < 80) await customStatement(createCharacterVoiceCreateIntents);
+    if (from < 81) {
+      final columns = await customSelect('PRAGMA table_info(sessions)').get();
+      if (!columns.any((row) => row.data['name'] == 'inner_life')) {
+        await customStatement('ALTER TABLE sessions ADD COLUMN inner_life TEXT');
+      }
+    }
   }
 }

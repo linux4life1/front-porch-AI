@@ -56,6 +56,24 @@ class TurnPlan {
   bool _isLiteTurn(GenTurn t) => _a.isLiteTurn(t);
   String _getCharacterIdFromCard(CharacterCard c) => _session.characterIdFor(c);
 
+  // Run after any memory retrieval has fitted the final history window.
+  void addInnerCue(GenTurn t) {
+    if (t.mode != GenerationMode.normal ||
+        t.facilitatesScenario ||
+        t.guestSpeaker != null ||
+        !t.hasRoomForInnerCue ||
+        _g.registers.pending?['innerLifeBefore'] == null ||
+        _g.mood.inner.cue == null ||
+        !_g.mood.enabled ||
+        _isLiteTurn(t)) {
+      return;
+    }
+    final section = t.plan.section('realism');
+    final withCue = _g.realismStateInjection.withInnerLife(section.text);
+    t.innerLifeCueSent = section.rendered && withCue != section.text;
+    section.text = withCue;
+  }
+
   Future<void> build(GenTurn t) async {
     _a.tokenAlts.applyRegenSeed(t);
     ChatMessage? _continuePoppedMessage;
@@ -255,9 +273,7 @@ class TurnPlan {
       if (t.historyBudget > 0) {
         final result = await _transcript.buildChatHistoryWithBudget(t.historyBudget, depthLore: t.loreDepth, splitLatestTurn: true,
           transcript: history, speakerHistory: t.speakerHistory);
-        t.history = result.history;
-        t.latestTurn = result.latestTurn;
-        t.droppedMessages = result.droppedCount;
+        t.useHistory(result);
 
         if (recapIsRedundant(dropped: t.droppedMessages, basePosition: _history.basePosition)) {
           plan.section('summary').text = '';

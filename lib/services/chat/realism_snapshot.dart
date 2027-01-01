@@ -60,7 +60,7 @@ class RealismSnapshot {
       'turnsSinceLongTermCheck': _relationshipService.turnsSinceLongTermCheck,
       'shortTermDeltasSummary': _relationshipService.shortTermDeltasSummary,
       ..._relationshipService.captureCadenceAndFeelings(),
-      ..._mood.state.toStamp(),
+      ..._mood.stamp,
       'timeOfDay': _timeService.timeOfDay,
       'dayCount': _timeService.dayCount,
       'startDayOfWeek': _timeService.startDayOfWeekAnchor,
@@ -132,7 +132,7 @@ class RealismSnapshot {
       rs['withUser'] = _relationshipService.withUser;
     }
     if (rs.containsKey(kMoodStampLabel)) {
-      rs.addAll(_mood.state.toStamp());
+      rs.addAll(_mood.stamp);
     }
     if (_activeCharacter != null) {
       final p = pocketsFor(_getCharacterIdFromCard(_activeCharacter!));

@@ -504,3 +504,38 @@
 
 /* The Director card is open like the desktop card: clear the padlock grip. */
 .chat-sidebar .director-card { padding: 10px 12px 12px 34px; }
+
+.primary-mood { color: var(--muted); font-size: 0.78rem; }
+.primary-mood strong {
+  display: flex; align-items: center; gap: 5px;
+  color: var(--accent); font-size: 0.85rem; overflow-wrap: anywhere;
+}
+.inner-life-section { position: relative; }
+.inner-life-section > .state-switch { position: absolute; right: 0; top: 4px; }
+.inner-life > summary, .inner-life-title {
+  padding-right: 38px;
+  display: flex; align-items: center; min-height: 24px;
+  list-style: none;
+  font-weight: 600; font-size: 0.85rem;
+}
+.inner-life > summary { cursor: pointer; }
+.inner-life > summary::-webkit-details-marker { display: none; }
+.inner-life > summary svg, .inner-life-title svg { color: var(--accent); margin-right: 6px; }
+.inner-life-feeling, .inner-life > .inner-life-fallback {
+  margin: 6px 0 3px 20px; color: var(--muted);
+  font-size: 0.78rem; line-height: 1.4; overflow-wrap: anywhere;
+}
+.inner-life-name, .inner-life-strength, .inner-life-name > span {
+  display: flex; align-items: center;
+}
+.inner-life-name { flex-wrap: wrap; justify-content: space-between; gap: 2px 6px; }
+.inner-life-name > span { gap: 4px; }
+.inner-life-name strong { color: var(--accent); font-size: 0.85rem; }
+.inner-life-strength { gap: 8px; margin: 3px 0 2px; }
+.inner-life-meter { display: flex; gap: 3px; flex: 1; }
+.inner-life-meter > span {
+  flex: 1; height: 4px; border-radius: 3px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.inner-life-meter > .filled { background: var(--accent); }
+.inner-life-feeling p { margin: 0; }

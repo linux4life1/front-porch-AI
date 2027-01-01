@@ -151,6 +151,40 @@ void main() {
           arousalLevel: 10,
         );
 
+    test('mixed news fits in the existing cause even when the mood holds', () {
+      final emotion = RealismPromptBuilder.emotionalEvalPrompt(
+        charName: 'Vera',
+        userName: 'User',
+        dossier: '',
+        standing: '',
+        recent: 'User: hey',
+        arousalEnabled: true,
+        arousalLevel: 10,
+        toolsMode: true,
+      );
+      for (final prompt in [emotion, oneShot(arousal: true)]) {
+        expect(prompt, contains('even when the mood holds'));
+        expect(prompt, contains('both feelings'));
+        expect(prompt, isNot(contains('"secondary_emotion"')));
+      }
+    });
+
+    test('judges distinguish a painful situation from a new offense', () {
+      final emotion = RealismPromptBuilder.emotionalEvalPrompt(
+        charName: 'Vera',
+        userName: 'User',
+        dossier: '',
+        standing: '',
+        recent: 'User: What will be hardest about the distance?',
+        arousalEnabled: false,
+        arousalLevel: 0,
+      );
+      for (final prompt in [rel(), emotion, oneShot()]) {
+        expect(prompt, contains('Separate existing distress'));
+        expect(prompt, contains('evidence of a broken commitment'));
+      }
+    });
+
     test('ranges interpolate from the clamp constants (no drift possible)', () {
       final p = rel();
       expect(

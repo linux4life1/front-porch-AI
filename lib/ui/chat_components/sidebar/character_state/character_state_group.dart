@@ -16,6 +16,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// Match the Material theme used by the app shell and its inherited widgets.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -24,11 +26,13 @@ import 'package:front_porch_ai/services/chat/chat.dart' show StoryClock;
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
+
 import '../../mood/mood_look.dart';
 
 import '../porch_accordion.dart';
 import '../sidebar_reorder.dart';
 import 'bond_bars.dart';
+import 'inner_life_row.dart';
 import 'bond_reads.dart';
 import 'bb_line.dart';
 import 'character_state_leaves.dart';
@@ -121,6 +125,11 @@ class CharacterStateGroupState extends State<CharacterStateGroup> {
     final visible = <String>[
       if (!realismOn || lite) 'realism_off',
       if (realismOn && !lite) 'bond_bars',
+      if (realismOn &&
+          !lite &&
+          storage.realismSettings.innerLifeEnabled &&
+          (!widget.isGroup || memberId.isNotEmpty))
+        'inner_life',
       if (realismOn && !lite && fixation != null && fixation.isNotEmpty) 'fixation',
       if (realismOn && !lite) 'needs',
       if (!lite) 'boons_bogies',
@@ -218,7 +227,24 @@ class CharacterStateGroupState extends State<CharacterStateGroup> {
           style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
         );
       case 'bond_bars':
-        return BondBars(chat: chat, member: widget.isGroup ? member : null);
+        final card = widget.isGroup ? member : null;
+        return Column(children: [
+          BondBars(chat: chat, member: card),
+          if (!widget.isGroup || card != null)
+            MoodBar(
+              label: card == null ? chat.characterEmotion : chat.getEmotionForGroupCharacter(card) ?? '',
+              intensity: card == null ? chat.emotionIntensity : chat.getEmotionIntensityForGroupCharacter(card) ?? '',
+            ),
+        ]);
+      case 'inner_life':
+        final id = widget.isGroup && member != null ? chat.characterIdFor(member) : null;
+        final feelings = chat.realism.mood.visibleFeelings(id);
+        return InnerLifeRow(
+          key: ValueKey((chat.currentSessionId, id, feelings != null)),
+          feelings: feelings,
+          enabled: chat.realism.mood.switchFor(id),
+          onChanged: chat.isTurnBusy ? null : (value) => chat.realism.mood.setInnerLifeSwitch(id, value),
+        );
       case 'fixation':
         return widget.isGroup
             ? FixationChip(topic: chat.getFixationForGroupCharacter(member!) ?? '', lifespan: chat.getFixationLifespanForGroupCharacter(member), compact: false)

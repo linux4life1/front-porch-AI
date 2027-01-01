@@ -23,6 +23,7 @@ import 'package:drift/drift.dart' as drift;
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as path;
 
+import 'package:front_porch_ai/services/chat/inner_life.dart';
 import 'package:front_porch_ai/database/database.dart' hide AvatarImage, World;
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/avatar_gallery.dart';
@@ -97,6 +98,9 @@ class SessionScalars {
     _scope.setIntensity(s.emotionIntensity);
     _scope.setCause(s.emotionCause);
     _scope.setHeldTurns(s.emotionHeldTurns);
+    final inner = InnerLife.readSession(_activeGroup == null ? s.innerLife : null);
+    _session.innerLife = inner.life;
+    _session.innerLifeSwitch = inner.enabled;
     _timeService.loadTimeScalars(
       timeOfDay: s.timeOfDay,
       dayCount: s.dayCount,

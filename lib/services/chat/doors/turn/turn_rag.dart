@@ -378,9 +378,7 @@ class TurnRag {
                 transcript: t.scenarioContinueHistory,
                 speakerHistory: t.speakerHistory,
               );
-              t.history = rebudget.history;
-              t.latestTurn = rebudget.latestTurn;
-              t.droppedMessages = rebudget.droppedCount;
+              t.useHistory(rebudget, memoryTokens: memTokens);
               debugPrint(
                 '[RAG:Chat] ✅ Injecting ${included.length}/${memories.length} memories ($memTokens tokens real, budget: $memoryBudget)',
               );

@@ -30,6 +30,8 @@ The numbers, moods, and needs deep-dive is the [Realism Engine guide](realism-en
 | **Pockets & Wardrobe** | — | Clothes and carried things. Extra model call when inventory changes. |
 | **Hand things between characters** | Pockets | Group pass. |
 | **Standing Mood** | Engine | A bad day that is not about you. |
+| **Inner Life** | Engine | With Realism on, let a character carry up to two feelings beneath the main mood. Uses the existing mood reading. Off by default. |
+| **Show inner feelings** | Display | Reveal those feelings in Character State. Turning this off keeps the simulation running. |
 | **Growth Rings** | Engine | They change over a long story. Optional review dialog before apply. |
 | **Objectives** | — | Goals. |
 | **Ambitions** | — | Long-held wants (card chips + engine). |

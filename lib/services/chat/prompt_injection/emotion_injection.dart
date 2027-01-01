@@ -26,6 +26,7 @@ class EmotionInjection {
 
   final String Function() getEmotionCause;
   final int Function() getEmotionHeldTurns;
+  final String Function()? innerCue;
 
   EmotionInjection({
     required this.getRealismEnabled,
@@ -33,18 +34,27 @@ class EmotionInjection {
     required this.getEmotionIntensity,
     String Function()? getEmotionCause,
     int Function()? getEmotionHeldTurns,
+    this.innerCue,
   }) : getEmotionCause = getEmotionCause ?? _noCause,
        getEmotionHeldTurns = getEmotionHeldTurns ?? _noHold;
 
   static String _noCause() => '';
   static int _noHold() => 0;
 
-  String buildEmotionInjection() {
+  String buildEmotionInjection({bool includeInner = false}) {
     if (!getRealismEnabled()) return '';
     final mood = MoodState(label: getCharacterEmotion().trim(), intensity: getEmotionIntensity().trim(), cause: getEmotionCause(), held: getEmotionHeldTurns());
-    if (mood.isNeutral) return '';
+    final cue = includeInner ? innerCue?.call() ?? '' : '';
+    if (mood.isNeutral) return cue;
     final line = moodPromptLine(mood);
     final effects = moodEffectsLine(mood);
+    if (cue.isNotEmpty) {
+      return [
+        line.replaceFirst(': they act on it before anything else', ''),
+        effects.replaceAll(' before anything else', ''),
+        cue,
+      ].where((s) => s.isNotEmpty).join('\n');
+    }
     return effects.isEmpty ? line : '$line\n$effects';
   }
 }

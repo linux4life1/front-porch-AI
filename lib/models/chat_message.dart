@@ -82,6 +82,8 @@ class ChatMessage {
   bool get isScenarioProse =>
       !isUser && activeMetadata?['presentation'] == scenarioPresentation;
 
+  bool get isDream => activeMetadata?['is_dream'] == true;
+
   // The human transcript always keeps the row. Scene-wide readers must
   // exclude it even if the current setting or an imported audience changed.
   bool get isPrivateCutaway => !isUser && activeMetadata?['povCutaway'] is Map;
@@ -92,6 +94,7 @@ class ChatMessage {
 
   String toPromptHistoryLine() {
     if (isStatusBanner) return '';
+    if (isDream) return '[$sender dreamed: $promptText]';
     if (isScenarioProse) return 'Narrator: $promptText';
     if (characterId == '__director__') {
       return isDirectorNarration ? '[Narration: $text]' : '[Director: $text]';

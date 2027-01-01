@@ -21,6 +21,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
+import 'package:front_porch_ai/services/chat/inner_life_days.dart';
 import 'package:front_porch_ai/services/chat/doors/cast/cast_door.dart';
 import 'package:front_porch_ai/services/chat/doors/controls/controls_door.dart';
 import 'package:front_porch_ai/services/chat/doors/media/media_door.dart';
@@ -188,6 +189,7 @@ class SendTurn {
     _controls.bogeys.oweRoll(!chaosFired && addressedGuest == null ? _chance.bogeyOwnerId() : null);
 
     if (_clockRunning) {
+      final innerDays = InnerLifeDays(_realismScope());
       final before = _timeService.clock;
       final skipped = await _buildPlayerSkip().apply(
         outbound,
@@ -204,6 +206,7 @@ class SendTurn {
       if (_timeService.bodyBeatLivedOwed) {
         LongSkipSettle(_realismScope()).settle();
       }
+      innerDays.record(userMsg);
       if (skipped >= kLongSkipMinutes) {
         final stillHere = await _bridgeLongSkip(from: before, skipped: skipped, skipLine: userMsg, token: sessionToken);
         if (!stillHere) {

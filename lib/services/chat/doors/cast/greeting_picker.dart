@@ -307,6 +307,7 @@ class GreetingPicker {
       slot.emotionIntensity = resolved.emotionIntensity;
       slot.emotionCause = '';
       slot.emotionHeldTurns = 0;
+      slot.toJson().remove('innerLife');
       slot.spatialStance = '';
       _graph.seeds.slotNeeds(slot, resolved.needsBaselines);
       if (_graph.pocketsEnabledFor(_d.characterIdFor(c))) {

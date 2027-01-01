@@ -41,6 +41,10 @@ class RealismVerification {
   final int Function() getVerificationStrictness;
 
   final Map<String, dynamic> Function({Map<String, int>? preTurn})? captureRealismState;
+
+  Map<String, dynamic> _publicState(Map<String, dynamic>? state) => {...?(state ?? captureRealismState?.call())}
+    ..remove('innerLife')
+    ..remove('innerLifeBefore');
   final Map<String, int> Function()? getPreTurnNeedsVector;
   final String Function()? getCurrentSpeakerIdForRealism;
 
@@ -99,7 +103,7 @@ class RealismVerification {
       'eval_kind': evalKind,
       'raw': rawOutput,
       'scene': sceneResponse,
-      'pre_state': preState ?? (captureRealismState?.call() ?? {}),
+      'pre_state': _publicState(preState),
       'prompt': promptText ?? '',
       'injections': injections ?? const <String, String>{},
       'char_name': char?.name ?? '',
@@ -199,7 +203,7 @@ class RealismVerification {
         'eval_kind': it.evalKind,
         'raw': it.rawOutput,
         'scene': it.sceneResponse,
-        'pre_state': it.preState ?? (captureRealismState?.call() ?? {}),
+        'pre_state': _publicState(it.preState),
         'prompt': it.promptText ?? '',
         'injections': it.injections ?? const <String, String>{},
         'char_name': (it.activeChar ?? getActiveCharacter())?.name ?? '',

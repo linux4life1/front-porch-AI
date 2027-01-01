@@ -42,7 +42,8 @@ class RealismEvalOneShot {
     }
     if (evals.getActiveGroup() != null && evals.getIsObserverMode()) return;
 
-    final recent = recentExchangeThroughLastUser(evals.getMessages(), take: 6);
+    final accept = evals.beginMood?.call();
+    final recent = recentExchangeThroughLastUser(evals.getMessages(), take: 6, group: evals.getActiveGroup() != null);
 
     if (evals.getActiveCharacter() == null) {
       return;
@@ -128,6 +129,7 @@ class RealismEvalOneShot {
       if (batch.active) {
         batch.pending.add({
           'kind': 'oneShot',
+          'acceptMood': ?accept,
           'raw': text,
           'prompt': prompt,
           'scene': recent,
@@ -162,7 +164,7 @@ class RealismEvalOneShot {
         textForOneShot,
       );
 
-      await support.applyEmotionalResults(textForOneShot, applyArousal: false);
+      await support.applyEmotionalResults(textForOneShot, applyArousal: false, accept: accept);
 
       evals.relationshipService.updateFixationFromEvalResult(evalJsonString(textForOneShot, 'fixation_topic') ?? '', isOneShot: true);
 
