@@ -37,10 +37,10 @@ class StoopBrowseHero extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.stoopAmber.withValues(alpha: 0.3)),
+              border: Border.all(color: AppColors.formAccentOf(context).withValues(alpha: 0.3)),
               boxShadow: [
                 const BoxShadow(color: InkColors.shadow, blurRadius: 30, offset: Offset(0, 10)),
-                BoxShadow(color: AppColors.stoopAmber.withValues(alpha: 0.06), blurRadius: 44),
+                BoxShadow(color: AppColors.formAccentOf(context).withValues(alpha: 0.06), blurRadius: 44),
               ],
             ),
             child: Stack(
@@ -50,13 +50,12 @@ class StoopBrowseHero extends StatelessWidget {
                   imageFilter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
                   child: Transform.scale(scale: 1.18, child: StoopAvatar(assetId: card.primaryAssetId)),
                 ),
-                const DecoratedBox(
+                DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.centerLeft,
                       end: Alignment.centerRight,
-                      // theme-keep: scrim over the hero art, the same in every theme
-                      colors: [Color(0x590A0805), Color(0xB80A0805)],
+                      colors: [stoopCard(context).withValues(alpha: 0.85), stoopCard(context)],
                     ),
                   ),
                 ),
@@ -68,7 +67,7 @@ class StoopBrowseHero extends StatelessWidget {
                         clipBehavior: Clip.antiAlias,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(9),
-                          border: Border.all(color: AppColors.stoopBorderHi),
+                          border: Border.all(color: stoopBorderHi(context)),
                           boxShadow: const [BoxShadow(color: InkColors.shadowDeep, blurRadius: 24, offset: Offset(0, 8))],
                         ),
                         child: AspectRatio(
@@ -110,7 +109,7 @@ class StoopBrowseHero extends StatelessWidget {
           card.name,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: stoopDisplay(context, size: 26, color: AppColors.stoopCream),
+          style: stoopDisplay(context, size: 26),
         ),
         if (card.creator != null) ...[
           const SizedBox(height: 3),
@@ -121,7 +120,7 @@ class StoopBrowseHero extends StatelessWidget {
                   '@${card.creator!.displayName}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: AppColors.stoopCream2, fontSize: 12.5),
+                  style: TextStyle(color: stoopCream2(context), fontSize: 12.5),
                 ),
               ),
               StoopVerifiedBadge(verification: card.creator!.verification, size: 13),
@@ -134,7 +133,7 @@ class StoopBrowseHero extends StatelessWidget {
             stoopResolveMacros(card.summary, card.name),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: AppColors.stoopCream2, height: 1.45),
+            style: TextStyle(color: stoopCream2(context), height: 1.45),
           ),
         ],
         const SizedBox(height: 12),
@@ -142,7 +141,7 @@ class StoopBrowseHero extends StatelessWidget {
           children: [
             StoopAmberButton(label: 'View card', onPressed: onOpen, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9)),
             const SizedBox(width: 14),
-            Text('▲ ${card.score}   ⬇ ${card.downloadCount}', style: const TextStyle(color: AppColors.stoopCream2, fontSize: 12.5)),
+            Text('▲ ${card.score}   ⬇ ${card.downloadCount}', style: TextStyle(color: stoopCream2(context), fontSize: 12.5)),
           ],
         ),
       ],

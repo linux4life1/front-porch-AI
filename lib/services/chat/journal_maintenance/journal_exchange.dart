@@ -22,6 +22,7 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/services/services.dart';
 
+import 'package:front_porch_ai/services/chat/doors/turn/speaker_history.dart';
 import '../journal_ops.dart';
 import '../journal_physics.dart';
 import '../journal_prompt.dart';
@@ -59,11 +60,13 @@ class JournalExchange {
     required int windowStart,
     required bool includeRecap,
     required int startedEpoch,
+    SpeakerHistory? speakerHistory,
   }) async {
     String prompt({required bool toolsMode}) => buildJournalPrompt(
       ownerName: owner.name,
       userName: getUserName(),
-      recap: getRecap(),
+      recap: speakerHistory?.recap ?? getRecap(),
+      visiblePosition: speakerHistory?.canCite,
       cards: cards,
       window: window,
       windowStart: windowStart,
@@ -129,14 +132,19 @@ List<JournalProposedOp> resolveJournalOps(
   int windowStart, {
   required int Function() getCurrentStoryDay,
   required String Function() getCurrentStoryClockIso,
+  SpeakerHistory? speakerHistory,
 }) {
   final resolved = <JournalProposedOp>[];
   for (final op in ops) {
     switch (op.action) {
       case JournalOpAction.add:
+        if (speakerHistory != null &&
+            !speakerHistory.validPassReceipts(op.sourcePositions, windowStart, window.length)) {
+          continue;
+        }
         final cites = passAuthoredReceipts(op.sourcePositions, windowStart: windowStart, windowLength: window.length);
-        final stamp = _emotionStamp(cites, window, windowStart);
-        final date = _dateStamp(cites, window, windowStart, getCurrentStoryDay: getCurrentStoryDay, getCurrentStoryClockIso: getCurrentStoryClockIso);
+        final stamp = _emotionStamp(cites, window, windowStart, speakerHistory: speakerHistory);
+        final date = _dateStamp(cites, window, windowStart, getCurrentStoryDay: getCurrentStoryDay, getCurrentStoryClockIso: getCurrentStoryClockIso, speakerHistory: speakerHistory);
         resolved.add(
           JournalProposedOp(
             action: op.action,
@@ -170,7 +178,7 @@ JournalMemoryData? _cardForHandle(List<JournalMemoryData> cards, int? handle) {
   return cards[handle - 1];
 }
 
-(String, String?)? _emotionStamp(List<int> positions, List<ChatMessage> window, int windowStart) {
+(String, String?)? _emotionStamp(List<int> positions, List<ChatMessage> window, int windowStart, {SpeakerHistory? speakerHistory}) {
   (String, String?)? best;
   var bestRank = -1;
 
@@ -195,8 +203,9 @@ JournalMemoryData? _cardForHandle(List<JournalMemoryData> cards, int? handle) {
     if (idx >= 0 && idx < window.length) consider(window[idx]);
   }
   if (best == null) {
-    for (final m in window.reversed) {
-      consider(m);
+    for (var i = window.length - 1; i >= 0; i--) {
+      if (speakerHistory?.canCite(windowStart + i) == false) continue;
+      consider(window[i]);
       if (best != null) break;
     }
   }
@@ -209,6 +218,7 @@ JournalMemoryData? _cardForHandle(List<JournalMemoryData> cards, int? handle) {
   int windowStart, {
   required int Function() getCurrentStoryDay,
   required String Function() getCurrentStoryClockIso,
+  SpeakerHistory? speakerHistory,
 }) {
   (int?, String?)? found;
 
@@ -226,8 +236,9 @@ JournalMemoryData? _cardForHandle(List<JournalMemoryData> cards, int? handle) {
     if (idx >= 0 && idx < window.length) consider(window[idx]);
   }
   if (found == null) {
-    for (final m in window.reversed) {
-      consider(m);
+    for (var i = window.length - 1; i >= 0; i--) {
+      if (speakerHistory?.canCite(windowStart + i) == false) continue;
+      consider(window[i]);
       if (found != null) break;
     }
   }

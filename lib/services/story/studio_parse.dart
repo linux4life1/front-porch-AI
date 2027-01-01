@@ -69,7 +69,12 @@ abstract final class StudioParse {
     final kept = {for (final c in p.cast) c.name.toLowerCase(): c};
     final cast = <StoryCastMember>[
       for (final snap in p.characterCardSnapshots)
-        StoryCastMember(name: snap['name'] ?? 'Unknown', role: snap['role'] ?? 'Supporting', description: snap['description'] ?? snap['personality'] ?? ''),
+        StoryCastMember(
+          voiceModel: snap['voice_model'],
+          name: snap['name'] ?? 'Unknown',
+          role: snap['role'] ?? 'Supporting',
+          description: snap['description'] ?? snap['personality'] ?? '',
+        ),
     ];
     StoryCastMember? find(String name) {
       final wanted = name.toLowerCase();

@@ -150,6 +150,8 @@ class SettingsWriter {
       if (needs is bool) {
         await _storage.realismSettings.setNeedsSimDefault(needs);
       }
+      final check = realism['chatSlopCheck'];
+      if (check is bool) await _storage.realismSettings.setChatSlopCheck(check);
       final pot = realism['passageOfTimeDefault'];
       if (pot is bool) {
         await _storage.realismSettings.setPassageOfTimeDefault(pot);

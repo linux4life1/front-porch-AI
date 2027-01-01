@@ -81,6 +81,9 @@ class PlanRegister {
     plan.add(id: 'state_frame', label: 'State Frame', text: '');
     plan.add(id: 'summary', label: 'Summary', text: t.summaryBlock);
     plan.add(id: 'journal', label: 'Journal', text: t.journalBlock);
+    if (t.mode != GenerationMode.continue_ && t.awayExperienceBlock.isNotEmpty) {
+      plan.add(id: 'away_experiences', label: 'Private Away Experiences', text: t.awayExperienceBlock);
+    }
     plan.add(id: 'post_history', label: 'Post-History', text: t.postHistoryBlock);
     plan.add(id: 'lore.an_top', label: 'Lorebook', text: t.loreAnTop);
     plan.add(id: 'author_note', label: 'Author\'s Note', text: t.authorNoteBlock);

@@ -35,8 +35,8 @@ class GrowthRingWriter {
 
   GrowthRingWriter({
     required this.getDb,
-    required String Function(String characterId, String text) resolve,
-  }) : _resolve = resolve;
+    required this._resolve,
+  });
 
   late final GrowthBbWriter _bb = GrowthBbWriter(
     getDb: getDb,
@@ -128,6 +128,7 @@ class GrowthRingWriter {
 
   Future<void> reinforceRing(
     GrowthRingData ring, {
+    String? metadata,
     List<int> sourcePositions = const [],
   }) async {
     final db = getDb();
@@ -135,6 +136,7 @@ class GrowthRingWriter {
     await db.updateGrowthRing(
       ring.id,
       GrowthRingsCompanion(
+        metadata: metadata == null ? const Value.absent() : Value(metadata),
         strength: Value(GrowthPhysics.reinforced(ring.strength)),
         sourceMessageIds: Value(
           jsonEncode(mergedGrowthReceipts(ring, sourcePositions)),
@@ -147,6 +149,7 @@ class GrowthRingWriter {
 
   Future<void> reviseRing(
     GrowthRingData ring, {
+    List<int>? positions,
     required String content,
     String? category,
     String? metadata,
@@ -156,6 +159,7 @@ class GrowthRingWriter {
     await db.updateGrowthRing(
       ring.id,
       GrowthRingsCompanion(
+        sourceMessageIds: positions == null ? const Value.absent() : Value(jsonEncode(positions)),
         content: Value(_resolve(ring.characterId, content)),
         category: category == null ? const Value.absent() : Value(category),
         metadata: metadata == null ? const Value.absent() : Value(metadata),

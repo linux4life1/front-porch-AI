@@ -19,7 +19,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/services/waifu/waifu_brand.dart';
-import 'package:front_porch_ai/ui/theme/app_colors.dart';
+import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
 enum HomeMode { chats, stories, waifu }
@@ -51,11 +51,11 @@ class HomeModeToggle extends StatelessWidget {
       builder: (context, constraints) {
         final showLabels = !constraints.hasBoundedWidth || constraints.maxWidth >= labeledMinWidth;
         return Container(
-          decoration: BoxDecoration(
-            color: studio ? StudioColors.raiseOf(context) : AppColors.surfaceContainerOf(context),
+          decoration: studio ? BoxDecoration(
+            color: StudioColors.raiseOf(context),
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: studio ? StudioColors.lineOf(context) : AppColors.borderOf(context)),
-          ),
+            border: Border.all(color: StudioColors.lineOf(context)),
+          ) : ThemeChrome.panel(context, base: AppColors.surfaceContainerOf(context), radius: ThemeChrome.isAqua(context) ? AppCorners.of(context).circular(20) : BorderRadius.circular(10), border: Border.all(color: AppColors.borderOf(context))),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -91,14 +91,18 @@ class _ModeButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final amber = studio ? StudioColors.amberOf(context) : AppColors.porchAmberOf(context);
     final idle = studio ? StudioColors.mutedOf(context) : AppColors.textSecondary(context);
+    final oxygenSelected = !studio && isActive && ThemeChrome.isOxygen(context);
+    final aquaSelected = !studio && isActive && ThemeChrome.isAqua(context);
+    final radius = !studio && ThemeChrome.isAqua(context) ? AppCorners.of(context).circular(20) : BorderRadius.circular(10);
     final child = InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: radius,
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: showLabel ? 16 : 10, vertical: 8),
         decoration: BoxDecoration(
-          color: isActive ? amber.withValues(alpha: 0.15) : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
+          color: aquaSelected || oxygenSelected ? null : isActive ? amber.withValues(alpha: 0.15) : Colors.transparent,
+          gradient: aquaSelected ? AquaChrome.actionGradient(AppPalette.of(context), Theme.of(context).brightness) : oxygenSelected ? OxygenChrome.selectionGradient(AppPalette.of(context), Theme.of(context).brightness) : null,
+          borderRadius: radius,
           border: isActive ? Border.all(color: amber.withValues(alpha: 0.45)) : null,
         ),
         child: Row(
@@ -107,7 +111,7 @@ class _ModeButton extends StatelessWidget {
             Icon(
               icon,
               size: 18,
-              color: isActive
+              color: aquaSelected ? AquaChrome.jewelInk(AppPalette.of(context)) : isActive
                   ? amber
                   : studio
                   ? idle
@@ -118,7 +122,7 @@ class _ModeButton extends StatelessWidget {
               Text(
                 label,
                 style: TextStyle(
-                  color: !isActive
+                  color: aquaSelected ? AquaChrome.jewelInk(AppPalette.of(context)) : !isActive
                       ? idle
                       : studio
                       ? StudioColors.inkOf(context)

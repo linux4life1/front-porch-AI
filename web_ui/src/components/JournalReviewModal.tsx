@@ -19,7 +19,7 @@ interface ReviewBatch {
   pending: boolean;
   recap?: string | null;
   recapAccepted?: boolean;
-  owners: Array<{ ownerName: string; ops: ReviewOp[] }>;
+  owners: Array<{ ownerName: string; personalRecap?: string; ops: ReviewOp[] }>;
 }
 
 const ACTION_LABEL: Record<ReviewOp['action'], string> = {
@@ -89,7 +89,7 @@ export function JournalReviewModal({ onClose }: { onClose: () => void }) {
     <div className="drawer-backdrop center" onClick={() => !busy && onClose()}>
       <div className="modal growth-review-modal" onClick={(e) => e.stopPropagation()}>
         <div className="drawer-head">
-          <span>📖 Journal to review</span>
+          <span>✍️ Proposed journal updates</span>
           <button className="link-btn" onClick={onClose} disabled={busy}>Close</button>
         </div>
         {!batch && !error && <div className="centered"><div className="spinner" /></div>}
@@ -98,12 +98,25 @@ export function JournalReviewModal({ onClose }: { onClose: () => void }) {
         )}
         {batch?.pending && (
           <>
-            <p className="muted small">Uncheck anything that doesn&apos;t ring true, then apply.</p>
+            <p className="muted small">Uncheck anything you don&apos;t want kept, then apply.</p>
             <div className="growth-review-list">
               {batch.owners.map((owner, o) => (
                 <div key={o}>
-                  {batch.owners.length > 1 && (
+                  {(batch.owners.length > 1 || owner.personalRecap) && (
                     <div className="growth-review-owner">{owner.ownerName}&apos;s journal</div>
+                  )}
+                  {owner.personalRecap && (
+                    <label className="growth-proposal">
+                      <input
+                        type="checkbox"
+                        checked={!rejected.has(o + ':recap')}
+                        onChange={() => toggle(o + ':recap')}
+                      />
+                      <span>
+                        <span className="growth-chip act-add">Update personal recap</span>
+                        <span> {owner.personalRecap}</span>
+                      </span>
+                    </label>
                   )}
                   {owner.ops.map((op, i) => {
                     const key = `${o}:${i}`;

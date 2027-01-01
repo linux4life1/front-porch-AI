@@ -77,6 +77,12 @@ class SwipeVariants {
 
     if (isTip) InnerLifeDays.restore(_scope, msg, before: true);
     msg.swipeIndex = newIndex;
+    if (msg.isPrivateCutaway) {
+      _s.graph().timeline.invalidateFrom(persistMessagePosition(base: _s.history().basePosition, index: messageIndex));
+      await _saveChat();
+      notifyListeners();
+      return;
+    }
     if (isTip || isGuestTip) {
       _s.graph().clockReader.applyTipClock();
     }

@@ -55,7 +55,9 @@ class _StoopCardTileState extends State<StoopCardTile> {
             gradient: stoopCardGradient(context),
             borderRadius: BorderRadius.circular(widget.compact ? 9 : 14),
             border: Border.all(
-              color: _hover ? AppColors.stoopAmberDeep : stoopBorder(context),
+              color: _hover
+                  ? AppColors.formAccentOf(context)
+                  : stoopBorder(context),
             ),
             boxShadow: _hover
                 ? [
@@ -65,7 +67,8 @@ class _StoopCardTileState extends State<StoopCardTile> {
                       offset: Offset(0, 12),
                     ),
                     BoxShadow(
-                      color: AppColors.stoopAmber.withValues(alpha: 0.07),
+                      color: AppColors.formAccentOf(context)
+                          .withValues(alpha: 0.07),
                       blurRadius: 26,
                     ),
                   ]
@@ -184,8 +187,7 @@ class _StoopCardTileState extends State<StoopCardTile> {
             ],
             if (card.summary.isNotEmpty) ...[
               const SizedBox(height: 4),
-              Flexible(
-                fit: FlexFit.loose,
+              Expanded(
                 child: Text(
                   stoopResolveMacros(card.summary, card.name),
                   maxLines: kStoopTileSummaryMaxLines,
@@ -197,8 +199,8 @@ class _StoopCardTileState extends State<StoopCardTile> {
                   ),
                 ),
               ),
-            ],
-            const Spacer(),
+            ] else
+              const Spacer(),
             const SizedBox(height: 8),
             _statsFoot(card),
           ],

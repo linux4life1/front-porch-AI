@@ -110,7 +110,7 @@ class JournalStore {
     return db.getJournalCardById(id);
   }
 
-  Future<void> reviseCard(JournalMemoryData card, {String? content, String? feeling}) async {
+  Future<void> reviseCard(JournalMemoryData card, {String? content, String? feeling, List<int>? positions, String? metadata}) async {
     final db = getDb();
     if (db == null) return;
     final contentChanged = content != null && content.isNotEmpty;
@@ -118,6 +118,8 @@ class JournalStore {
     await db.updateJournalCard(
       card.id,
       JournalMemoriesCompanion(
+        sourceMessageIds: positions == null ? const Value.absent() : Value(jsonEncode(positions)),
+        metadata: metadata == null ? const Value.absent() : Value(metadata),
         content: contentChanged ? Value(content) : const Value.absent(),
         emotionLabel: feelingChanged ? Value(feeling) : const Value.absent(),
         originalEmotionLabel: feelingChanged && card.originalEmotionLabel == null ? Value(card.emotionLabel) : const Value.absent(),

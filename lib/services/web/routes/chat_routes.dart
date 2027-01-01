@@ -26,6 +26,7 @@ import 'package:front_porch_ai/services/web/facade/chat_tools/chat_tools_chaos.d
 import 'package:front_porch_ai/services/web/util/util.dart';
 import 'chat_place_move_route.dart';
 import 'chat_host_turn_route.dart';
+import 'chat_slop_routes.dart';
 import 'chat_persona_routes.dart';
 
 class WebChatRoutes {
@@ -55,6 +56,7 @@ class WebChatRoutes {
     router.get('/api/chat/variants', _variants);
     router.post('/api/chat/select-variant', _selectVariant);
     router.post('/api/chat/edit', _edit);
+    router.post('/api/chat/slop-reroll', (r) => handleSlopReroll(_facade, r));
     router.post('/api/chat/delete', _delete);
     router.post('/api/chat/insert-image', _insertImage);
     router.post('/api/chat/image-review', _imageReview);
@@ -396,8 +398,41 @@ class WebChatRoutes {
   Future<shelf.Response> _session(shelf.Request request) async {
     final body = await _json(request);
     final action = body['action']?.toString();
-    final sessionId = await _facade.session(action: action, sessionId: body['sessionId']?.toString(), startReplacement: body['startReplacement'] != false);
-    if (sessionId == null && action != 'new' && action != 'delete') {
+    final rawIds = body['sessionIds'];
+    if (action == 'delete-many' &&
+        (rawIds is! List ||
+            rawIds.isEmpty ||
+            rawIds.any((id) => id is! String || id.isEmpty))) {
+      return JsonResponse.badRequest(
+        'A nonempty list of sessionIds is required.',
+      );
+    }
+    if (action == 'rename' &&
+        (body['sessionId'] is! String ||
+            body['name'] is! String ||
+            body['description'] is! String)) {
+      return JsonResponse.badRequest(
+        'sessionId, name and description are required.',
+      );
+    }
+    String? sessionId;
+    try {
+      sessionId = await _facade.session(
+        action: action,
+        sessionId: body['sessionId']?.toString(),
+        sessionIds: action == 'delete-many'
+            ? List<String>.from(rawIds as List)
+            : null,
+        name: action == 'rename' ? body['name'] as String : null,
+        description: action == 'rename' ? body['description'] as String : null,
+        startReplacement: body['startReplacement'] != false,
+      );
+    } on StateError catch (error) {
+      if (action != 'delete' && action != 'delete-many') rethrow;
+      return JsonResponse.error(409, error.message);
+    }
+    if (sessionId == null &&
+        !['new', 'delete', 'delete-many', 'rename'].contains(action)) {
       return JsonResponse.badRequest('sessionId or action is required');
     }
     return JsonResponse.ok({'status': 'ok', 'sessionId': sessionId});

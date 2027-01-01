@@ -218,7 +218,7 @@ class _RepositoryAuthViewState extends State<RepositoryAuthView> {
               border: Border.all(color: stoopBorder(context)),
               boxShadow: [
                 const BoxShadow(color: InkColors.shadow, blurRadius: 30, offset: Offset(0, 10)),
-                BoxShadow(color: AppColors.stoopAmber.withValues(alpha: 0.04), blurRadius: 60),
+                BoxShadow(color: AppColors.formAccentOf(context).withValues(alpha: 0.04), blurRadius: 60),
               ],
             ),
             child: Column(
@@ -280,11 +280,7 @@ class _RepositoryAuthViewState extends State<RepositoryAuthView> {
 
   Widget _modeToggle() {
     return Container(
-      decoration: BoxDecoration(
-        color: stoopBg1(context),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: stoopBorder(context)),
-      ),
+      decoration: stoopControl(context, flatRadius: 10),
       padding: const EdgeInsets.all(4),
       child: Row(
         children: [
@@ -317,11 +313,14 @@ class _RepositoryAuthViewState extends State<RepositoryAuthView> {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
           padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(color: selected ? stoopAmberSoft(context) : Colors.transparent, borderRadius: BorderRadius.circular(8)),
+          decoration: selected ? stoopControl(context, active: true, segment: true, flatRadius: 8) : null,
           child: Text(
             label,
             textAlign: TextAlign.center,
-            style: TextStyle(color: selected ? stoopAmberText(context) : stoopMute(context), fontWeight: selected ? FontWeight.w600 : FontWeight.normal),
+            style: TextStyle(
+              color: selected ? stoopActionInk(context, segment: true) : stoopMute(context),
+              fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
+            ),
           ),
         ),
       ),
@@ -362,14 +361,10 @@ class _RepositoryAuthViewState extends State<RepositoryAuthView> {
         const SizedBox(height: 6),
         InkWell(
           onTap: _busy ? null : _pickDob,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: stoopControlRadius(context),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-            decoration: BoxDecoration(
-              color: stoopBg1(context),
-              borderRadius: BorderRadius.circular(9),
-              border: Border.all(color: stoopBorderHi(context)),
-            ),
+            decoration: stoopControl(context),
             child: Row(
               children: [
                 Icon(Icons.cake_outlined, size: 18, color: stoopMute(context)),

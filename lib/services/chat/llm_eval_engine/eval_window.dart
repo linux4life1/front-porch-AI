@@ -27,7 +27,7 @@ List<ChatMessage> messagesThroughLastUser(List<ChatMessage> msgs) {
 // A prefetched dream can sit just before the latest user message. It
 // wasn't spoken and must not displace a waking turn in any judge's window.
 Iterable<ChatMessage> _recentTurns(List<ChatMessage> msgs, int count) =>
-    msgs.reversed.where((m) => !m.isDream).take(count).toList().reversed;
+    msgs.reversed.where((m) => !m.isDream).take(count).where((m) => !m.isPrivateCutaway).toList().reversed;
 
 String _format(Iterable<ChatMessage> turns) =>
     turns.map((m) => '${m.sender}: ${clampEvalMessage(m.promptText)}').join('\n');
@@ -38,9 +38,9 @@ String recentExchangeThroughLastUser(List<ChatMessage> msgs, {int take = 3, bool
   if (!group || throughUser.isEmpty || !throughUser.last.isUser) {
     return recentExchange(throughUser, take: take);
   }
-  final turns = _recentTurns(throughUser, take + 1);
+  final turns = throughUser.reversed.where((m) => !m.isDream).take(take + 1).toList().reversed;
   if (turns.isEmpty) return '';
-  final window = turns.skip(turns.length > take ? 1 : 0);
+  final window = turns.skip(turns.length > take ? 1 : 0).where((m) => !m.isPrivateCutaway);
   final history = window.take(window.length - 1);
   if (!history.any((m) => m.isUser)) return _format(window);
   // Preserve the speaker-visible window. Separate the decision being

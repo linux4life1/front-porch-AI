@@ -19,7 +19,6 @@ import 'package:front_porch_ai/ui/pages/pages.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_avatar.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_upload_page.dart';
-import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 class StoopMyUploadTile extends StatelessWidget {
   final StoopCharacter character;
@@ -165,7 +164,7 @@ class StoopMyUploadTile extends StatelessWidget {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.stoopEmber),
+            style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error, foregroundColor: Theme.of(context).colorScheme.onError),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete from The Stoop'),
           ),
@@ -229,13 +228,13 @@ class StoopMyUploadTile extends StatelessWidget {
                       onTap: () => _showModNote(context),
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(color: AppColors.stoopEmber.withValues(alpha: 0.85), borderRadius: BorderRadius.circular(999)),
-                        child: const Text(
+                        decoration: BoxDecoration(color: Theme.of(context).colorScheme.error, borderRadius: BorderRadius.circular(999)),
+                        child: Text(
                           '⚠ Moderator note',
                           textAlign: TextAlign.center,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: AppColors.stoopAmberInk, fontSize: 11, fontWeight: FontWeight.w700),
+                          style: TextStyle(color: Theme.of(context).colorScheme.onError, fontSize: 11, fontWeight: FontWeight.w700),
                         ),
                       ),
                     ),
@@ -293,27 +292,23 @@ class StoopMyUploadTile extends StatelessWidget {
   Widget _statusChip(BuildContext context) {
     final c = character;
     late Color color;
-    late Color hairline;
     late String label;
     if (c.isApproved) {
       color = stoopTealText(context);
-      hairline = AppColors.stoopTeal.withValues(alpha: 0.35);
       label = 'APPROVED';
     } else if (c.isRejected) {
       color = stoopEmberText(context);
-      hairline = AppColors.stoopEmber.withValues(alpha: 0.4);
       label = c.status == 'TAKEN_DOWN' ? 'TAKEN DOWN' : 'REJECTED';
     } else {
       color = stoopAmberText(context);
-      hairline = AppColors.stoopAmber.withValues(alpha: 0.35);
       label = 'PENDING';
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: Color.alphaBlend(color.withValues(alpha: 0.1), stoopCard(context)),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: hairline),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
       ),
       child: Text(
         label,

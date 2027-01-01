@@ -16,6 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'package:uuid/uuid.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/doors/cast/cast_deps.dart';
 import 'package:front_porch_ai/services/chat/at_mention_text.dart';
@@ -50,11 +51,19 @@ class MemberMemory {
     return out;
   }
 
-  void stamp(ChatMessage msg, {CharacterCard? speaker}) {
+  void stamp(ChatMessage msg, {CharacterCard? speaker, bool private = false}) {
     if (_d.session.activeGroup == null) return;
     final meta = msg.activeMetadata ?? <String, dynamic>{};
+    if (private && speaker != null) {
+      meta[kMemoryPresentMeta] = [keyFor(speaker)];
+      meta[kGroupAudienceMeta] = [_d.characterIdFor(speaker)];
+      meta['povEvent'] = const Uuid().v4();
+      msg.activeMetadata = meta;
+      return;
+    }
     meta[kMemoryPresentMeta] = presentKeys(speaker: speaker).toList()..sort();
     if (_d.storage.memorySettings.groupPresenceContextEnabled) {
+      meta.putIfAbsent('povEvent', () => const Uuid().v4());
       meta[kGroupAudienceMeta] = [
         for (final c in _d.session.groupCharacters)
           if (_isPresent(c) ||
@@ -71,24 +80,68 @@ class MemberMemory {
     return where == null || !groupTurnSkips(where);
   }
 
+  /// Intersect existing views for layout only. Unstamped history can be
+  /// readable by everyone, but after a private event it inherits that
+  /// audience. Never infer a new receipt or widen any speaker's view.
+  List<bool> commonAudience() {
+    final cast = _d.session.groupCharacters;
+    final common = [
+      for (final message in _d.session.messages)
+        cast.isNotEmpty &&
+            message.characterId != '__director__' &&
+            message.activeMetadata?['povHidden'] == null,
+    ];
+    for (final speaker in cast) {
+      final visible = speakerVisibility(speaker);
+      for (var i = 0; i < common.length; i++) {
+        if (!visible[i]) common[i] = false;
+      }
+    }
+    return common;
+  }
+
+  // Disabling future cutaways must not make a saved private one public.
+  bool get needsView =>
+      _d.session.activeGroup != null &&
+      (_d.storage.memorySettings.groupPresenceContextEnabled || _d.session.messages.any((m) => m.isPrivateCutaway));
+
   /// Original transcript positions are retained, including unknown old rows.
-  List<bool> speakerVisibility(CharacterCard speaker) {
+  List<bool> speakerVisibility(CharacterCard speaker, {bool privateScene = false}) {
     final id = _d.characterIdFor(speaker);
     final key = keyFor(speaker);
-    final uniqueKey =
-        _d.session.groupCharacters.where((c) => keyFor(c) == key).length == 1;
+    final uniqueKey = _d.session.groupCharacters.where((c) => keyFor(c) == key).length == 1;
+    final enforcePresence = privateScene || _d.storage.memorySettings.groupPresenceContextEnabled;
+    final uniqueId = id.isNotEmpty && _d.session.groupCharacters.where((c) => _d.characterIdFor(c) == id).length == 1;
     bool? last;
     final visible = <bool>[];
     for (final message in _d.session.messages) {
       final meta = message.activeMetadata;
       final audience = meta?[kGroupAudienceMeta];
       final legacy = meta?[kMemoryPresentMeta];
+      if (message.isPrivateCutaway) {
+        // Portable transcripts can lack local receipts. Do not inherit the
+        // preceding audience, or pass this private audience on to a scene.
+        final hidden = meta?['povHidden'];
+        visible.add(
+          uniqueId &&
+              message.characterId == id &&
+              (audience is! List || audience.contains(id)) &&
+              !(hidden is Map && hidden.containsKey(id)),
+        );
+        continue;
+      }
+      if (!enforcePresence) {
+        visible.add(true);
+        continue;
+      }
       if (audience is List) {
         last = audience.contains(id);
       } else if (legacy is List) {
         last = uniqueKey ? legacy.contains(key) : null;
       }
-      visible.add(last ?? true);
+      final hidden = meta?['povHidden'];
+      final exclusions = hidden is Map ? hidden[id] : null;
+      visible.add((last ?? true) && !(exclusions is List && exclusions.isNotEmpty));
     }
     return visible;
   }

@@ -22,6 +22,7 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
 import 'package:front_porch_ai/services/chat/doors/session/session_store.dart';
+import 'package:front_porch_ai/services/chat/doors/turn/speaker_history.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/turn_engine.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/user_persona_service.dart';
@@ -65,7 +66,28 @@ class PromiseLedger {
     final charId = _getCharacterIdFromCard(speaker);
     if (charId.isEmpty) return;
 
-    final recent = recentExchange(_g.scope.speakerMessages, take: 6);
+    // Reproject after the reply has been stamped. The pre-generation
+    // snapshot lacks that reply. Keep original positions for receipts.
+    final messages = _session.messages;
+    final scoped =
+        _d.doors.cast().memory.needsView &&
+        _session.activeGroup != null &&
+        _session.groupCharacters.any((m) => _getCharacterIdFromCard(m) == charId);
+    final view = scoped
+        ? SpeakerHistory(
+            sessionId: sessionId,
+            speakerId: charId,
+            messages: List.of(messages),
+            visible: _d.doors.cast().memory.speakerVisibility(speaker),
+          )
+        : null;
+    if (view != null && !view.canCite(messages.length - 1)) return;
+    // Filtering must not pull a stale commitment back into the last six.
+    final exchange = view == null ? messages : [
+      for (var i = messages.length > 6 ? messages.length - 6 : 0; i < messages.length; i++)
+        if (view.canCite(i)) messages[i],
+    ];
+    final recent = recentExchange(exchange, take: 6);
     if (recent.trim().isEmpty) return;
 
     unawaited(
@@ -75,6 +97,7 @@ class PromiseLedger {
         characterName: speaker.name,
         userName: _userPersonaService.persona.name,
         recentExchange: recent,
+        visible: view?.citationsVisible,
         receiptPosition: persistTipCite(base: _history.basePosition, length: _session.messages.length).firstOrNull,
         storyDay: _timeService.dayCount,
         storyClock: _timeService.storyClockIso,

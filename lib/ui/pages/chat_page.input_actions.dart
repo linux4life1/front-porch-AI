@@ -35,7 +35,13 @@ import 'package:front_porch_ai/ui/pages/chat_page.session_dialogs.dart';
 import 'package:front_porch_ai/ui/pages/chat_page.regen_shortcut.dart';
 
 class ChatManagementMenu extends StatelessWidget {
-  const ChatManagementMenu({super.key, required this.chatService, required this.onImport, required this.onExport, required this.onConvertToGroup});
+  const ChatManagementMenu({
+    super.key,
+    required this.chatService,
+    required this.onImport,
+    required this.onExport,
+    required this.onConvertToGroup,
+  });
 
   final ChatService chatService;
   final VoidCallback onImport;
@@ -219,9 +225,11 @@ class ChatInputActionStrip {
                         : AppColors.textTertiary(context),
                   ),
                   filled: true,
-                  fillColor: AppColors.surfaceContainerOf(context),
+                  fillColor: ThemeChrome.isEmbossed(context) ? AppColors.cardOf(context) : AppColors.surfaceContainerOf(context),
                   isDense: true,
-                  border: OutlineInputBorder(borderRadius: AppCorners.of(context).circular(20), borderSide: BorderSide.none),
+                  border: ThemeChrome.isEmbossed(context) ? ThemeChrome.fieldBorder(context) : OutlineInputBorder(borderRadius: AppCorners.of(context).circular(20), borderSide: BorderSide.none),
+                  enabledBorder: ThemeChrome.isEmbossed(context) ? ThemeChrome.fieldBorder(context) : null,
+                  focusedBorder: ThemeChrome.isEmbossed(context) ? ThemeChrome.fieldBorder(context, focused: true) : null,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 ),
               ),

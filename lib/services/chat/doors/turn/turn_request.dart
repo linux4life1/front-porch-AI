@@ -154,7 +154,12 @@ class TurnRequest {
       _llmProvider!.openRouterService.configure(modelName: _storageService.sttSettings.callModelName);
     }
 
-    final turnImages = await _mediaDoor.buildTurnImages(t.mode);
+    final source =
+        t.speakerHistory?.visibleMessages ??
+        (_activeGroup == null ? _session.messages : _session.messages.where((m) => !m.isPrivateCutaway).toList());
+    final latestUser = _session.messages.reversed.where((m) => m.isUser).firstOrNull;
+    final missed = latestUser != null && t.speakerHistory?.isVisible(latestUser) == false;
+    final turnImages = missed ? null : await _mediaDoor.buildTurnImages(t.mode);
 
     GenerationParams paramsOf(
       String p, {
@@ -191,6 +196,8 @@ class TurnRequest {
         bannedPhrases: g2.resolveBannedPhrases(_storageService).isNotEmpty ? g2.resolveBannedPhrases(_storageService) : null,
         images: turnImages,
         kvChat: _session.currentSessionId,
+        kvActor: t.speakerHistory?.splitShared == true ? null : t.speakerHistory?.speakerId,
+        kvActorCount: t.speakerHistory == null ? 1 : _groupCharacters.length,
         stillWant: () => !_d.doors.turn().progress.cancelRequested,
         chatMessages:
             scenarioContinueMessages(p, t.scenarioContinueSeed) ??
@@ -257,8 +264,8 @@ class TurnRequest {
       final jobs = catalogDoorbellJobs(
         mouth: genParams,
         catalog: catalog,
-        lastUserMessage: _latestUserLineForDoorbell(),
-        wikiWindow: wikiWindowFromMessages(_session.messages),
+        lastUserMessage: missed ? '' : _latestUserLineForDoorbell(),
+        wikiWindow: wikiWindowFromMessages(source),
       );
       if (jobs.isNotEmpty) {
         await _lanes.withWorkerLane(() async {
@@ -291,7 +298,7 @@ class TurnRequest {
         (t.forcedWebQuery != null || t.forcedWikiQuery != null)) {
       _mediaDoor.announceLookupForce(scenarioLookupUnavailable);
     }
-    final forced = t.facilitatesScenario
+    final forced = t.facilitatesScenario || missed
         ? null
         : await _mediaDoor.runForcedLookup(webQuery: t.forcedWebQuery, wikiQuery: t.forcedWikiQuery, bot: t.speaksAsBot);
     if (forced != null) {

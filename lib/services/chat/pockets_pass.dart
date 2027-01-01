@@ -82,7 +82,7 @@ class PocketsPass {
         charName: speaker.name,
         pockets: record,
         reply: clampEvalMessage(reply),
-        recentExchange: recentExchange(_scope.speakerMessages),
+        recentExchange: recentExchange(_scope.replyMessages),
         others: others,
         onTransfer: onTransfer,
         day: day,

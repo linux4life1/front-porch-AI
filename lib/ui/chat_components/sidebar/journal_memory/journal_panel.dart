@@ -16,7 +16,9 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:front_porch_ai/services/chat/doors/turn/pov_controls.dart';
 import 'package:provider/provider.dart';
 
 import 'package:front_porch_ai/database/database.dart';
@@ -229,6 +231,7 @@ class _JournalPanelState extends State<JournalPanel> {
       storyClock: widget.chatService.timeService.storyClockIso,
       maxCards: storage.memorySettings.journalMaxCards,
     );
+    await widget.chatService.invalidatePovRecap(sessionId, characterId);
     await _load();
   }
 }

@@ -79,8 +79,11 @@ ${chatContext.isNotEmpty ? '\nCRITICAL: Chat history is provided above. This is 
 
       if (project.characterCardSnapshots.isNotEmpty) {
         project.cast = project.characterCardSnapshots.map((snap) {
+          final name = snap['name'] ?? 'Unknown';
+          final existing = project.cast.where((m) => m.name.toLowerCase() == name.toLowerCase()).firstOrNull;
           return StoryCastMember(
-            name: snap['name'] ?? 'Unknown',
+            name: name,
+            voiceModel: existing == null ? snap['voice_model'] : existing.voiceModel,
             role: snap['role'] ?? 'Supporting',
             description: snap['description'] ?? snap['personality'] ?? '',
           );

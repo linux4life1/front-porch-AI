@@ -58,7 +58,7 @@ class ImagePromptCrafter {
     }
     final userName = _personas.persona.name;
     for (final m in _session.messages.reversed) {
-      if (m.isUser || m.sender == 'System' || m.sender == userName) continue;
+      if (m.isPrivateCutaway || m.isUser || m.sender == 'System' || m.sender == userName) continue;
       for (final c in candidates) {
         if (c.name == m.sender) return c;
       }
@@ -79,6 +79,7 @@ class ImagePromptCrafter {
     final recentMessages = <String>[];
     for (final m in _session.messages.reversed) {
       if (recentMessages.length >= 12) break;
+      if (m.isPrivateCutaway) continue;
       final txt = m.displayText;
       if (txt.isEmpty) continue;
       recentMessages.insert(0, txt);

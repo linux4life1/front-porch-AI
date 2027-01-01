@@ -8,20 +8,20 @@
 
 import type { ContinuityFix, StoryBeat } from '../../../storyTypes';
 import { Chip, MenuButton } from '../setup/primitives';
-import { splitParagraphs } from '../paragraphs';
+import { MarkedProse, SlopReview, type CheckInput } from '../../../components/SlopReview';
 import { QualityChips } from './QualityChips';
 
 export interface BeatActions {
   edit: () => void;
   write: () => void;
   rewrite: () => void;
-  rewriteWithNote: () => void;
+  rewriteWithNote: (initial?: string) => void;
   copy: () => void;
   undoFix: () => void;
 }
 
 export function BeatCard({
-  index, beat, text, fix, streaming, streamingText, running, banned, on,
+  index, beat, text, fix, streaming, streamingText, running, banned, check, on,
 }: {
   index: number;
   beat: StoryBeat;
@@ -33,6 +33,7 @@ export function BeatCard({
   streamingText: string;
   running: boolean;
   banned: string[];
+  check?: CheckInput;
   on: BeatActions;
 }) {
   return (
@@ -47,7 +48,7 @@ export function BeatCard({
           <MenuButton label={`Beat ${index + 1} menu`} testid={`story-beat-menu-${index}`} entries={[
             { label: 'Edit text by hand', disabled: !text, onSelect: on.edit },
             { label: text ? 'Rewrite' : 'Write', disabled: running, onSelect: text ? on.rewrite : on.write },
-            { label: 'Rewrite with a note…', disabled: running || !text, onSelect: on.rewriteWithNote },
+            { label: 'Rewrite with a note…', disabled: running || !text, onSelect: () => on.rewriteWithNote() },
             { label: 'Copy', disabled: !text, onSelect: on.copy },
           ]} />
         )}
@@ -73,10 +74,10 @@ export function BeatCard({
 
       {streaming ? (
         <p className="s-prose s-pre s-cursor">{streamingText}</p>
+      ) : check ? (
+        <SlopReview input={check} onEdit={on.edit} onRewrite={on.rewriteWithNote} running={running} />
       ) : text ? (
-        <div className="s-prose">
-          {splitParagraphs(text).map((para, i) => <p key={i} className="s-pre">{para}</p>)}
-        </div>
+        <MarkedProse text={text} findings={[]} />
       ) : beat.anchor ? (
         <span className="s-muted s-small" style={{ fontStyle: 'italic' }}>Anchor: {beat.anchor}</span>
       ) : null}

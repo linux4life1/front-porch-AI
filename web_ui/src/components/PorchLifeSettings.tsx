@@ -47,6 +47,7 @@ interface PorchLifeState {
   /** After Dark → Classic Lust bar: on hides Heat (docs/design/heat-meter.md). */
   classicLustEnabled: boolean;
   classicTrustEnabled: boolean;
+  chatSlopCheck: boolean;
   chaosModeDefault: boolean;
   chaosFrequency: 'rare' | 'normal' | 'wild';
   webSearchDefault: boolean;
@@ -90,6 +91,7 @@ const DEFAULTS: PorchLifeState = {
   intimateAgencyEnabled: false,
   classicLustEnabled: false,
   classicTrustEnabled: false,
+  chatSlopCheck: false,
   chaosModeDefault: false,
   chaosFrequency: 'normal',
   webSearchDefault: false,
@@ -109,7 +111,7 @@ const DEFAULTS: PorchLifeState = {
   preferTextEvals: false,
 };
 
-type GroupId = 'engine' | 'time' | 'memory' | 'presence' | 'tools' | 'afterDark';
+type GroupId = 'engine' | 'time' | 'memory' | 'growth' | 'presence' | 'tools' | 'afterDark';
 type TargetId =
   | 'realism'
   | 'needs'
@@ -129,12 +131,12 @@ const TARGET_GROUP: Record<TargetId, GroupId> = {
   passage_of_time: 'time',
   story_weather: 'time',
   journal: 'memory',
-  growth: 'memory',
-  'boons-bogies': 'memory',
-  'bogey-rolls': 'memory',
-  'milestone-popups': 'memory',
+  growth: 'growth',
+  'boons-bogies': 'growth',
+  'bogey-rolls': 'growth',
+  'milestone-popups': 'growth',
   pockets: 'memory',
-  objectives: 'memory',
+  objectives: 'growth',
 };
 
 export function PorchLifeSettings({
@@ -510,7 +512,7 @@ export function PorchLifeSettings({
         subtitle="Limit what group members know about scenes they missed."
         need="alone"
         expandDetailsSignal={detailsSignal}
-        blurb="While a member is Away or At work, what happens in the scene stays out of their model requests. The transcript itself is kept whole for you to read, edit, and revisit; returning opens access to new dialogue, and an intentional retelling brings a missed fact in. Applies to group chats; 1:1 chats keep their current rules."
+        blurb="While a member is Away or At work, what happens in the scene stays out of their model requests. The transcript itself is kept whole for you to read, edit, and revisit; returning opens access to new dialogue, and an intentional retelling brings a missed fact in. Applies to group chats; 1:1 chats keep their current rules. With Realism and Needs on, members you mark Away can rest, eat, wash or use the bathroom as story time passes."
         value={st.groupPresenceContextEnabled}
         onChange={(v) => set('groupPresenceContextEnabled', v)}
         showChildWhenOff
@@ -546,6 +548,11 @@ export function PorchLifeSettings({
           />
         }
       />
+    </FeatureGroup>
+  );
+
+  const growthCard = (
+    <FeatureGroup title="Growth & Goals" subtitle="how characters change" accentTone="teal" forceExpandVersion={forceExpand.growth ?? 0}>
       <FeatureRow
         rowRef={setRowRef('growth')}
         icon="🌱"
@@ -902,17 +909,32 @@ export function PorchLifeSettings({
         </div>
       </div>
 
-      <div className="pl-columns">
-        <div className="pl-col">
-          {engineCard}
-          {timeCard}
-          {toolsCard}
+      <div className="pl-col">
+        <FeatureGroup title="Writing" subtitle="chat replies" accentTone="honey">
+          <FeatureRow
+            icon="✓"
+            label="Slop Check"
+            subtitle="Highlight stock phrases and repetition as the latest reply streams in."
+            need="alone"
+            expandDetailsSignal={detailsSignal}
+            blurb="Tap a highlight to review the phrase. Once the reply finishes, you can preview a replacement. Checks run locally in individual and group chats."
+            value={st.chatSlopCheck}
+            onChange={(v) => set('chatSlopCheck', v)}
+          />
+        </FeatureGroup>
+        <div className="pl-columns">
+          <div className="pl-col">
+            {engineCard}
+            {memoryCard}
+            {toolsCard}
+          </div>
+          <div className="pl-col">
+            {timeCard}
+            {growthCard}
+            {presenceCard}
+          </div>
         </div>
-        <div className="pl-col">
-          {memoryCard}
-          {presenceCard}
-          {afterDarkCard}
-        </div>
+        {afterDarkCard}
       </div>
 
       {error && <p className="error pl-error">{error}</p>}

@@ -11,7 +11,6 @@
 import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
-import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 class StoopWizardSteps extends StatelessWidget {
   final List<String> steps;
@@ -33,6 +32,7 @@ class StoopWizardSteps extends StatelessWidget {
   Widget _dot(BuildContext context, int step, String label) {
     final isActive = current >= step;
     final isCurrent = current == step;
+    final control = stoopControl(context, active: isActive);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -41,8 +41,8 @@ class StoopWizardSteps extends StatelessWidget {
           height: 24,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: isActive ? stoopAmberGradient : null,
-            color: isActive ? null : stoopBg1(context),
+            color: control.color,
+            gradient: control.gradient,
             border: isCurrent
                 ? Border.all(color: stoopCream(context), width: 2)
                 : isActive
@@ -51,10 +51,10 @@ class StoopWizardSteps extends StatelessWidget {
           ),
           child: Center(
             child: isActive && !isCurrent
-                ? const Icon(Icons.check, size: 14, color: AppColors.stoopAmberInk)
+                ? Icon(Icons.check, size: 14, color: stoopActionInk(context))
                 : Text(
                     '${step + 1}',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: isActive ? AppColors.stoopAmberInk : stoopMute(context)),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: isActive ? stoopActionInk(context) : stoopMute(context)),
                   ),
           ),
         ),

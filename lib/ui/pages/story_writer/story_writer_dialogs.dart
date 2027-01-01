@@ -51,11 +51,11 @@ Future<SceneRef?> showStoryScenePicker(BuildContext context, StoryProject projec
   actions: (ctx) => [StoryButton.ghost('Cancel', onPressed: () => Navigator.pop(ctx))],
 );
 
-Future<String?> showStoryRewriteNoteDialog(BuildContext context, int b) async {
-  final note = TextEditingController();
+Future<String?> showStoryRewriteNoteDialog(BuildContext context, int b, {String initial = ''}) async {
+  final note = TextEditingController(text: initial);
   final ok = await showStoryDialog<bool>(
     context,
-    title: 'Rewrite beat ${b + 1} with a note',
+    title: initial.isEmpty ? 'Rewrite beat ${b + 1} with a note' : 'Suggest edits to beat ${b + 1}',
     width: 460,
     body: StoryTextArea(
       controller: note,
@@ -66,18 +66,18 @@ Future<String?> showStoryRewriteNoteDialog(BuildContext context, int b) async {
     ),
     actions: (ctx) => [
       StoryButton.ghost('Cancel', onPressed: () => Navigator.pop(ctx, false)),
-      StoryButton.primary('Rewrite', onPressed: () => Navigator.pop(ctx, true)),
+      StoryButton.primary(initial.isEmpty ? 'Rewrite' : 'Generate preview', onPressed: () => Navigator.pop(ctx, true)),
     ],
   );
   if (ok != true) return null;
   return note.text.trim();
 }
 
-Future<String?> showStoryEditBeatDialog(BuildContext context, int b, String text) async {
+Future<String?> showStoryEditBeatDialog(BuildContext context, int b, String text, {bool preview = false}) async {
   final ctl = TextEditingController(text: text);
   final ok = await showStoryDialog<bool>(
     context,
-    title: 'Beat ${b + 1}',
+    title: preview ? 'Review edits to beat ${b + 1}' : 'Beat ${b + 1}',
     width: 640,
     body: StoryTextArea(controller: ctl, minLines: 10, prose: true),
     actions: (ctx) => [

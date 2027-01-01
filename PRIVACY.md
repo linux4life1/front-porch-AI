@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated:** June 30, 2026
+**Last updated:** December 30, 2026
 
 ## The short version
 
@@ -36,10 +36,10 @@ The Stoop is a strictly-18+ community where people share AI character cards. Usi
 **An anti-abuse signal (a hashed IP — never the raw IP)**
 - On sign-up and sign-in we record a **salted, one-way hash of your IP address** (we do **not** store the raw IP) alongside a random per-install identifier. This is used **only** to enforce bans and to detect ban-evasion and coordinated vote-brigading. These signals are automatically deleted after a limited retention window (currently 90 days).
 
-**Anonymous app analytics — opt-out, on by default**
-- So we can see what platforms, app versions, and hardware the community runs (and prioritize development accordingly), the app sends a once-per-launch, **anonymous** ping containing only coarse device facts: operating system + version, app version, language/locale, and a coarse GPU tier (e.g. "NVIDIA · 8–12 GB").
-- It contains **no chats, no characters, and no IP address.**
-- It is **opt-out**: on by default, but you can turn it off right on the sign-up screen, or any time later in **Account → "Share anonymous analytics."** When it's off, no ping is ever sent.
+**Stoop device analytics — opt-out, on by default**
+- To help prioritize development, the desktop app normally sends one report per launch when signed in, the Acceptable Use Policy has been accepted, and analytics are enabled. It includes a random installation ID, platform, operating system and app versions, language/locale, and, when available, the reported GPU name and graphics memory.
+- The server keeps one record per installation with the most recent signed-in account link, device details, a launch count, and first/last report dates. The owner dashboard shows aggregate statistics. The report payload contains **no chats, character content, or IP address field.**
+- You can turn analytics off on the policy acceptance screen, or anytime in the desktop app's **Account → "Stoop device analytics"** (called **"Share anonymous analytics"** in v1.8.0). Turning it off stops future reports from that installation; it does not erase existing analytics records. Deleting your account removes its link to the installation record, not the record itself.
 
 ## NSFW content
 

@@ -35,6 +35,7 @@ import 'package:front_porch_ai/services/llm_service.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/user_persona_service.dart';
 
+import 'cutaway_turn.dart';
 import 'greeting_eval_gate.dart';
 import 'post_gen.dart';
 import 'post_gen_group.dart';
@@ -146,6 +147,8 @@ class TurnEngine {
     CharacterCard? forceSpeaker,
     bool autonomous = false,
     bool directUserSend = false,
+    bool scheduledGroupTurn = false,
+    bool replayingReply = false,
     bool skipSpeakerEval = false,
     String regenCritique = '',
   }) async {
@@ -204,7 +207,8 @@ class TurnEngine {
           t.rotationBeforePick = _session.groupManager?.rotation;
         }
         speakingCharacter =
-            forceSpeaker ?? _send.speakers.pickPresentGroupSpeaker();
+            forceSpeaker ??
+            _send.speakers.pickPresentGroupSpeaker(scheduled: scheduledGroupTurn || (directUserSend && !_send.speakers.hasPresent));
       } else {
         speakingCharacter = _session.activeCharacter!;
       }
@@ -217,6 +221,36 @@ class TurnEngine {
         }
       }
       if (await entry.refuseScenarioTurn(t, pickedScenarioExplicitly)) return;
+
+      if (_activeGroup != null && guestSpeaker == null && !t.facilitatesScenario) {
+        final prev = mode == GenerationMode.continue_ ? _session.messages.lastOrNull : null;
+        final replay = prev != null && prev.isPrivateCutaway;
+        final scheduled =
+            mode == GenerationMode.normal &&
+            forceSpeaker == null &&
+            (scheduledGroupTurn || directUserSend) &&
+            !_awayPulse.consumingReturnSpeak &&
+            _storageService.memorySettings.groupPresenceContextEnabled &&
+            _send.speakers.groupSpeakerSkips(speakingCharacter);
+        if (replay || scheduled) {
+          final beat = replay ? AwayBeat.read(prev) : _send.speakers.scheduledBeat(speakingCharacter);
+          if (beat != null) {
+            t.replyLanded = await CutawayTurn(this).write(speakingCharacter, beat, original: prev, extend: replay);
+          } else {
+            _cast.guests.setStatus(_send.speakers.presenceSkipBanner(speakingCharacter));
+            _p.tokenBroadcast.add('__DONE__');
+            _p.sentenceBroadcast.add('__DONE__');
+            t.rotationBeforePick = null;
+          }
+          _p.isGenerating = false;
+          _p.cancelRequested = false;
+          _p.generationPhase = GenerationPhase.idle;
+          _p.generationStartTime = null;
+          if (t.replyLanded && !replay) postGen.scheduleNext(_session.messages.last);
+          if (!t.replyLanded && scheduledGroupTurn) _entry.director.pauseAutoPlay();
+          return;
+        }
+      }
 
       if (!t.facilitatesScenario &&
           guestSpeaker == null &&
@@ -256,15 +290,14 @@ class TurnEngine {
         return;
       }
 
-      final presenceContextOn =
-          _storageService.memorySettings.groupPresenceContextEnabled;
-      if (presenceContextOn &&
+      final presenceContextOn = _storageService.memorySettings.groupPresenceContextEnabled;
+      if (_cast.memory.needsView &&
           _activeGroup != null &&
           guestSpeaker == null &&
           !t.facilitatesScenario &&
           mode != GenerationMode.impersonate) {
         final speakerId = _getCharacterIdFromCard(speakingCharacter);
-        if (mode == GenerationMode.normal && directUserSend) {
+        if (mode == GenerationMode.normal && directUserSend && !replayingReply) {
           final returningByAddress =
               _awayPulse.consumingReturnSpeak &&
               _awayPulse.pendingReturnForcedByAt &&
@@ -277,15 +310,42 @@ class TurnEngine {
             await _saveChat();
           }
         }
+        final sessionId = _session.currentSessionId;
+        if (_sessions.history.hasMore) {
+          await _sessions.window.awaitHistoryHydrated();
+          if (_session.currentSessionId != sessionId || _p.cancelRequested) {
+            _p.isGenerating = false;
+            _p.generationPhase = GenerationPhase.idle;
+            _p.cancelRequested = false;
+            _p.generationStartTime = null;
+            return;
+          }
+        }
+        final capacity = _koboldService.povCacheCapacity;
+        final cast = _session.groupCharacters.map(_getCharacterIdFromCard).toList()..sort();
+        // Reserve one common slot for overflow speakers. Rotating three
+        // speakers through two LRU slots would otherwise miss on every turn.
+        final shared = capacity != null && capacity < cast.length &&
+            !cast.take(capacity - 1).contains(speakerId) &&
+            (_llmProvider == null || _llmProvider!.isLocal);
         t.speakerHistory = SpeakerHistory(
+          member: _groupStore.memberForWrite(speakerId),
+          sessionId: _session.currentSessionId ?? '',
           speakerId: speakerId,
           messages: _session.messages,
           visible: _cast.memory.speakerVisibility(speakingCharacter),
+          common: shared ? _cast.memory.commonAudience() : const [],
+          splitShared: shared,
         );
       }
       // Realism helper prompts follow the reply's speaker view for this turn.
       speakerView = t.speakerHistory?.visibleMessages;
       _g.turnTranscript = speakerView;
+      _g.promiseDebt.promptView = t.speakerHistory;
+      if (t.speakerHistory != null) {
+        final member = _groupStore.memberForWrite(t.speakerHistory!.speakerId);
+        t.awayExperienceBlock = member.awayCare.prompt;
+      }
 
       _groupStore.turnSpeakerId = (_activeGroup != null && guestSpeaker == null)
           ? _getCharacterIdFromCard(speakingCharacter)
@@ -403,6 +463,9 @@ class TurnEngine {
         }
       }
       _llmProvider?.endMouthSpeech();
+      if (identical(_g.promiseDebt.promptView, t.speakerHistory)) {
+        _g.promiseDebt.promptView = null;
+      }
       _groupStore.turnSpeakerId = null;
       _session.turnSpeaker = null;
       final rotation = t.rotationBeforePick;

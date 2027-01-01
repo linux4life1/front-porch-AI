@@ -61,8 +61,8 @@ class StoopUploadContentStep extends StatelessWidget {
             onChanged: onStandardsAckChanged,
             controlAffinity: ListTileControlAffinity.leading,
             contentPadding: EdgeInsets.zero,
-            activeColor: AppColors.stoopAmber,
-            checkColor: AppColors.stoopAmberInk,
+            activeColor: AppColors.formAccentOf(context),
+            checkColor: AppColors.onAccentOf(context),
             title: Text(
               'This card meets the Stoop content standards',
               style: TextStyle(color: stoopCream(context), fontWeight: FontWeight.w600),

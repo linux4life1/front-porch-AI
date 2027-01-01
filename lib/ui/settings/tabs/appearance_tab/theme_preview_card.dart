@@ -48,7 +48,7 @@ class ThemePreviewCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SizedBox(height: 64, child: _MiniChat(palette: palette)),
+              SizedBox(height: 64, child: _MiniChat(palette: palette, chrome: theme.palettes.chrome)),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                 child: LayoutBuilder(
@@ -77,35 +77,41 @@ class ThemePreviewCard extends StatelessWidget {
 }
 
 class _MiniChat extends StatelessWidget {
-  const _MiniChat({required this.palette});
+  const _MiniChat({required this.palette, required this.chrome});
+  final AppChrome chrome;
+  bool get aero => chrome == AppChrome.aero;
+  bool get aqua => chrome == AppChrome.aqua;
+  bool get oxygen => chrome == AppChrome.oxygen;
 
   final AppPalette palette;
 
   @override
   Widget build(BuildContext context) {
+    final brightness = palette.background.computeLuminance() > .45 ? Brightness.light : Brightness.dark;
     Widget bar(Color color, double widthFactor, Alignment align) => Align(
       alignment: align,
       child: FractionallySizedBox(
         widthFactor: widthFactor,
         child: Container(
           height: 9,
-          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(5)),
+          decoration: BoxDecoration(color: (aero || aqua || oxygen) && color == palette.amber ? null : color, gradient: color == palette.amber ? (aero ? AeroChrome.actionGradient(palette, brightness) : aqua ? AquaChrome.actionGradient(palette, brightness) : oxygen ? OxygenChrome.actionGradient(palette, brightness) : null) : null, borderRadius: BorderRadius.circular(5)),
         ),
       ),
     );
-    return Row(
+    final mini = Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
           width: 14,
           decoration: BoxDecoration(
-            color: palette.surface,
+            color: aero || aqua || oxygen ? null : palette.surface,
+            gradient: aero ? AeroChrome.panelGradient(palette, brightness, base: palette.surface) : aqua ? AquaChrome.metalGradient(palette, brightness, base: palette.surface) : oxygen ? OxygenChrome.panelGradient(palette, brightness, base: palette.surface) : null,
             border: Border(right: BorderSide(color: palette.border)),
           ),
         ),
         Expanded(
           child: Container(
-            color: palette.background,
+            color: aero || aqua || oxygen ? Colors.transparent : palette.background,
             padding: const EdgeInsets.all(8),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -119,5 +125,6 @@ class _MiniChat extends StatelessWidget {
         ),
       ],
     );
+    return aero ? AeroChrome.previewSky(palette, brightness, mini, soften: false) : aqua ? AquaChrome.sky(palette, brightness, mini) : oxygen ? OxygenChrome.sky(palette, brightness, mini) : mini;
   }
 }

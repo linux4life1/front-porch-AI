@@ -182,7 +182,9 @@ Map<String, dynamic> messagesExtraEntry(int i, ChatMessage m) {
   };
   if (m.characterId != null) map['character_id'] = m.characterId;
   if (m.isTranscriptOnly) map[kTranscriptOnlySpeakerKey] = true;
-  Map<String, dynamic> portable(Map<String, dynamic> meta) => Map<String, dynamic>.from(meta)..remove(kMemoryPresentMeta)..remove(kGroupAudienceMeta);
+  Map<String, dynamic> portable(Map<String, dynamic> meta) => Map<String, dynamic>.from(meta)..remove(kMemoryPresentMeta)..remove(kGroupAudienceMeta)
+    ..remove('povHidden')..remove('povEvent')
+    ..remove('pov_away_care_before')..remove('pov_away_care_after');
   if (m.metadata != null) {
     map['metadata'] = portable(m.metadata!);
   }

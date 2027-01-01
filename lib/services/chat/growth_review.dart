@@ -17,6 +17,7 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'package:flutter/foundation.dart';
+import 'doors/turn/pov_pass.dart';
 
 import 'package:front_porch_ai/database/database.dart';
 
@@ -61,6 +62,7 @@ class GrowthProposedOp {
 }
 
 class GrowthOwnerProposals {
+  final PovPass? pass;
   final String ownerId;
   final String ownerName;
   final List<GrowthProposedOp> ops;
@@ -69,7 +71,7 @@ class GrowthOwnerProposals {
 
   final bool boonsBogies;
 
-  GrowthOwnerProposals({required this.ownerId, required this.ownerName, required this.ops, this.distilled = false, this.boonsBogies = true});
+  GrowthOwnerProposals({this.pass, required this.ownerId, required this.ownerName, required this.ops, this.distilled = false, this.boonsBogies = true});
 }
 
 class GrowthReviewBatch {
@@ -129,6 +131,7 @@ class GrowthReview {
     var revised = 0;
     var retired = 0;
     for (final op in owner.ops) {
+      if (owner.pass?.valid == false) break;
       if (!op.accepted) continue;
       switch (op.action) {
         case GrowthOpAction.add:
@@ -161,9 +164,15 @@ class GrowthReview {
               bogey: bogey,
               sourcePositions: op.sourcePositions,
               linkedBoon: op.linkedBoonId,
+              povSources: owner.pass?.view.sources(op.sourcePositions),
             );
             break;
           }
+          final base = switch (op.category) {
+            'skill' when boonsBogiesOn => BoonsBogies.boonMetadata(),
+            BoonsBogies.kCategoryBogey => BoonsBogies.bogeyMetadata(linkedBoon: op.linkedBoonId),
+            _ => null,
+          };
           await store.addRing(
             sessionId: sessionId,
             characterId: owner.ownerId,
@@ -171,23 +180,24 @@ class GrowthReview {
             category: op.category,
             sourcePositions: op.sourcePositions,
             strength: op.seedStrength,
-            metadata: switch (op.category) {
-              'skill' when boonsBogiesOn => BoonsBogies.boonMetadata(),
-              BoonsBogies.kCategoryBogey => BoonsBogies.bogeyMetadata(linkedBoon: op.linkedBoonId),
-              _ => null,
-            },
+            metadata: owner.pass?.metadata(base, op.sourcePositions) ?? base,
           );
           break;
         case GrowthOpAction.reinforce:
           final ring = byId[op.ringId];
           if (ring == null || ring.retired) continue;
+          final positions = GrowthStore.mergedReceipts(ring, op.sourcePositions);
+          String withUndo() {
+            final base = BoonsBogies.metadataWithUndo(ring, at: op.sourcePositions.isEmpty ? 0 : op.sourcePositions.last);
+            return owner.pass?.metadata(base, positions) ?? base;
+          }
           if (BoonsBogies.isBoon(ring)) {
             if (advancedThisPass.contains(ring.id)) continue;
             await getMilestones()?.proposeMasterIfCrossing(ring, strengthAfter: GrowthPhysics.reinforced(ring.strength));
             await store.reinforceBoon(
               ring,
               advanceCount: BoonsBogies.nextBoonAdvance(ring.advanceCount),
-              metadata: BoonsBogies.metadataWithUndo(ring, at: op.sourcePositions.isEmpty ? 0 : op.sourcePositions.last),
+              metadata: withUndo(),
               sourcePositions: op.sourcePositions,
             );
             advancedThisPass.add(ring.id);
@@ -196,19 +206,24 @@ class GrowthReview {
             await store.reinforceBogey(
               ring,
               advanceCount: BoonsBogies.nextBogeyAdvance(ring.advanceCount),
-              metadata: BoonsBogies.metadataWithUndo(ring, at: op.sourcePositions.isEmpty ? 0 : op.sourcePositions.last),
+              metadata: withUndo(),
               sourcePositions: op.sourcePositions,
             );
             advancedThisPass.add(ring.id);
           } else {
-            await store.reinforceRing(ring, sourcePositions: op.sourcePositions);
+            await store.reinforceRing(ring, sourcePositions: op.sourcePositions,
+                metadata: owner.pass?.metadata(ring.metadata, positions));
           }
           reinforced++;
           break;
         case GrowthOpAction.revise:
           final ring = byId[op.ringId];
           if (ring == null) continue;
-          await store.reviseRing(ring, content: op.text, metadata: BoonsBogies.isBoonOrBogey(ring) ? BoonsBogies.metadataWithUndo(ring) : null);
+          final base = BoonsBogies.isBoonOrBogey(ring) ? BoonsBogies.metadataWithUndo(ring) : null;
+          final pass = owner.pass;
+          final positions = pass?.revisionPositions(ring.sourceMessageIds);
+          await store.reviseRing(ring, content: op.text, positions: positions,
+              metadata: pass?.metadata(base ?? ring.metadata, positions!) ?? base);
           revised++;
           break;
         case GrowthOpAction.retire:
@@ -264,8 +279,14 @@ class GrowthReview {
       onNotify();
       return;
     }
+    if (batch.owners.any((o) => o.pass?.valid == false)) {
+      _pending = null;
+      onNotify();
+      return;
+    }
     for (final owner in batch.owners) {
       await applyOwnerProposals(batch.sessionId, owner);
+      owner.pass?.finish();
     }
     await store.setCursor(batch.sessionId, batch.cursorTarget);
     _pending = null;

@@ -243,7 +243,7 @@ $forwardHint
 Output ONLY the prose text for this single beat, nothing else. No labels, no headers.''';
 
       final response = await _llm.callLLM(
-        prompt,
+        prompt + StoryDialogue.prompt(project.cast),
         maxLength: tier == PromptTier.smallLocal ? 4096 : 8192,
         stage: StoryStageParams.prose,
         project: project,
@@ -252,9 +252,9 @@ Output ONLY the prose text for this single beat, nothing else. No labels, no hea
       );
       final cleanedResponse = StoryJson.stripThinkTags(response).trim();
 
-      project.prose[bId] = BeatProse(draft: cleanedResponse, final_: cleanedResponse);
-
-      runningContext = cleanedResponse;
+      final prose = StoryDialogue.decode(cleanedResponse, project.cast);
+      runningContext = prose.draft!;
+      project.prose[bId] = prose..final_ = runningContext;
       if (runningContext.length > 600) {
         runningContext = runningContext.substring(runningContext.length - 600);
       }

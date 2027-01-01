@@ -71,12 +71,12 @@ List<Map<String, Object>> themeGalleryWire(AppearanceSettings appearance) => [
       'label': theme.label,
       'tag': theme.tag,
       'blurb': theme.blurb,
-      'dark': _previewTokens(appearance.palettesFor(theme).dark, Brightness.dark),
-      'light': _previewTokens(appearance.palettesFor(theme).light, Brightness.light),
+      'dark': _previewTokens(appearance.palettesFor(theme).dark, Brightness.dark, aero: theme == AppThemeId.aero, aqua: theme == AppThemeId.aqua, oxygen: theme == AppThemeId.oxygen),
+      'light': _previewTokens(appearance.palettesFor(theme).light, Brightness.light, aero: theme == AppThemeId.aero, aqua: theme == AppThemeId.aqua, oxygen: theme == AppThemeId.oxygen),
     },
 ];
 
-Map<String, String> _previewTokens(AppPalette palette, Brightness brightness) {
+Map<String, String> _previewTokens(AppPalette palette, Brightness brightness, {bool aero = false, bool aqua = false, bool oxygen = false}) {
   final all = WebThemeTokens.resolve(palette, brightness);
-  return {for (final key in kWebThemePreviewTokens) key: all[key]!};
+  return {for (final key in kWebThemePreviewTokens) key: all[key]!, if (aero) ...WebThemeTokens.aero(palette, brightness), if (aqua) ...WebThemeTokens.aqua(palette, brightness), if (oxygen) ...WebThemeTokens.oxygen(palette, brightness)};
 }

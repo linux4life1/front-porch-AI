@@ -17,6 +17,9 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'package:flutter/material.dart';
+
+import 'story_read_along.dart';
+
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/ui/story_studio/story_studio.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
@@ -106,6 +109,13 @@ class StoryScrollBody extends StatelessWidget {
                     itemBuilder: (context, i) {
                       final ref = chapters[i];
                       final text = project.sceneText(ref.act, ref.index);
+                      var cursor = 0;
+                      final paragraphs = text.split(RegExp(r'\n\s*\n')).map((raw) {
+                        final para = raw.trim();
+                        final offset = text.indexOf(para, cursor);
+                        cursor = offset + para.length;
+                        return (text: para, offset: offset);
+                      });
                       return Column(
                         key: chapterKeys[i],
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -119,10 +129,17 @@ class StoryScrollBody extends StatelessWidget {
                           const SizedBox(height: 6),
                           Text(ref.scene.title, textAlign: TextAlign.center, style: StudioType.prose(context, size: 22)),
                           const SizedBox(height: 18),
-                          for (final para in text.split(RegExp(r'\n\s*\n')))
+                          for (final para in paragraphs)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 14),
-                              child: SelectableText(para.trim(), style: StudioType.prose(context, size: 17, height: 1.75)),
+                              child: NarratedText(
+                                para.text,
+                                act: ref.act,
+                                scene: ref.index,
+                                offset: para.offset,
+                                selectable: true,
+                                style: StudioType.prose(context, size: 17, height: 1.75),
+                              ),
                             ),
                         ],
                       );

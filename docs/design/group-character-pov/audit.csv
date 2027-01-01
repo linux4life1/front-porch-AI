@@ -1,0 +1,13 @@
+side,lane,actor,known,seen,missed,unauthorized_input,unauthorized_stored,preview
+pov,Journal,Ada,"Oriole, TOPAZ-482","Oriole, TOPAZ-482",,,,You are Ada. You privately keep a journal about this conversation with User. Below are your cur
+pov,Journal,Bea,PERIDOT-617,PERIDOT-617,,,,You are Bea. You privately keep a journal about this conversation with User. Below are your cur
+pov,Journal,Cy,,,,,,You are Cy. You privately keep a journal about this conversation with User. Below are your curr
+pov,Growth,Ada,"Oriole, TOPAZ-482","Oriole, TOPAZ-482",,,,You track how Ada — a roleplay character — is growing and changing through their story with Use
+pov,Growth,Bea,PERIDOT-617,PERIDOT-617,,,,You track how Bea — a roleplay character — is growing and changing through their story with Use
+pov,Growth,Cy,,,,,,You track how Cy — a roleplay character — is growing and changing through their story with User
+raw,Journal,Ada,"Oriole, TOPAZ-482","Oriole, PERIDOT-617, TOPAZ-482",,PERIDOT-617,,You are Ada. You privately keep a journal about this conversation with User. Below are your cur
+raw,Journal,Bea,PERIDOT-617,"Oriole, PERIDOT-617, TOPAZ-482",,"Oriole, TOPAZ-482",,You are Bea. You privately keep a journal about this conversation with User. Below are your cur
+raw,Journal,Cy,,"Oriole, PERIDOT-617, TOPAZ-482",,"Oriole, PERIDOT-617, TOPAZ-482","Oriole, PERIDOT-617, TOPAZ-482",You are Cy. You privately keep a journal about this conversation with User. Below are your curr
+raw,Growth,Ada,"Oriole, TOPAZ-482","Oriole, PERIDOT-617, TOPAZ-482",,PERIDOT-617,,You track how Ada — a roleplay character — is growing and changing through their story with Use
+raw,Growth,Bea,PERIDOT-617,"Oriole, PERIDOT-617, TOPAZ-482",,"Oriole, TOPAZ-482",,You track how Bea — a roleplay character — is growing and changing through their story with Use
+raw,Growth,Cy,,"Oriole, PERIDOT-617, TOPAZ-482",,"Oriole, PERIDOT-617, TOPAZ-482",,You track how Cy — a roleplay character — is growing and changing through their story with User

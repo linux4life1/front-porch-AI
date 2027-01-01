@@ -18,6 +18,7 @@ import {
 import { type PendingSkip } from '../../components/SkipConfirmSheet';
 
 export interface ChatState {
+  chatSlopCheck?: boolean;
   character: { name: string; id: string } | null;
   chatTitle?: string | null;
   sessionId: string | null;

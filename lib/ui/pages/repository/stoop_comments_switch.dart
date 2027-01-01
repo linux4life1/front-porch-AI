@@ -33,7 +33,7 @@ class StoopCommentsSwitch extends StatelessWidget {
           key: const Key('stoop-comments-enabled'),
           value: value,
           onChanged: onChanged,
-          activeThumbColor: AppColors.stoopAmber,
+          activeThumbColor: AppColors.formAccentOf(context),
           title: Text('Allow discussion on this card', style: TextStyle(color: stoopCream(context))),
           subtitle: Text(
             liveKill

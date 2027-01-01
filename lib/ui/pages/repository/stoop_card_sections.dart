@@ -208,7 +208,7 @@ Widget _lorebookTriggers(BuildContext context, Map e) {
           decoration: BoxDecoration(
             color: stoopTealSoft(context),
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: AppColors.stoopTeal.withValues(alpha: 0.35)),
+            border: Border.all(color: AppColors.journalAccentOf(context).withValues(alpha: 0.35)),
           ),
           child: Text(
             k,

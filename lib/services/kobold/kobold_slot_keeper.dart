@@ -19,6 +19,7 @@
 // the cache alone is always safe and only costs speed.
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'kobold_keeper_budget.dart';
 import 'kobold_slot_api.dart';
@@ -26,6 +27,8 @@ import 'kobold_slot_api.dart';
 typedef KoboldUnderSwapLock = Future<T> Function<T>(Future<T> Function() work);
 
 enum _Mode { undecided, off, unprobed, on, aside }
+
+typedef _CacheIdentity = ({String session, String? actor});
 
 class _Saved {
   _Saved(this.slot, this.tokens, this.used);
@@ -36,20 +39,14 @@ class _Saved {
 
 class KoboldSlotKeeper {
   KoboldSlotKeeper({
-    required KoboldSlotApi api,
-    required int Function() loadGeneration,
-    required Future<KoboldKeeperPlan> Function() plan,
-    required KoboldUnderSwapLock underSwapLock,
-    required void Function(String words) log,
-    void Function(String why)? onFailure,
-    int Function()? recent,
-  }) : _api = api,
-       _loadGeneration = loadGeneration,
-       _plan = plan,
-       _underSwapLock = underSwapLock,
-       _log = log,
-       _onFailure = onFailure,
-       _recent = recent;
+    required this._api,
+    required this._loadGeneration,
+    required this._plan,
+    required this._underSwapLock,
+    required this._log,
+    this._onFailure,
+    this._recent,
+  });
 
   final KoboldSlotApi _api;
   final int Function() _loadGeneration;
@@ -65,9 +62,10 @@ class KoboldSlotKeeper {
   _Mode _mode = _Mode.undecided;
 
   int _room = 0;
-  final Map<String, _Saved> _saved = {};
+  final Map<_CacheIdentity, _Saved> _saved = {};
 
   String? _open;
+  int _activeWanted = 1;
 
   bool _settling = false;
 
@@ -75,7 +73,7 @@ class KoboldSlotKeeper {
 
   final Set<int> _written = {};
 
-  String? _live;
+  _CacheIdentity? _live;
   int _outside = 0;
   int _clock = 0;
 
@@ -83,19 +81,39 @@ class KoboldSlotKeeper {
 
   int get kept => _saved.length;
 
-  int get _recentWanted => _recent?.call() ?? _room;
-  int get _count => koboldKeeperChats(recent: _recentWanted, room: _room);
-
-  Future<void> chatStart(String key) {
-    _open = key;
-    return _chatStart(key);
+  // Opt-in live benchmark events. No chat IDs, names or prompt text.
+  void _trace(String event) {
+    assert(() {
+      if (const bool.fromEnvironment('POV_TRACE')) _log('POV_SLOT $event');
+      return true;
+    }());
   }
 
-  Future<void> _chatStart(String key) => _guarded(() async {
+  int? get capacity => _mode == _Mode.on && _generation == _loadGeneration()
+      ? math.max(1, _room)
+      : null;
+
+  int get _recentWanted => _recent?.call() ?? _room;
+  int get _activeCount => math.min(math.max(1, _room), _activeWanted);
+  int get _count => koboldKeeperChats(recent: _recentWanted + _activeCount - 1, room: _room);
+
+  Future<void> chatStart(String session, {String? actor, int actorCount = 1}) {
+    _open = session;
+    _activeWanted = math.max(1, actorCount);
+    return _chatStart((session: session, actor: actor));
+  }
+
+  Future<void> _chatStart(_CacheIdentity key) => _guarded(() async {
     if (!await _ready()) return;
-    if (_live == key) return;
+    if (_live == key) {
+      _trace('live');
+      return;
+    }
     final saved = _saved[key];
-    if (saved == null) return;
+    if (saved == null) {
+      _trace('miss');
+      return;
+    }
     final loaded = await _call(_generation!, () => _api.load(saved.slot));
     if (loaded == null) return;
     if (!loaded.ok) {
@@ -109,18 +127,20 @@ class KoboldSlotKeeper {
         failure: true,
       );
     }
+    _trace('restored slot=${saved.slot} tokens=${loaded.tokens}');
     saved.used = ++_clock;
     _live = key;
   });
 
   void helperStart() => _live = null;
 
-  Future<void> chatEnd(String key, {required bool ok}) {
+  Future<void> chatEnd(String session, {String? actor, required bool ok}) {
+    final key = (session: session, actor: actor);
     _live = null;
     if (!ok) return Future<void>.value();
     return _guarded(() async {
       if (!await _ready()) return;
-      if (_deleted.contains(key)) return;
+      if (_deleted.contains(key.session)) return;
       final generation = _generation!;
       final slot = _slotFor(key);
       if (slot == null) return;
@@ -139,8 +159,9 @@ class KoboldSlotKeeper {
         }
         return;
       }
+      _trace('saved slot=$slot tokens=${saved.tokens} shared=${actor == null} room=$_room');
       _written.add(slot);
-      if (_deleted.contains(key)) return;
+      if (_deleted.contains(key.session)) return;
       (_saved[key] ??= _Saved(slot, saved.tokens, 0))
         ..tokens = saved.tokens
         ..used = ++_clock;
@@ -150,6 +171,7 @@ class KoboldSlotKeeper {
   }
 
   bool open(String? key) {
+    if (_open != key) _activeWanted = 1;
     _open = key;
     return _settleWanted();
   }
@@ -174,11 +196,14 @@ class KoboldSlotKeeper {
   }
 
   void _trim() {
-    final others = [
-      for (final e in _saved.entries)
-        if (e.key != _open) e,
-    ]..sort((a, b) => b.value.used.compareTo(a.value.used));
-    for (final e in others.skip(_count - 1)) {
+    final current = _saved.entries.where((e) => e.key.session == _open).toList()
+      ..sort((a, b) => b.value.used.compareTo(a.value.used));
+    final others = _saved.entries.where((e) => e.key.session != _open).toList()
+      ..sort((a, b) => b.value.used.compareTo(a.value.used));
+    for (final e in current.skip(_activeCount)) {
+      _saved.remove(e.key);
+    }
+    for (final e in others.skip(math.max(0, _count - _activeCount))) {
       _saved.remove(e.key);
     }
   }
@@ -194,9 +219,9 @@ class KoboldSlotKeeper {
   }
 
   bool forget(String key) {
-    _saved.remove(key);
+    _saved.removeWhere((identity, _) => identity.session == key);
     _deleted.add(key);
-    if (_live == key) _live = null;
+    if (_live?.session == key) _live = null;
     return _settleWanted();
   }
 
@@ -213,6 +238,13 @@ class KoboldSlotKeeper {
       if (plan.keeps) {
         _mode = _Mode.unprobed;
         _room = plan.chats;
+        // Debug journeys may simulate less available RAM. Never enlarge
+        // the hardware plan or bypass the ownership and model checks.
+        assert(() {
+          const limit = int.fromEnvironment('POV_SLOT_LIMIT');
+          if (limit > 0) _room = math.min(_room, limit);
+          return true;
+        }());
       } else {
         _mode = _Mode.off;
         _room = 0;
@@ -258,18 +290,24 @@ class KoboldSlotKeeper {
     return true;
   }
 
-  int? _slotFor(String key) {
+  int? _slotFor(_CacheIdentity key) {
     final count = _count;
-    if (key != _open && count < 2) return null;
+    if (key.session != _open && count <= _activeCount) return null;
     final own = _saved[key];
     if (own != null) return own.slot;
     final taken = {for (final s in _saved.values) s.slot};
     for (var slot = 0; slot < count; slot++) {
       if (!taken.contains(slot)) return slot;
     }
-    final others = _saved.entries.where((e) => e.key != _open);
-    if (others.isEmpty) return null;
-    final oldest = others.reduce((a, b) => a.value.used <= b.value.used ? a : b);
+    final others = _saved.entries.where((e) => e.key.session != _open).toList();
+    // When all physical slots belong to this group, discard its coldest
+    // perspective rather than exceeding the hardware plan.
+    final candidates = others.isEmpty && key.session == _open
+        ? _saved.entries
+        : others;
+    if (candidates.isEmpty) return null;
+    final oldest = candidates.reduce((a, b) => a.value.used <= b.value.used ? a : b);
+    _trace('evicted slot=${oldest.value.slot}');
     _saved.remove(oldest.key);
     return oldest.value.slot;
   }

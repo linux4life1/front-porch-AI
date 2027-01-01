@@ -270,6 +270,16 @@ bool Engine::render(const char *text, const Embedding &embedding, uint32_t seed,
                     bool streaming, Cancel &cancel, const AudioSink &sink, const Delivery *delivery) {
     auto request = request_for(cancel);
     check(audiocpp_request_set_text(request.get(), text, "en_us"));
+    // With an unknown speaking rate the Mini checkpoint can continue a
+    // short line with unrelated speech. Condition the model before decode
+    // rather than trimming its output. The bucket is in UTF-8 bytes/sec,
+    // so only use these English rates for short ASCII phrases.
+    const std::string_view line(text);
+    if (!line.empty() && line.size() <= 32 && std::all_of(line.begin(), line.end(), [](unsigned char c) { return c < 128; })) {
+        // Leave room for the held final vowel in a short exclamation.
+        const bool extra_time = line.size() <= 6 || line.back() == '!';
+        check(audiocpp_request_set_option(request.get(), "speaking_rate_bps", extra_time ? "8" : "10"));
+    }
     const auto seed_text = std::to_string(seed);
     check(audiocpp_request_set_option(request.get(), "seed", seed_text.c_str()));
     check(audiocpp_request_add_artifact(request.get(), AUDIOCPP_ARTIFACT_SPEAKER_EMBEDDING,

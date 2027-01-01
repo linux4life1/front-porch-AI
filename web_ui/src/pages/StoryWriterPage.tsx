@@ -8,6 +8,8 @@ import { api } from '../api/client';
 import { useStory } from '../hooks/useStory';
 import type { BeatProse, StoryProject } from '../storyTypes';
 import { rewriteSceneCopy } from './story/confirmCopy';
+import { storyCheckInput } from '../components/SlopReview';
+import { ToggleRow } from './story/setup/primitives';
 import { FieldsDialog } from './story/FieldsDialog';
 import { StudioLoading, StudioShell, studioPath } from './story/StudioShell';
 import { clearSceneProse } from './story/storyEdits';
@@ -32,8 +34,8 @@ type Open =
   | { kind: 'lens' }
   | { kind: 'customLens' }
   | { kind: 'phrases' }
-  | { kind: 'note'; beat: number }
-  | { kind: 'hand'; beat: number };
+  | { kind: 'note'; beat: number; initial?: string }
+  | { kind: 'hand'; beat: number; preview?: string; source?: string; location?: string };
 
 export function StoryWriterPage() {
   const { id = '', act, scene } = useParams();
@@ -105,6 +107,18 @@ export function StoryWriterPage() {
   const rewriteBeat = (b: number, directive?: string) => {
     void run('rewrite-beat', { ...scope, beatIndex: b, ...(directive === undefined ? {} : { directive }) });
   };
+  const location = `${id}/${ai}/${si}`;
+  const suggest = async (b: number, note: string) => {
+    const source = textOf(b);
+    try {
+      const { preview } = await api.post<{ preview: string | null }>(`/api/stories/${id}/suggest-narration`,
+        { ...scope, beatIndex: b, text: source, note });
+      if (preview) setOpen({ kind: 'hand', beat: b, preview, source, location });
+      else setNotice('No usable suggestion. Your text is unchanged.');
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : 'Could not suggest edits.');
+    }
+  };
   const planBeats = () => {
     if (beats.length === 0) void run('beat-director', scope);
     else ask(planBeatsAgainCopy, () => { void run('beat-director', scope); });
@@ -118,6 +132,13 @@ export function StoryWriterPage() {
   const saveByHand = async (b: number, text: string) => {
     const edited: BeatProse = { ...proseOf(b), final: text };
     delete edited.fix;
+    const pattern = edited.script ? /^[A-Z][A-Z .'-]{0,48}:.*$/gm : /["“][^"“”]+["”]/g;
+    const quotes = (value: string) => value.match(pattern) ?? [];
+    const before = quotes(textOf(b)), after = quotes(text);
+    if (edited.dialogue) {
+      edited.dialogue = Object.fromEntries(Object.entries(edited.dialogue).filter(([key]) =>
+        before.length === after.length && Number(key) < after.length && before[Number(key)] === after[Number(key)]));
+    }
     setOpen(null);
     await save({ prose: { ...p.prose, [`${ai}-${si}-${b}`]: edited } });
   };
@@ -168,6 +189,9 @@ export function StoryWriterPage() {
 
       <div className="s-write-body">
         {notice && <span className="s-muted s-small" role="status">{notice}</span>}
+        <ToggleRow label="Slop Check" testid="story-slop-check" on={!!p.slop_check}
+          detail="Mark familiar English prose and guide future drafts in this story."
+          onChange={running ? undefined : (on) => { void save({ slop_check: on }); }} />
         {empty ? (
           <section className="s-card" data-testid="story-empty-beats">
             <div className="s-bold">No beats yet</div>
@@ -178,12 +202,13 @@ export function StoryWriterPage() {
           const text = textOf(b);
           return (
             <BeatCard key={b} index={b} beat={beat} text={text} fix={proseOf(b)?.fix} running={running} banned={banned}
-              streaming={running && !text && b === written && streamingText !== ''} streamingText={streamingText}
+              check={text && p.slop_check ? storyCheckInput(p, ai, si, b, text) : undefined}
+              streaming={running && status?.step !== 'Slop Check' && !text && b === written && streamingText !== ''} streamingText={streamingText}
               on={{
                 edit: () => setOpen({ kind: 'hand', beat: b }),
                 write: () => writeBeat(b),
                 rewrite: () => rewriteBeat(b),
-                rewriteWithNote: () => setOpen({ kind: 'note', beat: b }),
+                rewriteWithNote: (initial) => setOpen({ kind: 'note', beat: b, initial }),
                 copy: () => { void copy(text, 'Beat copied.'); },
                 undoFix: () => { void undoFix(b); },
               }} />
@@ -213,17 +238,27 @@ export function StoryWriterPage() {
       {open?.kind === 'customLens' && <CustomLensDialog onSave={saveLens} onCancel={() => setOpen(null)} />}
       {open?.kind === 'phrases' && <PhrasesDialog own={own} auto={auto} onSave={savePhrases} onCancel={() => setOpen(null)} />}
       {open?.kind === 'note' && (
-        <FieldsDialog title={`Rewrite beat ${open.beat + 1} with a note`} wide confirmLabel="Rewrite"
+        <FieldsDialog title={open.initial ? `Suggest edits to beat ${open.beat + 1}` : `Rewrite beat ${open.beat + 1} with a note`}
+          wide confirmLabel={open.initial ? 'Generate preview' : 'Rewrite'}
           fields={[{
-            key: 'note', hint: 'What should change? e.g. slower, let Joss speak first, less smoke',
+            key: 'note', value: open.initial, hint: 'What should change? e.g. slower, let Joss speak first, less smoke',
             multiline: true, rows: 3, testid: 'story-note',
           }]}
           onCancel={() => setOpen(null)}
-          onSubmit={(v) => { const b = open.beat; setOpen(null); rewriteBeat(b, v.note); }} />
+          onSubmit={(v) => {
+            setOpen(null);
+            if (open.initial) void suggest(open.beat, v.note);
+            else rewriteBeat(open.beat, v.note);
+          }} />
       )}
-      {open?.kind === 'hand' && (
-        <ByHandDialog beat={open.beat} text={textOf(open.beat)} onCancel={() => setOpen(null)}
-          onSave={(text) => { void saveByHand(open.beat, text); }} />
+      {open?.kind === 'hand' && (!open.location || open.location === location) && (
+        <ByHandDialog beat={open.beat} preview={!!open.preview} text={open.preview ?? textOf(open.beat)} onCancel={() => setOpen(null)}
+          onSave={(text) => {
+            if (open.preview && textOf(open.beat) !== open.source) {
+              setOpen(null);
+              setNotice('The passage changed. Open Slop Check again.');
+            } else void saveByHand(open.beat, text);
+          }} />
       )}
       {dialog}
     </div>,

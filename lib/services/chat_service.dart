@@ -130,6 +130,7 @@ class ChatService extends ChangeNotifier {
 
   Pockets? pocketsFor(String characterId) => realism.pocketsLedger.pocketsFor(characterId);
 
+  bool get chatSlopCheck => _storageService.realismSettings.chatSlopCheck;
   bool get pocketsFeatureEnabled => _storageService.realismSettings.pocketsEnabled;
 
   String characterIdFor(CharacterCard c) => _session.characterIdFor(c);
@@ -222,6 +223,7 @@ class ChatService extends ChangeNotifier {
     }
     return cast.firstWhere((p) => p.isHost, orElse: () => cast.first);
   }
+
   double get tokensPerSecond => turnEngine.progress.tokensPerSecond;
 
   String get scenarioPlayerName => _userPersonaService.persona.name;

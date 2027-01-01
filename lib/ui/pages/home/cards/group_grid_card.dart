@@ -97,8 +97,11 @@ class _GroupGridCardState extends State<GroupGridCard> {
       builder: (context, snapshot) {
         final memberFiles = snapshot.data ?? <File>[];
         final card = Card(
-          color: AppColors.cardOf(context),
+          color: ThemeChrome.enabled(context) ? Colors.transparent : AppColors.cardOf(context),
           clipBehavior: Clip.antiAlias,
+          elevation: ThemeChrome.isEmbossed(context) ? 1 : null,
+          shadowColor: ThemeChrome.isEmbossed(context) ? AppColors.borderOf(context).withValues(alpha: .30) : null,
+          surfaceTintColor: ThemeChrome.isEmbossed(context) ? Colors.transparent : null,
           shape: RoundedRectangleBorder(
             borderRadius: AppCorners.of(context).circular(16),
             side: BorderSide(
@@ -116,6 +119,7 @@ class _GroupGridCardState extends State<GroupGridCard> {
             },
             child: Stack(
               children: [
+                if (ThemeChrome.enabled(context)) Positioned.fill(child: IgnorePointer(child: Ink(decoration: ThemeChrome.panel(context, base: AppColors.cardOf(context))))),
                 LayoutBuilder(
                   builder: (context, constraints) {
                     final h = constraints.maxHeight;

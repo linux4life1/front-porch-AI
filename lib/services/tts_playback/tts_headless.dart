@@ -54,6 +54,7 @@ class TtsHeadlessGenerator {
 
     if (_c.isPiperEngine && !await _c.ensurePiperVoice(voice)) return null;
 
+    final wavFiles = <File>[];
     try {
       if (_c.storage.ttsSettings.ttsEngine == 'kokoro') {
         final ready = await _c.activeEngine.ensureModelReady(onProgress: (_) {});
@@ -66,7 +67,6 @@ class TtsHeadlessGenerator {
 
       if (!current()) return null;
       final sentences = plan.requests;
-      final wavFiles = <File>[];
 
       if (_c.storage.ttsSettings.ttsEngine == 'elevenlabs') {
         final engine = _c.activeEngine;
@@ -77,7 +77,10 @@ class TtsHeadlessGenerator {
         final speed = _c.storage.ttsSettings.ttsSpeechRate;
         for (int i = 0; current() && i < sentences.length; i++) {
           final wav = await _c.piperGenerateWav(voice, sentences[i].text, i, speed);
-          if (wav == null) break;
+          if (wav == null) {
+            cleanupTtsFiles(wavFiles);
+            return null;
+          }
           wavFiles.add(wav);
         }
       } else {
@@ -91,16 +94,17 @@ class TtsHeadlessGenerator {
           for (int i = batchStart; i < batchEnd; i++) {
             futures.add(renderLine(engine, sentences[i], voice, speed));
           }
-          final results = await Future.wait(futures);
-          bool failed = false;
-          for (final result in results) {
-            if (result == null) {
-              failed = true;
-              break;
-            }
-            wavFiles.add(result);
+          final results = await Future.wait(
+            futures,
+            cleanUp: (file) {
+              if (file != null) cleanupTtsFiles([file]);
+            },
+          );
+          wavFiles.addAll(results.whereType<File>());
+          if (results.contains(null)) {
+            cleanupTtsFiles(wavFiles);
+            return null;
           }
-          if (failed) break;
         }
       }
 
@@ -120,6 +124,7 @@ class TtsHeadlessGenerator {
       }
       return combinedWav;
     } catch (e) {
+      cleanupTtsFiles(wavFiles);
       print('TTS generateAudioFile error: $e');
       return null;
     }

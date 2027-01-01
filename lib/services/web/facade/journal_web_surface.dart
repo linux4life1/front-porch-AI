@@ -21,6 +21,7 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
+import 'package:front_porch_ai/services/chat/doors/turn/pov_controls.dart';
 
 class JournalWebSurface {
   JournalWebSurface({required this.chat, required this.storage, required this.notify, required this.resolveOwner});
@@ -41,6 +42,7 @@ class JournalWebSurface {
     return {
       'name': owner.name,
       'ownerId': owner.id,
+      if (chat.orphanedSources(owner.id, cards).isNotEmpty) 'restoreSession': sessionId,
       'passRunning': chat.isSummaryGenerating,
       'reviewPending': pending,
       'cards': [
@@ -55,6 +57,9 @@ class JournalWebSurface {
             'heat': c.heat,
             'storyDay': JournalStore.stampOf(c).$1,
             'receipts': decodeReceiptIds(c.sourceMessageIds),
+            if ((storage.memorySettings.groupPresenceContextEnabled || chat.povHidden(c)) &&
+                chat.activeGroup != null && decodeReceiptIds(c.sourceMessageIds).isNotEmpty)
+              'sourcesHidden': chat.povHidden(c),
           },
       ],
     };
@@ -84,12 +89,14 @@ class JournalWebSurface {
             storyClock: chat.timeService.storyClockIso,
             maxCards: storage.memorySettings.journalMaxCards,
           );
+          await chat.invalidatePovRecap(sessionId, owner.id);
         }
         break;
       case 'edit':
         final card = await _ownedCard(cardId, sessionId, owner.id);
         if (card != null) {
           await chat.journalStore.reviseCard(card, content: body['text'] as String? ?? card.content, feeling: body['feeling'] as String?);
+          await chat.invalidatePovRecap(sessionId, owner.id);
         }
         break;
       case 'pin':
@@ -98,10 +105,22 @@ class JournalWebSurface {
           await chat.journalStore.setPinned(card.id, !card.pinned);
         }
         break;
+      case 'restoreOrphanedSources':
+        if (body['session'] == sessionId && body['ownerId'] == owner.id) {
+          await chat.restoreOrphanedSources(sessionId, owner.id);
+        }
+      case 'setSourcesHidden':
+        final card = await _ownedCard(cardId, sessionId, owner.id);
+        final hidden = body['hidden'];
+        if (card != null && hidden is bool) {
+          await chat.setPovHidden(card, hidden);
+        }
+        break;
       case 'retire':
         final card = await _ownedCard(cardId, sessionId, owner.id);
-        if (card != null) {
+        if (card != null && !chat.povHidden(card)) {
           await chat.journalStore.retireCard(card.id);
+          await chat.invalidatePovRecap(sessionId, owner.id);
         }
         break;
       case 'check':
@@ -125,6 +144,7 @@ class JournalWebSurface {
         for (final owner in batch.owners)
           {
             'ownerName': owner.ownerName,
+            if (owner.pass?.recap != null) 'personalRecap': owner.pass?.recap,
             'ops': [
               for (final op in owner.ops)
                 {
@@ -148,6 +168,7 @@ class JournalWebSurface {
     if (batch != null) {
       if (recapAccepted != null) batch.recapAccepted = recapAccepted;
       for (var o = 0; o < batch.owners.length; o++) {
+        batch.owners[o].recapAccepted = !rejected.contains('$o:recap');
         final ops = batch.owners[o].ops;
         for (var i = 0; i < ops.length; i++) {
           if (rejected.contains('$o:$i')) ops[i].accepted = false;

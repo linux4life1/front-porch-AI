@@ -98,7 +98,7 @@ class StoopProfileHeader extends StatelessWidget {
         decoration: BoxDecoration(
           color: stoopTealSoft(context),
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: AppColors.stoopTeal.withValues(alpha: 0.35)),
+          border: Border.all(color: AppColors.journalAccentOf(context).withValues(alpha: 0.35)),
         ),
         child: Text('🔗 $label', style: TextStyle(color: stoopTealText(context), fontSize: 12.5)),
       ),
@@ -127,7 +127,7 @@ class StoopCreatorAvatar extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: stoopBg1(context),
-        border: Border.all(color: AppColors.stoopAmber.withValues(alpha: 0.45), width: size >= 48 ? 2 : 1),
+        border: Border.all(color: AppColors.formAccentOf(context).withValues(alpha: 0.45), width: size >= 48 ? 2 : 1),
       ),
       alignment: Alignment.center,
       child: id != null && id.isNotEmpty

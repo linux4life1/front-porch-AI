@@ -38,6 +38,7 @@ String buildGrowthPrompt({
   required List<JournalMemoryData> journalCards,
   required List<ChatMessage> window,
   required int windowStart,
+  bool Function(int position)? visiblePosition,
   required String legacyBlob,
   required bool toolsMode,
   bool boonsBogies = false,
@@ -104,7 +105,10 @@ String buildGrowthPrompt({
   b.writeln('New events since the last check:');
   for (var i = 0; i < window.length; i++) {
     final m = window[i];
-    if (m.characterId == '__director__') continue;
+    if (m.characterId == '__director__' ||
+        visiblePosition?.call(windowStart + i) == false) {
+      continue;
+    }
     b.writeln('#${windowStart + i} ${m.sender}: ${m.displayText}');
     final salience = salienceLineOf(m);
     if (salience != null) b.writeln('    ($salience)');

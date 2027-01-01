@@ -260,9 +260,13 @@ class AppPalette {
   int get hashCode => Object.hashAll(_roles);
 }
 
+enum AppChrome { flat, aero, aqua, oxygen }
+
 @immutable
 class AppThemePalettes extends ThemeExtension<AppThemePalettes> {
-  const AppThemePalettes({required this.dark, required this.light});
+  const AppThemePalettes({required this.dark, required this.light, this.chrome = AppChrome.flat});
+
+  final AppChrome chrome;
 
   final AppPalette dark;
   final AppPalette light;
@@ -270,17 +274,17 @@ class AppThemePalettes extends ThemeExtension<AppThemePalettes> {
   static const AppThemePalettes porch = AppThemePalettes(dark: AppPalette.porchDark, light: AppPalette.porchLight);
 
   @override
-  AppThemePalettes copyWith({AppPalette? dark, AppPalette? light}) => AppThemePalettes(dark: dark ?? this.dark, light: light ?? this.light);
+  AppThemePalettes copyWith({AppPalette? dark, AppPalette? light, AppChrome? chrome}) => AppThemePalettes(dark: dark ?? this.dark, light: light ?? this.light, chrome: chrome ?? this.chrome);
 
   @override
   AppThemePalettes lerp(AppThemePalettes? other, double t) {
     if (other == null) return this;
-    return AppThemePalettes(dark: AppPalette.lerp(dark, other.dark, t), light: AppPalette.lerp(light, other.light, t));
+    return AppThemePalettes(dark: AppPalette.lerp(dark, other.dark, t), light: AppPalette.lerp(light, other.light, t), chrome: t < .5 ? chrome : other.chrome);
   }
 
   @override
-  bool operator ==(Object other) => other is AppThemePalettes && other.dark == dark && other.light == light;
+  bool operator ==(Object other) => other is AppThemePalettes && other.dark == dark && other.light == light && other.chrome == chrome;
 
   @override
-  int get hashCode => Object.hash(dark, light);
+  int get hashCode => Object.hash(dark, light, chrome);
 }

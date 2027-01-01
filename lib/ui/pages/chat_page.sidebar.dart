@@ -129,8 +129,8 @@ class ChatRightSidebar extends StatelessWidget {
     final cast = chatService.cast;
 
     return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surfaceOf(context),
+      decoration: ThemeChrome.panel(context,
+        base: AppColors.surfaceOf(context),
         border: Border(left: BorderSide(color: AppColors.borderOf(context).withValues(alpha: 0.35))),
       ),
       child: Column(

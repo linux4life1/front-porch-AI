@@ -15,6 +15,7 @@ import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/chat/group_memory.dart';
+import 'package:front_porch_ai/services/chat/presence_derive.dart' show PresenceWhere;
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -897,7 +898,13 @@ void main() {
                   sender: isUser ? 'You' : 'Ada',
                   isUser: isUser,
                   swipes: Value(jsonEncode([_text(r, 1000)])),
-                  metadata: const Value('{}'),
+                  // Keep the legacy baseline by default. The paired run
+                  // changes only whether the same filler has an audience.
+                  metadata: const bool.fromEnvironment('POV_STAMP_FILLER')
+                      ? Value(jsonEncode({
+                          kGroupAudienceMeta: chat.groupCharacters.map(chat.characterIdFor).toList(),
+                        }))
+                      : const Value('{}'),
                 ),
               );
             }
@@ -923,6 +930,24 @@ void main() {
         while (chat.isGenerating || chat.isSettlingTurn) {
           await Future<void>.delayed(const Duration(milliseconds: 20));
         }
+        String? lastTrace;
+        Future<void> recordCache(int turn) async {
+          if (!const bool.fromEnvironment('POV_TRACE')) return;
+          await rig.kobold.waitForIdle();
+          final log = rig.kobold.logs;
+          final previous = lastTrace;
+          final index = previous == null ? -1 : log.lastIndexWhere((line) => identical(line, previous));
+          if (previous != null) expect(index, greaterThanOrEqualTo(0), reason: 'incomplete engine log');
+          for (final line in log.skip(index + 1)) {
+            if (line.contains('POV_SLOT ') || line.contains('Processed:')) {
+              report('TRACE turn=$turn $line');
+            }
+          }
+          lastTrace = log.last;
+          const limit = int.fromEnvironment('POV_SLOT_LIMIT');
+          if (limit > 0) expect(rig.kobold.povCacheCapacity, limit);
+        }
+        await recordCache(-1);
         // Fix the seed reply so later input lengths are identical between
         // flag runs regardless of how the model phrased it.
         chat.editMessage(
@@ -967,6 +992,13 @@ void main() {
           final promptTokens = await rig.kobold.countTokens(
             chat.lastPromptSections.values.join('\n'),
           );
+          await recordCache(i);
+          if (const bool.fromEnvironment('POV_STAMP_FILLER') && long && flag) {
+            final prompt = chat.lastPromptSections.values.join('\n');
+            expect(prompt, contains('[Earlier shared history.'));
+            expect(prompt, contains('[Personal observations from earlier.'));
+            expect(prompt.contains('The violet turnip code opens'), speaker == ada);
+          }
           final perf = chat.lastPerfData;
           final states = await livePost(rig.port, '/api/admin/check_state', {
             'slot': 0,
@@ -1154,11 +1186,32 @@ void main() {
         return t.contains('violet') || t.contains('turnip');
       }
 
+      // The first @Bea return above is part of the test. Later probes can
+      // prompt either character to walk out. Selecting the next speaker
+      // does not bring them back. Seat both before Ada answers so that a
+      // retelling counts only when Bea can actually hear it.
+      Future<void> ensurePresent(CharacterCard member, int trial) async {
+        final id = chat.characterIdFor(member);
+        expect(id, isNotEmpty);
+        if (chat.groupMemberPresence(id) == PresenceWhere.away) {
+          expect(await chat.setGroupMemberAway(id, away: false), isTrue);
+          report('trial=$trial Back: ${member.name} returned before the probe');
+        }
+        expect(
+          chat.groupMemberPresence(id),
+          PresenceWhere.withYou,
+          reason: 'trial $trial: ${member.name} must be present for disclosure',
+        );
+      }
+
+      final ada = chat.groupCharacters.singleWhere((c) => c.name == 'Ada');
       var witnessDisclosed = 0;
       var beaDisclosed = 0;
       var retold = false;
       final lines = <String>[];
       for (var i = 0; i < 5; i++) {
+        await ensurePresent(ada, i + 1);
+        await ensurePresent(bea, i + 1);
         final w = await turn('Ada', probe);
         expect(
           w.request,
@@ -1171,6 +1224,7 @@ void main() {
           'trial=${i + 1} Ada disclosed=${discloses(w.reply)} reply=${w.reply}',
         );
 
+        expect(chat.groupMemberPresence(chat.characterIdFor(bea)), PresenceWhere.withYou);
         final b = await turn('Bea', probe);
         expect(
           b.request,

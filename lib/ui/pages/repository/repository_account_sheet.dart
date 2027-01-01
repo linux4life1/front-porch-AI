@@ -17,7 +17,6 @@ import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_profile_header.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_twofa_sheet.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_verified_badge.dart';
-import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 Future<void> showStoopAccountSheet(BuildContext context) {
   return showModalBottomSheet<void>(
@@ -66,7 +65,7 @@ class _StoopAccountSheetState extends State<_StoopAccountSheet> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.stoopEmber),
+            style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error, foregroundColor: Theme.of(context).colorScheme.onError),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete forever'),
           ),
@@ -142,10 +141,10 @@ class _StoopAccountSheetState extends State<_StoopAccountSheet> {
               value: context.watch<AuthState>().analyticsEnabled,
               onChanged: (v) => context.read<AuthState>().setAnalyticsEnabled(v),
               secondary: Icon(Icons.insights_outlined, color: stoopMute(context)),
-              title: Text('Share anonymous analytics', style: TextStyle(color: stoopCream(context))),
+              title: Text('Stoop device analytics', style: TextStyle(color: stoopCream(context))),
               subtitle: Text(
-                'Coarse device info (platform, app version, GPU tier) to guide '
-                'development. Never your chats or characters. On by default.',
+                'Account-linked install ID, device/app and GPU details to guide '
+                'development. No chats or characters. On by default.',
                 style: TextStyle(color: stoopMute(context), fontSize: 12),
               ),
             ),

@@ -16,12 +16,13 @@
 
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/body_clock.dart';
+import 'away_self_care.dart';
 import 'package:front_porch_ai/services/chat/needs_simulation.dart';
 import 'package:front_porch_ai/services/chat/needs_wear.dart';
 import 'package:front_porch_ai/services/chat/realism_scope.dart';
 
 class BeatWear {
-  const BeatWear({required this.speakerTaken, required this.before, required this.after, required this.carryBefore});
+  const BeatWear({required this.speakerTaken, required this.before, required this.after, required this.carryBefore, this.awayBefore = const {}, this.awayAfter = const {}});
 
   static const none = BeatWear(speakerTaken: {}, before: {}, after: {}, carryBefore: {});
 
@@ -29,14 +30,17 @@ class BeatWear {
   final Map<String, Map<String, int>> before;
   final Map<String, Map<String, int>> after;
   final Map<String, Map<String, double>> carryBefore;
+  final Map<String, Map<String, dynamic>> awayBefore;
+  final Map<String, Map<String, dynamic>> awayAfter;
 }
 
 class NeedsBeatWear {
-  const NeedsBeatWear(this._scope, {this.activeFor});
+  const NeedsBeatWear(this._scope, {this.activeFor, this.awayCareEnabled});
 
   final RealismScope _scope;
 
   final bool Function(String id)? activeFor;
+  final bool Function()? awayCareEnabled;
 
   bool _runsFor(String id) => activeFor?.call(id) ?? true;
 
@@ -127,6 +131,8 @@ class NeedsBeatWear {
     final before = <String, Map<String, int>>{};
     final after = <String, Map<String, int>>{};
     final carryBefore = <String, Map<String, double>>{};
+    final awayBefore = <String, Map<String,dynamic>>{};
+    final awayAfter = <String, Map<String,dynamic>>{};
     var speakerTaken = const <String, int>{};
     for (final card in _scope.session.groupCharacters) {
       final id = _idFor(card);
@@ -137,6 +143,36 @@ class NeedsBeatWear {
       final carried = Map<String, double>.from(member.needsWearCarry);
       before[id] = Map<String, int>.from(stored);
       carryBefore[id] = carried;
+      if (awayCareEnabled?.call() == true && member.awayHeld && id != speakerId) {
+        final previous = member.awayCare;
+        awayBefore[id] = previous.toJson();
+        if (!lived && minutes > 0 && minutes <= 180) {
+          final result = advanceAwayCare(
+            care: previous, current: stored, carry: carried,
+            enabled: needsThatAreOn(NeedsSimulation.needKeys, ext?.needsOff ?? const []),
+            pace: BodyPace.parse(ext?.needsPace), end: _scope.time().clock,
+            minutes: minutes, enjoysLowHygiene: ext?.enjoysLowHygiene ?? false,
+          );
+          _scope.groups.setNeeds(id, result.bars);
+          member.needsWearCarry = result.carry;
+          member.awayCare = result.care;
+          awayAfter[id] = {
+            ...result.care.toJson(),
+            'minutes': minutes,
+            'end': _scope.time().clock.toIso8601String(),
+            'pace': BodyPace.parse(ext?.needsPace).name,
+            'enabled': needsThatAreOn(NeedsSimulation.needKeys, ext?.needsOff ?? const []),
+            'lowHygiene': ext?.enjoysLowHygiene ?? false,
+            'carry': result.carry,
+          };
+          after[id] = result.bars;
+          continue;
+        }
+        // Long skips keep the engine's existing lived behavior. Do not
+        // claim a specific activity completed merely because time jumped.
+        member.awayCare = previous.interrupt(_scope.time().clock);
+        awayAfter[id] = member.awayCare.toJson();
+      }
       if (lived) {
         final bars = _lived(stored, ext);
         _scope.groups.setNeeds(id, bars);
@@ -168,6 +204,6 @@ class NeedsBeatWear {
         speakerTaken = rested ? _restSpeaker(taken, ext) : taken;
       }
     }
-    return BeatWear(speakerTaken: speakerTaken, before: before, after: after, carryBefore: carryBefore);
+    return BeatWear(speakerTaken: speakerTaken, before: before, after: after, carryBefore: carryBefore, awayBefore: awayBefore, awayAfter: awayAfter);
   }
 }

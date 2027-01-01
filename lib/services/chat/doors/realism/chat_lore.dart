@@ -48,10 +48,8 @@ class ChatLore {
       final start = source.length > count ? source.length - count : 0;
       return [
         for (final m in source.sublist(start))
-          if (!m.isStatusBanner)
-            m.characterId == '__director__'
-                ? m.toPromptHistoryLine()
-                : (includeNames ? m.toPromptHistoryLine() : m.promptText),
+          if (!m.isStatusBanner && !m.isPrivateCutaway)
+            m.characterId == '__director__' ? m.toPromptHistoryLine() : (includeNames ? m.toPromptHistoryLine() : m.promptText),
       ];
     },
     getGlobalScanDepth: () => _storageService.lorebookSettings.scanDepth,

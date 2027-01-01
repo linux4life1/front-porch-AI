@@ -57,7 +57,7 @@ class ReplyFacts {
     final raw = await buildEval().fetch(
       charName: speaker.name,
       reply: clampEvalMessage(reply),
-      recentExchange: recentExchange(_scope.speakerMessages),
+      recentExchange: recentExchange(_scope.replyMessages),
       askClimax: askClimax,
       pockets: record,
       others: others,

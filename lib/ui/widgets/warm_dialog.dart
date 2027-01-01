@@ -61,10 +61,11 @@ class WarmDialog extends StatelessWidget {
     if (studio != null) return _creator(ctx, studio);
     final tint = destructive ? AppColors.negativeAccentOf(ctx) : accent;
     return AlertDialog(
-      backgroundColor: AppColors.surfaceOf(ctx),
+      backgroundColor: ThemeChrome.isAero(ctx) ? AppColors.surfaceOf(ctx).withValues(alpha: .80) : AppColors.surfaceOf(ctx),
+      surfaceTintColor: ThemeChrome.enabled(ctx) ? Colors.transparent : null,
       shape: RoundedRectangleBorder(
         borderRadius: AppCorners.of(ctx).circular(12),
-        side: BorderSide(color: tint?.withValues(alpha: 0.5) ?? AppColors.borderOf(ctx).withValues(alpha: 0.6)),
+        side: BorderSide(color: tint?.withValues(alpha: 0.5) ?? (ThemeChrome.enabled(ctx) ? ThemeChrome.edge(ctx) : AppColors.borderOf(ctx).withValues(alpha: 0.6))),
       ),
       title: Row(
         children: [
@@ -151,6 +152,7 @@ Widget warmDialogCancel(BuildContext context, {String label = 'Cancel', Object? 
   }
   return TextButton(
     onPressed: () => Navigator.of(context).pop(value),
+    style: ThemeChrome.neutralButtonStyle(context),
     child: Text(label, style: TextStyle(color: AppColors.textSecondary(context))),
   );
 }
@@ -180,11 +182,12 @@ Widget warmDialogConfirm(BuildContext context, {required String label, required 
   }
   final bg = destructive ? AppColors.negativeAccentOf(context) : (accent ?? AppColors.porchAmberOf(context));
   final onBright = ThemeData.estimateBrightnessForColor(bg) == Brightness.light;
+  final aquaJewel = !destructive && ThemeChrome.isAqua(context) && (bg == AppColors.porchAmberOf(context) || bg == AppColors.formAccentOf(context));
   return ElevatedButton(
     key: key,
     style: ElevatedButton.styleFrom(
-      backgroundColor: bg,
-      foregroundColor: bg == AppColors.porchAmberOf(context) || bg == AppColors.formAccentOf(context)
+      backgroundColor: aquaJewel ? AquaChrome.jewelFill(AppPalette.of(context)) : bg,
+      foregroundColor: aquaJewel ? AquaChrome.jewelInk(AppPalette.of(context)) : bg == AppColors.porchAmberOf(context) || bg == AppColors.formAccentOf(context)
           ? AppColors.onAccentOf(context)
           : !onBright
           ? StatusColors.onFill

@@ -1,0 +1,52 @@
+/* Copyright (C) 2026 Front Porch AI — SPDX-License-Identifier: AGPL-3.0-or-later */
+/* KDE 4-inspired satin, low relief and blue focus. Opaque, no texture/animation. */
+:root[data-theme-chrome="oxygen"] .app-shell { background-image: var(--oxygen-sky); }
+:root[data-theme-chrome="oxygen"] :is(.side-nav, .app-header, .chat-header, .settings-tabs, .chat-sidebar-drawer, .chat-sidebar, .chat-aside, .sessions-drawer, .settings-drawer, .chat-input, .search-row) {
+  background-image: var(--oxygen-surface);
+  border-color: var(--oxygen-edge);
+}
+:root[data-theme-chrome="oxygen"] :is(.lib-card, .card, .settings-group-card, .wide-card, .insight-section) {
+  background-image: var(--oxygen-card);
+  border-color: var(--oxygen-edge);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--oxygen-edge) 40%, transparent);
+}
+:root[data-theme-chrome="oxygen"] .lib-art { background-color: transparent; }
+:root[data-theme-chrome="oxygen"] .modal { background-color: var(--surface); border-color: var(--oxygen-edge); }
+:root[data-theme-chrome="oxygen"] :is(button.primary):not(:disabled):not(.danger) {
+  background-image: var(--oxygen-action);
+  color: var(--on-accent);
+  border-color: var(--oxygen-edge);
+  border-radius: calc(7px * var(--radius-scale));
+}
+:root[data-theme-chrome="oxygen"] :is(button.ghost, .home-mode-toggle, .mode-seg-btn:not(.selected)):not(:disabled):not(.danger) {
+  background-image: var(--oxygen-control);
+  color: var(--text);
+  border-color: var(--oxygen-edge);
+  border-radius: calc(7px * var(--radius-scale));
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--oxygen-edge) 40%, transparent);
+}
+:root[data-theme-chrome="oxygen"] :is(.side-nav .nav-item.active, .home-mode-toggle .mode-btn.active, .mode-seg-btn.selected) {
+  background-image: var(--oxygen-selection);
+  border: 1px solid color-mix(in srgb, var(--accent) 75%, transparent);
+  border-radius: calc(7px * var(--radius-scale));
+  color: var(--text);
+  box-shadow: 0 0 5px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+:root[data-theme-chrome="oxygen"] .side-nav .nav-icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 23px; height: 23px; flex: 0 0 23px;
+  border-radius: 5px; background: var(--oxygen-plate); border: 1px solid var(--oxygen-edge);
+}
+:root[data-theme-chrome="oxygen"] :is(input.search, select.sort-select, .chat-input .composer-backdrop, .modal input, .modal textarea, .modal select) {
+  background-color: var(--card);
+  border-color: var(--oxygen-edge);
+  border-radius: calc(7px * var(--radius-scale));
+  box-shadow: inset 0 1px 3px color-mix(in srgb, var(--oxygen-edge) 40%, transparent);
+}
+:root[data-theme-chrome="oxygen"] :is(input, select, button, textarea, a):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  box-shadow: 0 0 5px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+:root[data-theme-chrome="oxygen"] .chat-input .composer-input { border-radius: calc(7px * var(--radius-scale)); }
+:root[data-theme-chrome="oxygen"] .search-row { border-radius: calc(7px * var(--radius-scale)); }

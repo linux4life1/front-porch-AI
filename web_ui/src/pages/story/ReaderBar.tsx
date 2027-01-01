@@ -8,7 +8,7 @@
 // story_reader/story_reader_bar.dart.
 
 import { Chip, MenuButton, Segmented } from './setup/primitives';
-import { MenuIcon, PlayIcon, StopIcon } from './icons';
+import { MenuIcon, PauseIcon, PlayIcon, StopIcon } from './icons';
 import type { Ambient } from './useAmbient';
 import type { useSceneNarration } from './useSceneNarration';
 
@@ -27,17 +27,18 @@ export interface ReaderChrome {
   onDismissProblem: () => void;
 }
 
-export function ReaderBar({ chrome, where, reading, canRead, onRead, onStop, onContents }: {
+export function ReaderBar({ chrome, where, narration, canRead, onRead, onContents }: {
   chrome: ReaderChrome;
   /** "Page 3 of 12" or "Ch. 2 · 40%". */
   where: string;
-  reading: boolean;
+  narration: ReturnType<typeof useSceneNarration>;
   canRead: boolean;
   onRead: () => void;
-  onStop: () => void;
   onContents: () => void;
 }) {
   const { ambient } = chrome;
+  const { reading, buffering, paused, resume, pause } = narration;
+  const playing = reading && !paused;
   return (
     <div className="s-read-bar" data-testid="reader-bar">
       <button type="button" className="s-btn-ico ghost" data-testid="reader-sidebar-toggle"
@@ -49,12 +50,14 @@ export function ReaderBar({ chrome, where, reading, canRead, onRead, onStop, onC
       <span className="s-spacer" />
       {where && <span className="s-mono" data-testid="reader-where">{where}</span>}
       <div className="s-read-actions">
-        {reading ? (
-          <button type="button" className="s-btn-ghost" data-testid="reader-stop" onClick={onStop}><StopIcon /> Stop</button>
-        ) : (
+        {buffering ? <span role="status"><Chip tone="teal">Preparing audio…</Chip></span> : (
           <button type="button" className="s-btn-ghost" data-testid="reader-read-aloud" disabled={!canRead}
-            onClick={onRead}><PlayIcon /> Read aloud</button>
+            onClick={playing ? () => void pause() : onRead}>
+            {playing ? <PauseIcon /> : <PlayIcon />} {playing ? 'Pause' : paused || resume ? 'Resume' : 'Read aloud'}
+          </button>
         )}
+        {reading && <button type="button" className="s-btn-ghost" data-testid="reader-stop"
+          onClick={() => void pause(true)}><StopIcon /> Stop</button>}
         <button type="button" className="s-btn-ghost" data-testid="reader-contents" onClick={onContents}>Contents</button>
         <MenuButton label="Reader menu" testid="reader-menu" entries={[
           { label: ambient.on ? 'Ambient sound off' : 'Ambient sound on', disabled: !ambient.available, onSelect: ambient.toggle },
@@ -72,13 +75,7 @@ export function ReaderStatus({ chrome, narration }: {
 }) {
   return (
     <>
-      {narration.reading && (
-        <div className="s-read-status" role="status">
-          <span>Reading scene {narration.current + 1} of {narration.total}</span>
-          {narration.buffering && <Chip tone="teal">buffering…</Chip>}
-        </div>
-      )}
-      {!narration.reading && narration.error && (
+      {narration.error && (
         <div className="s-read-status" role="status"><span>{narration.error}</span></div>
       )}
       {chrome.problem && (

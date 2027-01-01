@@ -274,6 +274,9 @@ class KoboldService extends ChangeNotifier
 
   void openChat(String? chat) => _openChat(chat);
 
+  /// Null while capabilities are not yet known or the keeper is disabled.
+  int? get povCacheCapacity => _requests.keeper?.capacity;
+
   Future<KoboldSpeed?> timeTurn(int round) => _timeTurn(round);
 
   Future<void Function()> holdForSpeedTest() => _holdForSpeedTest();

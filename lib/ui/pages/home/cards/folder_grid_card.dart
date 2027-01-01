@@ -82,14 +82,18 @@ class FolderGridCard extends StatelessWidget {
         final isHovering = acceptsDrops && candidateData.isNotEmpty;
         final dropping = isHovering ? libraryDragCount(candidateData.first) : 0;
         return Card(
-          color: isHovering ? AppColors.porchAmberOf(context).withValues(alpha: 0.15) : AppColors.cardOf(context),
+          color: isHovering ? AppColors.porchAmberOf(context).withValues(alpha: 0.15) : (ThemeChrome.enabled(context) ? Colors.transparent : AppColors.cardOf(context)),
           clipBehavior: Clip.antiAlias,
+          elevation: ThemeChrome.isEmbossed(context) ? 1 : null,
+          shadowColor: ThemeChrome.isEmbossed(context) ? AppColors.borderOf(context).withValues(alpha: .30) : null,
+          surfaceTintColor: ThemeChrome.isEmbossed(context) ? Colors.transparent : null,
           shape: RoundedRectangleBorder(
             borderRadius: AppCorners.of(context).circular(16),
             side: BorderSide(color: isHovering ? AppColors.porchAmberOf(context) : AppColors.borderOf(context), width: isHovering ? 2 : 1),
           ),
           child: Stack(
             children: [
+              if (ThemeChrome.enabled(context)) Positioned.fill(child: IgnorePointer(child: Ink(decoration: ThemeChrome.panel(context, base: AppColors.cardOf(context))))),
               Positioned.fill(
                 child: InkWell(
                   onTap: () => onFolderTap(folder),

@@ -57,7 +57,9 @@ ZonosDirected? _optionalDirected(DynamicLibrary library) {
 class ZonosBindings {
   final ZonosDirected? directed;
 
-  ZonosBindings._(DynamicLibrary library)
+  final DynamicLibrary library;
+
+  ZonosBindings._(this.library)
     : directed = _optionalDirected(library),
       startEmbedding = _optionalEmbedding(library),
       playEmbedding = _optionalEmbeddingPlayback(library),

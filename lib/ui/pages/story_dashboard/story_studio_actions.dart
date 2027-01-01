@@ -26,6 +26,7 @@ import 'package:front_porch_ai/services/audiobook_generator_service.dart';
 import 'package:front_porch_ai/services/epub_generator_service.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/story/story.dart';
+import 'package:front_porch_ai/services/story/story_audio.dart';
 import 'package:front_porch_ai/ui/story_studio/story_studio.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/utils.dart';
@@ -182,18 +183,27 @@ class StoryStudioActions {
     final service = Provider.of<AudiobookGeneratorService>(context, listen: false);
     try {
       final audiobook = await service.generateAudiobook(project);
-      if (audiobook == null || !context.mounted) return;
-      final wav = await audiobook.file.readAsBytes();
-      final out = await GuardedPicker.saveFile(
-        context,
-        category: PickerPrefs.catExport,
-        bytes: wav,
-        dialogTitle: 'Save audiobook',
-        fileName: 'audiobook_${project.title.replaceAll(' ', '_')}.wav',
-        type: FileType.custom,
-        allowedExtensions: ['wav'],
-      );
-      if (out != null && context.mounted) _saved('Audiobook saved to $out');
+      if (audiobook == null) {
+        if (context.mounted && service.status != 'Aborted.') ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(service.status)));
+        return;
+      }
+      try {
+        if (!context.mounted) return;
+        final wav = await audiobook.file.readAsBytes();
+        if (!context.mounted) return;
+        final out = await GuardedPicker.saveFile(
+          context,
+          category: PickerPrefs.catExport,
+          bytes: wav,
+          dialogTitle: 'Save audiobook',
+          fileName: 'audiobook_${project.title.replaceAll(' ', '_')}.wav',
+          type: FileType.custom,
+          allowedExtensions: ['wav'],
+        );
+        if (out != null && context.mounted) _saved('Audiobook saved to $out');
+      } finally {
+        await discardStoryAudio(audiobook.file);
+      }
     } catch (e) {
       if (context.mounted) showAiErrorSnackBar(context, e);
     }

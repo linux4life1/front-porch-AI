@@ -20,6 +20,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:front_porch_ai/ui/widgets/widgets.dart' show ChatSlopReview;
+import 'package:front_porch_ai/services/story/story.dart' show SlopCheck;
 
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
@@ -30,6 +32,7 @@ import 'package:front_porch_ai/ui/chat_components/stage/transcript_auto_scroll.d
 import 'package:front_porch_ai/ui/chat_components/stage/transcript_window.dart';
 import 'package:front_porch_ai/ui/chat_components/widgets/generating_image_bubble.dart';
 import 'package:front_porch_ai/ui/chat_components/widgets/message_jump.dart';
+import 'package:front_porch_ai/ui/chat_components/stage/transcript_latest_button.dart';
 
 class ChatMessageList extends StatefulWidget {
   const ChatMessageList({
@@ -47,6 +50,7 @@ class ChatMessageList extends StatefulWidget {
     this.onRequestImagePermission,
     this.aboveBubble,
     this.belowBubble,
+    this.checkProse = false,
     this.isGenerating,
     this.generatingAt,
     this.followStreamingReplies = true,
@@ -71,6 +75,7 @@ class ChatMessageList extends StatefulWidget {
   final Future<bool> Function()? onRequestImagePermission;
   final Widget? Function(ChatMessage message, int index)? aboveBubble;
   final Widget? Function(ChatMessage message, int index)? belowBubble;
+  final bool checkProse;
   final bool? isGenerating;
   final bool Function(int index)? generatingAt;
 
@@ -108,10 +113,12 @@ class _ChatMessageListState extends State<ChatMessageList> {
   bool _loadingOlder = false;
   bool _revealQueued = false;
   int _openPins = 0;
-
   bool _stickToLatest = false;
   bool _selfJump = false;
   bool _repinQueued = false;
+  bool _readerScrollIntent = false;
+  bool _jumpStateQueued = false;
+  final ValueNotifier<bool> _showLatest = ValueNotifier(false);
   final _anchors = TranscriptAnchors();
 
   void _jumpSelf(ScrollController c, double to) {
@@ -129,9 +136,7 @@ class _ChatMessageListState extends State<ChatMessageList> {
   @override
   void initState() {
     super.initState();
-    if (widget.controller == null) {
-      _owned = ScrollController(keepScrollOffset: false);
-    }
+    if (widget.controller == null) _owned = ScrollController(keepScrollOffset: false);
     if (widget.window == null) _ownedWindow = TranscriptWindow();
     _applyWindow();
     _noteGrowth();
@@ -139,6 +144,7 @@ class _ChatMessageListState extends State<ChatMessageList> {
 
   @override
   void dispose() {
+    _showLatest.dispose();
     _owned?.dispose();
     super.dispose();
   }
@@ -163,6 +169,7 @@ class _ChatMessageListState extends State<ChatMessageList> {
       _openSettled = false;
       _openPins = 0;
       _nearTop = false;
+      _readerScrollIntent = false;
     }
     _trackedFull = next;
     _spanTip = tip;
@@ -170,24 +177,14 @@ class _ChatMessageListState extends State<ChatMessageList> {
     _spanSession = widget.sessionId;
   }
 
-  int get _start {
-    final n = widget.messages.length;
-    if (n == 0) return 0;
-    final start = _window.start;
-    return start < 0 ? 0 : (start > n ? n : start);
-  }
+  int get _start => _window.start.clamp(0, widget.messages.length);
 
-  int get _end {
-    final n = widget.messages.length;
-    final start = _start;
-    final end = _window.end;
-    if (end < start) return start;
-    return end > n ? n : end;
-  }
+  int get _end => _window.end.clamp(_start, widget.messages.length);
 
   void _noteGrowth() {
     final start = _start;
     final end = _end;
+    if (_window.hasNewer(widget.messages.length)) _stickToLatest = false;
     final visible = start == 0 && end == widget.messages.length ? widget.messages : widget.messages.sublist(start, end);
     final tip = transcriptTipKey(visible);
     final head = transcriptHeadKey(visible);
@@ -225,7 +222,12 @@ class _ChatMessageListState extends State<ChatMessageList> {
       } else if (pending == null || pending == TranscriptGrowth.other) {
         _selfJump = true;
         try {
-          followTranscriptWhileStreaming(c, followEnabled: widget.followStreamingReplies, generating: widget.replyStreaming, previousMax: _maxAtLastFrame);
+          followTranscriptWhileStreaming(
+            c,
+            followEnabled: widget.followStreamingReplies && !_window.hasNewer(widget.messages.length),
+            generating: widget.replyStreaming,
+            previousMax: _maxAtLastFrame,
+          );
         } finally {
           _selfJump = false;
         }
@@ -237,6 +239,7 @@ class _ChatMessageListState extends State<ChatMessageList> {
       if (c != null && c.hasClients) {
         _maxAtLastFrame = c.position.maxScrollExtent;
       }
+      _syncLatestButton();
     });
   }
 
@@ -267,6 +270,7 @@ class _ChatMessageListState extends State<ChatMessageList> {
     _openSettled = true;
     _nearTop = false;
     _maxAtLastFrame = max;
+    _syncLatestButton();
   }
 
   void _restoreAnchor() {
@@ -280,10 +284,49 @@ class _ChatMessageListState extends State<ChatMessageList> {
     WidgetsBinding.instance.scheduleFrame();
   }
 
-  void _readerTookOver(PointerEvent _) => _stickToLatest = false;
+  void _readerTookOver(PointerEvent _) {
+    _readerScrollIntent = true;
+    _stickToLatest = false;
+  }
+
+  void _syncLatestButton() {
+    if (!mounted) return;
+    final c = _controller;
+    final awayFromTip = c != null && c.hasClients && c.position.hasContentDimensions && c.position.maxScrollExtent - c.offset > 12;
+    _showLatest.value = widget.messages.isNotEmpty && (_window.hasNewer(widget.messages.length) || awayFromTip);
+  }
+
+  void _queueLatestButton() {
+    if (_jumpStateQueued) return;
+    _jumpStateQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _jumpStateQueued = false;
+      _syncLatestButton();
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  void _jumpToLatest() {
+    _anchors.cancel();
+    _readerScrollIntent = false;
+    _stickToLatest = true;
+    _nearTop = false;
+    _window.revealLatest(widget.messages.length);
+    setState(_noteGrowth);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final c = _controller;
+      if (c != null && c.hasClients) _jumpSelf(c, c.position.maxScrollExtent);
+      _openPins = 0;
+      _settleOpenPin();
+      _syncLatestButton();
+    });
+  }
 
   void _onMetrics(ScrollMetricsNotification n) {
-    if (n.depth != 0 || !_stickToLatest || _repinQueued) return;
+    if (n.depth != 0) return;
+    _queueLatestButton();
+    if (!_stickToLatest || _repinQueued) return;
     if (widget.replyStreaming && !widget.followStreamingReplies) {
       _stickToLatest = false;
       return;
@@ -301,6 +344,10 @@ class _ChatMessageListState extends State<ChatMessageList> {
   }
 
   void _onScroll(ScrollNotification notification) {
+    if (notification.depth == 0) _queueLatestButton();
+    if (notification is UserScrollNotification && notification.direction != ScrollDirection.idle && notification.depth == 0 && !_selfJump) {
+      _readerScrollIntent = true;
+    }
     if (notification.depth == 0 &&
         !_selfJump &&
         (notification is ScrollUpdateNotification || (notification is UserScrollNotification && notification.direction != ScrollDirection.idle))) {
@@ -315,7 +362,18 @@ class _ChatMessageListState extends State<ChatMessageList> {
     }
     _nearTop = notification.metrics.pixels <= 64;
     if (notification is! ScrollEndNotification) return;
-    if (!_nearTop || _loadingOlder || _revealQueued) return;
+    if (_selfJump || _revealQueued) return;
+    // Page the mounted span forward without touching the database cache.
+    final atNewerEdge = notification.metrics.extentAfter <= 64;
+    if (atNewerEdge && !_nearTop && _readerScrollIntent && _window.hasNewer(widget.messages.length)) {
+      _readerScrollIntent = false;
+      _revealQueued = true;
+      _window.revealNewer(widget.messages.length);
+      setState(_noteGrowth);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _revealQueued = false);
+      return;
+    }
+    if (!_nearTop || _loadingOlder) return;
     if (_window.start > 0) {
       _revealQueued = true;
       _window.revealOlder(widget.messages.length);
@@ -338,56 +396,65 @@ class _ChatMessageListState extends State<ChatMessageList> {
     final start = _start;
     final visibleCount = _end - start;
     final scrollBehavior = ScrollConfiguration.of(context).copyWith(scrollbars: false);
-    return Listener(
-      onPointerDown: _readerTookOver,
-      onPointerSignal: _readerTookOver,
-      onPointerPanZoomStart: _readerTookOver,
-      child: NotificationListener<ScrollMetricsNotification>(
-        onNotification: (n) {
-          _onMetrics(n);
-          return false;
-        },
-        child: NotificationListener<ScrollNotification>(
-          onNotification: (notification) {
-            _onScroll(notification);
-            return false;
-          },
-          child: ScrollConfiguration(
-            behavior: scrollBehavior,
-            child: Scrollbar(
-              controller: _controller,
-              interactive: true,
-              thumbVisibility: true,
-              trackVisibility: true,
-              thickness: 12,
-              radius: const Radius.circular(6),
-              notificationPredicate: (notification) => notification.depth == 0,
-              child: ListView.builder(
-                key: const ValueKey('transcript-listview'),
-                controller: _controller,
-                reverse: false,
-                primary: false,
-                scrollCacheExtent: const ScrollCacheExtent.pixels(4000),
-                padding: widget.padding,
-                itemCount: visibleCount + (widget.generatingImage ? 1 : 0),
-                itemBuilder: (context, index) {
-                  if (widget.generatingImage && index == visibleCount) {
-                    return const GeneratingImageBubble();
-                  }
-                  final messageIndex = start + index;
-                  final msg = widget.messages[messageIndex];
-                  return _row(msg, messageIndex);
-                },
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Listener(
+          onPointerDown: _readerTookOver,
+          onPointerSignal: _readerTookOver,
+          onPointerPanZoomStart: _readerTookOver,
+          child: NotificationListener<ScrollMetricsNotification>(
+            onNotification: (n) {
+              _onMetrics(n);
+              return false;
+            },
+            child: NotificationListener<ScrollNotification>(
+              onNotification: (notification) {
+                _onScroll(notification);
+                return false;
+              },
+              child: ScrollConfiguration(
+                behavior: scrollBehavior,
+                child: Scrollbar(
+                  controller: _controller,
+                  interactive: true,
+                  thumbVisibility: true,
+                  trackVisibility: true,
+                  thickness: 12,
+                  radius: const Radius.circular(6),
+                  notificationPredicate: (notification) => notification.depth == 0,
+                  child: ListView.builder(
+                    key: const ValueKey('transcript-listview'),
+                    controller: _controller,
+                    reverse: false,
+                    primary: false,
+                    scrollCacheExtent: const ScrollCacheExtent.pixels(4000),
+                    padding: widget.padding,
+                    itemCount: visibleCount + (widget.generatingImage ? 1 : 0),
+                    itemBuilder: (context, index) {
+                      if (widget.generatingImage && index == visibleCount) {
+                        return const GeneratingImageBubble();
+                      }
+                      final messageIndex = start + index;
+                      final msg = widget.messages[messageIndex];
+                      return _row(msg, messageIndex);
+                    },
+                  ),
+                ),
               ),
             ),
           ),
         ),
-      ),
+        Positioned(
+          right: 24,
+          bottom: 12,
+          child: TranscriptLatestButton(visible: _showLatest, onPressed: _jumpToLatest),
+        ),
+      ],
     );
   }
 
   int get _latestReply => widget.moodLook.bubblesOn ? widget.messages.lastIndexWhere((m) => !m.isUser && m.characterId != '__director__') : -1;
-
   Widget _row(ChatMessage msg, int index) {
     final (senderImage, senderColor) = widget.resolveSpeaker(msg);
     final above = widget.aboveBubble?.call(msg, index);
@@ -416,10 +483,12 @@ class _ChatMessageListState extends State<ChatMessageList> {
         ?extra,
       ],
     );
+    final checked = widget.checkProse && index == widget.messages.lastIndexWhere(SlopCheck.isReply);
+    final row = checked ? ChatSlopReview(messages: widget.messages, streaming: widget.replyStreaming, child: bubble) : bubble;
     return JumpFlash(
       key: identityKey ?? ValueKey('bubble-$index-${msg.isUser}'),
       flashed: identical(msg, widget.jumpFlash),
-      child: TranscriptAnchorRow(anchors: _anchors, message: msg, child: bubble),
+      child: TranscriptAnchorRow(anchors: _anchors, message: msg, child: row),
     );
   }
 }

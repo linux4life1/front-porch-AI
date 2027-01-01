@@ -8,16 +8,9 @@
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
 //
-// The Stoop design core — "porch at dusk", matching hub.frontporchai.app.
-// Every Stoop surface styles itself through these tokens and building blocks
-// (palette constants live in AppColors, `stoop*` block): warm brown-black
-// surfaces, amber lamplight, teal secondary, cream text, serif display
-// headings. Amber = primary, teal = tags/links/GROUP, ember = danger/NSFW,
-// dusk blue = ASSISTANT card mode. No purple, ever (hub rule). Light mode is
-// the warm-daylight derivation.
+// Shared Stoop styles follow the active app palette, including over cover art.
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:front_porch_ai/models/card_mode.dart';
 import 'package:front_porch_ai/services/macro_resolver.dart';
@@ -40,75 +33,145 @@ String? stoopTokenLabel(int? tokens) {
   return '${s.endsWith('.0') ? s.substring(0, s.length - 2) : s}k';
 }
 
-Color stoopBg0(BuildContext c) =>
-    AppColors.resolve(c, AppColors.stoopBg0, AppColors.stoopBg0Light);
-Color stoopBg1(BuildContext c) =>
-    AppColors.resolve(c, AppColors.stoopBg1, AppColors.stoopBg1Light);
-Color stoopCard(BuildContext c) =>
-    AppColors.resolve(c, AppColors.stoopCard, AppColors.stoopCardLight);
-Color stoopCard2(BuildContext c) =>
-    AppColors.resolve(c, AppColors.stoopCard2, AppColors.stoopCard2Light);
-Color stoopBorder(BuildContext c) =>
-    AppColors.resolve(c, AppColors.stoopBorder, AppColors.stoopBorderLight);
-Color stoopBorderHi(BuildContext c) =>
-    AppColors.resolve(c, AppColors.stoopBorderHi, AppColors.stoopBorderHiLight);
-
-Color stoopCream(BuildContext c) =>
-    AppColors.resolve(c, AppColors.stoopCream, AppColors.stoopCreamLight);
-Color stoopCream2(BuildContext c) =>
-    AppColors.resolve(c, AppColors.stoopCream2, AppColors.stoopCream2Light);
-Color stoopMute(BuildContext c) =>
-    AppColors.resolve(c, AppColors.stoopMute, AppColors.stoopMuteLight);
-Color stoopFaint(BuildContext c) =>
-    AppColors.resolve(c, AppColors.stoopFaint, AppColors.stoopFaintLight);
-
-Color stoopAmberText(BuildContext c) =>
-    AppColors.resolve(c, AppColors.stoopAmberHi, AppColors.stoopAmberTextLight);
-
-Color stoopEmberText(BuildContext c) => AppColors.resolve(
-  c,
-  AppColors.stoopEmberText,
-  AppColors.stoopEmberTextLight,
+Color stoopBg0(BuildContext c) => AppColors.backgroundOf(c);
+Color stoopBg1(BuildContext c) => AppColors.surfaceOf(c);
+Color stoopCard(BuildContext c) => AppColors.cardOf(c);
+Color stoopCard2(BuildContext c) => AppColors.surfaceContainerOf(c);
+Color stoopBorder(BuildContext c) => AppColors.borderOf(c);
+Color stoopBorderHi(BuildContext c) => Color.alphaBlend(
+  AppColors.textPrimary(c).withValues(alpha: 0.14),
+  stoopBorder(c),
 );
 
-Color stoopTealText(BuildContext c) =>
-    AppColors.resolve(c, AppColors.stoopTealText, AppColors.stoopTealTextLight);
-
-Color stoopDusk(BuildContext c) =>
-    AppColors.resolve(c, AppColors.stoopDusk, AppColors.stoopDuskLight);
+Color stoopCream(BuildContext c) => AppColors.textPrimary(c);
+Color stoopCream2(BuildContext c) => AppColors.textSecondary(c);
+Color stoopMute(BuildContext c) => AppColors.slateMutedOf(c);
+Color stoopFaint(BuildContext c) => AppColors.textTertiary(c);
+Color stoopAmberText(BuildContext c) => AppColors.formAccentOf(c);
+Color stoopEmberText(BuildContext c) => Theme.of(c).colorScheme.error;
+Color stoopTealText(BuildContext c) => AppColors.journalAccentOf(c);
+Color stoopDusk(BuildContext c) => AppColors.frostAccentOf(c);
 
 Color stoopAmberSoft(BuildContext c) =>
-    AppColors.stoopAmber.withValues(alpha: 0.12);
-Color stoopTealSoft(BuildContext c) =>
-    AppColors.stoopTeal.withValues(alpha: 0.12);
+    stoopAmberText(c).withValues(alpha: 0.12);
+Color stoopTealSoft(BuildContext c) => stoopTealText(c).withValues(alpha: 0.12);
 
-const LinearGradient stoopAmberGradient = LinearGradient(
-  begin: Alignment.topCenter,
-  end: Alignment.bottomCenter,
-  colors: [AppColors.stoopAmberHi, AppColors.stoopAmber],
-);
+LinearGradient stoopCardGradient(BuildContext c) {
+  final p = AppPalette.of(c);
+  final mode = Theme.of(c).brightness;
+  return switch (ThemeChrome.of(c)) {
+    AppChrome.oxygen => OxygenChrome.panelGradient(p, mode, base: p.card),
+    AppChrome.aqua => AquaChrome.panelGradient(p, mode, base: p.card),
+    AppChrome.aero => AeroChrome.panelGradient(p, mode, base: p.card),
+    AppChrome.flat => LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [p.surfaceContainer, p.card],
+    ),
+  };
+}
 
-const LinearGradient stoopEmberGradient = LinearGradient(
-  begin: Alignment.topCenter,
-  end: Alignment.bottomCenter,
-  colors: [
-    Color(0xFFF0925A), // theme-keep: Stoop ember button, fixed in every theme
-    AppColors.stoopEmber,
-  ],
-);
+/// Custom controls need the same finish and matching foreground as native
+/// buttons. Oxygen distinguishes a selected segment from a primary action.
+Color stoopActionInk(BuildContext c, {bool segment = false}) {
+  final p = AppPalette.of(c);
+  if (ThemeChrome.isAqua(c)) return AquaChrome.jewelInk(p);
+  if (segment && ThemeChrome.isOxygen(c)) return p.textPrimary;
+  return p.onAccent;
+}
 
-LinearGradient stoopCardGradient(BuildContext c) => LinearGradient(
-  begin: Alignment.topCenter,
-  end: Alignment.bottomCenter,
-  colors: [stoopCard2(c), stoopCard(c)],
-);
+BorderRadius stoopControlRadius(BuildContext c, {double flat = 9}) =>
+    AppCorners.of(c).circular(switch (ThemeChrome.of(c)) {
+      AppChrome.oxygen => 7,
+      AppChrome.aqua => 22,
+      _ => flat,
+    });
+
+BoxDecoration stoopControl(
+  BuildContext c, {
+  bool active = false,
+  bool segment = false,
+  double flatRadius = 9,
+}) {
+  final p = AppPalette.of(c);
+  final mode = Theme.of(c).brightness;
+  final gradient = switch (ThemeChrome.of(c)) {
+    AppChrome.oxygen when !active => OxygenChrome.panelGradient(
+      p,
+      mode,
+      base: p.surfaceContainer,
+    ),
+    AppChrome.oxygen when segment => OxygenChrome.selectionGradient(p, mode),
+    AppChrome.oxygen => OxygenChrome.actionGradient(p, mode),
+    AppChrome.aqua =>
+      active
+          ? AquaChrome.actionGradient(p, mode)
+          : AquaChrome.neutralGradient(p, mode),
+    AppChrome.aero when active => AeroChrome.actionGradient(p, mode),
+    AppChrome.aero => AeroChrome.panelGradient(
+      p,
+      mode,
+      base: p.surfaceContainer,
+    ),
+    AppChrome.flat => null,
+  };
+  final embossed = ThemeChrome.isEmbossed(c);
+  return BoxDecoration(
+    color: gradient == null ? (active ? p.formAccent : p.surface) : null,
+    gradient: gradient,
+    borderRadius: stoopControlRadius(c, flat: flatRadius),
+    border: embossed
+        ? Border.all(color: active && segment ? p.amber : ThemeChrome.edge(c))
+        : active
+        ? null
+        : Border.all(color: stoopBorderHi(c)),
+    boxShadow: embossed
+        ? [
+            BoxShadow(
+              color: ThemeChrome.edge(c).withValues(alpha: .35),
+              blurRadius: 2,
+              offset: const Offset(0, 1),
+            ),
+          ]
+        : null,
+  );
+}
+
+ButtonStyle stoopSecondaryButton(BuildContext c) =>
+    ThemeChrome.neutralButtonStyle(c) ??
+    OutlinedButton.styleFrom(
+      foregroundColor: stoopCream2(c),
+      side: BorderSide(color: stoopBorderHi(c)),
+    );
+
+TabBar stoopTabs(
+  BuildContext c, {
+  TabController? controller,
+  required List<Widget> tabs,
+}) {
+  final embossed = ThemeChrome.isEmbossed(c);
+  return TabBar(
+    controller: controller,
+    labelColor: embossed ? stoopActionInk(c, segment: true) : stoopAmberText(c),
+    unselectedLabelColor: stoopMute(c),
+    indicator: embossed ? stoopControl(c, active: true, segment: true) : null,
+    indicatorSize: embossed ? TabBarIndicatorSize.tab : null,
+    indicatorPadding: embossed
+        ? const EdgeInsets.symmetric(horizontal: 6, vertical: 7)
+        : EdgeInsets.zero,
+    indicatorColor: stoopAmberText(c),
+    dividerColor: stoopBorder(c).withValues(alpha: 0),
+    labelStyle: const TextStyle(fontWeight: FontWeight.w600),
+    tabs: tabs,
+  );
+}
 
 TextStyle stoopDisplay(
   BuildContext c, {
   double size = 20,
   FontWeight weight = FontWeight.w600,
   Color? color,
-}) => GoogleFonts.fraunces(
+}) => Theme.of(c).textTheme.titleLarge!.copyWith(
   fontSize: size,
   fontWeight: weight,
   letterSpacing: -0.3,
@@ -140,6 +203,8 @@ InputDecoration stoopInput(
     borderRadius: BorderRadius.circular(9),
     borderSide: BorderSide(color: color, width: w),
   );
+  final embossed = ThemeChrome.isEmbossed(c);
+  final border = embossed ? ThemeChrome.fieldBorder(c) : line(stoopBorderHi(c));
   return InputDecoration(
     hintText: hint,
     hintStyle: TextStyle(color: stoopFaint(c)),
@@ -147,11 +212,13 @@ InputDecoration stoopInput(
     suffixIcon: suffixIcon,
     counterText: counterText,
     filled: true,
-    fillColor: stoopBg1(c),
+    fillColor: embossed ? stoopCard(c) : stoopBg1(c),
     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-    border: line(stoopBorderHi(c)),
-    enabledBorder: line(stoopBorderHi(c)),
-    focusedBorder: line(AppColors.stoopAmberDeep, 1.4),
+    border: border,
+    enabledBorder: border,
+    focusedBorder: embossed
+        ? ThemeChrome.fieldBorder(c, focused: true)
+        : line(stoopAmberText(c), 1.4),
   );
 }
 
@@ -203,78 +270,25 @@ class StoopBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (label, fg, bg, borderColor, gradient) = switch (kind) {
-      StoopBadgeKind.pick => (
-        '★ PICK',
-        AppColors.stoopAmberInk,
-        null,
-        null,
-        stoopAmberGradient,
-      ),
-      StoopBadgeKind.featured => (
-        '✦ FEATURED',
-        AppColors.stoopAmberInk,
-        null,
-        null,
-        stoopAmberGradient,
-      ),
-      StoopBadgeKind.group => (
-        'GROUP',
-        AppColors.stoopTealText,
-        const Color(0xBF06201B), // theme-keep: badge over cover art
-        AppColors.stoopTeal.withValues(alpha: 0.45),
-        null,
-      ),
-      StoopBadgeKind.world => (
-        'WORLD',
-        AppColors.stoopAmberHi,
-        const Color(0xBF241502), // theme-keep: badge over cover art
-        AppColors.stoopAmber.withValues(alpha: 0.45),
-        null,
-      ),
-      StoopBadgeKind.climate => (
-        'CLIMATE',
-        AppColors.stoopTealText,
-        const Color(0xBF06201B), // theme-keep: badge over cover art
-        AppColors.stoopTeal.withValues(alpha: 0.45),
-        null,
-      ),
-      StoopBadgeKind.lore => (
-        'LORE',
-        AppColors.stoopCream,
-        const Color(0xBF1A1610), // theme-keep: badge over cover art
-        AppColors.stoopBorderHi.withValues(alpha: 0.8),
-        null,
-      ),
-      StoopBadgeKind.nsfw => (
-        'NSFW',
-        AppColors.stoopEmberText,
-        const Color(0xBF2A0F04), // theme-keep: badge over cover art
-        AppColors.stoopEmber.withValues(alpha: 0.5),
-        null,
-      ),
-      StoopBadgeKind.assistant => (
-        'ASSISTANT',
-        AppColors.stoopDusk,
-        const Color(0xBF0A1A26), // theme-keep: badge over cover art
-        AppColors.stoopDusk.withValues(alpha: 0.45),
-        null,
-      ),
-      StoopBadgeKind.scenario => (
-        'SCENARIO',
-        AppColors.stoopCream,
-        const Color(0xBF1A1610), // theme-keep: badge over cover art
-        AppColors.stoopBorderHi.withValues(alpha: 0.8),
-        null,
-      ),
+    final (label, fg) = switch (kind) {
+      StoopBadgeKind.pick => ('★ PICK', AppColors.onAccentOf(context)),
+      StoopBadgeKind.featured => ('✦ FEATURED', AppColors.onAccentOf(context)),
+      StoopBadgeKind.group => ('GROUP', stoopTealText(context)),
+      StoopBadgeKind.world => ('WORLD', stoopAmberText(context)),
+      StoopBadgeKind.climate => ('CLIMATE', stoopTealText(context)),
+      StoopBadgeKind.lore => ('LORE', stoopCream(context)),
+      StoopBadgeKind.nsfw => ('NSFW', stoopEmberText(context)),
+      StoopBadgeKind.assistant => ('ASSISTANT', stoopDusk(context)),
+      StoopBadgeKind.scenario => ('SCENARIO', stoopCream(context)),
     };
+    final filled =
+        kind == StoopBadgeKind.pick || kind == StoopBadgeKind.featured;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration: BoxDecoration(
-        color: bg,
-        gradient: gradient,
+        color: filled ? stoopAmberText(context) : stoopCard(context),
         borderRadius: BorderRadius.circular(999),
-        border: borderColor != null ? Border.all(color: borderColor) : null,
+        border: filled ? null : Border.all(color: fg.withValues(alpha: 0.45)),
       ),
       child: Text(
         label,
@@ -307,26 +321,16 @@ class StoopAmberButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !busy;
+    final ink = stoopActionInk(context);
+    final decoration = stoopControl(context, active: true);
     return Opacity(
       opacity: enabled ? 1 : 0.55,
       child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: stoopAmberGradient,
-          borderRadius: BorderRadius.circular(9),
-          boxShadow: enabled
-              ? [
-                  BoxShadow(
-                    color: AppColors.stoopAmber.withValues(alpha: 0.25),
-                    blurRadius: 18,
-                    offset: const Offset(0, 4),
-                  ),
-                ]
-              : null,
-        ),
+        decoration: decoration,
         child: Material(
           type: MaterialType.transparency,
           child: InkWell(
-            borderRadius: BorderRadius.circular(9),
+            borderRadius: stoopControlRadius(context),
             onTap: enabled ? onPressed : null,
             child: Padding(
               padding: padding,
@@ -335,21 +339,21 @@ class StoopAmberButton extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   if (busy)
-                    const SizedBox(
+                    SizedBox(
                       width: 15,
                       height: 15,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: AppColors.stoopAmberInk,
+                        color: ink,
                       ),
                     )
                   else if (icon != null)
-                    Icon(icon, size: 17, color: AppColors.stoopAmberInk),
+                    Icon(icon, size: 17, color: ink),
                   if (busy || icon != null) const SizedBox(width: 7),
                   Text(
                     label,
-                    style: const TextStyle(
-                      color: AppColors.stoopAmberInk,
+                    style: TextStyle(
+                      color: ink,
                       fontWeight: FontWeight.w700,
                       fontSize: 14,
                     ),
@@ -402,12 +406,11 @@ class _StoopLampState extends State<StoopLamp>
                   height: 18,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: AppColors.stoopAmberHi,
+                    color: AppColors.formAccentOf(context),
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.stoopAmber.withValues(
-                          alpha: 0.25 + 0.3 * v,
-                        ),
+                        color: AppColors.formAccentOf(context)
+                            .withValues(alpha: 0.25 + 0.3 * v),
                         blurRadius: 18,
                         spreadRadius: 5,
                       ),

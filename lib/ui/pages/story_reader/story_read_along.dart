@@ -17,7 +17,12 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'dart:async';
-import 'dart:io';
+
+import 'package:front_porch_ai/services/story/story_audio.dart';
+import 'package:front_porch_ai/services/story/story_output.dart';
+import 'package:front_porch_ai/ui/theme/studio_colors.dart';
+
+import 'book_page.dart';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
@@ -40,136 +45,256 @@ Future<void> showVoiceOffDialog(BuildContext context) {
   );
 }
 
+typedef ReadingSection = ({BookPage page, String text, Map<int, StoryDialogue> directions});
+typedef SpokenWord = ({int act, int scene, int start, int end});
+
 class StoryReadAlong {
   bool isReading = false;
-  int bufferedPageCount = 0;
-
+  bool preparing = false;
+  bool paused = false;
+  bool stopped = false;
   AudioPlayer? _player;
+  StoryOutput? _output;
+  bool _switching = false;
 
-  Future<File?> _generatePageAudio(String pageText, TtsService tts, List<StoryCastMember> cast) {
-    return StoryNarrationService.synthesizeStitchedWav(pageText, cast, tts, isCancelled: () => !isReading);
+  Future<void> togglePause(VoidCallback changed, {bool stopOnly = false}) async {
+    final output = _output;
+    if (output != null) {
+      paused = stopOnly || !paused;
+      stopped = stopOnly;
+      output.pause(paused);
+      changed();
+      return;
+    }
+    final player = _player;
+    if (player == null || _switching) return;
+    _switching = true;
+    try {
+      if (!paused) {
+        await player.pause();
+      } else if (!stopOnly) {
+        await player.resume();
+      }
+      if (!identical(player, _player)) return;
+      paused = stopOnly || !paused;
+      stopped = stopOnly;
+      changed();
+    } finally {
+      _switching = false;
+    }
   }
+
+  int _session = 0;
+  final word = ValueNotifier<SpokenWord?>(null);
+  Completer<void>? _end;
 
   Future<void> run({
     required TtsService tts,
     required List<StoryCastMember> cast,
-    required int flipCount,
-    required int Function() currentPage,
-    required String Function(int flipPage) pageText,
-    required VoidCallback advancePage,
-    required bool Function() isMounted,
-    required void Function(VoidCallback fn) update,
+    required List<ReadingSection> sections,
+    required VoidCallback changed,
+    required void Function(SpokenWord?) bookmark,
+    int? resumeOffset,
+    required void Function(BookPage page, int offset) follow,
   }) async {
-    const bufferDepth = 3; // How many pages ahead to pre-generate
-
-    final Map<int, File?> audioBuffer = {};
-    bufferedPageCount = 0;
-
-    int nextPageToBuffer = currentPage();
-    bool bufferDone = false;
-
-    Future<void> fillBuffer() async {
-      while (isReading && !bufferDone) {
-        if (nextPageToBuffer >= flipCount) {
-          bufferDone = true;
-          break;
+    final id = ++_session;
+    bool active() => id == _session;
+    isReading = true;
+    preparing = true;
+    changed();
+    Object? failure;
+    Future<StoryAudio?> prepare(ReadingSection s, int offset) async {
+      try {
+        final audio = await StoryNarrationService.render(
+          s.text,
+          s.page.type == BookPageType.prose ? cast : const [],
+          tts,
+          isCancelled: () => !active(),
+          from: offset,
+          incremental: true,
+          directions: s.directions,
+        );
+        if (!active() && audio != null) {
+          await discardStoryAudio(audio.file);
+          return null;
         }
-        if (nextPageToBuffer - currentPage() >= bufferDepth) {
-          await Future.delayed(const Duration(milliseconds: 200));
-          continue;
-        }
-        final pageIdx = nextPageToBuffer;
-        nextPageToBuffer++;
-
-        final text = pageText(pageIdx);
-        if (text.trim().isEmpty) {
-          audioBuffer[pageIdx] = null;
-          continue;
-        }
-
-        final file = await _generatePageAudio(text, tts, cast);
-        if (!isReading) break;
-        audioBuffer[pageIdx] = file;
-        if (isMounted()) {
-          update(() {
-            bufferedPageCount = audioBuffer.length - 1; // -1 for the page currently playing
-          });
-        }
+        return audio;
+      } catch (error) {
+        failure = error;
+        return null;
       }
     }
 
-    final bufferFuture = fillBuffer();
-
-    while (!audioBuffer.containsKey(currentPage()) && isReading) {
-      await Future.delayed(const Duration(milliseconds: 100));
-    }
-
-    while (isReading && currentPage() < flipCount) {
-      if (!audioBuffer.containsKey(currentPage())) {
-        while (!audioBuffer.containsKey(currentPage()) && isReading) {
-          await Future.delayed(const Duration(milliseconds: 100));
+    Future<StoryAudio?>? pending;
+    final zonos = tts.usesZonos;
+    StoryOutput? output;
+    try {
+      var i = 0;
+      var offset = resumeOffset ?? (sections.isEmpty ? 0 : sections.first.page.sceneOffset);
+      while (active() && i < sections.length) {
+        final s = sections[i];
+        final audio = await (pending ?? prepare(s, offset));
+        pending = null;
+        if (audio == null) {
+          if (!active()) break;
+          if (failure != null) throw failure!;
+          if (!tts.castSettings.ttsNarrateQuotedOnly) throw StateError('No audio was generated for this passage.');
+          i++;
+          if (i < sections.length) offset = sections[i].page.sceneOffset;
+          continue;
         }
-        continue;
-      }
-
-      final audioFile = audioBuffer[currentPage()];
-      if (audioFile != null && audioFile.existsSync() /* io-ok: read-aloud loop, not build */ ) {
-        final segPlayer = await AudioPlayback.create();
-        if (segPlayer == null) break;
-        _player = segPlayer;
-        final completer = Completer<void>();
-        final sub = segPlayer.onPlayerComplete.listen((_) {
-          if (!completer.isCompleted) completer.complete();
-        });
-        final stopSub = segPlayer.onPlayerStateChanged.listen((state) {
-          if (state == PlayerState.stopped && !completer.isCompleted) {
-            completer.complete();
-          }
-        });
-
         try {
-          await segPlayer.play(DeviceFileSource(audioFile.path));
-          await completer.future;
-        } catch (e) {
-          debugPrint('[ReadAlong] Playback error: $e');
+          if (!active()) break;
+          final start = offset;
+          if (audio.next != null) {
+            offset = audio.next!;
+          } else {
+            i++;
+            if (i < sections.length) offset = sections[i].page.sceneOffset;
+          }
+          if (i < sections.length) pending = prepare(sections[i], offset);
+          if (zonos != tts.usesZonos) throw StateError('Speech settings changed. Restart narration.');
+          if (zonos) output ??= StoryOutput.open(tts.zonosRate);
+          if (output != null) {
+            _output = output;
+            await output.append(audio, active, (cue) {
+              if (!active()) return;
+              if (cue == null) {
+                if (preparing) {
+                  preparing = false;
+                  changed();
+                }
+                word.value = null;
+                if (start == 0 || s.page.type != BookPageType.prose) follow(s.page, start);
+              } else if (s.page.type == BookPageType.prose) {
+                final next = (act: s.page.actIndex!, scene: s.page.sceneIndex!, start: cue.start, end: cue.end);
+                follow(s.page, cue.start);
+                word.value = next;
+                bookmark(next);
+              }
+            });
+            continue;
+          }
+          final player = await AudioPlayback.create();
+          if (player == null) throw StateError(AudioPlayback.missingMessage);
+          if (!active()) {
+            await player.dispose();
+            break;
+          }
+          if (s.page.type != BookPageType.prose || word.value?.act != s.page.actIndex || word.value?.scene != s.page.sceneIndex) {
+            follow(s.page, start);
+          }
+          final done = _end = Completer<void>();
+          final complete = player.onPlayerComplete.listen((_) {
+            if (!done.isCompleted) done.complete();
+          });
+          final position = player.onPositionChanged.listen((time) {
+            if (!active() || s.page.type != BookPageType.prose) return;
+            final cue = audio.at(time.inMilliseconds);
+            if (cue == null) return;
+            final next = (act: s.page.actIndex!, scene: s.page.sceneIndex!, start: cue.start, end: cue.end);
+            if (word.value == next) return;
+            follow(s.page, cue.start);
+            word.value = next;
+            bookmark(next);
+          });
+          try {
+            await player.play(DeviceFileSource(audio.file.path));
+            if (!active()) break;
+            _player = player;
+            preparing = false;
+            changed();
+            await done.future;
+          } finally {
+            if (active()) {
+              _player = null;
+              paused = stopped = false;
+              preparing = true;
+              changed();
+            }
+            await position.cancel();
+            await complete.cancel();
+            if (identical(_end, done)) _end = null;
+            await player.dispose();
+            if (active()) word.value = null;
+          }
         } finally {
-          await sub.cancel();
-          await stopSub.cancel();
-          if (_player == segPlayer) _player = null;
-          await segPlayer.dispose();
+          await discardStoryAudio(audio.file);
         }
       }
-
-      if (!isReading) break;
-
-      audioBuffer.remove(currentPage());
-      if (isMounted()) {
-        update(() {
-          bufferedPageCount = audioBuffer.length;
-        });
+      await output?.drain(active);
+      if (active()) bookmark(null);
+    } finally {
+      if (active()) {
+        stop();
+        changed();
       }
-
-      if (currentPage() < flipCount - 1) {
-        advancePage();
-        await Future.delayed(const Duration(milliseconds: 800));
-      } else {
-        break; // End of story
-      }
+      output?.close();
+      final unused = await pending;
+      if (unused != null) await discardStoryAudio(unused.file);
     }
-
-    bufferDone = true;
-    await bufferFuture; // Clean up the buffer filler
-
-    _player?.stop();
-    if (isMounted()) update(() => isReading = false);
   }
 
   void stop() {
+    _session++;
+    _output?.pause(true);
+    _output = null;
     isReading = false;
-    _player?.stop();
+    preparing = paused = stopped = false;
+    _player = null;
+    word.value = null;
+    if (_end?.isCompleted == false) _end!.complete();
+    _end = null;
   }
 
   void dispose() {
-    _player?.dispose();
+    stop();
+    word.dispose();
+  }
+}
+
+class StorySpeechScope extends InheritedNotifier<ValueNotifier<SpokenWord?>> {
+  const StorySpeechScope({super.key, required super.notifier, required super.child});
+}
+
+class NarratedText extends StatelessWidget {
+  const NarratedText(this.text, {super.key, required this.act, required this.scene, required this.offset, required this.style, this.selectable = false});
+  final String text;
+  final int act, scene, offset;
+  final TextStyle style;
+  final bool selectable;
+
+  @override
+  Widget build(BuildContext context) {
+    final word = context.dependOnInheritedWidgetOfExactType<StorySpeechScope>()?.notifier?.value;
+    if (word == null || word.act != act || word.scene != scene || word.start >= offset + text.length || word.end <= offset) {
+      return selectable ? SelectableText(text, style: style) : Text(text, style: style);
+    }
+    final start = (word.start - offset).clamp(0, text.length);
+    final end = (word.end - offset).clamp(start, text.length);
+    final span = TextSpan(
+      style: style,
+      children: [
+        TextSpan(text: text.substring(0, start)),
+        TextSpan(
+          text: text.substring(start, end),
+          style: TextStyle(color: StudioColors.amberInkOf(context), backgroundColor: StudioColors.amberOf(context)),
+        ),
+        TextSpan(text: text.substring(end)),
+      ],
+    );
+    if (selectable) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!context.mounted) return;
+        final box = context.findRenderObject();
+        if (box is! RenderBox || !box.attached) return;
+        final y = box.localToGlobal(Offset.zero).dy;
+        if (y < 0 || y + box.size.height > MediaQuery.sizeOf(context).height - 80) {
+          Scrollable.ensureVisible(context, alignment: .2, duration: const Duration(milliseconds: 180));
+        }
+      });
+      return SelectableText.rich(span);
+    }
+    return Text.rich(span);
   }
 }

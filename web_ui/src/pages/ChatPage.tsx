@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
 import { CastBar } from '../components/CastBar';
 import { DirectorStrip, ExitUndoBar } from '../components/DirectorStrip';
@@ -46,6 +46,7 @@ import { ChatSessionId } from './chat/ChatSessionId';
 
 export function ChatPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { isDesktop, isPhone } = useLayout();
   const followStreamingReplies = useFollowStreamingReplies();
   const evaluationView = useEvaluationView();
@@ -85,6 +86,18 @@ export function ChatPage() {
     senderLabelShown,
     transcriptVersion: `${state?.messages?.length ?? 0}|${lastTranscriptMsg?.text?.length ?? 0}`,
   });
+  const consumedArchiveJump = useRef<string | null>(null);
+  const revealArchiveIndex = find.revealIndex;
+  const archiveJump = (location.state as { archiveJump?: { sessionId: string; index: number } } | null)?.archiveJump;
+  useEffect(() => {
+    if (!archiveJump || consumedArchiveJump.current === location.key ||
+        !state || state.sessionId !== archiveJump.sessionId || opening || switching ||
+        state.isLoadingSession || state.isBackfillingHistory || state.hasOlderHistory) return;
+    consumedArchiveJump.current = location.key;
+    if (state.messages.some((m) => m.index === archiveJump.index)) {
+      revealArchiveIndex(archiveJump.index);
+    }
+  }, [archiveJump, state, opening, switching, location.key, revealArchiveIndex]);
   const [draft, setDraft] = useState('');
   const composerHasUserLine = useMemo(
     () => (state?.messages ?? []).some((m) => m.isUser),
@@ -487,6 +500,10 @@ export function ChatPage() {
             <ChatMessageList
               sessionId={state.sessionId}
               messages={state.messages}
+              checkProse={state.chatSlopCheck}
+              speakerId={state.activeSpeakerId ?? state.character?.id}
+              speakerName={state.cast?.find(c => c.id === state.activeSpeakerId)?.name ?? state.character?.name}
+              onPhraseApplied={() => void refresh()}
               castById={castById}
               multiCast={multiCast}
               isDesktop
@@ -594,7 +611,7 @@ export function ChatPage() {
           onPersona={() => setShowPersona(true)}
           folderItems={[
             {
-              label: 'Conversations ▾',
+              label: 'Manage Chats',
               className: 'conversations-btn',
               onClick: openSessions,
             },
@@ -662,18 +679,19 @@ export function ChatPage() {
           onNew={() =>
             newChat().catch((e) => reportActionFailure('start a new chat', e))
           }
-          onDelete={async (id) => {
-            try {
-              await api.post('/api/chat/session', {
-                action: 'delete',
-                sessionId: id,
-                startReplacement: id === state.sessionId,
-              });
-            } catch (e) {
-              setShowSessions(false);
-              reportActionFailure('delete that conversation', e);
-              return;
-            }
+          onDelete={async (ids) => {
+            const deletingCurrent = state.sessionId !== null && ids.includes(state.sessionId);
+            await api.post('/api/chat/session', {
+              action: 'delete-many',
+              sessionIds: ids,
+              startReplacement: true,
+            });
+            await openSessions();
+            await refresh();
+            if (deletingCurrent) setShowSessions(false);
+          }}
+          onRename={async (id, name, description) => {
+            await api.post('/api/chat/session', { action: 'rename', sessionId: id, name, description });
             await openSessions();
             await refresh();
           }}

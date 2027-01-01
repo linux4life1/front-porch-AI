@@ -211,6 +211,7 @@ class ChatSurface extends StatelessWidget {
                 window: window,
                 onNeedOlderHistory: chatService.hasOlderHistory ? () => chatService.loadOlderHistory() : null,
                 replyStreaming: chatService.isGenerating,
+                checkProse: storageService.realismSettings.chatSlopCheck,
                 followStreamingReplies: storageService.uiSettings.followStreamingReplies,
                 resolveSpeaker: (msg) => resolveSpeaker(chatService, msg),
                 characterFor: (msg) => isGroup && !msg.isUser ? resolveGroupSpeakerForMessage(chatService.groupCharacters, msg) : character,

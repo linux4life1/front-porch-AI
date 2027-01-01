@@ -73,7 +73,7 @@ class GroupDirector {
 
   bool get autoPlayActive => _session.groupManager?.autoPlayActive ?? false;
 
-  CharacterCard? get nextCharacter => _d.services.send().speakers.upcomingGroupSpeaker;
+  CharacterCard? get nextCharacter => _d.services.send().speakers.nextScheduledSpeaker;
 
   void setObserverMode(bool value) {
     observerMode = value;
@@ -127,7 +127,7 @@ class GroupDirector {
 
     _door.autoChat.turnRunning = true;
     try {
-      await _s.turn().generate(GenerationMode.normal);
+      await _s.turn().generate(GenerationMode.normal, scheduledGroupTurn: true);
     } finally {
       _door.autoChat.turnRunning = false;
     }

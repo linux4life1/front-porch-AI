@@ -114,7 +114,8 @@ class ChatPageAppBar extends StatelessWidget implements PreferredSizeWidget {
         : '${cast.length} characters';
 
     return AppBar(
-      backgroundColor: AppColors.surfaceOf(context),
+      backgroundColor: ThemeChrome.enabled(context) ? Colors.transparent : AppColors.surfaceOf(context),
+      flexibleSpace: ThemeChrome.enabled(context) ? ThemeChrome.header(context, AppColors.surfaceOf(context)) : null,
       elevation: 0,
       leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.of(context).pop()),
       title: Row(

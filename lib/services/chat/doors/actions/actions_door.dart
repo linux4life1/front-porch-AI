@@ -67,6 +67,7 @@ class ActionsDoor extends ChangeNotifier {
       final recentMessages = _session.messages.length > 6 ? _session.messages.sublist(_session.messages.length - 6) : _session.messages;
 
       final contextText = recentMessages
+          .where((m) => !m.isPrivateCutaway)
           .map((m) {
             return '${m.sender}: ${m.text}';
           })

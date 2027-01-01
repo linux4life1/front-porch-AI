@@ -42,7 +42,7 @@ class MessageEditor {
   Future<void> _saveChat({bool replaceAll = false}) => _d.saveChat(replaceAll: replaceAll);
   void notifyListeners() => _d.notify();
 
-  void edit(int index, String newText) async {
+  Future<void> edit(int index, String newText) async {
     if (index >= 0 && index < _session.messages.length) {
       final msg = _session.messages[index];
       if (msg.isScenarioProse && msg.text != newText) {
@@ -79,29 +79,79 @@ class MessageEditor {
     notifyListeners();
   }
 
-  Future<void> deleteSession(String sessionId, {bool startReplacement = true}) async {
-    await _s.db().deleteMessagesForSession(sessionId);
-    await _s.db().deleteSessionById(sessionId);
+  bool _deletingSessions = false;
 
-    if (sessionId == _session.currentSessionId) {
-      final remaining = await _d.sessions().loader.getSessions();
-      if (remaining.isNotEmpty) {
-        if (startReplacement) {
-          await _d.sessions().loader.loadSession(remaining.first['id']);
-        } else {
-          _session.messages.clear();
-          _session.currentSessionId = null;
+  Future<void> deleteSession(
+    String sessionId, {
+    bool startReplacement = true,
+  }) => deleteSessions([sessionId], startReplacement: startReplacement);
+
+  /// Delete exactly the requested conversations before selecting a survivor.
+  /// Detach the deleted active session before calling loadSession/startNewChat:
+  /// those entry points save the previous transcript, which otherwise resurrects it.
+  Future<void> deleteSessions(
+    Iterable<String> sessionIds, {
+    bool startReplacement = true,
+  }) async {
+    final ids = sessionIds.where((id) => id.isNotEmpty).toSet();
+    if (ids.isEmpty) return;
+    final store = _d.sessions();
+    if (_deletingSessions) {
+      throw StateError('Chat deletion is already in progress.');
+    }
+    if (store.isLoadingSession || store.chatSwitches > 0) {
+      throw StateError(
+        'Wait for the chat to finish opening before deleting it.',
+      );
+    }
+    final deletingActive = ids.contains(_session.currentSessionId);
+    // A stalled model stream need not ever finish. Reject the entire batch
+    // promptly rather than await cancellation while a selected chat is live.
+    // The user can Stop or let the turn settle, then confirm the same selection.
+    if (deletingActive && _isTurnBusy) {
+      throw StateError('Wait for the current turn to finish before deleting this chat.');
+    }
+    _deletingSessions = true;
+    store.chatSwitches++;
+    store.deletingSessionIds.addAll(ids);
+    try {
+      // A pending save must not write back into a conversation after deletion.
+      if (deletingActive) {
+        _d.cast.stopIdleForDeletedChat();
+        await _d.cast.invalidateGreetingEval();
+        if (_isTurnBusy) {
+          throw StateError('Wait for the current turn to finish before deleting this chat.');
         }
-      } else {
-        debugPrint('[Chat] 🟡 deleteSession: no sessions left, clearing messages');
-        _session.messages.clear();
+        _d.engine().progress.generationEpoch++;
+        _d.engine().bumpMemoryEpoch();
+      }
+      await store.saveChain;
+      await _s.db().transaction(() async {
+        for (final id in ids) {
+          await _s.db().deleteSessionById(id);
+        }
+      });
+
+      if (ids.contains(_session.currentSessionId)) {
         _session.currentSessionId = null;
+        _session.messages.clear();
+        _history.reset();
+        store.today.clearTodayPointer();
         if (startReplacement) {
-          await _d.sessions().loader.startNewChat();
+          final remaining = await store.loader.getSessions();
+          if (remaining.isEmpty) {
+            await store.loader.startNewChat();
+          } else {
+            await store.loader.loadSession(remaining.first['id'] as String);
+          }
         }
       }
+    } finally {
+      store.deletingSessionIds.removeAll(ids);
+      store.chatSwitches--;
+      _deletingSessions = false;
+      notifyListeners();
     }
-    notifyListeners();
   }
 
   Future<void> deleteMessage(int index) async {
@@ -128,27 +178,35 @@ class MessageEditor {
 
       _s.graph().timeline.invalidateFrom(dbPos);
 
-      if (!duringTurn) _restoreRealismAfterDelete(deleted, wasTail: wasTail);
+      if (!deleted.isPrivateCutaway) {
+        if (!duringTurn) _restoreRealismAfterDelete(deleted, wasTail: wasTail);
 
-      if (_activeGroup != null &&
-          !deleted.isUser &&
-          deleted.sender != 'System' &&
-          deleted.activeMetadata?['realism_state'] is Map &&
-          deletedSid != null &&
-          (_session.messages.isEmpty || _resolveGroupSpeakerForMessage(_session.messages.last) != deletedSpeaker)) {
-        _rewindDeletedGroupSpeaker(deletedSid, useUserBaseline: wasTail);
-      }
-
-      _s.graph().needsRewinds.revertForDeletedMessage(deleted, needsBeforeDelete, groupSid: deletedSid, presentBeforeDelete: presentBeforeDelete);
-
-      if (!deleted.isUser && deleted.sender != 'System') {
-        _d.engine().stops.rewindPocketsForDeletedMessage(deleted, wasTail: wasTail);
-        if (wasTail && !duringTurn) {
-          await _s.objectives().revertTurn(deleted);
+        if (_activeGroup != null &&
+            !deleted.isUser &&
+            deleted.sender != 'System' &&
+            deleted.activeMetadata?['realism_state'] is Map &&
+            deletedSid != null &&
+            (_session.messages.isEmpty || _resolveGroupSpeakerForMessage(_session.messages.last) != deletedSpeaker)) {
+          _rewindDeletedGroupSpeaker(deletedSid, useUserBaseline: wasTail);
         }
-        if (!duringTurn) {
-          _s.graph().clockWriter.applyClockAfterDelete(deleted, wasTail: wasTail);
-          if (wasTail) _s.graph().afterglow.restoreBeforeBeat(deleted);
+
+        _s.graph().needsRewinds.revertForDeletedMessage(
+          deleted,
+          needsBeforeDelete,
+          following: _session.messages.skip(index),
+          groupSid: deletedSid,
+          presentBeforeDelete: presentBeforeDelete,
+        );
+
+        if (!deleted.isUser && deleted.sender != 'System') {
+          _d.engine().stops.rewindPocketsForDeletedMessage(deleted, wasTail: wasTail);
+          if (wasTail && !duringTurn) {
+            await _s.objectives().revertTurn(deleted);
+          }
+          if (!duringTurn) {
+            _s.graph().clockWriter.applyClockAfterDelete(deleted, wasTail: wasTail);
+            if (wasTail) _s.graph().afterglow.restoreBeforeBeat(deleted);
+          }
         }
       }
 

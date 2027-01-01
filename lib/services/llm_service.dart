@@ -88,6 +88,10 @@ class GenerationParams {
 
   final String? kvChat;
 
+  /// Cache identity only; never changes the content of a speaker's prompt.
+  final String? kvActor;
+  final int kvActorCount;
+
   final void Function(List<Object?> tokens)? onLogprobs;
 
   const GenerationParams({
@@ -124,6 +128,8 @@ class GenerationParams {
     this.backendIdentity = '',
     this.chatMessages,
     this.kvChat,
+    this.kvActor,
+    this.kvActorCount = 1,
     this.onLogprobs,
   });
 

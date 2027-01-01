@@ -127,15 +127,14 @@ class _StoopPolicyGateState extends State<StoopPolicyGate> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Share anonymous analytics',
+                          'Stoop device analytics',
                           style: TextStyle(color: stoopCream2(context), fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Coarse device info — platform, app version, GPU tier — '
-                          'to help guide development. Never your chats or '
-                          'characters. Optional, and changeable anytime in your '
-                          'account.',
+                          'Account-linked install ID, device/app and GPU details to guide '
+                          'development. No chats or characters. On by default; '
+                          'change anytime in Account.',
                           style: TextStyle(color: stoopMute(context), fontSize: 12.5, height: 1.4),
                         ),
                       ],
@@ -143,7 +142,7 @@ class _StoopPolicyGateState extends State<StoopPolicyGate> {
                   ),
                   const SizedBox(width: 12),
                   Switch(
-                    activeThumbColor: AppColors.stoopAmber,
+                    activeThumbColor: AppColors.formAccentOf(context),
                     value: context.select<AuthState, bool>((a) => a.analyticsEnabled),
                     onChanged: _busy ? null : (v) => context.read<AuthState>().setAnalyticsEnabled(v),
                   ),
@@ -159,8 +158,8 @@ class _StoopPolicyGateState extends State<StoopPolicyGate> {
                     children: [
                       Checkbox(
                         value: _agreed,
-                        activeColor: AppColors.stoopAmber,
-                        checkColor: AppColors.stoopAmberInk,
+                        activeColor: AppColors.formAccentOf(context),
+                        checkColor: AppColors.onAccentOf(context),
                         onChanged: _busy ? null : (v) => setState(() => _agreed = v ?? false),
                       ),
                       Expanded(

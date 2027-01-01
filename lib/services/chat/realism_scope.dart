@@ -50,9 +50,9 @@ class RealismScope {
   final ChatSessionState session;
   final List<ChatMessage>? Function()? turnTranscript;
 
-  // Use only for speaker-facing judgments. Stamps and memory citations
-  // still refer to the original positions in the shared transcript.
-  List<ChatMessage> get speakerMessages => turnTranscript?.call() ?? session.messages;
+  // Each post-reply judge receives the new prose separately. Its context
+  // must come from the same witness view as the speaker's prompt.
+  List<ChatMessage> get replyMessages => turnTranscript?.call() ?? session.messages;
 
   final bool Function() observerMode;
 

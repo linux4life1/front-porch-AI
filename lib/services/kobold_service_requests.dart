@@ -107,7 +107,9 @@ extension KoboldServiceRequests on KoboldService {
   Stream<String> _generateStream(GenerationParams params) async* {
     final speedTest = _requests.speedTest;
     var ticket = speedTest == null ? _requests.queue.enter() : null;
-    final reply = params.kvChat != null;
+    // Stop owns a waiting foreground turn even when it intentionally
+    // bypasses the saved chat slot (a private group scene).
+    final reply = params.stillWant != null || params.kvChat != null;
     final chat = reply && params.images?.isNotEmpty != true ? params.kvChat : null;
     bool wanted() => (params.stillWant?.call() ?? true) && !(params.cancel?.isCancelled ?? false);
     final waiting = reply ? _Waiting(params.stillWant) : null;
@@ -137,7 +139,7 @@ extension KoboldServiceRequests on KoboldService {
       if (chat == null) {
         _keeper.helperStart();
       } else {
-        await _keeper.chatStart(chat);
+        await _keeper.chatStart(chat, actor: params.kvActor, actorCount: params.kvActorCount);
       }
       if (!wanted()) return;
       aborts = _requests.aborts;
@@ -167,7 +169,7 @@ extension KoboldServiceRequests on KoboldService {
       if (!touched || chat == null) {
         done();
       } else {
-        unawaited(_keeper.chatEnd(chat, ok: sent && !broken).catchError((Object e) => debugPrint('[Kobold] saving the chat failed: $e')).whenComplete(done));
+        unawaited(_keeper.chatEnd(chat, actor: params.kvActor, ok: sent && !broken).catchError((Object e) => debugPrint('[Kobold] saving the chat failed: $e')).whenComplete(done));
       }
     }
   }

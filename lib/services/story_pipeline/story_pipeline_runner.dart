@@ -22,6 +22,7 @@ import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/story/story.dart';
 import 'package:front_porch_ai/services/story_pipeline/story_pipeline.dart';
+import 'package:front_porch_ai/services/story_stage_params.dart';
 
 class StoryPipelineRunner {
   StoryPipelineRunner(this._ctx) {
@@ -113,13 +114,54 @@ class StoryPipelineRunner {
   );
 
   Future<void> rewriteBeat(StoryProject project, int actIndex, int sceneIndex, int beatIndex, {String directive = ''}) => guard(() async {
-    project.prose.remove(StoryProjectShape.beatKey(actIndex, sceneIndex, beatIndex));
-    if (_studio(project)) {
-      await studioProse.writeBeat(project, actIndex, sceneIndex, beatIndex, directive: directive);
-    } else {
-      await quickProse.draftAndEdit(project, actIndex, sceneIndex, beatIndex);
+    final key = StoryProjectShape.beatKey(actIndex, sceneIndex, beatIndex);
+    final original = project.prose[key];
+    try {
+      if (_studio(project)) {
+        await studioProse.writeBeat(project, actIndex, sceneIndex, beatIndex, directive: directive);
+      } else {
+        await quickProse.draftAndEdit(project, actIndex, sceneIndex, beatIndex, directive: directive);
+      }
+    } catch (_) {
+      if (original != null) {
+        project.prose[key] = original;
+        _ctx.notify();
+      }
+      rethrow;
     }
   });
+
+  /// Use the existing editor lane for an explicit preview only. A user
+  /// must still approve it in the normal hand-edit dialog before saving.
+  Future<String?> suggestNarration(StoryProject project, int act, int scene, int beat, String source, String note) async {
+    if (_ctx.isRunning) throw StoryStageException('Wait for the current writing task to finish.');
+    final original = project.prose[StoryProjectShape.beatKey(act, scene, beat)];
+    if (!project.slopCheck || source.isEmpty || source != (original?.final_ ?? original?.draft)) {
+      throw StoryStageException('The passage changed. Open Slop Check again.');
+    }
+    final check = SlopCheck.forBeat(project, act, scene, beat);
+    if (note.trim().isEmpty || check.scan(source).isEmpty) return null;
+    String? preview;
+    await guard(() async {
+      _ctx.setStatus('Slop Check', 'Suggesting narration edits…');
+      final call = await llm.invoke(
+        StudioProsePrompts.suggestNarration(source, note),
+        project: project,
+        role: StoryRole.review,
+        stage: StoryStageParams.editing,
+        label: 'Slop Check · beat ${beat + 1}',
+        maxLength: 1024,
+        tool: StoryTools.edits,
+      );
+      preview = check.preview(source, StoryEdits.parse(call.text));
+      call.entry
+        ..verdict = preview == null ? 'FAIL' : 'PASS'
+        ..note = preview == null ? 'No usable narration edits.' : 'Prepared an unsaved preview.';
+      await llm.log(project, call.entry);
+      _ctx.setStatus('Slop Check', preview == null ? 'No usable narration edits.' : 'Preview ready.');
+    });
+    return preview;
+  }
 
   Future<void> autoWriteScene(StoryProject project, int actIndex, int sceneIndex) =>
       guard(() => _studio(project) ? studioProse.writeScene(project, actIndex, sceneIndex) : quickProse.autoWriteScene(project, actIndex, sceneIndex));

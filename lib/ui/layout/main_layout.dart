@@ -22,7 +22,7 @@ import 'package:front_porch_ai/app_version.dart';
 import 'package:front_porch_ai/services/image/image.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/dialogs/dialogs.dart';
-import 'package:front_porch_ai/ui/theme/app_colors.dart';
+import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/gen_presets/gen_presets.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/ui/pages/pages.dart';
@@ -97,7 +97,7 @@ class _MainLayoutState extends State<MainLayout> {
     final appState = Provider.of<AppState>(context);
 
     return Scaffold(
-      body: Row(
+      body: ThemeChrome.sky(context, Row(
         children: [
           if (!appState.sidebarHidden) const Sidebar(),
           Expanded(
@@ -110,7 +110,7 @@ class _MainLayoutState extends State<MainLayout> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 }

@@ -44,9 +44,10 @@ class IdleAutonomy {
     final send = _d.send();
     final sessions = send.deps.doors.sessions();
     final session = _d.session;
-    final speaker = session.activeGroup == null
-        ? session.activeCharacter
-        : send.speakers.upcomingGroupSpeaker;
+    final speaker = session.activeGroup == null ? session.activeCharacter : send.speakers.upcomingGroupSpeaker;
+    if (session.activeGroup != null && _d.storage.memorySettings.groupPresenceContextEnabled && !send.idle.canStageGroupTurn(speaker)) {
+      return false;
+    }
     if (speaker != null) return sessions.scenarioFor(speaker) == null;
     // Random turn order may have no preview until the speaker is picked.
     return session.activeGroup != null &&

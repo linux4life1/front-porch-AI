@@ -16,8 +16,9 @@ import { moodAtmosphereOf, type MoodLook, type MoodPaints } from '../theme/moodA
   transcriptHeadKey,
   transcriptTipKey,
 } from '../pages/chat/transcriptAutoScroll';
-import { applyTranscriptSpan, revealOlderSpan, revealAroundSpan, type TranscriptSpan } from '../pages/chat/transcriptWindow';
+import { applyTranscriptSpan, revealOlderSpan, revealAroundSpan, revealNewerSpan, revealLatestSpan, shouldShowJumpToLatest, type TranscriptSpan } from '../pages/chat/transcriptWindow';
 import { useFindSurface, markRanges } from './chatSearch';
+import { ChatSlopReview, replyCheckInput, type CheckInput } from './SlopReview';
 import { MessageContent } from './MessageContent';
 import { ChipsRow } from './ChipsRow';
 import { MessageActions, BubbleActions, ReplyActions } from './MessageActions';
@@ -114,6 +115,7 @@ function genStatusLabel(s: GenStatus): GenStatusView {
 }
 
 type TranscriptProps = {
+  review?: { reply: Message; input: CheckInput; onApplied?: () => void };
   messages: Message[];
   castById: Map<string, CastMember>;
   multiCast: boolean;
@@ -159,6 +161,7 @@ type TranscriptProps = {
 };
 
 const TranscriptRows = memo(function TranscriptRows({
+  review,
   messages,
   castById,
   multiCast,
@@ -303,7 +306,9 @@ const TranscriptRows = memo(function TranscriptRows({
                     />
                   )}
                   {m.text ? (
-                    <MessageContent text={m.text} plainProse={m.botProse || m.scenarioProse} find={find} msgIndex={m.index} />
+                    review?.reply === m
+                  ? <ChatSlopReview key={m.speechRef ?? m.index} {...review} plainProse={m.botProse || m.scenarioProse} find={find} />
+                  : <MessageContent text={m.text} plainProse={m.botProse || m.scenarioProse} find={find} msgIndex={m.index} />
                   ) : !m.isUser && m.thinkingContent && !(busy && m.index === lastIndex) ? (
                     <span className="muted small">
                       💭 Only thoughts this turn — Continue or Regenerate for a
@@ -375,7 +380,9 @@ const TranscriptRows = memo(function TranscriptRows({
                 />
               )}
               {m.text ? (
-                <MessageContent text={m.text} plainProse={m.botProse || m.scenarioProse} find={find} msgIndex={m.index} />
+                review?.reply === m
+                  ? <ChatSlopReview key={m.speechRef ?? m.index} {...review} plainProse={m.botProse || m.scenarioProse} find={find} />
+                  : <MessageContent text={m.text} plainProse={m.botProse || m.scenarioProse} find={find} msgIndex={m.index} />
               ) : !m.isUser && m.thinkingContent && !(busy && m.index === lastIndex) ? (
                 <span className="muted small">
                   💭 Only thoughts this turn — Continue or Regenerate for a
@@ -441,9 +448,15 @@ export function ChatMessageList({
   onScroll,
   followStreamingReplies = true,
   revealTarget,
+  checkProse, speakerId, speakerName,
+  onPhraseApplied,
   ...transcript
 }: TranscriptProps & {
   sessionId?: string | null;
+  checkProse?: boolean;
+  speakerId?: string | null;
+  speakerName?: string;
+  onPhraseApplied?: () => void;
   streaming: string;
   streamingScenarioProse?: boolean;
   genStatus: GenStatus | null;
@@ -471,7 +484,10 @@ export function ChatMessageList({
   const nearTop = useRef(false);
   const wasNearTop = useRef(false);
   const settled = useRef(false);
-  const [, bump] = useState(0);
+  const readerIntent = useRef(false);
+  const latestRequested = useRef(false);
+  const [showLatest, setShowLatest] = useState(false);
+  const [spanRevision, bump] = useState(0);
   const full = transcript.messages;
   const fullTip = transcriptTipKey(full);
   const fullHead = transcriptHeadKey(full);
@@ -495,6 +511,9 @@ export function ChatMessageList({
   });
   if (revealTarget && full.length > 0 && !opened && revealedTick.current !== revealTarget.tick) {
     revealedTick.current = revealTarget.tick;
+    stickToLatest.current = false;
+    readerIntent.current = false;
+    latestRequested.current = false;
     revealAroundSpan(
       spanRef.current,
       Math.min(revealTarget.index, full.length - 1),
@@ -510,12 +529,19 @@ export function ChatMessageList({
       );
     el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, [revealTarget, scrollRef]);
-  if (opened) settled.current = false;
+  if (opened) {
+    settled.current = false;
+    readerIntent.current = false;
+    latestRequested.current = false;
+    nearTop.current = false;
+    wasNearTop.current = false;
+  }
   trackedFull.current = full.length;
   spanTip.current = fullTip;
   spanHead.current = fullHead;
   spanSession.current = sessionId ?? null;
   const { start: spanStart, end: spanEnd } = spanRef.current;
+  if (spanEnd < full.length) stickToLatest.current = false;
   const visible = useMemo(() => full.slice(spanStart, spanEnd), [full, spanStart, spanEnd]);
   const pinSelf = useCallback((el: HTMLDivElement) => {
     selfScroll.current = true;
@@ -525,6 +551,19 @@ export function ChatMessageList({
       selfScroll.current = false;
     }
   }, []);
+  const syncLatestButton = useCallback(() => {
+    const el = scrollRef.current;
+    const extentAfter = el ? Math.max(0, el.scrollHeight - el.clientHeight - el.scrollTop) : 0;
+    setShowLatest(shouldShowJumpToLatest(spanRef.current, trackedFull.current, extentAfter));
+  }, [scrollRef]);
+  const jumpToLatest = () => {
+    readerIntent.current = false;
+    latestRequested.current = true;
+    nearTop.current = false;
+    wasNearTop.current = false;
+    revealLatestSpan(spanRef.current, trackedFull.current);
+    bump(n => n + 1);
+  };
   const repinIfStuck = useCallback(() => {
     const el = scrollRef.current;
     if (!el || !stickToLatest.current) return;
@@ -549,7 +588,11 @@ export function ChatMessageList({
       prevHead: prevHead.current,
       nextHead,
     });
-    if (kind === 'open' && el) {
+    if (latestRequested.current && el) {
+      latestRequested.current = false;
+      stickToLatest.current = true;
+      pinSelf(el);
+    } else if (kind === 'open' && el) {
       stickToLatest.current = true;
       pinSelf(el);
       pinnedOpen.current = sessionId ?? null;
@@ -565,7 +608,7 @@ export function ChatMessageList({
       selfScroll.current = true;
       try {
         followTranscriptWhileStreaming(el, {
-          followEnabled: followStreamingReplies,
+          followEnabled: followStreamingReplies && spanRef.current.end >= trackedFull.current,
           generating: !!streaming,
           previousHeight: prevHeight.current,
         });
@@ -578,27 +621,31 @@ export function ChatMessageList({
     prevHead.current = nextHead;
     prevHeight.current = el?.scrollHeight ?? 0;
     settled.current = true;
-  }, [sessionId, visible, scrollRef, streaming, followStreamingReplies, pinSelf]);
+    syncLatestButton();
+  }, [sessionId, visible, scrollRef, streaming, followStreamingReplies, pinSelf, syncLatestButton, spanRevision]);
   useLayoutEffect(() => {
     if (streaming && !followStreamingReplies) stickToLatest.current = false;
   }, [streaming, followStreamingReplies]);
   const repinRef = useRef(repinIfStuck);
   repinRef.current = repinIfStuck;
-  const onChatImageLoad = useCallback(() => repinRef.current(), []);
+  const onChatImageLoad = useCallback(() => { repinRef.current(); syncLatestButton(); }, [syncLatestButton]);
   const [genStatusEl, setGenStatusEl] = useState<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
     const content = contentRef.current;
     if (!content || typeof ResizeObserver === 'undefined') return;
     const obs = new ResizeObserver(() => {
       repinIfStuck();
+      syncLatestButton();
     });
     obs.observe(content);
+    if (scrollRef.current) obs.observe(scrollRef.current);
     if (genStatusEl) obs.observe(genStatusEl);
     return () => obs.disconnect();
-  }, [repinIfStuck, genStatusEl]);
+  }, [repinIfStuck, genStatusEl, scrollRef, syncLatestButton]);
   const handleScroll = () => {
     const el = scrollRef.current;
     if (!el || !settled.current) return;
+    syncLatestButton();
     if (!selfScroll.current && stickToLatest.current) {
       const max = Math.max(0, el.scrollHeight - el.clientHeight);
       if (el.scrollTop < max - 1) stickToLatest.current = false;
@@ -607,6 +654,12 @@ export function ChatMessageList({
     const enteredTop = atTop && !wasNearTop.current;
     nearTop.current = atTop;
     wasNearTop.current = atTop;
+    const atNewerEdge = el.scrollHeight - el.clientHeight - el.scrollTop <= 64;
+    if (!atTop && atNewerEdge && readerIntent.current && revealNewerSpan(spanRef.current, trackedFull.current)) {
+      readerIntent.current = false;
+      bump(n => n + 1);
+      return;
+    }
     if (!enteredTop) return;
     prevHeight.current = el.scrollHeight;
     if (revealOlderSpan(spanRef.current, trackedFull.current)) {
@@ -616,9 +669,15 @@ export function ChatMessageList({
     onScroll?.();
   };
   const readerTookOver = () => {
+    readerIntent.current = true;
     stickToLatest.current = false;
   };
-  return (
+  let latest = full.length - 1;
+  if (checkProse) while (latest >= 0 && !full[latest].checkProse) latest--;
+  const review = checkProse && !streaming && !transcript.busy && !genStatus && latest >= 0
+    ? { reply: full[latest], input: replyCheckInput(full, latest), onApplied: onPhraseApplied }
+    : undefined;
+  return (<>
     <div
       className="chat-messages"
       ref={scrollRef}
@@ -626,11 +685,13 @@ export function ChatMessageList({
       onPointerDown={readerTookOver}
       onWheel={readerTookOver}
       onTouchStart={readerTookOver}
+      onKeyDown={event => { if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'End', 'Home'].includes(event.key)) readerTookOver(); }}
     >
       <div ref={contentRef}>
         <TranscriptRows
           {...transcript}
           messages={visible}
+          review={review}
           onChatImageLoad={onChatImageLoad}
         />
       </div>
@@ -641,7 +702,10 @@ export function ChatMessageList({
             {thinking.trim() && (
               <LiveThinkBody text={thinking} followLatest={followStreamingReplies} />
             )}
-            {prose && <MessageContent text={prose} plainProse={streamingScenarioProse} />}
+            {prose && (checkProse
+              ? <ChatSlopReview key={sessionId} plainProse={streamingScenarioProse}
+                  input={replyCheckInput([...full, { index: full.length, sender: speakerName ?? '', characterId: speakerId ?? undefined, isUser: false, text: prose }], full.length)} />
+              : <MessageContent text={prose} plainProse={streamingScenarioProse} />)}
           </div>
         );
       })()}
@@ -666,7 +730,11 @@ export function ChatMessageList({
         );
       })()}
     </div>
-  );
+    {showLatest && <button className="jump-to-latest" type="button" onClick={jumpToLatest}>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v15m-6-6 6 6 6-6" /></svg>
+      Jump to latest
+    </button>}
+  </>);
 }
 
 function LiveThinkBody({

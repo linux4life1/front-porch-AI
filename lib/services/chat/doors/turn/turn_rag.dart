@@ -26,8 +26,11 @@ import 'package:front_porch_ai/services/chat/doors/entry/entry_door.dart';
 import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
 import 'package:front_porch_ai/services/chat/doors/session/session_store.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/prompt_assembler.dart';
+import 'package:front_porch_ai/services/chat/rag_injection/question_recall.dart';
 import 'package:front_porch_ai/services/memory_service.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
+
+import 'pov_recall.dart';
 
 const int kRagMemoryBudgetCapTokens = 1200;
 
@@ -78,7 +81,8 @@ class TurnRag {
         await _awaitHistoryHydrated();
         // A returning member queries from their own view of the scene.
         final querySource =
-            t.speakerHistory?.visibleMessages ?? _session.messages;
+            t.speakerHistory?.visibleMessages ??
+            (_activeGroup == null ? _session.messages : _session.messages.where((m) => !m.isPrivateCutaway).toList());
         t.ragQuery = composeRagQuery(
           emotion: _characterEmotion,
           fixation: _relationshipService.activeFixation,
@@ -89,14 +93,37 @@ class TurnRag {
         final reaching = isReachingForQuote(
           lastSpokenLineFromMessages(querySource),
         );
-        final skipCueLess = !shouldRetrieveRag(
-          hasCues: ragHasCues(
-            emotion: _characterEmotion,
-            fixation: _relationshipService.activeFixation,
-            hotJournalLine: t.ragHotJournalLine,
-          ),
-          reachingForQuote: reaching,
-        );
+        final direct =
+            !reaching &&
+            t.mode == GenerationMode.normal &&
+            querySource.isNotEmpty &&
+            querySource.last.isUser;
+        final questions = direct
+            ? recallQuestions(querySource.last.displayText)
+            : const <Set<String>>[];
+        final view = t.speakerHistory;
+        final episode =
+            direct &&
+                view != null &&
+                _clockRunning &&
+                identical(querySource.last, view.messages.last)
+            ? CutawayRecall.parse(
+                querySource,
+                view.speakerId,
+                _timeService.clock,
+              )
+            : null;
+        final skipCueLess =
+            questions.isEmpty &&
+            episode == null &&
+            !shouldRetrieveRag(
+              hasCues: ragHasCues(
+                emotion: _characterEmotion,
+                fixation: _relationshipService.activeFixation,
+                hotJournalLine: t.ragHotJournalLine,
+              ),
+              reachingForQuote: reaching,
+            );
 
         final packed = await _a.ragSources.sourceIds(
           guest: t.guestSpeaker,
@@ -111,6 +138,7 @@ class TurnRag {
             ? _members.groupRetrievalCount
             : _storageService.memorySettings.ragRetrievalCount;
 
+        final thisChat = _session.currentSessionId ?? '';
         final List<RetrievedMemory> rawMemories;
         if (skipCueLess) {
           debugPrint('[RAG:Chat] Skipping memory retrieval — cue-less beat');
@@ -120,69 +148,131 @@ class TurnRag {
           final filter =
               readable.isNotEmpty &&
               sourceIds.any((id) => !readable.contains(id));
-          final thisChat = _session.currentSessionId ?? '';
+          // Reuse one vector search. Allow bounded headroom for Journal
+          // exclusions even when no speaker projection is needed.
+          final hasJournal =
+              t.expandedJournalPositions.isNotEmpty ||
+              t.journalCoverLines.isNotEmpty;
+          final searchLimit = view != null
+              ? 128
+              : retrievalLimit == 0 || filter
+              ? 9999
+              : hasJournal
+              ? retrievalLimit + 16
+              : retrievalLimit;
           final asked = await _memoryService!.retrieve(
             queryText: queryMessages,
             sourceCharacterIds: sourceIds,
             currentSessionId: thisChat,
             inContextStart: _history.basePosition + t.droppedMessages,
-            limit: retrievalLimit == 0 || filter ? 9999 : retrievalLimit,
+            limit: searchLimit,
             sessionScopedCharacterIds: sessionScoped,
           );
-          rawMemories = !filter
-              ? asked
-              : [
-                  for (final m in asked)
-                    if (m.sessionId != thisChat ||
-                        readable.contains(m.characterId))
-                      m,
-                ].take(retrievalLimit == 0 ? 9999 : retrievalLimit).toList();
+          rawMemories = [
+            for (final m in asked)
+              if (!filter ||
+                  m.sessionId != thisChat ||
+                  readable.contains(m.characterId))
+                m,
+          ];
         }
-        // A recalled window cites transcript rows. When the speaker's view
-        // knows they missed any cited row, the window cannot be served —
-        // this is the gate for shared and legacy pools that predate
-        // per-member masking. Positions outside the loaded window stay
-        // readable (unknown attendance).
-        var kept = rawMemories;
-        final view = t.speakerHistory;
-        if (view != null) {
-          final base = _history.basePosition;
-          final homeSession = _session.currentSessionId ?? '';
-          final keptList = <RetrievedMemory>[];
-          var hidden = 0;
-          for (final m in rawMemories) {
-            if (m.sessionId != homeSession ||
-                view.rangeVisible(
-                  m.positionStart - base,
-                  m.positionEnd - base,
-                )) {
-              keptList.add(m);
-            } else {
-              hidden++;
+        // Spend K on source windows only after authorization and Journal
+        // overlap. A partially covered window can yield multiple runs.
+        final uncovered = <RetrievedMemory>[];
+        final key = view == null
+            ? ''
+            : _d.doors.cast().memory.keyFor(t.speakingCharacter);
+        final group = _activeGroup?.id;
+        var hidden = 0;
+        var journalDeduped = 0;
+        var eligible = 0;
+        RetrievedMemory? personal;
+        for (final hit in rawMemories) {
+          // A check-in needs proof of the speaker's own experience even
+          // when every neighbour is public. Never spend K on a generic
+          // window merely because a check-in enabled the search.
+          final personalWindow = episode != null &&
+              hit.sessionId == thisChat && hit.characterId == key;
+          if (episode != null && questions.isEmpty && !personalWindow) {
+            hidden++;
+            continue;
+          }
+          final safe = view == null
+              ? hit
+              : personalWindow
+              ? null
+              : await projectRecall(
+                  hit,
+                  view,
+                  _history.basePosition,
+                  group,
+                  _d.services.db(),
+                  key,
+                );
+          if ((_session.currentSessionId ?? '') != thisChat ||
+              (view != null && view.sessionId != thisChat)) {
+            return;
+          }
+          final rows = safe != null
+              ? [safe]
+              : view != null && (questions.isNotEmpty || personalWindow)
+              ? witnessedQuestionRows(
+                  hit,
+                  view,
+                  _history.basePosition,
+                  packed.readableThisChat,
+                )
+              : const <RetrievedMemory>[];
+          if (rows.isEmpty) {
+            hidden++;
+            continue;
+          }
+          final runs = dropCoveredRagWindows(
+            RetrievedMemory.excludingPositions(
+              rows,
+              t.expandedJournalPositions,
+              currentSessionId: thisChat,
+            ),
+            t.journalCoverLines,
+          );
+          if (runs.isEmpty) {
+            journalDeduped++;
+            continue;
+          }
+          // A hidden line can drive the window score. Its visible neighbours
+          // must independently match before this window can spend a slot.
+          if ((safe == null || episode != null) &&
+              (questions.isEmpty || questionEvidence(runs, questions).isEmpty)) {
+            if (personalWindow && view != null) {
+              for (final row in runs) {
+                final match = episode.match(row, view, _history.basePosition);
+                if (match != null &&
+                    (personal == null ||
+                        match.positionStart > personal.positionStart)) {
+                  personal = match;
+                }
+              }
             }
+            hidden++;
+            continue;
           }
-          kept = keptList;
-          if (hidden > 0) {
-            debugPrint(
-              '[RAG:Chat] 🚫 Withheld $hidden recall window(s) citing '
-              'rows ${t.speakingCharacter.name} missed',
-            );
-          }
+          uncovered.addAll(runs);
+          eligible++;
+          if (retrievalLimit > 0 && eligible >= retrievalLimit) break;
         }
-        final afterExpand = RetrievedMemory.excludingPositions(
-          kept,
-          t.expandedJournalPositions,
-          currentSessionId: _session.currentSessionId ?? '',
-        );
-        final uncovered = dropCoveredRagWindows(
-          afterExpand,
-          t.journalCoverLines,
-        );
-        final memories = capRagWindows(uncovered, reachingForQuote: reaching);
-        if (memories.length < rawMemories.length) {
+        var memories = questions.isEmpty
+            ? capRagWindows(uncovered, reachingForQuote: reaching)
+            : questionEvidence(uncovered, questions).take(eligible).toList();
+        // One personal passage at most. Exact question evidence wins.
+        if (personal != null && memories.isEmpty) {
+          memories = [personal];
+          eligible++;
+          hidden--;
+        }
+        if (rawMemories.isNotEmpty) {
           debugPrint(
-            '[RAG:Chat] Dropped ${rawMemories.length - memories.length} '
-            'retrieval(s) already expanded or covered by the journal',
+            '[RAG:Chat] Withheld $hidden, Journal covered $journalDeduped, '
+            'selected ${memories.length} from $eligible eligible windows',
           );
         }
 
@@ -301,8 +391,8 @@ class TurnRag {
           }
           t.ragReceipt = buildRagReceipt(
             found: rawMemories.length,
-            journalDeduped: rawMemories.length - uncovered.length,
-            budgetTrimmed: uncovered.length - included.length,
+            journalDeduped: journalDeduped,
+            budgetTrimmed: memories.length - included.length,
             injected: chronologicalRagOrder(included, sessionForStamps),
             days: days,
             currentSessionId: sessionForStamps,
@@ -311,7 +401,7 @@ class TurnRag {
           debugPrint('[RAG:Chat] No relevant memories found for this turn');
           t.ragReceipt = buildRagReceipt(
             found: rawMemories.length,
-            journalDeduped: rawMemories.length - memories.length,
+            journalDeduped: journalDeduped,
             budgetTrimmed: 0,
             injected: const [],
             days: const {},

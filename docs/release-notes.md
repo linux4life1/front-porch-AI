@@ -2,7 +2,7 @@
 
 Front Porch AI ships often: a stable release every few weeks, patch releases in between, and a nightly Rawhide build most days.
 
-**The current stable release is v1.7.2, "For Better or Bogey".**
+**The current stable release is v1.8.0, "The Waifu Commits".**
 
 This page is the long-form history — the headlines of every release, newest first. The [GitHub Releases page](https://github.com/linux4life1/front-porch-ai/releases) is always the complete and most up-to-date record, and it is also where the nightly builds live.
 
@@ -12,6 +12,7 @@ This page is the long-form history — the headlines of every release, newest fi
 
 ## Table of Contents
 
+- [v1.8.0 — The Waifu Commits](#v180--the-waifu-commits)
 - [v1.7.2 — For Better or Bogey](#v172--for-better-or-bogey)
 - [v1.7.1 — Porch of the Rings](#v171--porch-of-the-rings)
 - [v1.7.0 — A Porch to Remember](#v170--a-porch-to-remember)
@@ -39,9 +40,47 @@ This page is the long-form history — the headlines of every release, newest fi
 
 ---
 
+## v1.8.0 — The Waifu Commits
+
+**Released:** v1.8.0 — current stable
+
+Your characters can now work together on real projects, earn trust over time, and speak in voices of their own.
+
+- 🛠️ **Waifu Coder, rebuilt.** The new Aero desktop workspace brings a project board, team chat, a change preview and real context usage together around Front Porch’s managed OpenCode session. Choose a project, pick Plan, Build or Yolo, and work within the folder access you set.
+
+- 👥 **A coding team of your own.** Invite library characters, choose roles and coding models, assign work on the Board and hand tasks to a teammate for review. They take turns in one project session, with work and reviews kept on their task cards.
+
+- 🔍 **See the work, not just the answer.** Open a task’s conversation or changes by turn, inspect a full patch, and use compact, undo and redo in the workspace. Build approvals can remember recognized jobs for a project or allow a file for the session; revoke those grants from Approvals.
+
+- 💬 **Work together, grow together.** Choose Focus, Pair or Chatty for your teammates. Friendship, respect, friendly rivalry and shared jokes can grow as completed reviews earn credit. Optional project memory recalls lessons from earlier work.
+
+- 🎓 **Learn the workspace by doing.** Take the Clock workshop tour from Waifu Coder. Practice assigning a task, approving an edit, checking changes and inviting a reviewer with a simulated coding session. No live model is required for the tour. Waifu Coder is desktop-only.
+
+- 🤝 **Trust has a short and a long memory.** Short-Term Trust reflects the current exchange and eases toward neutral; Long-Term Trust grows through sustained trust, with progressively harder rungs. A betrayal can cost a rung, and patterns matter. Classic Trust restores the old single bar if preferred.
+
+- 🗣️ **Design a voice.** Create a character voice with Qwen or MOSS, preview the result in dialogue, then save it. Manage saved voices from the editor on desktop and web. Local ZONOS3 Mini adds voice and optional accent controls to character and group setups.
+
+- 🎭 **A Scenario has a cast of voices.** Assign recurring speakers their own voices and aliases. Preview the opening and correct who reads a line in chat without rewriting the prose; uncertain lines stay with the narrator.
+
+- 🎙️ **Speech with expression.** In Voice & Media, Automatic follows dialogue and nearby narration; Directed uses delivery cues. Set the intensity and hear a local example with ZONOS3 Mini. Off is the default.
+
+- 🃏 **Character, Scenario or Bot.** Bot cards make direct chat and OpenCode coworkers possible. Switch a card’s type and keep its specialized text for a later switch back. Filter or sort the library by type and change selected cards or private group members together; existing chats keep their type.
+
+- 🚪 **Who was really there.** An optional Group presence context switch keeps scenes a member missed out of their requests while they were away. The transcript remains readable and an intentional retelling can bring a missed fact back into the conversation.
+
+- 👀 **The sidebar follows the speaker.** In groups and chats with guests, portraits and details follow the active member. Select someone to inspect their state; the next turn releases the selection. Director Mode keeps the directed speaker’s mood and recovery moving while bond and trust stay held.
+
+- 📝 **More room to write.** Expand long character, group and world fields into a full-page editor on desktop or web. Apply returns your edits to the form; Save still saves them.
+
+- 📄 **Take your chats with you.** Copy a full chat message or export as plain text or HTML with configuration details, including recorded model metadata for individual swipes.
+
+- 🧹 **Everyday improvements.** A phone no longer zooms into text fields; history and editor actions stay with their own chat; updater and engine checks are clearer; model pickers hide managed voice packs and the time controls stay put.
+
+---
+
 ## v1.7.2 — For Better or Bogey
 
-**Released:** v1.7.2 — current stable
+**Released:** v1.7.2
 
 For better or bogey: your characters' abilities climb as the story earns them and their flaws show up when the scene invites them — and every change asks before it lands.
 

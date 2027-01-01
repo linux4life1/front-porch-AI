@@ -91,6 +91,8 @@ abstract final class GroupRealismKeys {
   static const needs = 'needs';
 
   static const needsWearCarry = 'needsWearCarry';
+  static const povMemory = 'povMemory';
+  static const awayCare = 'povAwayCare';
 
   static const pockets = 'pockets';
 
@@ -144,6 +146,8 @@ abstract final class GroupRealismKeys {
     emotionHeldTurns,
     innerLife,
     needs,
+    awayCare,
+    povMemory,
     relationships,
   };
 }

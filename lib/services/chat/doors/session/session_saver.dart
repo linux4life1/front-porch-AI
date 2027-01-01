@@ -64,6 +64,7 @@ class SessionSaver {
       return;
     }
     final sessionId = _session.currentSessionId!;
+    if (_store.deletingSessionIds.contains(sessionId)) return;
     final snapshot = List<ChatMessage>.from(_session.messages);
     final positionBase = _history.basePosition;
     _store.saveChain = _store.saveChain.then((_) async {
@@ -82,7 +83,7 @@ class SessionSaver {
   }
 
   Future<void> writeRow(String sessionId, List<ChatMessage> snapshot, {bool replaceAll = false, int positionBase = 0}) async {
-    if (snapshot.isEmpty) return;
+    if (snapshot.isEmpty || _store.deletingSessionIds.contains(sessionId)) return;
 
     if (_session.currentSessionId != sessionId) {
       await replaceMessages(sessionId, snapshot, positionBase: positionBase);

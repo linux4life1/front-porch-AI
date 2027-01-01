@@ -18,8 +18,7 @@
 
 import 'package:flutter/material.dart';
 
-import 'package:front_porch_ai/ui/theme/app_colors.dart';
-import 'package:front_porch_ai/ui/theme/app_corners.dart';
+import 'package:front_porch_ai/ui/theme/theme.dart';
 
 class SettingsGroupCard extends StatelessWidget {
   const SettingsGroupCard({super.key, required this.children, this.padding = const EdgeInsets.all(16), this.margin, this.showDividers = true});
@@ -51,19 +50,19 @@ class SettingsGroupCard extends StatelessWidget {
     return Padding(
       padding: margin ?? EdgeInsets.zero,
       child: Material(
-        color: AppColors.cardOf(context),
+        color: ThemeChrome.enabled(context) ? Colors.transparent : AppColors.cardOf(context),
         shape: RoundedRectangleBorder(
           borderRadius: borderRadius,
           side: BorderSide(color: borderColor),
         ),
         clipBehavior: Clip.antiAlias,
-        child: Padding(
+        child: ThemeChrome.paneFill(context, Padding(
           padding: padding,
           child: SizedBox(
             width: double.infinity,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: content),
           ),
-        ),
+        ), base: AppColors.cardOf(context)),
       ),
     );
   }

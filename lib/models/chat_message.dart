@@ -84,6 +84,10 @@ class ChatMessage {
 
   bool get isDream => activeMetadata?['is_dream'] == true;
 
+  // The human transcript always keeps the row. Scene-wide readers must
+  // exclude it even if the current setting or an imported audience changed.
+  bool get isPrivateCutaway => !isUser && activeMetadata?['povCutaway'] is Map;
+
   bool get isStatusBanner => activeMetadata?[kStatusBannerMeta] == true;
 
   bool get isDirectorNarration => activeMetadata?[kDirectorNarrationMeta] == true;

@@ -37,7 +37,7 @@ export function ScrollReader({ id, project, chrome }: { id: string; project: Sto
     () => orderedScenes(project).filter((r) => sceneText(project, r.act, r.index)),
     [project],
   );
-  const narrationScenes = useMemo(() => chapters.map((r) => ({ ai: r.act, si: r.index })), [chapters]);
+  const narrationScenes = useMemo(() => chapters.map((r) => ({ ai: r.act, si: r.index, text: sceneText(project,r.act,r.index) })), [chapters, project]);
 
   const jump = useCallback((i: number) => {
     refs.current[i]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -45,7 +45,7 @@ export function ScrollReader({ id, project, chrome }: { id: string; project: Sto
   const onNarrationJump = useCallback((ai: number, si: number) => {
     jump(chapters.findIndex((r) => r.act === ai && r.index === si));
   }, [chapters, jump]);
-  const narration = useSceneNarration(id, narrationScenes, onNarrationJump);
+  const narration = useSceneNarration(id, narrationScenes, onNarrationJump, i => refs.current[i]);
 
   const savedScroll = project.reader_scroll ?? 0;
   useEffect(() => {
@@ -88,15 +88,16 @@ export function ScrollReader({ id, project, chrome }: { id: string; project: Sto
   };
 
   const toTop = () => scrollParent(root.current)?.scrollTo({ top: 0, behavior: 'smooth' });
-  const entries = scrollTocEntries(project, chapters, chapter, jump, toTop);
+  const selectChapter = (i: number) => { narration.stop(); jump(i); };
+  const entries = scrollTocEntries(project, chapters, chapter, selectChapter, () => { narration.stop(); toTop(); });
 
   return (
     <div ref={root} className="s-reader-scroll">
       {hud && (
         <>
           <ReaderBar chrome={chrome} where={chapters.length > 0 ? `Ch. ${chapter + 1} · ${percent}%` : ''}
-            reading={narration.reading} canRead={chapters.length > 0}
-            onRead={() => { void narration.start(chapter); }} onStop={narration.stop} onContents={() => setTocOpen(true)} />
+            narration={narration} canRead={chapters.length > 0}
+            onRead={() => { void narration.start(chapter); }} onContents={() => setTocOpen(true)} />
           <ReaderStatus chrome={chrome} narration={narration} />
         </>
       )}
@@ -112,10 +113,10 @@ export function ScrollReader({ id, project, chrome }: { id: string; project: Sto
       </div>
       {hud && (
         <div className="s-scroll-bar" data-testid="scroll-nav">
-          <button type="button" className="s-btn-ghost" disabled={chapter <= 0} onClick={() => jump(chapter - 1)}>
+          <button type="button" className="s-btn-ghost" disabled={chapter <= 0} onClick={() => selectChapter(chapter - 1)}>
             <ChevronLeftIcon /> Ch. {chapter}
           </button>
-          <button type="button" className="s-btn-ghost" disabled={chapter >= chapters.length - 1} onClick={() => jump(chapter + 1)}>
+          <button type="button" className="s-btn-ghost" disabled={chapter >= chapters.length - 1} onClick={() => selectChapter(chapter + 1)}>
             Ch. {chapter + 2} <ChevronRightIcon />
           </button>
         </div>
