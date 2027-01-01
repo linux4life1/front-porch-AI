@@ -180,6 +180,19 @@ extension ChatServiceMemoryDoors on ChatService {
 
   List<GrowthRingData> growthRingsForOwner(String ownerId) => realism.growthDesk.growthRingsForOwner(ownerId);
 
+  /// Navigation only. Growth uses sourceMessageIds for reinforcement and
+  /// invalidation, so replacing a fired swipe must never erase its trait.
+  List<int> growthReceiptPositions(GrowthRingData ring) {
+    if (!BoonsBogies.isBogey(ring)) return GrowthStore.receiptsOf(ring);
+    final id = BoonsBogies.receiptIdOf(ring);
+    final transcript = realism.growthDesk.messages;
+    final base = historyBasePosition;
+    return GrowthStore.mergedReceipts(ring, [
+      for (var i = 0; i < transcript.length; i++)
+        if (transcript[i].activeMetadata?[BoonsBogies.kBogeyReceipt] == id) base + i,
+    ]);
+  }
+
   int growthRingCountFor(CharacterCard card) => realism.growthDesk.growthRingCountFor(card);
 
   bool hasLegacyGrowthBlobFor(String ownerId) => realism.growthDesk.hasLegacyGrowthBlobFor(ownerId);

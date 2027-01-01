@@ -20,11 +20,13 @@ import 'package:flutter/foundation.dart';
 
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/database/database.dart';
+import 'package:front_porch_ai/services/chat/doors/turn/speaker_history.dart';
 import 'package:front_porch_ai/services/services.dart';
 
 import '../growth_bb_link.dart';
 import '../growth_bb_pass.dart';
-import 'package:front_porch_ai/services/chat/doors/turn/speaker_history.dart';
+import '../growth_boons_bogies.dart';
+
 import '../growth_ops.dart';
 import '../growth_physics.dart';
 import '../growth_prompt.dart';
@@ -75,7 +77,12 @@ class GrowthExchange {
     String prompt({required bool toolsMode}) => buildGrowthPrompt(
       ownerName: owner.name,
       userName: getUserName(),
-      basePersonality: [if (owner.description.isNotEmpty) owner.description, if (owner.personality.isNotEmpty) owner.personality].join('\n'),
+      // The base is capped. A long physical description must not push
+      // the personality out of the comparison with proposed traits.
+      basePersonality: [
+        if (owner.personality.isNotEmpty) owner.personality,
+        if (owner.description.isNotEmpty) owner.description,
+      ].join('\n'),
       recap: speakerHistory?.recap ?? getRecap(),
       visiblePosition: speakerHistory?.canCite,
       activeRings: activeRings,
@@ -149,6 +156,8 @@ List<GrowthProposedOp> resolveGrowthOps(
   List<GrowthOp> ops,
   List<GrowthRingData> activeRings, {
   required bool distillMode,
+  required bool boonsBogies,
+  required bool Function(List<int> positions) ownerActed,
   required String ownerName,
   required String Function() getUserName,
   required List<ChatMessage> Function() getMessages,
@@ -159,10 +168,31 @@ List<GrowthProposedOp> resolveGrowthOps(
   Set<String>? intervalHeld,
 }) {
   String named(String text) => resolveGrowthMacros(text, charName: ownerName, userName: getUserName());
+  bool evidenced(List<int> positions) {
+    final messages = getMessages();
+    return positions.isNotEmpty &&
+        positions.every(
+          (p) =>
+              p >= windowStart &&
+              p < windowStart + windowLength &&
+              p < messages.length &&
+              messages[p].characterId != '__director__',
+        );
+  }
+
   final resolved = <GrowthProposedOp>[];
   for (final op in ops) {
     switch (op.action) {
       case GrowthOpAction.add:
+        // Ordinary rings can use the end of the window for invalidation.
+        // A milestone must never present that fallback as model evidence.
+        if (boonsBogies &&
+            !distillMode &&
+            (op.category == 'skill' ||
+                op.category == BoonsBogies.kCategoryBogey) &&
+            !evidenced(op.sourcePositions)) {
+          continue;
+        }
         final cites = passAuthoredReceipts(op.sourcePositions, windowStart: windowStart, windowLength: windowLength);
         resolved.add(
           GrowthProposedOp(
@@ -186,6 +216,11 @@ List<GrowthProposedOp> resolveGrowthOps(
         if (op.action == GrowthOpAction.retire && ring.pinned) continue;
         if (op.action == GrowthOpAction.reinforce) {
           if (rewound) continue;
+          if (BoonsBogies.isBoonOrBogey(ring) &&
+              (!evidenced(op.sourcePositions) ||
+                  !ownerActed(op.sourcePositions))) {
+            continue;
+          }
           final had = GrowthStore.receiptsOf(ring).toSet();
           final freshCite = op.sourcePositions.any((position) => !had.contains(position));
           if (!freshCite) continue;

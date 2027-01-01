@@ -19,7 +19,7 @@
 import 'dart:convert';
 
 import 'package:front_porch_ai/database/database.dart';
-import 'package:front_porch_ai/models/character/trait_kit.dart';
+import 'package:front_porch_ai/models/models.dart' show ChatMessage, TraitKitEntry;
 
 class BoonsBogies {
   BoonsBogies._(); // static namespace, never instantiated
@@ -33,6 +33,20 @@ class BoonsBogies {
   static const String kSeededKey = 'seeded';
   static const String kLinkedBoonKey = 'linkedBoon';
   static const String kUndoKey = 'undo';
+
+  // A delivered cue belongs to one swipe. Its ring gets a new database id
+  // on a fork, so keep the original id for matching copied replies.
+  static const String kBogeyReceipt = 'bogey_receipt';
+  static const String _receiptId = 'receiptId';
+
+  static String receiptIdOf(GrowthRingData ring) {
+    final id = bbOf(ring)[_receiptId];
+    return id is String && id.isNotEmpty ? id : ring.id;
+  }
+
+  static String? metadataForCopy(GrowthRingData ring) => isBogey(ring)
+      ? metadataWithBb(ring, {...bbOf(ring), _receiptId: receiptIdOf(ring)})
+      : ring.metadata;
 
   static const int kBoonSkilledPasses = 3;
   static const int kBoonMasterPasses = 8;
@@ -59,11 +73,29 @@ class BoonsBogies {
 
   static const int kMilestoneMinGapMessages = 8;
 
+  static bool ownerReply(
+    ChatMessage message,
+    String ownerId,
+    String ownerName,
+  ) {
+    if (message.isUser ||
+        message.isDream ||
+        message.isStatusBanner ||
+        message.isPrivateCutaway ||
+        message.isDirectorNarration) {
+      return false;
+    }
+    final id = message.characterId;
+    return id == null || id.isEmpty
+        ? message.sender == ownerName
+        : id == ownerId;
+  }
+
   static bool crossesMaster(GrowthRingData ring, {double? strengthAfter}) {
     if (ring.masterDeclined || ring.retired) return false;
-    if (isBogey(ring)) return ring.advanceCount >= kBogeyMasterFires - 1;
+    if (isBogey(ring)) return ring.advanceCount == kBogeyMasterFires - 1;
     if (!isBoon(ring)) return false;
-    return ring.advanceCount >= kBoonMasterPasses - 1 &&
+    return ring.advanceCount == kBoonMasterPasses - 1 &&
         (strengthAfter ?? ring.strength) >= kBoonMasterStrength;
   }
 
@@ -131,11 +163,13 @@ class BoonsBogies {
   static String kindLabel(GrowthRingData ring) =>
       isBogey(ring) ? 'Bogey' : 'Boon';
 
-  static int nextBoonAdvance(int current) =>
-      (current + 1).clamp(0, kBoonMasterPasses - 1);
+  static int nextBoonAdvance(int current) => current >= kBoonMasterPasses
+      ? current
+      : (current + 1).clamp(0, kBoonMasterPasses - 1);
 
-  static int nextBogeyAdvance(int current) =>
-      (current + 1).clamp(0, kBogeyMasterFires - 1);
+  static int nextBogeyAdvance(int current) => current >= kBogeyMasterFires
+      ? current
+      : (current + 1).clamp(0, kBogeyMasterFires - 1);
 
   static int fadedBogeyAdvance(int current, {int steps = 1}) =>
       (current - steps).clamp(0, 999);

@@ -43,9 +43,8 @@ Map<String, dynamic> _tool(
 
 final Map<String, Map<String, dynamic>> kBogeyBeatFields = {
   'hook': _strField(
-    'The listed flaw number the last line opens. A compliment, a test, a dare, '
-    'an unfinished attempt, a place, or a task is an opening. "none" only when '
-    'the line opens none of the flaws.',
+    'The available flaw number a current choice or pressure tests. '
+    'Use "none" if no concrete trigger fits.',
   ),
   'why': _strField('At most eight words naming the situation, or "none".'),
   'beat': _strField(
@@ -59,6 +58,6 @@ final List<Map<String, dynamic>> kBogeyBeatEvalTools = [
     kBogeyBeatToolName,
     'Report which flaw this moment invites and how the last one landed.',
     kBogeyBeatFields,
-    const ['hook'],
+    const ['hook', 'why', 'beat'],
   ),
 ];

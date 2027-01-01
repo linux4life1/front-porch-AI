@@ -18,6 +18,8 @@
 
 import 'package:front_porch_ai/database/database.dart';
 
+import 'growth_boons_bogies.dart';
+
 class GrowthPhysics {
   GrowthPhysics._(); // static namespace, never instantiated
 
@@ -39,6 +41,7 @@ class GrowthPhysics {
   static const int kInjectedRings = 8;
 
   static const int kReservedFreshSlots = 2;
+  static const int kReservedBoonSlots = 2;
 
   static const int kRingMaxChars = 200;
 
@@ -71,12 +74,23 @@ class GrowthPhysics {
   static List<GrowthRingData> injectionSelection(List<GrowthRingData> activeRings) {
     activeRings = activeRings.where((r) => r.category != 'bogey').toList(growable: false);
     if (activeRings.length <= kInjectedRings) return activeRings;
-    final reserved = activeRings.where((r) => !isEstablished(r)).take(kReservedFreshSlots).toList();
+    final reserved = {
+      ...activeRings.where((r) => !isEstablished(r)).take(kReservedFreshSlots),
+      ...activeRings.where(BoonsBogies.isBoon).take(kReservedBoonSlots),
+    };
     final chosen = {...reserved, ...activeRings.where((r) => !reserved.contains(r)).take(kInjectedRings - reserved.length)};
     return activeRings.where(chosen.contains).toList();
   }
 
   static String injectionLine(GrowthRingData ring, {String? charName}) {
+    if (BoonsBogies.isBoon(ring)) {
+      final fluency = switch (BoonsBogies.tierOf(ring)) {
+        'master' => 'Second nature, even under pressure',
+        'skilled' => 'Practiced and reliable',
+        _ => 'A knack that takes effort and can misfire',
+      };
+      return '$fluency: ${ring.content}';
+    }
     switch (tierOf(ring)) {
       case 'established':
         return ring.content;

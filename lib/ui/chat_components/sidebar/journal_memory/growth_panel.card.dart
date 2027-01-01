@@ -76,7 +76,7 @@ class GrowthRingCard extends StatelessWidget {
     final isArchive = ring.category == GrowthPhysics.kArchiveCategory;
     final chipColor = GrowthPanel.categoryAccent(context, ring.category);
     final emerging = !isPast && GrowthPhysics.tierOf(ring) == 'emerging';
-    final receipts = GrowthStore.receiptsOf(ring);
+    final receipts = chatService.growthReceiptPositions(ring);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),

@@ -43,7 +43,7 @@ class ChatToolsMemory {
       'reviewPending': _chat.growthReview.hasPendingFor(_chat.currentSessionId) ? _chat.growthReview.pending!.totalProposals : 0,
       'kitOffer': _chat.growthKitOffer == null ? null : {'names': _chat.growthKitOffer!.names, 'entryCount': _chat.growthKitOffer!.entryCount},
       'kitReplay': _chat.growthKitReplayAvailable,
-      'rings': [for (final r in rings) growthRingToJson(r, ownerRings: rings)],
+      'rings': [for (final r in rings) growthRingToJson(_chat, r, ownerRings: rings)],
     };
   }
 
@@ -224,7 +224,7 @@ class ChatToolsMemory {
       _chat.resolvePromiseManually(characterId: ownerId, cardId: cardId, kept: kept);
 }
 
-Map<String, dynamic> growthRingToJson(GrowthRingData r, {Iterable<GrowthRingData> ownerRings = const []}) => {
+Map<String, dynamic> growthRingToJson(ChatService chat, GrowthRingData r, {Iterable<GrowthRingData> ownerRings = const []}) => {
   'linkedBoon': _linkedBoonJson(r, ownerRings),
   'id': r.id,
   'content': r.content,
@@ -240,7 +240,7 @@ Map<String, dynamic> growthRingToJson(GrowthRingData r, {Iterable<GrowthRingData
   'strength': r.strength,
   'pinned': r.pinned,
   'retired': r.retired,
-  'receipts': GrowthStore.receiptsOf(r),
+  'receipts': chat.growthReceiptPositions(r),
 };
 
 Map<String, dynamic>? _linkedBoonJson(GrowthRingData r, Iterable<GrowthRingData> ownerRings) {

@@ -92,7 +92,7 @@ class BoonBogeyCard extends StatelessWidget {
     final tier = BoonsBogies.tierOf(ring);
     final undo = BoonsBogies.undoOf(ring);
     final seeded = BoonsBogies.bbOf(ring)[BoonsBogies.kSeededKey] == true;
-    final receipts = GrowthStore.receiptsOf(ring);
+    final receipts = chatService.growthReceiptPositions(ring);
     final onCooldown = bogey && ring.bogeyCooldown > 0;
 
     final meta = <String>[

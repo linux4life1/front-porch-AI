@@ -327,7 +327,7 @@ class GrowthRingWriter {
           bogeyPending: Value(ring.bogeyPending),
           bogeyDelivered: Value(ring.bogeyDelivered),
           masterDeclined: Value(ring.masterDeclined),
-          metadata: Value(ring.metadata),
+          metadata: Value(BoonsBogies.metadataForCopy(ring)),
         ),
       );
     }
@@ -386,7 +386,7 @@ class GrowthRingWriter {
           bogeyPending: Value(ring.bogeyPending),
           bogeyDelivered: Value(ring.bogeyDelivered),
           masterDeclined: Value(ring.masterDeclined),
-          metadata: Value(ring.metadata),
+          metadata: Value(BoonsBogies.metadataForCopy(ring)),
         ),
       );
     }

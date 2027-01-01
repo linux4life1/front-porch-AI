@@ -28,6 +28,23 @@ the verdict on the last reply's flaw — a falter advances the ladder, a hold
 wears it down, Master needs a run of faltering at stakes. Pressure and the
 cooldown stay, demoted to pace and punctuator, so "fire on a pressure roll"
 below reads as "pressure decides how often the scene is asked, not whether".
+
+**Current staging and growth.** A long quiet stretch widens the scene the
+judge reads. The earlier fallback forced a flaw after nine eligible misses
+even in unrelated scenes. The quiet-stretch test now requires the judge
+to identify a current opening and its cause before the flaw can fire.
+Resting flaws sit out nominations. A staged flaw asks for a choice with a
+consequence or visible resistance, scaled to the trait and the stakes.
+The next check judges the speaker's reply, and a hold cites that reply
+so Growth can recognize the same act of resistance.
+
+The eight growth slots reserve up to two for boons, which can overlap the
+two slots for developing rings. The reply gets a description of how readily
+the character can use each ability at its earned tier. An approved Master
+keeps that rank when reinforced. New proposals in ordinary Growth passes
+need citations from the current window. Reinforcement of a boon or bogey
+and coping with a bogey need a cited action by its owner.
+
 Schema v75 adds ring tombstones (`growth_tombstones`, `growth_delete_context`,
 an `AFTER DELETE` trigger on `growth_rings`) so a vanished ring names the
 caller that removed it; every delete goes through `GrowthRingDeleter` with a

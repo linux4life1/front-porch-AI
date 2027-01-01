@@ -29,31 +29,33 @@ abstract final class BogeyBeat {
     required List<String> flaws,
     required String recent,
     String? stagedFlaw,
+    String? priorReply,
+    bool checkContext = false,
     bool toolsMode = false,
   }) {
     final roster = [
       for (var i = 0; i < flaws.length; i++) '${i + 1}. ${flaws[i].trim()}',
     ].join('\n');
     final beat = stagedFlaw == null
-        ? ''
-        : '"beat": the reply just written was asked to let '
-              '"${stagedFlaw.trim()}" show in this story. Did it show and cost '
-              '$charName something ("faltered")? Did the moment come and '
-              '$charName meet it, on the page, in the reply ("held")? Or is '
-              'there nothing to judge ("$kNone")?\n';
+        ? '"beat": "$kNone". There is no previous test.\n'
+        : '"beat": separately judge ONLY $charName’s previous reply '
+              'for "${stagedFlaw.trim()}". '
+              '${priorReply == null ? '' : 'Reply to judge: "$priorReply"\n'}'
+              'Choose "faltered" if the flaw changed a choice at a cost, '
+              '"held" if $charName visibly resisted the impulse, or "$kNone" '
+              'if neither happened. Silence is not resistance.\n';
     return 'You are tracking the flaws of $charName in an ongoing story.\n'
-        'Flaws on record:\n$roster\n\n'
+        'Available flaws for the NEXT reply:\n${roster.isEmpty ? "(none)" : roster}\n\n'
         'Recent conversation:\n$recent\n\n'
-        'Look at the LAST line from the other person and answer:\n'
-        '"hook": the number of the flaw that line gives a real chance to '
-        'show. A compliment invites a flaw about compliments. A test, a dare, '
-        'or an order invites a flaw about tests. An attempt still unfinished '
-        'invites a flaw about cutting in or making them do it again. A place '
-        'or a task invites a flaw about that place or task. Name the flaw '
-        'when that opening is in the line. Do not answer "$kNone" only '
-        'because the flaw is already who $charName is. Use "$kNone" only '
-        'when the line opens none of the flaws.\n'
-        '"why": at most eight words naming that opening, or "$kNone".\n'
+        '"hook": which ONE available flaw is put to the test by the '
+        'latest exchange? A compliment invites a flaw about compliments '
+        'if accepting praise matters now. Look for a decision, temptation '
+        'or pressure that could change what $charName does next. A shared '
+        'keyword, a passing mention or a resolved problem is insufficient. '
+        '${checkContext ? 'Also check for an earlier unresolved pressure still affecting this choice. ' : ''}'
+        'Give its number or "$kNone" if none fits. Never invent a trigger.\n'
+        '"why": in eight words, name the concrete pressure already in the '
+        'scene, without predicting an outcome, or "$kNone".\n'
         '$beat\n'
         '${toolsMode ? 'Report by calling the $kBogeyBeatToolName tool. Use '
                   'ONLY the tool — no plain-text reply.' : 'Respond with ONLY valid JSON. hook is a flaw '

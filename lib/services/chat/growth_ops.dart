@@ -131,6 +131,7 @@ String normalizeGrowthCategory(String? raw) {
     case 'routine':
       return 'habit';
     case 'ability':
+    case 'boon':
     case 'knowledge':
       return 'skill';
     case 'wound':
@@ -185,7 +186,14 @@ const List<Map<String, dynamic>> kGrowthTools = [
                 'The change, third person with {{char}}/{{user}} macros, at '
                 'most 30 words.',
           },
-          'category': {'type': 'string', 'enum': kGrowthCategories},
+          'category': {
+            'type': 'string',
+            'enum': kGrowthCategories,
+            'description':
+                'Follow the enabled categories. Use skill for a repeatable '
+                'ability shown in action and bogey for a recurring costly '
+                'reaction to a recognizable trigger.',
+          },
           'src': {
             'type': 'array',
             'items': {'type': 'integer'},
@@ -198,7 +206,7 @@ const List<Map<String, dynamic>> kGrowthTools = [
                 'pushes against this flaw.',
           },
         },
-        'required': ['content'],
+        'required': ['content', 'category', 'src'],
       },
     },
   },
@@ -207,8 +215,9 @@ const List<Map<String, dynamic>> kGrowthTools = [
     'function': {
       'name': 'reinforce_ring',
       'description':
-          'Mark that an existing ring showed up again in a NEW message in '
-          'this window. Cite at least one message from this window.',
+          'Mark an existing ring demonstrated again by the character. '
+          'Cite at least one message from this window. For a boon cite '
+          'actual use. For a bogey require worsening beyond recurrence.',
       'parameters': {
         'type': 'object',
         'properties': {
@@ -219,7 +228,7 @@ const List<Map<String, dynamic>> kGrowthTools = [
             'description': 'The #numbered message positions that show it.',
           },
         },
-        'required': ['id'],
+        'required': ['id', 'src'],
       },
     },
   },

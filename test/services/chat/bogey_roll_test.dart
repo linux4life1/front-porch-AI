@@ -34,6 +34,7 @@ import 'package:front_porch_ai/services/chat/growth_bogey_beat.dart';
 import 'package:front_porch_ai/services/chat/growth_boons_bogies.dart';
 import 'package:front_porch_ai/services/chat/realism_tools.dart';
 import 'package:front_porch_ai/services/services.dart';
+import 'package:front_porch_ai/services/web/facade/chat_tools/chat_tools_growth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../integration_test/support/fake_backend.dart';
@@ -180,7 +181,7 @@ void main() {
       expect(BogeyRoll.mayStageWorn(quiet: true, highStakes: true), isTrue);
     });
 
-    test('a judge that never names a flaw still stages it once it is due', () {
+    test('a long quiet stretch cannot manufacture an opening', () {
       final early = BogeyRoll.stage(
         gauges: [(pressure: 0, cooldown: 0)],
         hooked: [false],
@@ -201,13 +202,9 @@ void main() {
         misses: [BogeyRoll.kDueMisses - 1],
         random: Random(1),
       );
-      expect(due.staged, 0);
-      expect(due.misses.single, 0);
-      expect(due.after.single.pressure, BogeyRoll.heatPerBeat);
-      expect(
-        due.after.single.cooldown,
-        inInclusiveRange(BogeyRoll.cooldownMin, BogeyRoll.cooldownMax),
-      );
+      expect(due.staged, isNull);
+      expect(due.misses.single, BogeyRoll.kDueMisses);
+      expect(due.after.single, (pressure: 0, cooldown: 0));
     });
 
     test(
@@ -264,6 +261,28 @@ void main() {
   });
 
   group('the beat the reply is asked to carry', () {
+    test(
+      'depth changes the cost and a linked strength survives a terse read',
+      () {
+        final flaw = _bogey('b1');
+        String cue(int count) => BogeyRoll.injectionText(
+          flaw.copyWith(advanceCount: count),
+          'Kage',
+          boon: 'Moves without a sound',
+        );
+        expect({cue(0), cue(4), cue(12)}, hasLength(3));
+        expect(cue(4), contains('Moves without a sound'));
+        expect(cue(12), isNot(contains('play it small')));
+      },
+    );
+
+    test('native calls must report both the opening and the prior outcome', () {
+      final tool = kBogeyBeatEvalTools.single['function'] as Map;
+      final required = (tool['parameters'] as Map)['required'];
+      expect(required, contains('why'));
+      expect(required, contains('beat'));
+    });
+
     test('names the flaw and the situation, and leaves the outcome open', () {
       final line = BogeyRoll.injectionText(
         _bogey('b1'),
@@ -473,6 +492,45 @@ void main() {
       final delta = (await bogey()).advanceCount - start;
       expect(delta, inInclusiveRange(beats - 1, beats));
     }, timeout: const Timeout(Duration(minutes: 4)));
+
+    test('Bogey chips follow delivered replies across save and reload', () async {
+      await chat.setActiveCharacter(card);
+      await settle();
+      final positions = <int>[];
+      for (var i = 0; i < 12 && positions.length < 2; i++) {
+        if ((await send('Turn $i on the porch.')).contains(_nudge)) {
+          positions.add(chat.messages.length - 1);
+        }
+      }
+      expect(positions, hasLength(2));
+      final owner = chat.characterIdFor(card);
+      Object? chips() => bbRingsJson(chat, owner, allowed: true)
+          .singleWhere((r) => r['category'] == 'bogey')['receipts'];
+      expect(chips(), positions);
+      await chat.reloadCurrentSession();
+      await settle();
+      expect(chips(), positions);
+      await chat.continueGeneration();
+      await settle();
+      expect(chips(), positions);
+      await storage.memorySettings.setBogeyRollsEnabled(false);
+      await chat.regenerateLastMessage();
+      await settle();
+      expect(chips(), [positions.first]);
+      await chat.selectSwipe(positions.last, 0);
+      await settle();
+      expect(chips(), positions);
+      final originalId = (await bogey()).id;
+      await chat.forkFromMessage(positions.last);
+      await settle();
+      expect((await bogey()).id, isNot(originalId));
+      expect(chips(), positions);
+      await chat.deleteMessage(positions.first);
+      await settle();
+      expect(chips(), [positions.last - 1]);
+      // A firing must never turn into a dependency of the seeded trait.
+      expect((await bogey()).sourceMessageIds, isNull);
+    }, timeout: const Timeout(Duration(minutes: 3)));
 
     test('a scene that invites nothing stages nothing', () async {
       await chat.setActiveCharacter(card);

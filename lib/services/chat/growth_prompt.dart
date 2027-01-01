@@ -105,8 +105,7 @@ String buildGrowthPrompt({
   b.writeln('New events since the last check:');
   for (var i = 0; i < window.length; i++) {
     final m = window[i];
-    if (m.characterId == '__director__' ||
-        visiblePosition?.call(windowStart + i) == false) {
+    if (m.characterId == '__director__' || visiblePosition?.call(windowStart + i) == false) {
       continue;
     }
     b.writeln('#${windowStart + i} ${m.sender}: ${m.displayText}');
@@ -144,8 +143,24 @@ String buildGrowthPrompt({
       'flaw).',
     );
     b.writeln(
+      '- For a new skill or bogey, ask what $ownerName would do again in '
+      'a different scene. Write the recurring trigger and the characteristic '
+      'action it brings out. Require repeated behavior or clear evidence '
+      'of lasting learning. Cite the numbered lines showing it. '
+      'Skip scene summaries, temporary moods, possessions, jobs, promises, '
+      'relationship milestones and isolated successes or mistakes.',
+    );
+    b.writeln(
+      '- Examples of form only: a skill might be "{{char}} defuses arguments '
+      'by finding a shared worry." A bogey might be "{{char}} treats offers '
+      'of help as criticism and takes on too much alone." Use evidence '
+      'from this story. Never copy the examples.',
+    );
+    b.writeln(
       '- A boon grows with use: reinforce a boon only when a NEW message '
-      'shows $ownerName actually using it. Noticing it is not enough.',
+      'shows $ownerName actually using it. Count an attempt even if it '
+      'fails. Cite the action, even when the ability goes unnamed. '
+      'Use the existing handle for another use of the same ability.',
     );
     b.writeln(
       '- A bogey is a personal flaw $ownerName keeps showing — never a '
@@ -155,9 +170,9 @@ String buildGrowthPrompt({
     );
     b.writeln(
       '- A bogey wears down only when a NEW message gives the flaw its '
-      'moment and $ownerName handles it — then mark it coped and cite that '
-      'message. If these events never gave the flaw a chance to show, say '
-      'nothing about it: an untouched flaw holds as it is.',
+      'moment and $ownerName handles it — then mark it coped and cite '
+      'the reply where $ownerName resisted. If the flaw had no chance '
+      'to show, leave it alone.',
     );
     b.writeln(
       '- When you add a bogey that one of $ownerName\'s boons plainly pushes '
@@ -193,6 +208,10 @@ String buildGrowthPrompt({
     b.writeln('<ring action="revise" id="3">replacement text</ring>');
     b.writeln('<ring action="retire" id="2"/>');
     if (boonsBogies) {
+      b.writeln(
+        '<ring action="add" category="skill" src="12,16">'
+        'repeatable ability in action</ring>',
+      );
       b.writeln('<ring action="cope" id="4" src="19"/>');
       b.writeln(
         '<ring action="add" category="bogey" against="5" src="21">'
@@ -210,12 +229,16 @@ String buildGrowthInjection({required String charName, required List<GrowthRingD
         'changed through interactions. These traits build on the original '
         'personality above.]\n${legacyBlob.trim()}';
   }
-  if (activeRings.isEmpty) return '';
   final shown = GrowthPhysics.injectionSelection(activeRings);
+  if (shown.isEmpty) return '';
+  final guidance = shown.any(BoonsBogies.isBoon)
+      ? ' When a strength fits this moment, let it change what $charName '
+            'notices, says or tries and how well it works. Show the effect '
+            'without explaining the trait or forcing a demonstration.'
+      : ' The plainly stated ones are settled parts of who $charName is now.';
   final lines = shown.map((r) => '- ${GrowthPhysics.injectionLine(r, charName: charName)}');
   return '\n\n[Character Growth — how $charName has changed through this '
-      'story. These build on the original personality above; the plainly '
-      'stated ones are settled parts of who $charName is now.]\n'
+      'story. These build on the original personality above.$guidance]\n'
       '${lines.join('\n')}';
 }
 

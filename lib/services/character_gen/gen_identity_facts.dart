@@ -120,13 +120,13 @@ $yearLine- "occupation": their job, or "" when the profile implies none. Never i
 - "current_task": what they are doing or after as the story opens, one sentence in their own voice
 - "relationship_warmth": how they stand with {{user}} as it opens: strangers, warm, guarded or cold
 - "ambitions": 2-4 long-term goals across the whole story, not today's to-do
-- "boons": 2-3 strengths. Each item is {"text": "short phrase", "tier": "Novice" or "Skilled"}. Novice if it is only a knack. Skilled if this life has already earned it. Never Master
-- "bogies": 1-2 flaws that can show up anywhere, not one tied to a single place or object. Same shape as boons. Novice if it barely shows, Skilled if it already runs deep
+- "boons": $kBoonGuidance Each item is {"text": "short phrase", "tier": "Novice" or "Skilled"}. Never Master.
+- "bogies": $kBogeyGuidance Same shape as boons. Use the examples only as patterns.
 - "plan_lines": 2-4 short sentences on how they mean to get there
 - "likes": 3-6 small specific things they warm to
 - "dislikes": 2-4 things that make them bristle
 $intimate- "creator_notes": a two or three sentence pitch for this character, for someone browsing cards. No real people's names
-Rules: lists are short phrases, one thing per string. Nothing about {{user}}'s belongings or choices.
+Rules: use short phrases. For boons and bogies use objects as shown above. Nothing about {{user}}'s belongings or choices.
 
 Respond with ONLY the JSON:''';
   }

@@ -99,6 +99,22 @@ class PlanRegister {
     plan.add(id: 'realism', label: 'Realism Engine', text: realismBlock);
     plan.add(id: 'catastrophe', label: 'Needs Catastrophe', text: needsCatastropheBlock);
     plan.add(id: 'time_skip', label: 'Time Skip', text: _a.blocks.timeSkipAnchorBlock());
+    // A staged choice belongs only to the character's reply. Keep it out
+    // of personality macros, Continue and drafts written as the user.
+    if (t.mode == GenerationMode.normal &&
+        !t.facilitatesScenario &&
+        t.guestSpeaker == null &&
+        chanceTimeBlock.isEmpty &&
+        _d.services.storage.memorySettings.bogeyRollsLive) {
+      final nudge = _d.doors.graph().growthService.bogeyNudgeFor(
+        t.speakingCharacter,
+        citationsVisible: t.speakerHistory?.citationsVisible,
+      );
+      if (nudge != null) {
+        t.bogeyReceipt = nudge.receiptId;
+        plan.add(id: 'bogey', label: 'Character Growth', text: nudge.cue);
+      }
+    }
     plan.add(
       id: 'latest_turn',
       label: 'Chat History',

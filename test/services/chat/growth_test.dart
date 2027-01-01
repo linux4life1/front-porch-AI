@@ -1047,9 +1047,56 @@ Some prose the model wrote.
         'boon',
       ]);
     });
+
+    test(
+      'a crowded prompt keeps boons and distinguishes earned proficiency',
+      () {
+        final boon = bb(metadata: BoonsBogies.boonMetadata(), strength: 0.95);
+        final others = [
+          for (var i = 0; i < 9; i++)
+            bb(id: 'r$i', category: 'trait', strength: 1, content: 'Trait $i'),
+        ];
+        String prompt(int count) => buildGrowthInjection(
+          charName: 'Mira',
+          activeRings: [
+            ...others,
+            boon.copyWith(advanceCount: count),
+          ],
+          legacyBlob: '',
+        );
+        expect(prompt(0), contains(boon.content));
+        expect({prompt(0), prompt(3), prompt(8)}, hasLength(3));
+        expect(
+          GrowthPhysics.injectionSelection([...others, boon]),
+          hasLength(8),
+        );
+        expect(
+          buildGrowthInjection(
+            charName: 'Mira',
+            activeRings: [bb(category: 'bogey')],
+            legacyBlob: '',
+          ),
+          isEmpty,
+        );
+      },
+    );
   });
 
   group('Boons & Bogies transport + prompt', () {
+    test(
+      'native operations request evidence and both transports recognize boon',
+      () {
+        List fields(int index) {
+          final tool = kGrowthTools[index]['function'] as Map;
+          return (tool['parameters'] as Map)['required'] as List;
+        }
+
+        expect(fields(0), containsAll(['category', 'src']));
+        expect(fields(1), contains('src'));
+        expect(normalizeGrowthCategory('boon'), 'skill');
+      },
+    );
+
     test('a bogey parses from XML and aliases normalize to it', () {
       final ops = parseGrowthOps(
         '<ring action="add" category="bogey" src="5">Flinches at fire</ring>',
@@ -1508,6 +1555,36 @@ Some prose the model wrote.
       return int.parse(m!.group(1)!);
     }
 
+    test(
+      'a different speaker cannot earn a use or cope for this owner',
+      () async {
+        await seed(
+          'Steadies the ladder',
+          category: 'skill',
+          metadata: BoonsBogies.boonMetadata(),
+          advance: 2,
+        );
+        await seed(
+          'Freezes on ladders',
+          category: 'bogey',
+          metadata: BoonsBogies.bogeyMetadata(),
+          advance: 3,
+        );
+        final shown = await store.ringsFor('s1', 'mira');
+        final skill = shown.indexWhere(BoonsBogies.isBoon) + 1;
+        final flaw = shown.indexWhere(BoonsBogies.isBogey) + 1;
+        final guest = _msg('Guest', 'I can climb it.', charId: 'guest');
+        chatty.add(guest);
+        addTearDown(() => chatty.remove(guest));
+        xmlReply =
+            '<ring action="reinforce" id="$skill" src="4"/>'
+            '<ring action="cope" id="$flaw" src="2"/>';
+        await makeService().runGrowthPass();
+        expect((await ring('Steadies the ladder')).advanceCount, 2);
+        expect((await ring('Freezes on ladders')).advanceCount, 3);
+      },
+    );
+
     test('silence holds a bogey; only a cope citing this window wears one '
         'down', () async {
       await seed(
@@ -1949,6 +2026,40 @@ Some prose the model wrote.
       for (final m in await milestones.momentsFor('s1', characterId: 'mira'))
         if (m.kind == wire && m.status == 'pending') m,
     ];
+
+    test('reinforcing accepted Masters preserves the tier and link without asking again', () async {
+      final boon = await masterBoon('Picks locks by touch');
+      final flaw = await linkedBogey('Rushes when watched', boon, advance: 12);
+      final shown = await store.ringsFor('s1', 'mira');
+      xmlReply = [
+        for (var i = 1; i <= shown.length; i++)
+          '<ring action="reinforce" id="$i" src="1"/>',
+      ].join();
+      await makeService().runGrowthPass();
+      final after = await store.ringsFor('s1', 'mira');
+      expect(after.map(BoonsBogies.tierOf), everyElement('master'));
+      expect(BoonLink.masterLinked(flaw, after), isTrue);
+      expect(await pendingKind(MilestoneKind.masterBoon.wire), isEmpty);
+    });
+
+    test(
+      'uncited and out-of-window proposals cannot become milestones',
+      () async {
+        await store.setCursor('s1', 2);
+        xmlReply =
+            '<ring action="add" category="skill">No source</ring>'
+            '<ring action="add" category="bogey" src="1">Old source</ring>'
+            '<ring action="add" category="skill" src="3">Fresh source</ring>';
+        await makeService().runGrowthPass();
+        expect(await pendingKind(MilestoneKind.newBogey.wire), isEmpty);
+        final additions = await pendingKind(MilestoneKind.newBoon.wire);
+        expect(additions, hasLength(1));
+        expect(
+          MilestoneProposal.decode(additions.single.payload)!.sourcePositions,
+          [3],
+        );
+      },
+    );
 
     test('a boon that would hit zero stays active and asks; a habit '
         'beside it still retires', () async {

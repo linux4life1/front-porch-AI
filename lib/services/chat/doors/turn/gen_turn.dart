@@ -149,6 +149,8 @@ class GenTurn {
 
   String memoriesBlock = '';
 
+  String? bogeyReceipt;
+
   Map<String, dynamic>? ragReceipt;
 
   Map<String, dynamic>? searchReceipt;

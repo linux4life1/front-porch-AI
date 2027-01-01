@@ -14,6 +14,17 @@ import 'package:front_porch_ai/services/chat/chat.dart' show formatWorkHoursRang
 
 const kIdentityFactsToolName = 'set_identity_facts';
 
+const kBoonGuidance =
+    '2-3 strengths grounded in the profile. Describe a repeatable ability '
+    'through an action, e.g. "Defuses arguments by finding a shared worry". '
+    'Skip jobs, possessions, goals, tastes and one-off accomplishments. '
+    'Novice for a knack, Skilled for practiced ability.';
+const kBogeyGuidance =
+    '1-2 recurring personal flaws grounded in the profile. Give a trigger '
+    'and a costly reflex, e.g. "Turns criticism into a contest and loses allies". '
+    'Skip temporary moods, demographics and opening-scene mishaps. '
+    'Novice if occasional, Skilled if ingrained.';
+
 const kRelationshipWarmths = ['strangers', 'warm', 'guarded', 'cold'];
 
 const _warmthBands = {'strangers': (0, 0), 'warm': (15, 15), 'guarded': (0, 0), 'cold': (-15, -10)};
@@ -282,15 +293,8 @@ List<Map<String, dynamic>> identityFactsToolSchema({required bool nsfw}) {
             ),
             'relationship_warmth': {'type': 'string', 'enum': kRelationshipWarmths},
             'ambitions': chips('2-4 long-term goals across the whole story.'),
-            'boons': _kitList(
-              '2-3 strengths. Novice if it is only a knack, Skilled if '
-              'this life has already earned it.',
-            ),
-            'bogies': _kitList(
-              '1-2 flaws that can show up anywhere, not one tied to a '
-              'single place or object. Novice if it barely shows, Skilled '
-              'if it already runs deep.',
-            ),
+            'boons': _kitList(kBoonGuidance),
+            'bogies': _kitList(kBogeyGuidance),
             'plan_lines': chips('2-4 short sentences: how they mean to go on.'),
             'likes': chips('3-6 small specific things they warm to.'),
             'dislikes': chips('2-4 things that make them bristle.'),

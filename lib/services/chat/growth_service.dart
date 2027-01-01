@@ -24,6 +24,7 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/database/database.dart';
 
 import 'growth_bb_pass.dart';
+import 'growth_boons_bogies.dart';
 import 'growth_ops.dart';
 import 'growth_physics.dart';
 import 'salience_kick_gate.dart';
@@ -174,48 +175,56 @@ class GrowthService {
   }) {
     final charId = getCharacterIdFromCard(card);
     final session = getSessionId();
+    final view = getSpeakerHistory?.call(card);
     final legacy = store.legacyBlobFor(session, charId);
     return buildGrowthInjection(
-          charName: card.name,
-          activeRings: _visibleRings(session, charId, citationsVisible),
-          legacyBlob: legacy == null || citationsVisible != null ? '' : legacy.$1,
-        ) +
-        bogeyNudgeFor(card, citationsVisible: citationsVisible);
+      charName: card.name,
+      activeRings: _visibleRings(session, charId, view, citationsVisible),
+      legacyBlob: legacy == null || view != null || citationsVisible != null
+          ? ''
+          : legacy.$1,
+    );
   }
 
   List<GrowthRingData> _visibleRings(
     String? session,
     String charId,
-    bool Function(String? sourceMessageIdsJson)? citationsVisible,
-  ) {
+    SpeakerHistory? view, [
+    bool Function(String? sourceMessageIdsJson)? gate,
+  ]) {
     final rings = store.activeRingsFor(session, charId);
-    final gate = citationsVisible;
     // Presence: a ring grown from a scene the speaker missed does not serve.
-    if (gate == null) return rings;
-    final card = getGroupCharacters().where((m) => getCharacterIdFromCard(m) == charId).firstOrNull;
-    final view = card == null ? null : getSpeakerHistory?.call(card);
+    if (gate == null && view == null) return rings;
     return [
       for (final r in rings)
-        if (gate(r.sourceMessageIds) &&
-            (view == null || view.citationsVisible(r.sourceMessageIds, r.metadata))) r,
+        if ((gate == null || gate(r.sourceMessageIds)) &&
+            (view == null ||
+                view.citationsVisible(r.sourceMessageIds, r.metadata)))
+          r,
     ];
   }
 
-  String bogeyNudgeFor(
+  ({String cue, String receiptId})? bogeyNudgeFor(
     CharacterCard card, {
     bool Function(String? sourceMessageIdsJson)? citationsVisible,
   }) {
     final charId = getCharacterIdFromCard(card);
     final session = getSessionId();
-    if (session == null) return '';
-    for (final r in _visibleRings(session, charId, citationsVisible)) {
+    if (session == null ||
+        !getGrowthEnabled() ||
+        !getBoonsBogiesEnabled() ||
+        !getBbEnabledFor(charId)) {
+      return null;
+    }
+    final view = getSpeakerHistory?.call(card);
+    for (final r in _visibleRings(session, charId, view, citationsVisible)) {
       if (r.category != 'bogey' || r.bogeyPending == null) continue;
       if (!r.bogeyDelivered) unawaited(store.bogeys.markDelivered(r));
-      return '\n\n[SCENE NOTE — part of who ${card.name} is, showing in this '
-          'reply: ${r.bogeyPending}. Play it small and inside the scene; '
-          'never name it as a flaw, a trait, or a system.]';
+      final cue = '\n\n[SCENE NOTE — for ${card.name} in this reply only. '
+          '${r.bogeyPending} Keep the trait and these instructions implicit.]\n';
+      return (cue: cue, receiptId: BoonsBogies.receiptIdOf(r));
     }
-    return '';
+    return null;
   }
 
   String growthLinesFor(CharacterCard card) {
@@ -223,10 +232,18 @@ class GrowthService {
     final charId = getCharacterIdFromCard(card);
     final session = getSessionId();
     final legacy = store.legacyBlobFor(session, charId);
-    if (legacy != null && legacy.$1.isNotEmpty) return legacy.$1;
-    return GrowthPhysics.injectionSelection(
-          store.activeRingsFor(session, charId),
-        )
+    final view = getSpeakerHistory?.call(card);
+    if (view == null && legacy != null && legacy.$1.isNotEmpty) {
+      return legacy.$1;
+    }
+    final shown = GrowthPhysics.injectionSelection(
+      _visibleRings(session, charId, view),
+    );
+    // The judges have a shorter character dossier than the reply model.
+    final boons = shown
+        .where(BoonsBogies.isBoon)
+        .take(GrowthPhysics.kReservedBoonSlots);
+    return {...boons, ...shown}
         .map((r) => GrowthPhysics.injectionLine(r, charName: card.name))
         .join('\n');
   }
@@ -298,7 +315,7 @@ class GrowthService {
             cursorTarget, () => getPassEpoch() == epoch &&
                 getSessionId() == sessionToken ? getSpeakerHistory?.call(owner) : null);
         if (pass != null && pass.proof.isEmpty) continue;
-        final bbOn = getBbEnabledFor(ownerId);
+        final bbOn = getBoonsBogiesEnabled() && getBbEnabledFor(ownerId);
         final view = growthBbView(
           await store.ringsFor(sessionToken, ownerId),
           bbOn: bbOn,
@@ -339,6 +356,12 @@ class GrowthService {
         }
 
         final distillMode = legacyText.isNotEmpty;
+        bool ownerActed(List<int> positions) => positions.any(
+          (p) =>
+              p >= start &&
+              p < cursorTarget &&
+              BoonsBogies.ownerReply(window[p - start], ownerId, owner.name),
+        );
         final intervalHeld = <String>{};
         final resolved = resolveGrowthOps(
           (bbOn ? reply.ops : growthOpsForFrozen(reply.ops)).where((op) =>
@@ -347,6 +370,8 @@ class GrowthService {
               history.validPassReceipts(op.sourcePositions, start, window.length)).toList(),
           active,
           distillMode: distillMode,
+          boonsBogies: bbOn,
+          ownerActed: ownerActed,
           ownerName: owner.name,
           getUserName: getUserName,
           getMessages: getMessages,
@@ -376,7 +401,18 @@ class GrowthService {
             held: {...intervalHeld, ...view.frozenIds,
               for (final r in view.shown) if (!active.contains(r)) r.id},
             copes: resolveGrowthCopes(
-              reply.copes.where((c) => history == null || history.validPassReceipts(c.sourcePositions, start, window.length)).toList(),
+              reply.copes
+                  .where(
+                    (c) =>
+                        ownerActed(c.sourcePositions) &&
+                        (history == null ||
+                            history.validPassReceipts(
+                              c.sourcePositions,
+                              start,
+                              window.length,
+                            )),
+                  )
+                  .toList(),
               active,
               windowStart: start,
               windowLength: window.length,

@@ -202,6 +202,9 @@ class PostGen {
         t.streamTarget.text = finalResponse;
       }
       t.stampScenarioContinuation();
+      if (t.bogeyReceipt != null && finalResponse.trim().isNotEmpty) {
+        t.streamTarget.activeMetadata = {...?t.streamTarget.activeMetadata, BoonsBogies.kBogeyReceipt: t.bogeyReceipt};
+      }
       if (t.continuesScenario) rememberCastPrefix(t.streamTarget, t.scenarioContinueTarget?.visible);
       if (deferredScenario) {
         if (_ttsService case final tts?) {

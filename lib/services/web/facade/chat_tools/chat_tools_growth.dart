@@ -25,6 +25,6 @@ List<Map<String, dynamic>> bbRingsJson(ChatService chat, String ownerId, {requir
   final rings = [...chat.growthRingsForOwner(ownerId)]..sort((a, b) => (a.category == 'bogey' ? 1 : 0).compareTo(b.category == 'bogey' ? 1 : 0));
   return [
     for (final r in rings)
-      if (BoonsBogies.isBoonOrBogey(r) && !r.retired) growthRingToJson(r, ownerRings: rings),
+      if (BoonsBogies.isBoonOrBogey(r) && !r.retired) growthRingToJson(chat, r, ownerRings: rings),
   ];
 }

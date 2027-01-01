@@ -42,8 +42,8 @@ class BogeyRoll {
 
   static const int pressureCap = 100;
 
-  /// Consecutive replies the judge left uninvited before the flaw is staged
-  /// anyway. Eight quiet replies stay quiet; the ninth cannot vanish.
+  /// After a quiet stretch, widen the judge's context. A timer alone
+  /// cannot put a flaw in the reply.
   static const int kDueMisses = 9;
 
   static const int kMasterFalterRun = 3;
@@ -104,7 +104,6 @@ class BogeyRoll {
     if (hooked.any((h) => h)) {
       return (staged: null, after: after, misses: kept);
     }
-    final due = <int>[];
     for (var i = 0; i < gauges.length; i++) {
       final chance = i < chancePercents.length ? chancePercents[i] : 100;
       final canAsk =
@@ -113,26 +112,9 @@ class BogeyRoll {
           stageable[i] &&
           chance > 0;
       if (!canAsk) continue;
-      final next = kept[i] + 1;
-      kept[i] = next;
-      if (next >= dueAfter(chance)) due.add(i);
+      kept[i] = (kept[i] + 1).clamp(0, dueAfter(chance));
     }
-    final forced = pickStaged(due, gauges, random);
-    if (forced == null) return (staged: null, after: after, misses: kept);
-    kept[forced] = 0;
-    final fired = [
-      for (var i = 0; i < after.length; i++)
-        i == forced
-            ? (
-                pressure: (gauges[i].pressure + heatPerBeat).clamp(
-                  0,
-                  pressureCap,
-                ),
-                cooldown: cooldownAfterStaging(random),
-              )
-            : after[i],
-    ];
-    return (staged: forced, after: fired, misses: kept);
+    return (staged: null, after: after, misses: kept);
   }
 
   static int dueAfter(int chancePercent) {
@@ -186,14 +168,18 @@ class BogeyRoll {
     final situation = (hook ?? '').trim();
     final tool = (boon ?? '').trim();
     final flaw = ring.content.trim();
-    return situation.isEmpty
-        ? 'This reply, the moment reaches $charName: $flaw. '
-              '$charName may falter or may meet it — play it small and inside '
-              'the scene.'
-        : 'This reply, $situation puts $flaw directly in front of $charName. '
-              '$charName may falter or may meet it — play it small and inside '
-              'the scene.'
-              '${tool.isEmpty ? '' : ' If $charName holds, let $tool be what '
-                        'holds steady.'}';
+    final depth = switch (BoonsBogies.tierOf(ring)) {
+      'master' =>
+        'A deeply ingrained reflex. Even resisting it involves a trade-off.',
+      'skilled' =>
+        'A familiar reflex. Let it complicate the decision even if resisted.',
+      _ => 'A first impulse. Let it affect a word or action.',
+    };
+    return '${situation.isEmpty ? '' : 'Pressure: $situation. '}'
+        '$charName’s vulnerability: $flaw. $depth '
+        '$charName may falter or may meet it. Show one concrete choice: '
+        'let the impulse cost something or show the effort of resisting it.'
+        '${tool.isEmpty ? '' : ' If resisting, draw on this strength: $tool.'} '
+        'Match the stakes of this scene and leave the other person’s response open.';
   }
 }

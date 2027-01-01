@@ -76,7 +76,19 @@ class BogeyRolls {
   Future<GrowthRingData?> rollTurn(String ownerId) async {
     final session = _d.session.currentSessionId;
     if (session == null) return null;
-    final owned = _g.growthStore.activeRingsFor(session, ownerId);
+    final all = _g.growthStore.activeRingsFor(session, ownerId);
+    if (!all.any(BoonsBogies.isBogey)) return null;
+    final member = _d.session.groupCharacters
+        .where((c) => _d.session.characterIdFor(c) == ownerId)
+        .firstOrNull;
+    final view = member == null ? null : _g.memorySpeakerHistory(member);
+    final owned = all
+        .where(
+          (r) =>
+              view == null ||
+              view.citationsVisible(r.sourceMessageIds, r.metadata),
+        )
+        .toList();
     final rings = BogeyRoll.rollable(owned);
     final bogeys = _g.growthStore.bogeys;
     final name = _nameFor(ownerId);
@@ -89,35 +101,72 @@ class BogeyRolls {
     }
     if (rings.isEmpty || !mayRollFor(ownerId)) return null;
 
-    final raw = await _g.transport.structured(kBogeyBeatToolName, 'bogey_beat')(
-      debugLabel: 'bogey_beat',
-      tools: kBogeyBeatEvalTools,
-      buildPrompt: ({required bool toolsMode}) => BogeyBeat.prompt(
-        charName: name,
-        flaws: [for (final r in rings) r.content],
-        recent: recentExchange(_g.evals.getMessages(), take: BogeyBeat.kWindow),
-        stagedFlaw: tested?.content,
-        toolsMode: toolsMode,
-      ),
+    final messages = _g.evals.getMessages();
+    final prior = tested == null
+        ? null
+        : messages.reversed
+              .where((m) => BoonsBogies.ownerReply(m, ownerId, name))
+              .firstOrNull;
+    // The judge sees a speaker-filtered view. Growth receipts index the
+    // complete transcript, and the newest row is normally the user's.
+    final at = prior == null
+        ? -1
+        : _d.session.messages.lastIndexWhere((m) => identical(m, prior));
+    final priorMisses = [for (final r in rings) BoonsBogies.missesOf(r)];
+    final chances = [for (final r in rings) BoonLink.chancePercentOf(r, owned)];
+    final stageable = [
+      for (final r in rings)
+        BogeyRoll.mayStageWorn(
+          quiet: BoonsBogies.isQuietOf(r),
+          highStakes: _highStakes,
+        ),
+    ];
+    // A resting flaw must not win the only nomination over a live one.
+    final candidates = [
+      for (var i = 0; i < rings.length; i++)
+        if (stageable[i] && rings[i].bogeyCooldown == 0 && chances[i] > 0) i,
+    ];
+    final checkContext = candidates.any(
+      (i) => priorMisses[i] >= BogeyRoll.dueAfter(chances[i]) - 1,
     );
+    final raw = candidates.isEmpty && at < 0
+        ? null
+        : await _g.transport.structured(kBogeyBeatToolName, 'bogey_beat')(
+            debugLabel: 'bogey_beat',
+            tools: kBogeyBeatEvalTools,
+            buildPrompt: ({required bool toolsMode}) => BogeyBeat.prompt(
+              charName: name,
+              flaws: [for (final i in candidates) rings[i].content],
+              recent: recentExchange(
+                messages,
+                take: BogeyBeat.kWindow * (checkContext ? 2 : 1),
+              ),
+              checkContext: checkContext,
+              stagedFlaw: at < 0 ? null : tested?.content,
+              priorReply: prior == null
+                  ? null
+                  : clampEvalMessage(prior.promptText),
+              toolsMode: toolsMode,
+            ),
+          );
     final text = raw ?? '';
 
     final outcome = raw == null ? null : BogeyBeat.parseOutcome(text);
-    if (outcome != null && tested != null) {
+    if (_d.session.currentSessionId != session || !mayRollFor(ownerId)) {
+      return null;
+    }
+    if (outcome != null && tested != null && at >= 0) {
       if (outcome == BogeyOutcome.held) {
-        final at = _g.evals.getMessages().length - 1;
-        final already = at >= 0 && BoonsBogies.alreadyCoped(tested, [at]);
+        final already = BoonsBogies.alreadyCoped(tested, [at]);
         if (!already) {
           final cope = await bogeys.cope(session, ownerId, {tested.id});
           final after = _after(cope, tested.id, tested.advanceCount);
-          if (at >= 0) {
-            await bogeys.noteCoped(tested.id, [at], advance: after);
-          }
+          await bogeys.noteCoped(tested.id, [at], advance: after);
           await bogeys.setArc(tested, falterRun: 0, quiet: after == 0);
           final milestones = _g.growthMilestones;
           if (cope.linked.isNotEmpty) {
             await LinkedOvercome.offer(milestones, cope.linked, {
-              tested.id: at >= 0 ? [at] : const <int>[],
+              tested.id: [at],
             });
           }
           final linked = cope.linked.any((s) => s.ring.id == tested.id);
@@ -146,24 +195,19 @@ class BogeyRolls {
     }
 
     final hook = raw == null ? null : BogeyBeat.parseHook(text);
-    final invited = (hook == null || hook > rings.length) ? -1 : hook - 1;
-    final priorMisses = [for (final r in rings) BoonsBogies.missesOf(r)];
+    final situation = BogeyBeat.parseSituation(text);
+    final invited =
+        hook == null || hook > candidates.length || situation.isEmpty
+        ? -1
+        : candidates[hook - 1];
     final staging = BogeyRoll.stage(
       gauges: [
         for (final r in rings)
           (pressure: r.bogeyPressure, cooldown: r.bogeyCooldown),
       ],
       hooked: [for (var i = 0; i < rings.length; i++) i == invited],
-      stageable: [
-        for (final r in rings)
-          BogeyRoll.mayStageWorn(
-            quiet: BoonsBogies.isQuietOf(r),
-            highStakes: _highStakes,
-          ),
-      ],
-      chancePercents: [
-        for (final r in rings) BoonLink.chancePercentOf(r, owned),
-      ],
+      stageable: stageable,
+      chancePercents: chances,
       misses: priorMisses,
       random: _random,
     );
@@ -186,7 +230,7 @@ class BogeyRolls {
         text: BogeyRoll.injectionText(
           staged,
           name,
-          hook: BogeyBeat.parseSituation(text),
+          hook: situation,
           boon: boon?.content,
         ),
         cooldown: staging.after[index].cooldown,
