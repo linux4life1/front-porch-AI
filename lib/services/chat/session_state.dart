@@ -26,6 +26,7 @@ class ChatSessionState {
 
   final void Function(String id)? _onChatOpened;
 
+  bool innerLifeSwitch = true;
   InnerLife innerLife = const InnerLife.empty();
 
   final List<ChatMessage> messages = [];
@@ -44,6 +45,7 @@ class ChatSessionState {
   set currentSessionId(String? id) {
     if (id == _currentSessionId) return;
     _currentSessionId = id;
+    innerLifeSwitch = true;
     if (id != null) _onChatOpened?.call(id);
   }
 

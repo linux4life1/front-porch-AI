@@ -98,7 +98,9 @@ class SessionScalars {
     _scope.setIntensity(s.emotionIntensity);
     _scope.setCause(s.emotionCause);
     _scope.setHeldTurns(s.emotionHeldTurns);
-    _session.innerLife = InnerLife.read(_activeGroup == null ? s.innerLife : null);
+    final inner = InnerLife.readSession(_activeGroup == null ? s.innerLife : null);
+    _session.innerLife = inner.life;
+    _session.innerLifeSwitch = inner.enabled;
     _timeService.loadTimeScalars(
       timeOfDay: s.timeOfDay,
       dayCount: s.dayCount,

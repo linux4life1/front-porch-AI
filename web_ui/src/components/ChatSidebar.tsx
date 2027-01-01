@@ -22,7 +22,7 @@ import {
 } from './sidebarReorder';
 import { OneShotEvalControl } from './OneShotEvalControl';
 import { ToolCallingPill, type ToolSupport } from './ToolCallingPill';
-import { InnerLifeRow } from './InnerLife';
+import { InnerLifeRow, MoodBar } from './InnerLife';
 import { ChatLorebookModal } from './ChatLorebookModal';
 import { ImportLorebookWizard } from './ImportLorebookWizard';
 import { ChatPlacesSection } from './ChatPlacesSection';
@@ -611,7 +611,12 @@ export function ChatSidebar({
                       )}
                     </>
                   )}
-                  {realism.innerLife && <InnerLifeRow key={memberId} lines={realism.innerLife} />}
+                  {realism.emotion && <MoodBar label={realism.emotion} level={realism.emotionLevel} />}
+                  {(realism.innerLifeSwitch !== undefined || realism.innerLife) && (
+                    <InnerLifeRow key={realism.innerLifeMemberId ?? memberId} lines={realism.innerLife}
+                      feelings={realism.innerLifeDetails} enabled={realism.innerLifeSwitch} busy={realism.innerLifeBusy}
+                      onChange={value => toggle('innerLife', value, { id: realism.innerLifeMemberId })} />
+                  )}
                   {realism.fixation && (
                     <div className="stat-fixation">
                       <span className="fixation-label">Fixation</span> {realism.fixation}

@@ -127,6 +127,8 @@ class GenTurn {
 
   int _remainingHistoryTokens = 0;
 
+  bool innerLifeCueSent = false;
+
   // The hint is at most one short line. Leave room for token estimation
   // and framing. Never move the history window to make the hint fit.
   bool get hasRoomForInnerCue => _remainingHistoryTokens > 160;

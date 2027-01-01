@@ -21,6 +21,15 @@ class ContextViewerSnapshot {
 
   final int droppedMessages;
 
+  // A receipt for this send, independent of private text and the live mood.
+  // Older records do not say whether a cue was included.
+  final bool? innerLifeCueSent;
+  String get innerLifeNote => switch (innerLifeCueSent) {
+    true => 'Inner Life · Cue sent. Private wording hidden.',
+    false => 'Inner Life · No cue sent for this reply.',
+    null => 'Inner Life · Cue status unavailable for this older reply.',
+  };
+
   const ContextViewerSnapshot({
     required this.budget,
     required this.sections,
@@ -28,6 +37,7 @@ class ContextViewerSnapshot {
     this.assembledAt,
     this.contextLimit,
     this.droppedMessages = 0,
+    this.innerLifeCueSent,
   });
 
   bool get isEmpty => budget.isEmpty;
@@ -36,6 +46,7 @@ class ContextViewerSnapshot {
     'budget': budget,
     'sections': sections,
     'source': source.name,
+    if (innerLifeCueSent != null) 'innerLifeCueSent': innerLifeCueSent,
     if (assembledAt != null) 'assembledAt': assembledAt!.toIso8601String(),
     if (contextLimit != null) 'contextLimit': contextLimit,
     if (droppedMessages > 0) 'droppedMessages': droppedMessages,
@@ -86,6 +97,7 @@ class ContextViewerSnapshot {
       source: source,
       assembledAt: at,
       contextLimit: limit,
+      innerLifeCueSent: map['innerLifeCueSent'] is bool ? map['innerLifeCueSent'] as bool : null,
       droppedMessages: dropped < 0 ? 0 : dropped,
     );
   }
@@ -174,14 +186,16 @@ class ContextBudgetStore {
         source: ContextBudgetSource.lastSend,
         assembledAt: assembledAt,
         contextLimit: snap.contextLimit,
+        innerLifeCueSent: snap.innerLifeCueSent,
         droppedMessages: snap.droppedMessages,
       );
     }
   }
 
-  void recordLastSend({required Map<String, int> budgetMap, required Map<String, String> sectionMap, int? contextLimit, int droppedMessages = 0}) {
+  void recordLastSend({required Map<String, int> budgetMap, required Map<String, String> sectionMap, int? contextLimit, int droppedMessages = 0, bool innerLifeCueSent = false}) {
     apply(
       ContextViewerSnapshot(
+        innerLifeCueSent: innerLifeCueSent,
         budget: budgetMap,
         sections: sectionMap,
         source: ContextBudgetSource.lastSend,
@@ -195,6 +209,7 @@ class ContextBudgetStore {
   String? persistJson({int? contextLimit}) {
     final sticky = source == ContextBudgetSource.lastSend && budget.isNotEmpty
         ? ContextViewerSnapshot(
+            innerLifeCueSent: _lastSendSticky?.innerLifeCueSent,
             budget: Map<String, int>.from(budget),
             sections: Map<String, String>.from(sections),
             source: ContextBudgetSource.lastSend,
@@ -215,6 +230,7 @@ class ContextBudgetStore {
     }
     apply(
       ContextViewerSnapshot(
+        innerLifeCueSent: snap.innerLifeCueSent,
         budget: snap.budget,
         sections: snap.sections,
         source: ContextBudgetSource.lastSend,

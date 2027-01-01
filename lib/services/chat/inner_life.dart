@@ -5,67 +5,21 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/services/chat/eval_json_merge.dart';
+import 'package:front_porch_ai/services/chat/inner_feeling.dart';
 import 'package:front_porch_ai/services/chat/inner_life_language.dart';
 import 'package:front_porch_ai/services/chat/mood_physics.dart';
+
+export 'package:front_porch_ai/services/chat/inner_feeling.dart' show Feeling;
 
 const innerLifeKey = 'innerLife';
 const innerBeforeKey = 'innerLifeBefore';
 
-class Feeling {
-  const Feeling._(this.label, this.level, this.why, this.open, this.quiet);
-  final String label, why;
-  final int level, quiet;
-  final bool open;
-  Map<String, dynamic> get json => {
-    'feeling': label,
-    'level': level,
-    'why': why,
-    'share': open ? 'open' : 'private',
-    'quiet': quiet,
-  };
-
-  static Feeling? read(Object? value) {
-    if (value is! Map) return null;
-    final label = value['feeling'],
-        level = value['level'],
-        quiet = value['quiet'],
-        why = value['why'],
-        share = value['share'];
-    if (label is! String ||
-        label.length > 32 ||
-        canonicalMoodLabel(label) != label ||
-        moodToneOf(label) == null ||
-        level is! int ||
-        level < 1 ||
-        level > 3 ||
-        quiet is! int ||
-        quiet < 0 ||
-        quiet > 3 ||
-        (share != 'open' && share != 'private') ||
-        why is! String ||
-        !validCause(why)) {
-      return null;
-    }
-    return Feeling._(label, level, why.trim(), share == 'open', quiet);
-  }
-
-  static bool validCause(String s) =>
-      s.trim().isNotEmpty &&
-      s.length <= 160 &&
-      s.runes.length <= 80 &&
-      s.trim().split(RegExp(r'\s+')).length <= 8 &&
-      !RegExp(
-        r'[\x00-\x1F\x7F-\x9F<>{}\[\]|\u2028-\u202E\u2066-\u2069]|(?:assistant|user|system|developer)\s*:',
-        caseSensitive: false,
-      ).hasMatch(s);
-
-  Feeling? decay(int steps, [int count = 0]) =>
-      level <= steps ? null : Feeling._(label, level - steps, why, open, count);
-}
-
 // Map free-form labels for secondary memory only. Preserve the primary mood.
 String _feelingLabel(String mood) => switch (canonicalMoodLabel(mood)) {
   'wounded' || 'hurt' || 'hollow' => 'sadness',
+  'jealous' => 'jealousy',
+  'insecure' => 'insecurity',
+  'heartbreak' => 'grief',
   final label => label,
 };
 
@@ -83,8 +37,21 @@ class InnerLife {
   };
   String? get encoded => _slots.isEmpty ? null : jsonEncode(json);
 
-  static InnerLife read(Object? data) {
-    if (data == null) return const InnerLife.empty();
+  // A chat preference, deliberately excluded from swipe and day stamps.
+  String? encodeSession(bool enabled) =>
+      enabled ? encoded : jsonEncode({...json, 'enabled': false});
+
+  static ({InnerLife life, bool enabled}) readSession(String? raw) {
+    final data = _decode(raw);
+    return (
+      life: _readMap(data),
+      enabled: data is! Map || data['v'] != 1 || data['enabled'] != false,
+    );
+  }
+
+  static InnerLife read(Object? data) => _readMap(_decode(data));
+
+  static Object? _decode(Object? data) {
     if (data is String && data.length <= 2048) {
       try {
         data = jsonDecode(data);
@@ -92,6 +59,11 @@ class InnerLife {
         data = null;
       }
     }
+    return data;
+  }
+
+  static InnerLife _readMap(Object? data) {
+    if (data == null) return const InnerLife.empty();
     if (data is! Map || data['v'] != 1) {
       debugPrint('[Inner Life] Ignored unreadable or unsupported state');
       return const InnerLife.empty();
@@ -136,11 +108,13 @@ class InnerLife {
     return previous;
   }
 
-  InnerLife withoutLead(String label) {
+  InnerLife withoutLead(String label, {bool retainLasting = false}) {
     final lead = _feelingLabel(label);
     if (!feelings.any((f) => f.label == lead)) return this;
     return InnerLife._(
-      {..._slots}..removeWhere((k, v) => v.label == lead),
+      {..._slots}..removeWhere(
+        (k, v) => v.label == lead && !(retainLasting && v.lasting),
+      ),
       cue?.label == lead ? null : cue,
     );
   }
@@ -148,11 +122,11 @@ class InnerLife {
   InnerLife days(int count) => count <= 0
       ? this
       : InnerLife._({
-          for (final e in _slots.entries) e.key: ?e.value.decay(count),
+          for (final e in _slots.entries) e.key: ?e.value.afterDays(count),
         });
 
-  /// Only complete, accepted mood fields. Only use topic overlap for resolution. Never use
-  /// hidden reasoning, raw replies, or relationship scores.
+  /// Only a complete accepted reading can advance the slots. The visible
+  /// scene can recall or resolve an existing topic, never create one.
   InnerLife accept(
     MoodState previous,
     MoodState lead,
@@ -184,71 +158,84 @@ class InnerLife {
     String scene = '',
   }) {
     final evidence = _Evidence(cause);
+    final topic = _Evidence(scene);
     final main = _feelingLabel(lead.label);
     final next = <String, Feeling>{};
     final fresh = <String>{};
+    final reminders = <String>{};
     final contrast = contrastedFeeling(evidence.text, main);
     final candidate = contrast?.label ?? evidence.secondary(main);
     for (final e in _slots.entries) {
       final f = e.value;
-      if (f.label == main || evidence.resolves(f, scene, main)) continue;
-      final quiet = f.quiet + 1;
-      Feeling? updated = f.decay(quiet ~/ 4, quiet % 4);
-      if (candidate == f.label && evidence.related(f)) {
-        final level = (f.level + evidence.changeFor(f.label)).clamp(0, 3);
-        if (level != f.level) {
-          updated = level == 0
-              ? null
-              : Feeling._(f.label, level, f.why, f.open, 0);
-          fresh.add(e.key);
-        }
-        if (updated != null && (evidence.shown || evidence.hidden)) {
-          updated = Feeling._(
-            updated.label,
-            updated.level,
-            updated.why,
-            evidence.shown && !evidence.hidden,
-            updated.quiet,
-          );
-          if (updated.open != f.open) fresh.add(e.key);
-        }
+      if (evidence.resolves(f, topic, main)) continue;
+      // Keep the cause through a temporary change of lead, but don't
+      // show or inject the same emotion twice.
+      final leading = f.label == main;
+      if (leading && !f.lasting) continue;
+      final matches = (candidate == f.label || leading) && evidence.related(f);
+      final change = matches ? evidence.changeFor(f.label) : 0;
+      final shown = matches && (evidence.shown || evidence.hidden)
+          ? evidence.shown && !evidence.hidden
+          : f.open;
+      final updated = f.afterReading(change: change, shown: shown);
+      if (updated == null) continue;
+      next[e.key] = updated;
+      if (leading) continue;
+      if (change > 0 || (change < 0 && f.level > 1) || shown != f.open) {
+        fresh.add(e.key);
+      } else if (updated.lasting &&
+          f.quiet >= 3 &&
+          !evidence.ended &&
+          !evidence.denies(f.label) &&
+          (evidence.related(f) || topic.related(f))) {
+        reminders.add(e.key);
       }
-      if (updated != null) next[e.key] = updated;
     }
 
-    // Carry a strong, unresolved mood across a genuine reversal only.
+    // An unresolved fear of loss can outlast a return to calm.
     final old = _feelingLabel(previous.label);
     final carry =
         candidate == null &&
-        previous.intensityRank == 3 &&
+        old != main &&
         !_ambiguous(previous.label) &&
         !_ambiguous(lead.label) &&
-        opposingFeelings(old, main) &&
+        ((previous.intensityRank == 3 && opposingFeelings(old, main)) ||
+            separationConcern(old, previous.cause)) &&
         !evidence.endsPrior(old) &&
         !evidence.denies(old) &&
         main != 'relief' &&
         cause.isNotEmpty;
     final add = evidence.disclosureOnly ? null : (carry ? old : candidate);
     final reason = carry
-        ? previous.cause.split(' ').take(8).join(' ')
+        ? shortFeelingCause(previous.cause.split(' '))
         : contrast?.clause ?? evidence.causeFor(add);
-    if (add != null &&
-        !_slots.values.any((f) => f.label == add) &&
-        Feeling.validCause(reason)) {
-      for (final key in const ['A', 'B']) {
-        if (_slots.containsKey(key)) continue;
-        next[key] = Feeling._(
+    final separation = add != null && separationConcern(add, reason);
+    // A repeated or easing feeling at its deadline must not be born
+    // again just because its own slot opened on this reading.
+    final duplicate = separation
+        ? next.values.any((f) => f.unresolved)
+        : _slots.values.any((f) => f.label == add);
+    if (add != null && !duplicate) {
+      // Keep one slot per label. A passing fear shouldn't crowd out
+      // a newly named separation, even when the other slot is occupied.
+      final same = next.entries.where((e) => e.value.label == add).firstOrNull;
+      final key =
+          same?.key ??
+          const ['A', 'B'].where((key) => !next.containsKey(key)).firstOrNull;
+      if (key != null) {
+        final feeling = Feeling.create(
           add,
-          carry ? 2 : lead.intensityRank.clamp(1, 2),
+          (carry ? previous : lead).intensityRank.clamp(1, 2),
           reason,
           !carry && evidence.shown && !evidence.hidden,
-          0,
         );
-        fresh.add(key);
-        break;
+        if (feeling != null) {
+          next[key] = feeling;
+          fresh.add(key);
+        }
       }
     }
-    Feeling? chosen;
+    String? chosen;
     var priority = 0;
     final ordered = <String, Feeling>{};
     for (final key in const ['A', 'B']) {
@@ -256,16 +243,21 @@ class InnerLife {
       if (f == null) continue;
       ordered[key] = f;
       final score = fresh.contains(key)
+          ? 8 + f.level
+          : reminders.contains(key)
           ? 4 + f.level
-          : f.quiet == 2 && f.level > 1
+          : f.label != main && f.turns == 2 && f.quiet == 2 && f.level > 1
           ? f.level
           : 0;
       if (score > priority) {
-        chosen = f;
+        chosen = key;
         priority = score;
       }
     }
-    return InnerLife._(ordered, chosen);
+    if (chosen != null && reminders.contains(chosen)) {
+      ordered[chosen] = ordered[chosen]!.recalled();
+    }
+    return InnerLife._(ordered, ordered[chosen]);
   }
 
   // Only canonical labels enter generation. Never interpolate a stored cause.
@@ -300,7 +292,7 @@ class _Evidence {
   final bool disclosureOnly;
   bool has(String pattern) => RegExp(pattern).hasMatch(text);
   bool get ended =>
-      !has(r"\b(not|never|hasn't|hadn't|isn't)\b") &&
+      definiteResolution(text) &&
       has(
         r'\b(resolved|vanished|gone|lifted|disappeared|overcame|no longer|free of|let go of|faded away|put to rest)\b',
       );
@@ -308,7 +300,7 @@ class _Evidence {
   // an achievement. A resolved concern must not return at a happy turn.
   bool endsPrior(String label) {
     if (!ended) return false;
-    final tone = moodToneOf(label);
+    final tone = innerTone(label);
     return labels.contains(label) ||
         (tone != MoodTone.warm && tone != MoodTone.lifted);
   }
@@ -359,10 +351,12 @@ class _Evidence {
     final at = words.indexWhere((w) => feelingWords[w] == label);
     // Keep the relevant clause if the judge put it late in the explanation.
     final start = words.length <= 8 ? 0 : at.clamp(0, words.length - 8);
-    return words.skip(start).take(8).join(' ');
+    return shortFeelingCause(words, start: start);
   }
 
   bool related(Feeling f) {
+    if (text.isEmpty) return false;
+    if (f.unresolved && mentionsSeparation(text)) return true;
     final tokens = RegExp(r'\b[a-z]{4,}\b')
         .allMatches(f.why.toLowerCase())
         .map((m) => m[0]!)
@@ -374,6 +368,24 @@ class _Evidence {
                 'their',
                 'that',
                 'hiding',
+                'hidden',
+                'hides',
+                'behind',
+                'masking',
+                'confessed',
+                'admitted',
+                'openly',
+                'alongside',
+                'mixed',
+                'feeling',
+                'them',
+                'because',
+                'there',
+                'something',
+                'being',
+                'only',
+                'before',
+                'after',
                 'from',
                 'still',
                 'about',
@@ -408,18 +420,37 @@ class _Evidence {
   }
 
   // Scene overlap may identify an existing concern, never create one.
-  bool resolves(Feeling f, String scene, String main) {
+  bool resolves(Feeling f, _Evidence scene, String main) {
+    if (!definiteResolution(text)) return false;
+    // The subject and its ending must belong to the same clause.
+    final clauses = text.split(RegExp(r'[,;.!]|\b(?:but|while|yet|and)\b'));
+    if (clauses.length == 1) return _resolvesClause(f, scene, main);
+    return clauses.any(
+      (s) => _Evidence(s.trim())._resolvesClause(f, scene, main),
+    );
+  }
+
+  bool _resolvesClause(Feeling f, _Evidence scene, String main) {
+    if (anotherPersonsFeeling(text)) return false;
+    if (f.unresolved && main == 'relief' && relocationCancelled(text, f.why)) {
+      return true;
+    }
     if (!ended) return false;
-    if (labels.contains(f.label)) {
-      return related(f) || _Evidence(scene).related(f);
+    if (f.unresolved && !sameLossSubject(f.why, text)) return false;
+    if (labels.contains(f.label) ||
+        (f.unresolved && labels.any((l) => separationConcern(l, text)))) {
+      // An explicit subject in the reading wins over scene overlap.
+      // A fear of flying can end during a conversation about separation.
+      return related(f) ||
+          (!has(r'\b(?:of|over|about|for)\s+\w+') && scene.related(f));
     }
     // Relief can name the threat without repeating its subject. Only
     // accept a subject from the scene if it is explicitly safe again.
     return (main == 'relief' || labels.contains('relief')) &&
-        (moodToneOf(f.label) == MoodTone.anxious ||
-            moodToneOf(f.label) == MoodTone.low) &&
+        (innerTone(f.label) == MoodTone.anxious ||
+            innerTone(f.label) == MoodTone.low) &&
         has(r'\b(threat|danger|risk|fear|terror|worry|anxiety)\b') &&
-        (related(f) || _Evidence(scene).safeAgain(f));
+        (related(f) || scene.safeAgain(f));
   }
 
   bool safeAgain(Feeling f) => text.split(RegExp(r'[.!?\n]')).any((clause) {
@@ -430,10 +461,16 @@ class _Evidence {
   });
 
   String? secondary(String main) {
+    // "Fear of losing her" belongs to the speaker. "Her fear" does not.
+    final ownership = text.replaceAll(
+      RegExp(r'\b(?:(?:lose|losing) her|her leaving)\b'),
+      '',
+    );
     if (ended ||
-        has(
+        anotherPersonsFeeling(text) ||
+        RegExp(
           r"\b(no|not|never|without|pretend|pretending|denied|his|her|their own|your|isn't|wasn't|didn't)\b",
-        )) {
+        ).hasMatch(ownership)) {
       return null;
     }
     final mixed =
@@ -448,8 +485,8 @@ class _Evidence {
     for (final label in candidates) {
       if (label != main &&
           (mixed || changeFor(label) != 0) &&
-          (moodToneOf(main) == null ||
-              moodToneOf(label) != moodToneOf(main) ||
+          (innerTone(main) == null ||
+              innerTone(label) != innerTone(main) ||
               has(r'\b(mixed with|alongside|tinged with)\b'))) {
         return label;
       }

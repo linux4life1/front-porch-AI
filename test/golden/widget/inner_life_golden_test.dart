@@ -6,6 +6,7 @@
 library;
 
 import 'package:flutter/widgets.dart';
+import 'package:front_porch_ai/services/chat/chat.dart' show VisibleFeeling;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:front_porch_ai/services/storage/settings/ui_settings.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -54,7 +55,12 @@ void main() {
   testWidgets('Inner Life controls and collapsed Character State disclosure', (
     tester,
   ) async {
-    const line = 'fear · moderate · private — losing our Sunday mornings';
+    const feeling = VisibleFeeling(
+      label: 'fear',
+      level: 2,
+      open: false,
+      why: 'losing our Sunday mornings',
+    );
     await expectThemedGoldens(
       tester,
       group: 'inner_life',
@@ -76,14 +82,43 @@ void main() {
             onReveal: (_) {},
           ),
           const SizedBox(height: 32),
-          const SizedBox(width: 320, child: InnerLifeRow(lines: [line])),
+          const SizedBox(
+            width: 320,
+            child: MoodBar(label: 'stunned', intensity: 'strong'),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: 320,
+            child: InnerLifeRow(
+              feelings: const [feeling],
+              enabled: true,
+              onChanged: (_) {},
+            ),
+          ),
         ],
       ),
       afterPump: (tester) async {
-        expect(find.text(line), findsNothing);
+        expect(
+          find.bySemanticsLabel('Inner Life for this character'),
+          findsOneWidget,
+        );
+        expect(find.text('Mood: Stunned'), findsOneWidget);
+        expect(find.text('Strong'), findsOneWidget);
+        expect(find.text('Fear'), findsNothing);
         await tester.tap(find.byType(InnerLifeRow));
         await tester.pumpAndSettle();
-        expect(find.text(line), findsOneWidget);
+        expect(find.text('Fear'), findsOneWidget);
+        expect(find.text('Moderate'), findsOneWidget);
+        expect(find.text('Private'), findsOneWidget);
+        expect(find.text('Losing our Sunday mornings'), findsOneWidget);
+        final chevron = find.descendant(
+          of: find.byType(InnerLifeRow),
+          matching: find.byType(AnimatedRotation),
+        );
+        expect(
+          tester.getCenter(chevron).dx,
+          lessThan(tester.getCenter(find.text('Inner Life').last).dx),
+        );
         expect(find.text('Show inner feelings'), findsOneWidget);
       },
     );

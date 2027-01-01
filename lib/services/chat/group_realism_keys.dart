@@ -98,6 +98,7 @@ abstract final class GroupRealismKeys {
 
   static const realismSwitch = 'realism_switch';
   static const needsSwitch = 'needs_switch';
+  static const innerLifeSwitch = 'inner_life_switch';
   static const afterglowSwitch = 'afterglow_switch';
   static const objectivesSwitch = 'objectives_switch';
 

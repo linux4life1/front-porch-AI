@@ -14,11 +14,35 @@ import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/inner_life.dart';
 import 'package:front_porch_ai/services/chat/inner_life_days.dart';
+import 'package:front_porch_ai/services/chat/long_skip_settle.dart';
 import 'package:front_porch_ai/services/chat/mood_physics.dart';
 import 'package:front_porch_ai/services/services.dart';
+import 'package:front_porch_ai/services/web/facade/chat_realism_read.dart';
 
 import '../../../integration_test/support/e2e_sandbox.dart';
 import '../../helpers/chat_db_teardown.dart';
+import '../../helpers/reprocess_needs_harness.dart'
+    show
+        RecordingLlm,
+        ReprocessHarness,
+        needsCard,
+        setupReprocessPathProviderMock;
+
+class _Requests extends RecordingLlm {
+  int requests = 0;
+  int cues = 0;
+
+  @override
+  Stream<String> generateStream(GenerationParams params) {
+    requests++;
+    if ('${params.systemPrompt}\n${params.prompt}'.contains(
+      'Underneath, there is also ',
+    )) {
+      cues++;
+    }
+    return super.generateStream(params);
+  }
+}
 
 const lead = MoodState(label: 'pride', intensity: 'strong', cause: 'a new job');
 InnerLife start() => const InnerLife.empty().advance(
@@ -26,12 +50,243 @@ InnerLife start() => const InnerLife.empty().advance(
   lead,
   'Hiding fear of distance',
 );
+
+enum _Replay { missingMoodRegen, replySkipRescore, manualClockRescore }
+
+class _ClockProbe extends RecordingLlm {
+  final bool noEmotion;
+  _ClockProbe(this.noEmotion);
+  @override
+  Stream<String> generateStream(GenerationParams params) {
+    final p = params.prompt;
+    if (noEmotion &&
+        p.contains('emotion_intensity') &&
+        !p.contains('relationship_delta')) {
+      return Stream.value('{}');
+    }
+    if (!noEmotion && p.contains('minutes_elapsed')) {
+      return Stream.value(
+        '{"minutes_elapsed":30,"new_day":false,"days_elapsed":3}',
+      );
+    }
+    return super.generateStream(params);
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  for (final group in [false, true]) {
+    for (final path in _Replay.values) {
+      test(
+        '$path preserves story days in ${group ? "group" : "solo"}',
+        () async {
+          setupReprocessPathProviderMock();
+          final h = ReprocessHarness();
+          await h.boot();
+          addTearDown(h.dispose);
+          await h.storage.realismSettings.setPassageOfTimeDefault(true);
+          await h.storage.realismSettings.setInnerLifeEnabled(true);
+          final chat = h.chat;
+          final mood = chat.realism.mood;
+          final members = chat.realism.groups;
+          final grief = const InnerLife.empty().advance(
+            MoodState.neutral,
+            lead,
+            'Hidden grief over the funeral',
+          );
+          final ids = <String>[];
+          if (group) {
+            final (a, b) = await h.groupWithTwoReplies();
+            for (final index in [a, b]) {
+              final id = chat.messages[index].characterId!;
+              ids.add(id);
+              members.memberForWrite(id).innerLife = grief;
+            }
+          } else {
+            await h.oneToOneWithStampedReply(needsCard('Casey'));
+            mood.inner = grief;
+            ids.add('');
+          }
+          mood.patchLatestReplyStamps();
+          final regen = path == _Replay.missingMoodRegen;
+          final manual = path == _Replay.manualClockRescore;
+          if (!manual) {
+            final probe = _ClockProbe(regen);
+            if (!regen) probe.mouth = '*Three days later, she visits again.*';
+            chat.testLlmServiceOverride = probe;
+          }
+          await chat.sendMessage(
+            regen ? '*A few days later, I visit again.*' : '*I visit again.*',
+          );
+          await h.settleTurn();
+          final index = chat.messages.length - 1;
+          if (manual) {
+            for (final days in [1, 2]) {
+              await chat.setStoryClock(
+                chat.timeService.clock.add(Duration(days: days)),
+              );
+            }
+          }
+          final clock = chat.timeService.clock;
+          InnerLife read(String id) =>
+              group ? members.members[id]!.innerLife : mood.inner;
+          final saved = {for (final id in ids) id: read(id).encoded};
+          for (final id in ids) {
+            expect(read(id).feelings.single.days, 3);
+          }
+          if (regen) {
+            expect(
+              chat.messages[index].activeMetadata?[innerBeforeKey],
+              isNull,
+            );
+            await chat.regenerateLastMessage();
+            await h.settleTurn();
+          } else {
+            for (var i = 0; i < 2; i++) {
+              expect(
+                await chat.reprocessFeelings(index),
+                FeelingsRescore.scored,
+              );
+            }
+          }
+          expect(chat.timeService.clock, clock);
+          void check() {
+            for (final id in ids) {
+              expect(read(id).encoded, saved[id], reason: id);
+            }
+          }
+
+          check();
+          await chat.loadSession(chat.currentSessionId!);
+          check();
+        },
+      );
+    }
+  }
+  test('forking a solo preserves the disabled switch', () async {
+    setupReprocessPathProviderMock();
+    final h = ReprocessHarness();
+    await h.boot();
+    addTearDown(h.dispose);
+    await h.storage.realismSettings.setInnerLifeEnabled(true);
+    final idx = await h.oneToOneWithStampedReply(needsCard('Test'));
+    final mood = h.chat.realism.mood;
+    mood.inner = start();
+    mood.patchTipStamp();
+    expect(await mood.setInnerLifeSwitch(null, false), isTrue);
+    final parent = h.chat.currentSessionId;
+    await h.chat.forkFromMessage(idx);
+    expect(h.chat.currentSessionId, isNot(parent));
+    expect(mood.inner.feelings.single.label, 'fear');
+    expect(mood.enabled, isFalse);
+    await h.chat.loadSession(h.chat.currentSessionId!);
+    expect(mood.enabled, isFalse);
+  });
+
+  test('a shared skip ages both speakers once while only the respondent recalls it', () async {
+    setupReprocessPathProviderMock();
+    final h = ReprocessHarness();
+    await h.boot();
+    addTearDown(h.dispose);
+    final requests = _Requests();
+    h.chat.testLlmServiceOverride = requests;
+    await h.storage.realismSettings.setPassageOfTimeDefault(true);
+    await h.storage.realismSettings.setInnerLifeEnabled(true);
+    final (a, b) = await h.groupWithTwoReplies();
+    final ids = [
+      for (final index in [a, b]) h.chat.messages[index].characterId!,
+    ];
+    final group = h.chat.realism.groups;
+    for (final id in ids) {
+      group.memberForWrite(id).innerLife = start();
+    }
+    h.chat.realism.mood.patchLatestReplyStamps();
+    await h.chat.sendMessage('*A few days later, we talk about the distance.*');
+    await h.settleTurn();
+    final reply = h.chat.messages.last;
+    final speaker = reply.characterId;
+    expect(ids, contains(speaker));
+    final after = <String, String?>{};
+    for (final id in ids) {
+      final life = group.members[id]!.innerLife;
+      expect(life.feelings.single.level, 1);
+      expect(life.feelings.single.days, 3);
+      expect(life.feelings.single.turns, id == speaker ? 1 : 0);
+      after[id] = life.encoded;
+    }
+    expect(requests.cues, 1);
+    await h.chat.regenerateLastMessage();
+    await h.settleTurn();
+    for (final id in ids) {
+      expect(group.members[id]!.innerLife.encoded, after[id]);
+    }
+    expect(requests.cues, 2);
+  });
+
+  test('a long skip and its regeneration recall a concern with unchanged request counts', () async {
+    setupReprocessPathProviderMock();
+    Future<List<int>> run(bool enabled) async {
+      final h = ReprocessHarness();
+      await h.boot();
+      try {
+        final requests = _Requests();
+        h.chat.testLlmServiceOverride = requests;
+        await h.storage.realismSettings.setPassageOfTimeDefault(true);
+        await h.storage.realismSettings.setInnerLifeEnabled(enabled);
+        await h.oneToOneWithStampedReply(needsCard('Casey'));
+        final mood = h.chat.realism.mood;
+        mood.inner = InnerLife.read(start().encoded);
+        mood.patchTipStamp();
+        final initial = requests.requests;
+        await h.chat.sendMessage(
+          '*Two weeks later, I mention the distance again.*',
+        );
+        await h.settleTurn();
+        final sent = requests.requests;
+        final landed = mood.inner.encoded;
+        expect(sent, greaterThan(initial));
+        expect(mood.inner.feelings.single.level, enabled ? 1 : 2);
+        expect(requests.cues, enabled ? 1 : 0);
+        final reply = h.chat.messages.length - 1;
+        final snap = h.chat.replyContextSnapshot(reply)!;
+        expect(snap.innerLifeCueSent, enabled);
+        expect(
+          snap.toJsonString(),
+          isNot(contains('Underneath, there is also')),
+        );
+        await h.chat.regenerateLastMessage();
+        await h.settleTurn();
+        expect(mood.inner.encoded, landed);
+        expect(requests.cues, enabled ? 2 : 0);
+        final regen = requests.requests;
+        await h.chat.continueGeneration();
+        await h.settleTurn();
+        expect(mood.inner.encoded, landed);
+        expect(requests.cues, enabled ? 2 : 0);
+        await h.chat.swipeMessage(reply, -1);
+        expect(mood.inner.encoded, landed);
+        await h.chat.loadSession(h.chat.currentSessionId!);
+        expect(mood.inner.encoded, landed);
+        return [sent - initial, regen - sent, requests.requests - regen];
+      } finally {
+        await h.dispose();
+      }
+    }
+
+    final off = await run(false);
+    final on = await run(true);
+    expect(on, off);
+  });
   test(
     'independent slots decay only on complete readings, never by restoring',
     () {
-      final first = start();
+      // Use an ordinary fear here. Separation now needs a resolution.
+      final first = const InnerLife.empty().advance(
+        MoodState.neutral,
+        lead,
+        'Hiding fear of thunder',
+      );
       expect(first.feelings.single.label, 'fear');
       expect(first.cue?.open, false);
       final a = InnerLife.read(first.encoded);
@@ -162,12 +417,30 @@ void main() {
     final cue = start().replyCue(group: false);
     expect(cue, isNot(contains('distance')));
     store.recordLastSend(
+      innerLifeCueSent: true,
       budgetMap: {'state': 20},
       sectionMap: {'state': 'Mood\n$cue\nNeeds'},
     );
     expect(store.sections['state'], isNot(contains('fear')));
     expect(store.lastSend!.toJsonString(), isNot(contains('fear')));
     expect(store.sections['state'], contains('Needs'));
+    expect(store.lastSend!.toJson()['innerLifeCueSent'], isTrue);
+    final saved = store.persistJson();
+    store.clear();
+    store.loadFromJson(saved);
+    expect(store.lastSend!.innerLifeNote, contains('Cue sent'));
+    expect(
+      ContextViewerSnapshot.tryParse({
+        'budget': {'state': 1},
+      })!.innerLifeNote,
+      contains('unavailable'),
+    );
+    // A user quoting the instruction in history cannot create a receipt.
+    store.recordLastSend(
+      budgetMap: {'history': 1},
+      sectionMap: {'history': cue},
+    );
+    expect(store.lastSend!.toJson()['innerLifeCueSent'], isFalse);
   });
 
   test(
@@ -257,11 +530,49 @@ void main() {
       await chat.loadSession('inner');
       final mood = chat.realism.mood;
       expect(mood.inner.json, state);
+      final web = ChatRealismRead(chat);
       expect(mood.visibleFeelings(null), isNull);
+      expect(web.snapshot()['innerLifeSwitch'], isTrue);
+      expect(web.snapshot()['emotionLevel'], mood.state.intensityRank);
+      expect(web.snapshot(), isNot(contains('innerLifeDetails')));
       await settings.setShowInnerFeelings(true);
-      expect(mood.visibleFeelings(null)!.single, contains('distance'));
+      final feeling = mood.visibleFeelings(null)!.single;
+      expect(feeling.why, contains('distance'));
+      final shown = web.snapshot();
+      expect(shown['innerLife'], [feeling.line]);
+      expect((shown['innerLifeDetails'] as List).single, {
+        'name': 'Fear',
+        'strength': 'Moderate',
+        'level': 2,
+        'open': false,
+        'explanation': 'Hiding fear of distance',
+      });
+      mood.inner = start();
+      final injection = chat.realism.realismStateInjection;
+      final block = injection.buildRealismStateInjection();
+      expect(
+        injection.withInnerLife(block),
+        contains('Underneath, there is also fear.'),
+      );
+      expect(await mood.setInnerLifeSwitch(null, false), isTrue);
+      expect(injection.withInnerLife(block), block);
+      await chat.swipeMessage(3, 1);
+      await chat.swipeMessage(3, -1);
+      expect(mood.enabled, isFalse);
+      expect(settings.innerLifeEnabled, isTrue);
+      expect(mood.enabled, isFalse);
+      expect(web.snapshot()['innerLifeSwitch'], isFalse);
+      expect(web.snapshot(), isNot(contains('innerLife')));
+      mood.easeForDays(3);
+      expect(mood.inner.json, state);
+      await chat.loadSession('inner');
+      expect(mood.enabled, isFalse);
+      expect(await mood.setInnerLifeSwitch(null, true), isTrue);
+      expect(mood.visibleFeelings(null)!.single.name, 'Fear');
       await settings.setInnerLifeEnabled(false);
+      expect(web.snapshot(), isNot(contains('innerLifeSwitch')));
       expect(mood.visibleFeelings(null), isNull);
+      expect(web.snapshot(), isNot(contains('innerLifeDetails')));
       await chat.swipeMessage(3, 1);
       expect(mood.inner.feelings, isEmpty);
       await chat.swipeMessage(3, -1);
@@ -271,6 +582,10 @@ void main() {
         InnerLife.read((await db.getSessionById('inner'))!.innerLife).json,
         state,
       );
+      mood.easeForDays(7);
+      LongSkipSettle(chat.realism.scope).settle();
+      expect(mood.inner.feelings.single.level, 1);
+      expect(mood.inner.cue, isNull);
       await chat.swipeMessage(1, 1);
       expect(mood.inner.feelings, isEmpty);
       await chat.loadSession('inner');
@@ -345,10 +660,28 @@ void main() {
         ),
       );
       await chat.swipeMessage(chat.messages.length - 1, 1);
+      expect(await mood.setInnerLifeSwitch('missing', false), isFalse);
+      expect(await mood.setInnerLifeSwitch(first, false), isTrue);
+      expect(mood.enabledFor(first), isFalse);
+      expect(mood.enabledFor(second), isTrue);
+      expect(mood.visibleFeelings(first), isNull);
+      final row = (await db.getSessionById(chat.currentSessionId!))!;
+      final saved = jsonDecode(row.groupRealismState)['perChar'];
+      expect(saved[first]['inner_life_switch'], isFalse);
+      expect(saved[second]['inner_life_switch'], isNot(false));
+      group.turnSpeakerId = first;
+      expect(mood.enabled, isFalse);
+      group.turnSpeakerId = second;
+      expect(mood.enabled, isTrue);
+      mood.easeMembersForDays(1);
+      expect(group.members[first]!.innerLife.json, state);
+      expect(group.members[second]!.innerLife.feelings.single.level, 1);
+      group.memberForWrite(second).innerLife = other;
+      expect(await mood.setInnerLifeSwitch(first, true), isTrue);
       expect(group.members[first]!.innerLife.json, state);
       expect(group.members[second]!.innerLife.json, other.json);
-      expect(mood.visibleFeelings(first)!.single, contains('distance'));
-      expect(mood.visibleFeelings(second)!.single, contains('departure'));
+      expect(mood.visibleFeelings(first)!.single.why, contains('distance'));
+      expect(mood.visibleFeelings(second)!.single.why, contains('departure'));
       expect(
         (await db.getSessionById(chat.currentSessionId!))!.innerLife,
         isNull,
@@ -363,6 +696,11 @@ void main() {
       await chat.swipeMessage(chat.messages.length - 1, 1);
       expect(group.members[second]!.innerLife.feelings.single.level, 1);
       expect(group.members[first]!.innerLife.feelings.single.level, 1);
+      mood.easeMembersForDays(6);
+      LongSkipSettle(chat.realism.scope).settle();
+      expect(group.members[second]!.innerLife.days(6).feelings, isNotEmpty);
+      expect(group.members[second]!.innerLife.days(7).feelings, isEmpty);
+      expect(group.members[first]!.innerLife.days(90).feelings, isNotEmpty);
     },
   );
 }

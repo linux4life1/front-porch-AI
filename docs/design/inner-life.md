@@ -4,7 +4,7 @@
 
 **Goal** — A character can celebrate your success, quietly dread what it means for them, and choose when to bring it up. The worry can ease without erasing the happiness. Ordinary conversation should still feel ordinary.
 
-**Cost contract** — Zero new model calls. Both switch positions use the same evaluation prompts and schemas. Use only the accepted mood reading, the current speaker’s prior state and topic overlap for resolving a concern. Dart can add one short cue to the reply that was already scheduled.
+**Cost contract** — Zero new model calls. Both switch positions use the same evaluation prompts and schemas. Use only the accepted mood reading, the current speaker’s prior state and topic overlap for recalling or resolving a concern. Dart can add one short cue to the reply that was already scheduled.
 
 **Decision** — Retire both optional response formats. One prompted a retry. The other changed the primary emotional judgment even with equal request counts. The [local rules](#3-preserve-the-existing-judgment) avoid both sources of interference.
 
@@ -75,20 +75,32 @@ The engine uses limited English cues for concealment, openness, strengthening, e
 
 ## 4. How feelings live and fade
 
-Use immutable values in new small files under `lib/services/chat/`. This example shows a versioned save after one quiet reading.
+The intensity bar shows how strongly a character feels something now. A separate lifetime controls how long the subject can still matter. A character can feel calm after a few exchanges and still be afraid of a separation when the move comes up again.
+
+[Feeling](../../lib/services/chat/inner_feeling.dart) tracks accepted readings for that speaker and elapsed story days. A feeling expires at the first limit reached. These are defaults chosen for the simulation. A relevant resolution can end a feeling earlier.
+
+| Secondary feeling | Accepted readings | Story days |
+| --- | ---: | ---: |
+| Embarrassment | 4 | 1 |
+| Ordinary reaction | 8 | 2 |
+| Disappointment | 10 | 3 |
+| Pride or excitement | 18 | 5 |
+| Jealousy or insecurity | 30 | 7 |
+| Grief or heartbreak | 84 | 14 |
+| Fear or worry about losing someone or separation | Until resolved | Until resolved |
+
+The existing version 1 slot keeps its cause, strength, disclosure and short reminder cooldown. Two additive fields preserve age through reload, group handoff and variant selection. For old slots, the previous quiet count supplies the known reading age and elapsed days start at zero. An empty slot stays empty. The transient reply cue disappears on reload.
 
 ```json
-{"v":1,"A":{"feeling":"fear","level":2,"share":"private","why":"losing our Sunday mornings together","quiet":1}}
+{"v":1,"A":{"feeling":"fear","level":1,"share":"private","why":"scared of losing him","quiet":3,"turns":8,"days":2}}
 ```
-
-Absent slots are empty. Store strength as 1–3 and a bounded quiet count. Keep the cause to eight words and 80 Unicode code points. The transient reply cue disappears on reload.
 
 ### Deterministic rules
 
-1. Drop duplicates of the current lead. Do not displace a full pair to add a third feeling. Use the first available slot for one new feeling per reading.
-2. Unchanged feelings lose one level every four successful mood readings for that speaker. Mild falls away at the next step. A moderate feeling left alone lasts eight such readings. Explicit strength changes restart the count.
-3. Crossing a story day eases a feeling one step. Long skips that invoke [LongSkipSettle](../../lib/services/chat/long_skip_settle.dart) clear scene feelings with the mood reset. Record changed owners on the clock event so rewinds can restore them.
-4. Prefer a changed feeling, then higher strength, then slot order. Unchanged moderate or strong feelings may get a cue on the second quiet reading. Never promote a private feeling just because time passed or trust rose.
+1. Strength eases one step every four accepted readings or each story day, down to mild. Stronger evidence about the same subject renews its lifetime. Easing alone never renews it. A definite cancellation of the move with a relieved reading can settle a relocation concern. A fear of losing a person needs a resolution about that person. Losing a possession follows the ordinary lifetime.
+2. Retain up to two distinct feelings. Hide a lasting feeling while it leads. Fear and worry about the same separation share one slot. An arriving separation concern can replace a passing fear with the same label or use a slot that expired on this reading. A direct fear of separation may also carry across a return to calm even when it was mild.
+3. The story clock ages enabled members once. A [long skip](../../lib/services/chat/long_skip_settle.dart) settles the primary mood without charging additional days. The clock event records the affected owners for rewind. Real-world time has no effect.
+4. Changed feelings have first priority for the single reply cue. A topic from the accepted cause or visible user turn can remind the character of a lasting feeling after three quiet readings or a story day. A reminder keeps the original intensity and expiry schedule. A moderate or strong reaction can still get the original second-reading cue. The current speaker's primary mood is excluded. Ties favor strength, then slot order.
 
 ### What reaches the reply
 
@@ -121,9 +133,9 @@ An open feeling may show naturally in solo chat. All group hints ask the speaker
 | Buried swipe, edit or deletion | Invalidate affected downstream Inner Life stamps, including inactive variants and pre-turn copies, from the first changed input. Restore the last unaffected state per potentially affected speaker. Where dependency is uncertain, invalidate the suffix conservatively. Do not replay old model calls. Keep the existing Journal and Growth rewrite paths together. |
 | Delete bot or user tail, undo, walk back | Restore the correct remaining baseline, including the first reply, missing older history, shared skip effects and empty transcript. A discarded user action cannot leave a private feeling behind. |
 | Stop, timeout, retry, switch sessions | Reject late results by session, attempt and speaker identity. Roll back provisional mutations. Try Again starts from the original before-state. A failure after another member succeeded must preserve that member. |
-| Reprocess Feelings | Use the existing explicit rescore operation and its allowed target. Restore the input slots, replace the successful result once and preserve the prior state on failure. Reprocess Needs never evaluates feelings. |
+| Reprocess Feelings | Use the existing explicit rescore operation and its allowed target. Restore the input slots, replace the successful reading once and reapply the days recorded for this speaker on this variant, including manual clock advances. Preserve the prior state on failure. Reprocess Needs never evaluates feelings. |
 | Greetings and mid-chat activation | Start new and alternate greetings with empty slots. Preserve authored seeds and existing Read the Room behavior. Suppress the extension during greeting/catch-up. Enabling Inner Life alone never scans history. |
-| Save, restart, fork, import/export and deletion | Round-trip chosen variants and owners. Preserve shared timeline only through the fork point. Solo-to-group conversion follows the existing explicit character carry decision. An unrelated new chat starts empty. Session deletion and cleanup leave no independent records. |
+| Save, restart, fork, import/export and deletion | Round-trip chosen variants and owners. A fork inherits the current local switches and the shared timeline through the fork point. Solo-to-group conversion follows the existing explicit character carry decision. An unrelated new chat starts empty. Session deletion and cleanup leave no independent records. |
 
 Start the wiring audit at `doors/turn/send_handoff.dart` (`kRealismPreTurn` and `kRealismPreTurnBySpeaker`), `doors/realism/regen_baseline.dart`, `realism_restores.dart`, `doors/turn/try_again.dart`, `doors/edits/reprocessor.dart` (`_kJudgedRegisters`), `message_editor.dart`, `swipe_variants.dart` and `doors/session/walk_back.dart`. A user stamp alone cannot distinguish multiple replies by the same speaker to one user message. Keep a per-reply before-state for those replies and directed turns without a user message.
 
@@ -143,11 +155,11 @@ For a shared day transition, store the small per-member before/after maps once o
 
 ## 6. Controls, privacy and parity
 
-**Default** — Opt in under Settings → Porch Life, next to Standing Mood. One global **Inner Life** switch plus **Show inner feelings** beneath it, both initially off. The second is a spoiler preference and never changes generation. Use the existing chat or speaking member's Realism switch for local control. No card migration or additional per-member setting.
+**Default** — Opt in under Settings → Porch Life, next to Standing Mood. One global **Inner Life** switch plus **Show inner feelings** beneath it, both initially off. The second is a spoiler preference and never changes generation. Character State also has an **Inner Life** switch for this chat or the selected group member. It defaults to on when the global feature is enabled. The local choice is saved separately from rewindable mood history.
 
 - The live gate requires the global Realism permission, the effective speaker Realism gate and Inner Life. Turning it off freezes and hides the stored slots, including day aging. Existing history selection, reset and invalidation still restore the correct timeline. Resume on the next eligible turn without backfill. Apply switch changes at a turn boundary.
-- With reveal off, omit the secondary data from general web responses, UI, tooltips, accessibility labels, streamed evaluation previews and ordinary diagnostic text. The primary mood stays visible. With reveal on, show a collapsed **Inner Life** row after bond bars in the default Character State order. Preserve customized ordering. Scope it to the selected member. Show each active label, strength, short cause and whether it is private or open. For an empty list use “No other feelings right now.” No generated inner monologue, percentage or extra call to expand.
-- Audit live prompt inspection, persisted reply context, verifier metadata, debug logging, downloads and sharing. Keep a separate display-safe projection for the context viewer before storage and web serialization. Hide secondary cues in that projection, including for older variants after toggling reveal off. Do not expose one member's private state to another member through the transcript.
+- With reveal off, omit the secondary data from general web responses, UI, tooltips, accessibility labels, streamed evaluation previews and ordinary diagnostic text. The local switch stays available while the global feature is on. The primary mood shows its own three-segment strength bar whenever Realism has a mood, independent of both Inner Life switches. With reveal on, show a collapsed **Inner Life** row after bond bars in the default Character State order. Preserve customized ordering. Scope it to the selected member. Show each active label, strength, short cause and whether it is private or open. For an empty list use “No other feelings right now.” No generated inner monologue, percentage or extra call to expand.
+- Audit live prompt inspection, persisted reply context, verifier metadata, debug logging, downloads and sharing. Keep a separate display-safe projection for the context viewer before storage and web serialization. Hide secondary cues in that projection, including for older variants after toggling reveal off. Inspect Prompt shows whether the cue was included for that send. The receipt is stored with the reply variant and survives text pruning. Older replies without a receipt display an unavailable status. Reprocessing never retroactively changes a prompt. Do not expose one member's private state to another member through the transcript.
 - Explain that **private means unspoken within the story**. The selected model provider receives the cue, the local library and full chat backups contain it, and a generative model may still voice it. Do not promise confidentiality. If model trials regularly disclose private causes, simplify private cues to behavior only and repeat the trials before shipping.
 
 Desktop and web ship together. Reuse the settings snapshot/writer and `ChatRealismRead` projections for both 1:1 and group. Use identical wording, order and behavior in desktop, web wide and web phone, including the phone tools and member focus. Use theme tokens, keyboard navigation and screen-reader labels. Never use color as the only distinction.

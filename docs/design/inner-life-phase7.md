@@ -95,14 +95,17 @@ The two successful results fit inside the original limit. The repeated field is 
 
 ## Screens and settings
 
-The [desktop layout test and Slate goldens](../../test/golden/widget/inner_life_golden_test.dart) and [browser journey](../../web_ui/e2e/journeys.spec.ts) cover revealing the state. The browser journey exercises settings persistence, solo and group empty states, hidden rows and the touch target in light and dark. The desktop default and old custom layouts now put the new disclosure after the bond bars while preserving explicit reordering. A dedicated web chevron avoids a diagonal line across the text from the phone's expanded touch area. The missing row and misplaced desktop control both failed checks before correction.
+The [desktop layout test and Slate goldens](../../test/golden/widget/inner_life_golden_test.dart) and [browser journey](../../web_ui/e2e/journeys.spec.ts) cover revealing the state. The browser journey exercises settings persistence, solo and group empty states, hidden rows and the touch target in light and dark. The desktop default and old custom layouts now put the new disclosure after the bond bars while preserving explicit reordering. Inner Life uses the sidebar’s leading chevron. Each feeling has a name, an open or private lock, a three-segment intensity bar with a word label, and a separate explanation. The [sidebar comparison](../screenshots/inner-life/sidebar.png) shows the same data on all three surfaces. The original layout failed the new label and chevron checks. The web response retains the original lines for older clients and omits both forms when disclosure is off.
 
-These are synthetic full-app captures, with the Linux desktop at left, wide Chromium in the middle and phone WebKit at right. Light uses a 1440 × 760 desktop window and dark uses 1920 × 1080. Browser widths are 1440 and 400. A populated comparison used the same seeded session on desktop and web. The [component comparison](../screenshots/inner-life/comparison.png) shows the controls in isolation.
+The primary mood uses the same three-segment scale. The Inner Life switch pauses the current chat or selected group member while retaining their feelings. Show inner feelings controls disclosure independently. Inspect Prompt reports whether the send included a cue. The screenshot fixtures show both outcomes using synthetic prompt records.
+
+These are synthetic full-app captures, with the Linux desktop at left, wide Chromium in the middle and phone WebKit at right. Light uses a 1440 × 760 desktop window and dark uses 1920 × 1080. Browser widths are 1440 and 400. A populated comparison used the same seeded session on desktop and web. The [earlier component comparison](../screenshots/inner-life/comparison.png) shows the previous plain-text design.
 
 | Surface | Slate light | Slate dark |
 | --- | --- | --- |
 | Settings | [Light settings](../screenshots/inner-life/light-settings.png) | [Dark settings](../screenshots/inner-life/dark-settings.png) |
 | Solo | [Light solo](../screenshots/inner-life/light-solo-shown.png) | [Dark solo](../screenshots/inner-life/dark-solo-shown.png) |
+| Inspect Prompt | [Light, no cue](../screenshots/inner-life/light-inspect.png) | [Dark, cue sent](../screenshots/inner-life/dark-inspect.png) |
 | Group | [Light group](../screenshots/inner-life/light-group-shown.png) | [Dark group](../screenshots/inner-life/dark-group-shown.png) |
 
 ## Path-complete checklist
@@ -120,6 +123,12 @@ These are synthetic full-app captures, with the Linux desktop at left, wide Chro
 | Desktop and web | Launched the Linux app on a virtual display and exercised the desktop sidebar sweep, browser journeys, saved layout, goldens and synthetic screen comparisons. No physical phone or independent human visual review. |
 
 The final focused Flutter run passed 631 tests across 107 files. The repository preflight passed, including web lint, build, 335 web tests and the real-app browser suite. The focused rerun and Dart analysis cover later local parsing and speaker-history changes. Analysis was clean for the checked implementation and tests. The broader preflight reported two existing Material import deprecation notices in unrelated integration files. A PR editing existing tests requires the repository's `approved-test-change` label.
+
+### Verified rescores and sidebar presentation
+
+The [rescore regression](../../test/services/chat/reprocess_feelings_guard_test.dart) renders the actual message badge before reloading the chat and checks the same reply through the web facade. The old merge produced a map with untyped keys and crashed the badge in solo One-Shot and standard group rescoring. The shared writer now keeps string keys, replaces the previous correction reason and preserves the separate Needs note. The reply stays intact. Neither the display nor this change to the merge adds a model request.
+
+Normal sends, Continue, regeneration and history edits use their existing paths. Switching swipes or speakers reads the selected state through the same disclosure checks. The [session test](../../test/services/chat/inner_life_test.dart) checks both web formats against that state. Journal and Growth invalidation, scoring and persistence formats are unchanged.
 
 ## Reproduce locally
 

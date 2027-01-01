@@ -26,7 +26,9 @@ class LongSkipSettle {
     final mood = MoodRegisters(_scope);
     final inner = mood.inner;
     mood.seed(ext?.characterEmotion ?? '', ext?.emotionIntensity ?? '');
-    if (!mood.enabled) mood.inner = inner;
+    // The clock already aged each speaker's feelings for the days crossed.
+    // Regen also restores the post-skip, pre-judgment snapshot.
+    mood.inner = inner;
     rel.updateFixationFromEvalResult('none');
     rel.setSpatialStance('');
     _scope.nsfw().setHeatLevel(0);
@@ -39,9 +41,6 @@ class LongSkipSettle {
       member.emotionIntensity = cardExt?.emotionIntensity ?? '';
       member.emotionCause = '';
       member.emotionHeldTurns = 0;
-      if (_scope.realismSettings().innerLifeEnabled && (_scope.realismEnabledFor?.call(_scope.characterIdFor(card)) ?? _scope.realismEnabled())) {
-        member.innerLife = member.innerLife.days(3);
-      }
       member.fixation = '';
       member.fixationLifespan = 0;
       member.spatialStance = '';

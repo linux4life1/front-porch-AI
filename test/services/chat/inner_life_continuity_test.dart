@@ -9,7 +9,345 @@ import 'package:front_porch_ai/services/chat/mood_physics.dart';
 import 'package:front_porch_ai/services/chat/llm_eval_engine/eval_window.dart';
 import 'package:front_porch_ai/services/group_turn_manager.dart';
 
+InnerLife quietReadings(InnerLife life, int count) {
+  for (var i = 0; i < count; i++) {
+    life = InnerLife.read(life.encoded)
+        .advance(MoodState.neutral, MoodState.neutral, 'An ordinary breakfast');
+  }
+  return life;
+}
+
 void main() {
+  group('evidence and slot transitions', () {
+    const lead = MoodState(label: 'pride', intensity: 'strong');
+    const relief = MoodState(label: 'relief', intensity: 'moderate');
+    InnerLife start(String cause) =>
+        const InnerLife.empty().advance(MoodState.neutral, lead, cause);
+    test('possessives do not turn ordinary losses into separation', () {
+      for (final cause in [
+        'Hiding fear of losing her job',
+        'Proud but afraid of losing her keys',
+        "Hidden fear of losing my wife's ring",
+        'Hidden fear of my old childhood friend losing her job',
+        'Proud but afraid of my old childhood friend losing her job',
+      ]) {
+        final worry = start(cause);
+        expect(worry.feelings.single.unresolved, isFalse, reason: cause);
+        expect(worry.days(2).feelings, isEmpty);
+      }
+      expect(
+        start('Proud but afraid of losing her').days(90).feelings,
+        hasLength(1),
+      );
+    });
+    test('relief needs a definite resolution of the same concern', () {
+      final worry = start('Hidden fear of losing my wife to cancer');
+      for (final cause in [
+        "My coworker's move was cancelled",
+        'The move was cancelled',
+        'Fear of losing my friend vanished',
+        'Fear of losing my wife vanished?',
+        'If fear of losing my wife vanished',
+        'Fear of losing my wife gone in dreams',
+        'Fear of losing my wife persists, fear of flying vanished',
+      ]) {
+        expect(
+          worry.advance(lead, relief, cause).feelings,
+          hasLength(1),
+          reason: cause,
+        );
+      }
+      expect(
+        worry.advance(lead, relief, 'Fear of losing my wife vanished').feelings,
+        isEmpty,
+      );
+      final separation = start('Hidden fear of separation');
+      for (final cause in [
+        'Fear of separation gone?',
+        'Fear of separation may have vanished',
+        'Their fear of separation vanished',
+        'If the fear of separation vanished',
+        "My coworker's move was cancelled",
+      ]) {
+        expect(
+          separation.advance(lead, relief, cause).feelings,
+          hasLength(1),
+          reason: cause,
+        );
+      }
+      expect(
+        separation
+            .advance(lead, relief, 'Fear of separation vanished')
+            .feelings,
+        isEmpty,
+      );
+      final leaving = start('Hidden fear of him leaving');
+      expect(
+        start('Hidden fear of her leaving').days(30).feelings,
+        hasLength(1),
+      );
+      expect(
+        leaving.advance(lead, relief, 'Fear of her leaving vanished').feelings,
+        hasLength(1),
+      );
+      expect(
+        leaving.advance(lead, relief, 'Fear of him leaving vanished').feelings,
+        isEmpty,
+      );
+    });
+    test('a new subject replaces an expiring slot', () {
+      var old = start('Hiding embarrassment at the reception');
+      old = old.advance(lead, lead, 'Hiding grief about the funeral');
+      old = old.advance(lead, lead, 'Tea');
+      old = old.advance(lead, lead, 'Tea');
+      expect(old.feelings, hasLength(2));
+      final now = old.advance(lead, lead, 'Hiding fear of separation');
+      expect(now.feelings.map((e) => e.label), contains('fear'));
+      final easing = old.advance(
+        lead,
+        lead,
+        'Easing embarrassment at the reception',
+      );
+      expect(easing.feelings.single.label, 'grief');
+    });
+    test('an ordinary fear cannot block a new unresolved one', () {
+      final old = start('Hiding fear of flying');
+      expect(old.feelings.single.unresolved, isFalse);
+      final next = old.advance(lead, lead, 'Hiding fear of losing my wife');
+      expect(next.days(3).feelings.any((f) => f.unresolved), isTrue);
+    });
+  });
+
+  test('lifetime follows the subject independently of initial strength', () {
+    for (final (cause, turns) in [
+      ('Hidden embarrassment over spilled tea', 4),
+      ('Hidden disappointment over cold soup', 10),
+      ('Hidden pride in the promotion', 18),
+      ('Hidden excitement about the festival', 18),
+      ('Hidden jealousy of a rival', 30),
+      ('Hidden insecurity about the audition', 30),
+      ('Hidden grief over the funeral', 84),
+      ('Hidden heartbreak over the breakup', 84),
+    ]) {
+      for (final strength in ['mild', 'strong']) {
+        final life = const InnerLife.empty().advance(
+          MoodState.neutral,
+          MoodState(label: 'surprise', intensity: strength),
+          cause,
+        );
+        expect(life.feelings, hasLength(1), reason: cause);
+        expect(life.feelings.single.level, strength == 'mild' ? 1 : 2);
+        final last = quietReadings(life, turns - 1);
+        expect(last.feelings, hasLength(1), reason: cause);
+        expect(quietReadings(last, 1).feelings, isEmpty, reason: cause);
+      }
+    }
+  });
+
+  test('a return to a specific topic can cue one quiet feeling without renewing it', () {
+    const held = MoodState(label: 'sadness', intensity: 'moderate');
+    final old = quietReadings(
+      const InnerLife.empty().advance(
+        MoodState.neutral,
+        held,
+        'Hidden pride in the promotion',
+      ),
+      15,
+    );
+    const accepted =
+        '{"emotion":"sadness","emotion_intensity":"moderate",'
+        '"emotion_cause":"Thinking it over"}';
+    final recalled = old.accept(
+      held,
+      held,
+      accepted,
+      scene: 'My promotion came through.',
+    );
+    expect(recalled.cue?.label, 'pride');
+    expect(recalled.cue?.level, 1);
+    expect(quietReadings(recalled, 2).feelings, isEmpty);
+    expect(old.advance(held, held, 'Hidden behind the curtain').cue, isNull);
+    expect(old.accept(held, held, '{}', scene: 'My promotion').cue, isNull);
+    expect(
+      const InnerLife.empty()
+          .accept(held, held, accepted, scene: 'My promotion')
+          .feelings,
+      isEmpty,
+    );
+  });
+
+  test('an unresolved separation occupies one slot and a cancelled move can resolve it', () {
+    const calm = MoodState(label: 'calm', intensity: 'mild');
+    const previous = MoodState(
+      label: 'nervousness',
+      intensity: 'mild',
+      cause: 'Moving across the country',
+    );
+    const relief = MoodState(label: 'relief', intensity: 'strong');
+    final concern = const InnerLife.empty().advance(
+      previous,
+      calm,
+      'A warm cup of tea',
+    );
+    expect(concern.days(20).feelings.single.level, 1);
+    final again = concern.advance(calm, calm, 'Hidden fear of separation');
+    expect(again.feelings, hasLength(1));
+    expect(
+      again.advance(calm, relief, 'The move was not cancelled').feelings,
+      isNotEmpty,
+    );
+    expect(
+      again.advance(calm, relief, 'The move was cancelled').feelings,
+      isEmpty,
+    );
+    expect(
+      again.advance(calm, relief, 'My meeting was cancelled').feelings,
+      isNotEmpty,
+    );
+  });
+
+  test('a persistent concern can be quiet, lead, recur and resolve', () {
+    const happy = MoodState(label: 'pride', intensity: 'strong');
+    const scared = MoodState(label: 'fear', intensity: 'moderate');
+    const relief = MoodState(label: 'relief', intensity: 'strong');
+    final first = const InnerLife.empty().advance(
+      MoodState.neutral,
+      happy,
+      'Proud but scared of losing him',
+    );
+    final old = quietReadings(first.days(30), 120);
+    expect(old.feelings.single.level, 1);
+    expect(old.cue, isNull);
+    final lead = old.advance(happy, scared, 'The move is tomorrow');
+    expect(
+      lead.withoutLead('fear').feelings.where((f) => f.label == 'fear'),
+      isEmpty,
+    );
+    expect(lead.cue?.label, isNot('fear'));
+    final quiet = quietReadings(lead, 20);
+    expect(quiet.feelings.single.label, 'fear');
+    expect(quiet.cue, isNull);
+    final recall = quiet.advance(
+      scared,
+      happy,
+      'Discussing the move across the country',
+    );
+    expect(recall.cue?.label, 'fear');
+    expect(recall.replyCue(group: true), contains('unspoken'));
+    expect(recall.replyCue(group: false), isNot(contains('losing him')));
+    expect(
+      recall
+          .advance(happy, happy, 'Discussing the move across the country')
+          .cue,
+      isNull,
+    );
+    expect(
+      recall.advance(happy, relief, 'Fear of flying vanished').feelings,
+      isNotEmpty,
+    );
+    expect(
+      recall.advance(happy, relief, 'Fear of losing him vanished').feelings,
+      isEmpty,
+    );
+    final mundane = const InnerLife.empty().advance(
+      MoodState.neutral,
+      happy,
+      'Hidden fear of losing my keys',
+    );
+    expect(mundane.feelings.single.label, 'fear');
+    expect(mundane.days(30).feelings, isEmpty);
+    for (final loss in ['her', 'someone', 'our time together']) {
+      final worry = const InnerLife.empty().advance(
+        MoodState.neutral,
+        happy,
+        'Hiding fear of losing $loss',
+      );
+      expect(worry.days(30).feelings, hasLength(1), reason: loss);
+    }
+    expect(
+      old
+          .advance(
+            happy,
+            relief,
+            'Fear of flying vanished',
+            scene: 'We discussed separation.',
+          )
+          .feelings,
+      isNotEmpty,
+    );
+    expect(
+      old.advance(happy, relief, 'The move was cancelled?').feelings,
+      isNotEmpty,
+    );
+    expect(
+      old
+          .advance(happy, happy, 'Her hidden fear of losing him')
+          .feelings
+          .single
+          .open,
+      isFalse,
+    );
+    expect(
+      const InnerLife.empty()
+          .advance(MoodState.neutral, happy, 'Her hidden fear of losing him')
+          .feelings,
+      isEmpty,
+    );
+  });
+
+  test(
+    'a milder reaction does not restart the lifetime, but reinforcement does',
+    () {
+      const sad = MoodState(label: 'sadness', intensity: 'moderate');
+      final life = const InnerLife.empty().advance(
+        MoodState.neutral,
+        sad,
+        'Hidden pride in the promotion',
+      );
+      final quiet = quietReadings(life, 15);
+      expect(quiet.feelings.single.level, 1);
+      final fading = quiet.advance(sad, sad, 'Easing pride in the promotion');
+      expect(fading.feelings.single.level, 1);
+      expect(quietReadings(fading, 2).feelings, isEmpty);
+      final stronger = quiet.advance(
+        sad,
+        sad,
+        'Growing pride in the promotion',
+      );
+      expect(stronger.feelings.single.level, 2);
+      expect(quietReadings(stronger, 17).feelings, isNotEmpty);
+      expect(quietReadings(stronger, 18).feelings, isEmpty);
+    },
+  );
+
+  test(
+    'legacy quiet counts migrate and story days accumulate across reload',
+    () {
+      final life = InnerLife.read({
+        'v': 1,
+        'A': {
+          'feeling': 'grief',
+          'level': 2,
+          'quiet': 3,
+          'share': 'private',
+          'why': 'missing our old friend',
+        },
+      });
+      expect(quietReadings(life, 1).feelings.single.level, 1);
+      final aged = InnerLife.read(life.days(7).encoded);
+      expect(aged.days(6).feelings.single.level, 1);
+      expect(aged.days(7).feelings, isEmpty);
+      expect(aged.cue, isNull);
+      for (final key in ['turns', 'days']) {
+        final corrupt = {
+          'v': 1,
+          'A': {...life.feelings.single.json, key: -1},
+        };
+        expect(InnerLife.read(corrupt).feelings, isEmpty);
+      }
+    },
+  );
+
   test('a held mood can gain a different feeling from fresh evidence', () {
     const old = MoodState(
       label: 'blissful',

@@ -505,32 +505,37 @@
 /* The Director card is open like the desktop card: clear the padlock grip. */
 .chat-sidebar .director-card { padding: 10px 12px 12px 34px; }
 
-.inner-life > summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.primary-mood { color: var(--muted); font-size: 0.78rem; }
+.primary-mood strong {
+  display: flex; align-items: center; gap: 5px;
+  color: var(--accent); font-size: 0.85rem; overflow-wrap: anywhere;
+}
+.inner-life-section { position: relative; }
+.inner-life-section > .state-switch { position: absolute; right: 0; top: 4px; }
+.inner-life > summary, .inner-life-title {
+  padding-right: 38px;
+  display: flex; align-items: center; min-height: 24px;
   list-style: none;
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 600;
-  padding-block: 10px;
+  font-weight: 600; font-size: 0.85rem;
 }
+.inner-life > summary { cursor: pointer; }
 .inner-life > summary::-webkit-details-marker { display: none; }
-/* Touch screens already use summary::after for the enlarged tap area. */
-.inner-life-chevron {
-  width: 7px;
-  height: 7px;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
-  transform: rotate(45deg);
-  margin-right: 8px;
+.inner-life > summary svg, .inner-life-title svg { color: var(--accent); margin-right: 6px; }
+.inner-life-feeling, .inner-life > .inner-life-fallback {
+  margin: 6px 0 3px 20px; color: var(--muted);
+  font-size: 0.78rem; line-height: 1.4; overflow-wrap: anywhere;
 }
-.inner-life[open] .inner-life-chevron {
-  transform: rotate(225deg);
-  color: var(--porch-amber);
+.inner-life-name, .inner-life-strength, .inner-life-name > span {
+  display: flex; align-items: center;
 }
-.inner-life p {
-  overflow-wrap: anywhere;
-  margin: 0 0 8px;
-  line-height: 1.4;
+.inner-life-name { flex-wrap: wrap; justify-content: space-between; gap: 2px 6px; }
+.inner-life-name > span { gap: 4px; }
+.inner-life-name strong { color: var(--accent); font-size: 0.85rem; }
+.inner-life-strength { gap: 8px; margin: 3px 0 2px; }
+.inner-life-meter { display: flex; gap: 3px; flex: 1; }
+.inner-life-meter > span {
+  flex: 1; height: 4px; border-radius: 3px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
 }
+.inner-life-meter > .filled { background: var(--accent); }
+.inner-life-feeling p { margin: 0; }

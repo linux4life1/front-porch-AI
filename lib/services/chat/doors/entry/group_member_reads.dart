@@ -177,6 +177,7 @@ class GroupMemberReads {
         _groupRealism[id] = GroupMemberRealism()
           ..realismSwitch = old.realismSwitch
           ..needsSwitch = old.needsSwitch
+          ..innerLifeSwitch = old.innerLifeSwitch
           ..afterglowSwitch = old.afterglowSwitch
           ..objectivesSwitch = old.objectivesSwitch;
       }

@@ -1,8 +1,9 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Two guards on Manual Reprocess → Feelings, over a real ChatService and the
+// Guards on Manual Reprocess → Feelings, over a real ChatService and the
 // scripted model the reprocess suites share:
+//  * a verified re-score immediately renders the new verdict on both clients;
 //  * a re-score that throws partway (here: the reply's stored state turns
 //    unreadable while the judge is answering) leaves bond, trust and the
 //    reply exactly as they were, and the chat is not left busy;
@@ -10,13 +11,16 @@
 //    the resolver, not in the phone's chips, not as a second pass.
 
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/services/chat/chat.dart'
-    show kFeelingsUnscoredMeta;
+    show RealismVerification, kFeelingsUnscoredMeta;
 import 'package:front_porch_ai/services/web/facade/chat_facade.dart';
+import 'package:front_porch_ai/ui/chat_components/bubbles/message_bubble.realism.dart';
 
+import '../../golden/support/golden_app.dart' show pumpGolden;
 import '../../helpers/reprocess_needs_harness.dart';
 
 const _prose = 'She seems happier now, I think. Hard to say how much.';
@@ -55,7 +59,8 @@ void main() {
   late _JudgeHookLlm llm;
   setUp(() async {
     h = ReprocessHarness();
-    await h.boot();
+    // Widget tests check debugPrint before this suite's tearDown runs.
+    await h.boot(quiet: false);
     llm = _JudgeHookLlm();
     h.chat.testLlmServiceOverride = llm;
   });
@@ -68,6 +73,62 @@ void main() {
     return Map<String, dynamic>.from(
       (msgs.firstWhere((m) => m['index'] == index)['chips'] as Map?) ??
           const {},
+    );
+  }
+
+  for (final group in [false, true]) {
+    testWidgets(
+      'verified ${group ? "group" : "solo"} rescore renders before reload',
+      (tester) async {
+        const key = RealismVerification.kMetaKey;
+        final index = await tester.runAsync(() async {
+          await h.storage.realismSettings.setOneShotMode(
+            group ? OneShotMode.off : OneShotMode.on,
+          );
+          final int i;
+          if (group) {
+            i = (await h.groupWithTwoReplies()).$2;
+            h.chat.activeGroup!.realismVerificationEnabled = true;
+          } else {
+            i = await h.oneToOneWithStampedReply(needsCard('Mara'));
+            final ext = h.chat.activeCharacter!.frontPorchExtensions!;
+            ext.realismVerificationEnabled = true;
+          }
+          final reply = h.chat.messages[i];
+          final text = reply.text;
+          reply.activeMetadata![key] = <String, dynamic>{
+            'status': 'corrected',
+            'passes': 1,
+            'reason': 'Previous correction',
+            'reprocess_critique': 'Keep the needs note',
+          };
+          expect(await h.chat.reprocessFeelings(i), FeelingsRescore.scored);
+          await h.settleTurn();
+          expect(reply.text, text);
+          return i;
+        });
+        final reply = h.chat.messages[index!];
+        final meta = reply.activeMetadata!;
+        await pumpGolden(
+          tester,
+          MessageRealismIndicator(
+            metadata: meta,
+            message: reply,
+            index: index,
+            chatService: h.chat,
+            onReprocess: () {},
+          ),
+          brightness: group ? Brightness.light : Brightness.dark,
+          surface: const Size(1440, 900),
+        );
+        expect(tester.takeException(), isNull);
+        expect(find.textContaining('Director accepted'), findsOneWidget);
+        expect(meta[key]['reprocess_critique'], 'Keep the needs note');
+        final web = chipsOf(index);
+        expect(web['directorStatus'], 'accepted');
+        expect(web['directorReason'], isNull);
+        expect(find.byTooltip('Previous correction'), findsNothing);
+      },
     );
   }
 

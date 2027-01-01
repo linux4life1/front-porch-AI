@@ -192,6 +192,9 @@ class GroupMemberRealism {
   set bbSwitch(bool? v) => _putBool(GroupRealismKeys.bbSwitch, v);
   bool? get needsSwitch => _bool(GroupRealismKeys.needsSwitch);
   set needsSwitch(bool? v) => _putBool(GroupRealismKeys.needsSwitch, v);
+  bool? get innerLifeSwitch => _bool(GroupRealismKeys.innerLifeSwitch);
+  set innerLifeSwitch(bool? v) => _putBool(GroupRealismKeys.innerLifeSwitch, v);
+
   bool? get afterglowSwitch => _bool(GroupRealismKeys.afterglowSwitch);
   set afterglowSwitch(bool? v) => _putBool(GroupRealismKeys.afterglowSwitch, v);
   bool? get objectivesSwitch => _bool(GroupRealismKeys.objectivesSwitch);

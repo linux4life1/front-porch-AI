@@ -91,6 +91,14 @@ export interface Message {
   look?: CardLook;
 }
 
+export interface VisibleFeeling {
+  name: string;
+  strength: string;
+  level: number;
+  open: boolean;
+  explanation: string;
+}
+
 export interface Realism {
   /**
    * Whether the Realism Engine is switched on for this chat. Optional because
@@ -117,7 +125,12 @@ export interface Realism {
   emotionCause?: string;
   emotionHeld?: number;
   moodLine?: string;
+  emotionLevel?: number;
+  innerLifeSwitch?: boolean;
+  innerLifeMemberId?: string;
+  innerLifeBusy?: boolean;
   innerLife?: string[];
+  innerLifeDetails?: VisibleFeeling[];
   arousal: { level: number; tier: string };
   /** Heat, closeness to release, beside Lust (docs/design/heat-meter.md);
    *  absent on an older desktop. */

@@ -141,6 +141,11 @@ class WebChatToolsRoutes {
         await _facade.setChaosEnabled(value);
       case 'chaosNsfw':
         await _facade.setChaosNsfw(value);
+      case 'innerLife':
+        final id = body['id'];
+        if ((id != null && id is! String) || !await _facade.setInnerLife(id as String?, value)) {
+          return JsonResponse.badRequest('Inner Life is unavailable for this character or turn');
+        }
       case 'nsfwCooldown':
         await _facade.setAfterglow(value);
       case 'passageOfTime':

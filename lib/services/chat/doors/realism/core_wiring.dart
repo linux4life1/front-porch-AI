@@ -20,6 +20,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
+import 'package:front_porch_ai/services/chat/inner_life_days.dart';
 import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
 import 'package:front_porch_ai/services/chat/doors/session/today_sentence.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
@@ -50,8 +51,11 @@ extension RealismCoreWiring on RealismGraph {
         }();
       },
       onStoryDaysCrossed: (days, {manual = false}) {
+        final tip = manual ? clockReader.visibleTipMessage() : null;
+        final event = tip == null ? null : InnerLifeDays(scope);
         mood.easeForDays(days);
         mood.easeMembersForDays(days);
+        if (tip != null) event!.record(tip, manualDays: days);
         if (manual) mood.patchLatestReplyStamps();
       },
       getPorchLifePassageOfTime: () =>

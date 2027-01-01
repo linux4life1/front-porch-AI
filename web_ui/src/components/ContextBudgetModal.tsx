@@ -37,6 +37,7 @@ interface Budget {
   source?: string;
   assembledAt?: string | null;
   textPruned?: boolean;
+  innerLifeNote?: string;
   /** Oldest messages left out of Chat History (a count, not tokens). */
   droppedMessages?: number;
   sections: BudgetSection[];
@@ -202,6 +203,9 @@ export function ContextBudgetModal({
               ))}
             </div>
 
+            {budget?.innerLifeNote && (
+              <p className="muted" style={{ fontSize: 12, textAlign: 'center' }}>{budget.innerLifeNote}</p>
+            )}
             {sections.map((s) => {
               const color = SECTION_COLORS[s.label] ?? FALLBACK_COLOR;
               const open = openLabel === s.label;

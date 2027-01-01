@@ -69,7 +69,9 @@ class TurnPlan {
       return;
     }
     final section = t.plan.section('realism');
-    section.text = _g.realismStateInjection.withInnerLife(section.text);
+    final withCue = _g.realismStateInjection.withInnerLife(section.text);
+    t.innerLifeCueSent = section.rendered && withCue != section.text;
+    section.text = withCue;
   }
 
   Future<void> build(GenTurn t) async {

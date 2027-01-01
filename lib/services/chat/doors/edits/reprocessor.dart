@@ -21,6 +21,7 @@ import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/database/database.dart' show AppDatabaseMemoryQueries, Objective;
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
+import 'package:front_porch_ai/services/chat/inner_life_days.dart';
 import 'package:front_porch_ai/services/chat/doors/edits/edit_deps.dart';
 import 'package:front_porch_ai/services/chat/doors/edits/reprocess_targets.dart';
 import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
@@ -202,7 +203,7 @@ class Reprocessor {
       groupSid,
       heat: stamp['heatLevel'],
     );
-    final before = msg.activeMetadata?['innerLifeBefore'];
+    final before = InnerLifeDays.beforeReading(msg, groupSid ?? '');
     if (before is Map) {
       _s.graph().mood.restoreFromStamp({'innerLife': before});
       if (groupSid != null) _s.graph().mood.writeMemberFromStamp(groupSid, {'innerLife': before});
@@ -243,6 +244,8 @@ class Reprocessor {
     // replace the accepted variant's feelings with its pre-turn state.
     if (pending.containsKey('innerLifeBefore')) {
       meta['innerLifeBefore'] = pending['innerLifeBefore'];
+      final mood = _s.graph().mood;
+      mood.inner = InnerLifeDays.replay(meta, groupSid ?? '', mood.inner);
     } else {
       _s.graph().mood.restoreFromStamp({'innerLife': now['innerLife']});
     }
@@ -264,7 +267,13 @@ class Reprocessor {
     _s.graph().mood.stampCause(meta);
     final verdict = pending[RealismVerification.kMetaKey];
     if (verdict is Map) {
-      meta[RealismVerification.kMetaKey] = {...?(meta[RealismVerification.kMetaKey] as Map?), ...verdict};
+      // The bubble and Needs reprocessor read this before a JSON round trip.
+      // Keep independent notes, but never reuse the prior verdict's reason.
+      final previous = meta[RealismVerification.kMetaKey];
+      final updated = previous is Map ? Map<String, dynamic>.from(previous) : <String, dynamic>{};
+      updated.remove('reason');
+      updated.addAll(verdict.cast<String, dynamic>());
+      meta[RealismVerification.kMetaKey] = updated;
     }
     final live = _s.graph().snapshot.capture();
     meta['realism_state'] = {

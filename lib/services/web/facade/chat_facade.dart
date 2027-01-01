@@ -64,6 +64,7 @@ class ChatFacade {
       'contextLimit': snap?.contextLimit ?? _chat.contextSize,
       'source': snap != null ? 'reply' : _chat.promptBudgetSource.name,
       'assembledAt': at?.toIso8601String(),
+      'innerLifeNote': ?_chat.innerLifePromptNote(snap),
       if (snap != null) 'textPruned': snap.sections.isEmpty,
       'droppedMessages': snap?.droppedMessages ?? _chat.promptDroppedMessages,
       'sections': [

@@ -19,6 +19,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:front_porch_ai/services/chat/inner_life.dart';
+import 'package:front_porch_ai/services/chat/inner_life_days.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
@@ -242,7 +243,7 @@ class RegenBaseline {
         );
       }
 
-      final before = lastMsg.activeMetadata?[innerBeforeKey];
+      final before = InnerLifeDays.beforeReading(lastMsg, regenSpeakerSid);
       if (before != null || previousMessageState == null) {
         _session.innerLife = InnerLife.read(before);
       }

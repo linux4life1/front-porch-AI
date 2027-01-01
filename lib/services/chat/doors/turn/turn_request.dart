@@ -102,6 +102,7 @@ class TurnRequest {
     _contextBudget.recordLastSend(
       budgetMap: scaleBudgetRows(t.plan.budgetEstimates(), sentTokens),
       sectionMap: t.plan.sectionTexts(),
+      innerLifeCueSent: t.innerLifeCueSent,
       contextLimit: _a.contextSize,
       droppedMessages: t.droppedMessages,
     );

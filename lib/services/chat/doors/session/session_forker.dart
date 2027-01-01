@@ -119,7 +119,9 @@ class SessionForker {
     _session.messages.clear();
     _session.messages.addAll(forkedMessages);
     _store.history.reset();
+    final innerLifeSwitch = _session.innerLifeSwitch;
     _session.currentSessionId = DateTime.now().millisecondsSinceEpoch.toString();
+    _session.innerLifeSwitch = innerLifeSwitch;
     _store.computeAbsenceGap(const []); // fresh session — no real-world gap (Living Time §2)
     await seedChatWorldsForNewSession(carryRefs: _s.graph().places.slots.allIds);
     await _s.media().copyWikiForForkedSession(oldSessionId);

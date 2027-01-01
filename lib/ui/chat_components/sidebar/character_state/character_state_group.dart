@@ -128,7 +128,6 @@ class CharacterStateGroupState extends State<CharacterStateGroup> {
       if (realismOn &&
           !lite &&
           storage.realismSettings.innerLifeEnabled &&
-          storage.realismSettings.showInnerFeelings &&
           (!widget.isGroup || memberId.isNotEmpty))
         'inner_life',
       if (realismOn && !lite && fixation != null && fixation.isNotEmpty) 'fixation',
@@ -228,11 +227,24 @@ class CharacterStateGroupState extends State<CharacterStateGroup> {
           style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
         );
       case 'bond_bars':
-        return BondBars(chat: chat, member: widget.isGroup ? member : null);
+        final card = widget.isGroup ? member : null;
+        return Column(children: [
+          BondBars(chat: chat, member: card),
+          if (!widget.isGroup || card != null)
+            MoodBar(
+              label: card == null ? chat.characterEmotion : chat.getEmotionForGroupCharacter(card) ?? '',
+              intensity: card == null ? chat.emotionIntensity : chat.getEmotionIntensityForGroupCharacter(card) ?? '',
+            ),
+        ]);
       case 'inner_life':
         final id = widget.isGroup && member != null ? chat.characterIdFor(member) : null;
-        final lines = chat.realism.mood.visibleFeelings(id);
-        return lines == null ? const SizedBox.shrink() : InnerLifeRow(key: ValueKey((chat.currentSessionId, id)), lines: lines);
+        final feelings = chat.realism.mood.visibleFeelings(id);
+        return InnerLifeRow(
+          key: ValueKey((chat.currentSessionId, id, feelings != null)),
+          feelings: feelings,
+          enabled: chat.realism.mood.switchFor(id),
+          onChanged: chat.isTurnBusy ? null : (value) => chat.realism.mood.setInnerLifeSwitch(id, value),
+        );
       case 'fixation':
         return widget.isGroup
             ? FixationChip(topic: chat.getFixationForGroupCharacter(member!) ?? '', lifespan: chat.getFixationLifespanForGroupCharacter(member), compact: false)

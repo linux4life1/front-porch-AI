@@ -135,6 +135,12 @@ class ChatToolsFacade {
 
   Future<void> setChaosNsfw(bool v) => _switches.setChaosNsfw(v);
 
+  Future<bool> setInnerLife(String? id, bool value) async {
+    final changed = await _ctx.chat.realism.mood.setInnerLifeSwitch(id, value);
+    if (changed) _ctx.notify();
+    return changed;
+  }
+
   Future<void> setAfterglow(bool v) => _switches.setAfterglow(v);
   Future<void> setBbEnabled(bool v) => _switches.setBbEnabled(v);
 

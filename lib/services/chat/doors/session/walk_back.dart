@@ -142,6 +142,7 @@ class WalkBack {
         _groupRealism[sid]!
           ..realismSwitch = keptRealism
           ..needsSwitch = keptNeedsSwitch
+          ..innerLifeSwitch = old?.innerLifeSwitch
           ..afterglowSwitch = keptAfterglow
           ..objectivesSwitch = keptObjectives;
         if (keptPockets != null) _groupRealism[sid]!.pockets = keptPockets;

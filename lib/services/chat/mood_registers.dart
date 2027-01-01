@@ -24,6 +24,22 @@ import 'package:front_porch_ai/services/chat/mood_effects.dart';
 import 'package:front_porch_ai/services/chat/mood_physics.dart';
 import 'package:front_porch_ai/services/chat/realism_scope.dart';
 
+/// Presentation data after the speaker and disclosure checks. Never expose
+/// the stored slots or the private reply cue through the sidebar.
+class VisibleFeeling {
+  const VisibleFeeling({required this.label, required this.level, required this.open, required this.why});
+  final String label, why;
+  final int level;
+  final bool open;
+
+  String _initial(String text) => text.isEmpty ? '' : text[0].toUpperCase() + text.substring(1);
+  String get name => _initial(label.replaceAll('_', ' '));
+  String get strength => _initial(moodIntensityWord(level));
+  String get explanation => _initial(why);
+  String get disclosure => open ? 'Open' : 'Private';
+  String get line => '$label · ${moodIntensityWord(level)} · ${open ? "open" : "private"} — $why';
+}
+
 class MoodRegisters {
   MoodRegisters(this._scope, {this._isTurnBusy});
 
@@ -35,25 +51,46 @@ class MoodRegisters {
 
   InnerLife get inner => _scope.session.innerLife;
   set inner(InnerLife value) => _scope.session.innerLife = value;
-  bool get enabled => _scope.realismSettings().innerLifeEnabled && _scope.realismEnabled();
+  bool get allowed => _scope.realismSettings().innerLifeEnabled;
+  bool switchFor(String? memberId) => _scope.session.activeGroup == null
+      ? _scope.session.innerLifeSwitch
+      : _scope.groups.members[memberId]?.innerLifeSwitch ?? true;
+  bool enabledFor(String? memberId) => allowed && switchFor(memberId) && (_scope.realismEnabledFor?.call(memberId) ?? _scope.realismEnabled());
+  bool get enabled => allowed && _scope.realismEnabled() && switchFor(_scope.session.activeGroup == null ? null : _scope.groups.currentSpeakerId());
+
+  Future<bool> setInnerLifeSwitch(String? memberId, bool value) async {
+    if (!allowed || (_isTurnBusy?.call() ?? false)) return false;
+    final session = _scope.session;
+    if (session.activeGroup == null) {
+      if (memberId != null || session.activeCharacter == null || session.activeCharacter!.isLite) return false;
+      session.innerLifeSwitch = value;
+    } else {
+      if (memberId == null || !session.groupCharacters.any((card) => !card.isLite && _scope.characterIdFor(card) == memberId)) return false;
+      _scope.groups.memberForWrite(memberId).innerLifeSwitch = value;
+    }
+    _scope.notify();
+    await _scope.saveChat();
+    return true;
+  }
+
   Map<String, dynamic> get stamp => {...state.toStamp(), if (inner.feelings.isNotEmpty || enabled) innerLifeKey: inner.json};
 
-  List<String>? visibleFeelings(String? memberId) {
+  List<VisibleFeeling>? visibleFeelings(String? memberId) {
     final settings = _scope.realismSettings();
-    if (!settings.innerLifeEnabled || !settings.showInnerFeelings) return null;
+    if (!settings.showInnerFeelings || !enabledFor(memberId)) return null;
     final group = _scope.session.activeGroup != null;
     if (group && (memberId == null || memberId.isEmpty)) return null;
-    if (!(_scope.realismEnabledFor?.call(memberId) ?? _scope.realismEnabled())) return null;
     final member = group ? _scope.groups.members[memberId] : null;
     final life = group ? member?.innerLife ?? const InnerLife.empty() : inner;
     final lead = group ? member?.emotion ?? '' : state.label;
     return [
-      for (final f in life.withoutLead(lead).feelings) [f.label, moodIntensityWord(f.level), f.open && !group ? "open" : "private"].join(' · ') + ' — ' + f.why,
+      for (final f in life.withoutLead(lead).feelings)
+        VisibleFeeling(label: f.label, level: f.level, open: f.open && !group, why: f.why),
     ];
   }
 
   void accept(MoodState previous, MoodState lead, String text, {String? memberId, String? scene}) {
-    if (!enabled) return;
+    if (memberId == null ? !enabled : !enabledFor(memberId)) return;
     final before = inner;
     final last = _scope.session.messages.lastOrNull;
     final next = before.accept(previous, lead, text, scene: scene ?? (last != null && last.isUser ? last.displayText : ''));
@@ -86,7 +123,7 @@ class MoodRegisters {
 
   void set(String label, String intensity, {String cause = ''}) {
     _write(MoodState(label: label.trim().toLowerCase(), intensity: intensity, cause: cleanMoodCause(cause)));
-    if (enabled) inner = inner.withoutLead(label);
+    if (enabled) inner = inner.withoutLead(label, retainLasting: true);
     if (!(_isTurnBusy?.call() ?? false)) {
       patchTipStamp();
       unawaited(_scope.saveChat());
@@ -144,7 +181,7 @@ class MoodRegisters {
     if (days <= 0) return;
     for (final entry in _scope.groups.members.entries) {
       final member = entry.value;
-      if (_scope.realismSettings().innerLifeEnabled && (_scope.realismEnabledFor?.call(entry.key) ?? _scope.realismEnabled())) {
+      if (enabledFor(entry.key)) {
         member.innerLife = member.innerLife.days(days);
       }
       final stored = memberMood(member);
@@ -198,8 +235,8 @@ class MoodRegisters {
 
   void setMember(String charId, MoodState next) {
     final member = _scope.groups.memberForWrite(charId);
-    if (_scope.realismSettings().innerLifeEnabled && (_scope.realismEnabledFor?.call(charId) ?? _scope.realismEnabled())) {
-      member.innerLife = member.innerLife.withoutLead(next.label);
+    if (enabledFor(charId)) {
+      member.innerLife = member.innerLife.withoutLead(next.label, retainLasting: true);
     }
     _writeMember(member, next.copyWith(held: 0));
     _scope.notify();
