@@ -75,7 +75,9 @@ class SwipeVariants {
     final isTip = !isGuestMsg && _session.messages.skip(messageIndex + 1).every(_isGuestAuthoredMessage);
     final isGuestTip = isGuestMsg && messageIndex == _session.messages.length - 1;
 
-    if (isTip) InnerLifeDays.restore(_scope, msg, before: true);
+    // Undo the old variant's clock event for bystanders, even if the
+    // replacement no longer advances the clock or this is an older turn.
+    if (!msg.isPrivateCutaway) InnerLifeDays.restore(_scope, msg, before: true);
     msg.swipeIndex = newIndex;
     if (msg.isPrivateCutaway) {
       _s.graph().timeline.invalidateFrom(persistMessagePosition(base: _s.history().basePosition, index: messageIndex));
@@ -90,7 +92,9 @@ class SwipeVariants {
       _syncRealismStateForSwipe(msg);
       InnerLifeDays.restore(_scope, msg);
     }
-    if (!isTip && !isGuestTip) _s.graph().restores.rewindInner(messageIndex + 1);
+    if (!isTip && !isGuestTip) {
+      _s.graph().restores.rewindInner(messageIndex + 1, selected: msg);
+    }
     if (isGuestTip) {
       _s.graph().needsRewinds.restoreWornBodiesExceptSpeaker(msg, msg.characterId ?? '');
     }

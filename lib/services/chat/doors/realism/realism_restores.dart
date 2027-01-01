@@ -93,12 +93,12 @@ class RealismRestores {
 
   // A rewritten input may have influenced every later speaker. Remove
   // private snapshots from inactive swipes too, without replaying judges.
-  void rewindInner(int firstChanged, {ChatMessage? deleted}) {
+  void rewindInner(int firstChanged, {ChatMessage? deleted, ChatMessage? selected}) {
     final messages = _session.messages;
     final group = _activeGroup != null;
     final affected = <String>{};
     String? owner(ChatMessage msg) {
-      if (msg.isUser || msg.sender == 'System') return null;
+      if (msg.isUser || msg.sender == 'System' || msg.isPrivateCutaway) return null;
       if (!group) return '';
       final card = _g.speakerFor(msg);
       return card == null ? msg.characterId : _getCharacterIdFromCard(card);
@@ -111,6 +111,9 @@ class RealismRestores {
     }
 
     if (deleted != null) track(deleted);
+    // A buried swipe changes its author and clock participants even if
+    // nobody in that set spoke again. Keep the selected stamp itself.
+    if (selected != null) track(selected);
     for (final msg in messages.skip(firstChanged)) {
       track(msg);
       for (final meta in [msg.metadata, ...msg.swipeMetadata]) {

@@ -106,7 +106,11 @@ class PostGenPasses {
       if (scoredReply.isNotEmpty && !_p.postGenAbortRequested) {
         // The old stance belongs to the shared scene before departure.
         // Neither posture evaluator should carry it into the new reply.
-        final reentry = _g.returningFromCutaway;
+        // Post-reply judges can already see the new row. Look back to the
+        // previous turn for reentry, keeping Continue on its existing row.
+        final reentry = _g.returningFromCutaway(
+          currentReply: t.mode == GenerationMode.continue_ ? null : t.streamTarget,
+        );
         if (reentry) _relationshipService.setSpatialStance('');
         try {
           await Future.wait([_runPostGenNeedsChecks(scoredReply), Future<void>.delayed(kEvalDispatchStagger).then((_) => _replyFacts.prefetch(scoredReply))]);

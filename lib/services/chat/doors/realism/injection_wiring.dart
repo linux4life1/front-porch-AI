@@ -88,11 +88,12 @@ extension RealismInjectionWiring on RealismGraph {
     );
   }
 
-  bool get returningFromCutaway {
+  bool returningFromCutaway({ChatMessage? currentReply}) {
     final view = turnTranscript;
     if (view == null || session.activeGroup == null) return false;
     final id = groups.currentSpeakerId();
     for (final row in view.reversed) {
+      if (identical(row, currentReply)) continue;
       if (!row.isUser && row.characterId == id) return row.isPrivateCutaway;
     }
     return false;
@@ -100,7 +101,7 @@ extension RealismInjectionWiring on RealismGraph {
 
   BehavioralInjection buildBehavioralInjection() {
     return BehavioralInjection(
-      lastTurnWasPrivate: () => returningFromCutaway,
+      lastTurnWasPrivate: returningFromCutaway,
       relationshipService: relationship,
       getRealismEnabled: () => controls.realismEnabled,
       getOccupation: () => groups.workFieldsForCurrentSpeaker().occupation,

@@ -222,8 +222,19 @@ class Reprocessor {
     notifyListeners();
     final idle = _d.services.lanes.mouthIdle();
     if (idle != null) await idle;
-    await _s.graph().judges.runPreGenJudges(onChunk: _s.graph().evalStatus.onChunk, logSpeakerName: speaker.name);
-    rescoringFeelings = false;
+    // Recreate the pre-reply view. A rescore must not show the judge a
+    // scene this member missed or the reply it is about to re-evaluate.
+    final graph = _s.graph();
+    final previousView = graph.turnTranscript;
+    final history = graph.memorySpeakerHistory(speaker);
+    final view = (history?.visibleMessages ?? _session.messages).takeWhile((m) => !identical(m, msg)).toList();
+    graph.turnTranscript = view;
+    try {
+      await graph.judges.runPreGenJudges(onChunk: graph.evalStatus.onChunk, logSpeakerName: speaker.name);
+    } finally {
+      if (identical(graph.turnTranscript, view)) graph.turnTranscript = previousView;
+      rescoringFeelings = false;
+    }
 
     final pending = _pendingRealismMetadata ?? const <String, dynamic>{};
     final scored =

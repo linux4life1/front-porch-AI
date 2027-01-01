@@ -31,10 +31,14 @@ import '../../helpers/reprocess_needs_harness.dart'
 class _Requests extends RecordingLlm {
   int requests = 0;
   int cues = 0;
+  final moodPrompts = <String>[];
 
   @override
   Stream<String> generateStream(GenerationParams params) {
     requests++;
+    if (params.prompt.contains('emotion_intensity')) {
+      moodPrompts.add(params.prompt);
+    }
     if ('${params.systemPrompt}\n${params.prompt}'.contains(
       'Underneath, there is also ',
     )) {
@@ -164,6 +168,102 @@ void main() {
       );
     }
   }
+  test(
+    'rescoring a returning group member keeps missed dialogue private',
+    () async {
+      setupReprocessPathProviderMock();
+      final h = ReprocessHarness();
+      await h.boot();
+      addTearDown(h.dispose);
+      await h.storage.realismSettings.setInnerLifeEnabled(true);
+      await h.storage.memorySettings.setGroupPresenceContextEnabled(true);
+      final chat = h.chat;
+      final (a, b) = await h.groupWithTwoReplies();
+      final recorder = _Requests();
+      chat.testLlmServiceOverride = recorder;
+      final absent = chat.messages[b].characterId!;
+      CharacterCard speakerAt(int index) => chat.groupCharacters.firstWhere(
+        (c) => chat.characterIdFor(c) == chat.messages[index].characterId,
+      );
+      expect(await chat.setGroupMemberAway(absent, away: true), isTrue);
+      chat.setNextCharacter(speakerAt(a));
+      await chat.sendMessage('The private observatory key.');
+      await h.settleTurn();
+      expect(await chat.setGroupMemberAway(absent, away: false), isTrue);
+      recorder.moodPrompts.clear();
+      chat.setNextCharacter(speakerAt(b));
+      await chat.sendMessage('Welcome back.');
+      await h.settleTurn();
+      expect(chat.messages.last.characterId, absent);
+      expect(recorder.moodPrompts.single, isNot(contains('observatory')));
+      recorder.moodPrompts.clear();
+      expect(
+        await chat.reprocessFeelings(chat.messages.length - 1),
+        FeelingsRescore.scored,
+      );
+      expect(recorder.moodPrompts.single, contains('Welcome back.'));
+      expect(recorder.moodPrompts.single, isNot(contains('observatory')));
+      expect(chat.realism.turnTranscript, isNull);
+    },
+  );
+
+  test('full solo export and import preserve a paused feeling', () async {
+    setupReprocessPathProviderMock();
+    final h = ReprocessHarness();
+    await h.boot();
+    addTearDown(h.dispose);
+    final chat = h.chat;
+    await h.storage.realismSettings.setInnerLifeEnabled(true);
+    await h.oneToOneWithStampedReply(needsCard('Casey'));
+    final mood = chat.realism.mood;
+    mood.inner = start();
+    mood.patchTipStamp();
+    expect(await mood.setInnerLifeSwitch(null, false), isTrue);
+    final bytes = await chat.exportToFpchat();
+    expect(await mood.setInnerLifeSwitch(null, true), isTrue);
+    final result = await chat.importChatPackage(bytes!);
+    expect(result.fullRestore, isTrue);
+    expect(mood.inner.json, start().json);
+    expect(mood.switchFor(null), isFalse);
+    await chat.loadSession(chat.currentSessionId!);
+    expect(mood.switchFor(null), isFalse);
+  });
+
+  test(
+    'buried group swipe restores its author even if only others spoke later',
+    () async {
+      setupReprocessPathProviderMock();
+      final h = ReprocessHarness();
+      await h.boot();
+      addTearDown(h.dispose);
+      await h.storage.realismSettings.setInnerLifeEnabled(true);
+      final (a, b) = await h.groupWithTwoReplies();
+      final chat = h.chat;
+      final original = chat.messages[a];
+      final id = original.characterId!;
+      expect(chat.messages[b].characterId, isNot(id));
+      final alternate = <String, dynamic>{
+        'realism_state': {...lead.toStamp(), innerLifeKey: start().json},
+      };
+      chat.realism.session.messages[a] = ChatMessage(
+        text: original.text,
+        sender: original.sender,
+        isUser: false,
+        characterId: id,
+        swipes: [original.text, 'A different reply.'],
+        swipeMetadata: [original.activeMetadata, alternate],
+      );
+      InnerLife read() => chat.realism.groups.members[id]!.innerLife;
+      expect(read().feelings, isEmpty);
+      await chat.swipeMessage(a, 1);
+      expect(read().json, start().json);
+      await chat.loadSession(chat.currentSessionId!);
+      expect(read().json, start().json);
+      await chat.swipeMessage(a, -1);
+      expect(read().feelings, isEmpty);
+    },
+  );
+
   test('forking a solo preserves the disabled switch', () async {
     setupReprocessPathProviderMock();
     final h = ReprocessHarness();

@@ -220,6 +220,7 @@ class SessionSeed {
       'emotion_intensity': _scope.intensity(),
       'emotion_cause': _scope.cause(),
       if (_activeGroup == null) 'inner_life': _session.innerLife.json,
+      if (_activeGroup == null) 'inner_life_enabled': _session.innerLifeSwitch,
       'emotion_held_turns': _scope.heldTurns(),
       'active_fixation': _relationshipService.activeFixation,
       'fixation_lifespan': _relationshipService.fixationLifespan,
@@ -266,6 +267,9 @@ class SessionSeed {
     }
     if (head['realism_enabled'] is bool) {
       _realismChatSwitch = head['realism_enabled'] as bool;
+    }
+    if (_activeGroup == null && head['inner_life_enabled'] is bool) {
+      _session.innerLifeSwitch = head['inner_life_enabled'] as bool;
     }
     if (head['needs_sim_enabled'] is bool) {
       _needsSimEnabled = head['needs_sim_enabled'] as bool;

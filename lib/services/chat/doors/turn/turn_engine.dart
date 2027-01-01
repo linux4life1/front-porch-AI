@@ -160,6 +160,7 @@ class TurnEngine {
     guestSpeaker = speakers.guest;
     forceSpeaker = speakers.force;
     var settlingLeased = false;
+    var privateTurn = false;
     List<ChatMessage>? speakerView;
     final epoch = ++_p.generationEpoch;
     final innerSession = _session.currentSessionId;
@@ -233,6 +234,9 @@ class TurnEngine {
             _storageService.memorySettings.groupPresenceContextEnabled &&
             _send.speakers.groupSpeakerSkips(speakingCharacter);
         if (replay || scheduled) {
+          // CutawayTurn owns its message and never creates a stream target
+          // or accepts the public speaker's pending mood.
+          privateTurn = true;
           final beat = replay ? AwayBeat.read(prev) : _send.speakers.scheduledBeat(speakingCharacter);
           if (beat != null) {
             t.replyLanded = await CutawayTurn(this).write(speakingCharacter, beat, original: prev, extend: replay);
@@ -451,6 +455,7 @@ class TurnEngine {
       if (identical(_g.turnTranscript, speakerView)) _g.turnTranscript = null;
       if (epoch == _p.generationEpoch &&
           innerSession == _session.currentSessionId &&
+          !privateTurn &&
           mode == GenerationMode.normal &&
           guestSpeaker == null) {
         final landed = t.replyLanded ? t.streamTarget : null;
