@@ -798,6 +798,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           NIGHTLY_VERSION: ${{ steps.version.outputs.VERSION }}
+          BUILD_SHA: ${{ needs.resolve.outputs.full_sha }}
         shell: bash
         run: |
           BODY=$(node tools/rawhide-notes.cjs publish "nightly-$NIGHTLY_VERSION")
@@ -807,8 +808,13 @@ jobs:
           {
             printf '%s\n\n---\n' "$BODY"
             printf '**Rawhide Nightly Build** — `%s`\n\n' "$NIGHTLY_VERSION"
+            SOURCE_REPO="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+            printf 'Source for these installers: [`%s`](%s/tree/%s) ([ZIP](%s/archive/%s.zip)).\n' \
+              "$BUILD_SHA" "$SOURCE_REPO" "$BUILD_SHA" "$SOURCE_REPO" "$BUILD_SHA"
+            printf 'Build recipe: [workflow at `%s`](%s/blob/%s/.github/workflows/nightly.yml) · [CI run](%s/actions/runs/%s).\n\n' \
+              "$GITHUB_WORKFLOW_SHA" "$SOURCE_REPO" "$GITHUB_WORKFLOW_SHA" "$SOURCE_REPO" "$GITHUB_RUN_ID"
             cat <<'EOF'
-          Built from the `Rawhide` branch.
+          Built from the pinned `Rawhide` commit above.
           This is the bleeding-edge version. Use at your own risk.
 
           Data directory: `FrontPorchAI-Beta`
@@ -821,13 +827,64 @@ jobs:
           pattern: nightly-*
           merge-multiple: true
 
+      # Pre-create only a missing tag at the actual build commit. Existing
+      # lightweight or annotated tags must peel to that same commit. Never
+      # retarget a published tag, even on a forced rebuild or job retry.
+      - name: Ensure nightly tag is pinned to the build commit
+        env:
+          NIGHTLY_TAG: nightly-${{ steps.version.outputs.VERSION }}
+          BUILD_SHA: ${{ needs.resolve.outputs.full_sha }}
+        shell: bash
+        run: |
+          # Check the local inputs before creating any new ref.
+          for asset in Front_Porch_AI_Nightly_Setup.exe Front_Porch_AI_Nightly.pkg \
+            Front_Porch_AI_Nightly-Linux.AppImage Front_Porch_AI_Nightly-Linux.tar.gz; do
+            if [[ ! -s "$asset" ]]; then
+              echo "::error::Missing or empty nightly asset: $asset"
+              exit 1
+            fi
+          done
+          cat > "$RUNNER_TEMP/verify-nightly-tag.sh" <<'EOF'
+          set -euo pipefail
+          mode="${1:?expected ensure or verify}"
+          if [[ "$mode" != ensure && "$mode" != verify ]]; then
+            exit 1
+          fi
+          if [[ ! "$BUILD_SHA" =~ ^[0-9a-f]{40}$ ||
+                ! "$NIGHTLY_TAG" =~ ^nightly-rawhide\.[0-9]{8}\.[0-9a-f]{7,40}$ ||
+                "$BUILD_SHA" != "${NIGHTLY_TAG##*.}"* ||
+                "$(git rev-parse --verify 'HEAD^{commit}')" != "$BUILD_SHA" ]]; then
+            echo "::error::Pinned checkout, nightly tag, and build commit disagree"
+            exit 1
+          fi
+          ref="refs/tags/$NIGHTLY_TAG"
+          # A failed query is NOT an absent tag; set -e propagates errors.
+          refs=$(git ls-remote --tags origin "$ref" "$ref^{}")
+          if [[ -z "$refs" && "$mode" == ensure ]]; then
+            # No force: a concurrent conflicting creation fails rather than
+            # overwriting anybody's tag. Check the remote again after creation.
+            git push origin "$BUILD_SHA:$ref"
+            refs=$(git ls-remote --tags origin "$ref" "$ref^{}")
+          fi
+          actual=$(awk -v ref="$ref" '$2 == ref {print $1}' <<< "$refs")
+          peeled=$(awk -v ref="$ref^{}" '$2 == ref {print $1}' <<< "$refs")
+          if [[ -z "$actual" || "${peeled:-$actual}" != "$BUILD_SHA" ]]; then
+            echo "::error::Nightly tag $NIGHTLY_TAG must point to $BUILD_SHA; found ${peeled:-${actual:-missing}}. Will not retarget."
+            exit 1
+          fi
+          echo "Verified $NIGHTLY_TAG -> $BUILD_SHA"
+          EOF
+          bash "$RUNNER_TEMP/verify-nightly-tag.sh" ensure
+
       - name: Upload Nightly Release
         uses: softprops/action-gh-release@v3
         with:
           tag_name: "nightly-${{ steps.version.outputs.VERSION }}"
+          target_commitish: ${{ needs.resolve.outputs.full_sha }}
           name: "Nightly ${{ steps.version.outputs.VERSION }}"
           prerelease: true
           generate_release_notes: false
+          fail_on_unmatched_files: true
           files: |
             Front_Porch_AI_Nightly_Setup.exe
             Front_Porch_AI_Nightly.pkg
@@ -836,6 +893,13 @@ jobs:
           body_path: ${{ runner.temp }}/rawhide-release.md
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify published nightly tag still points to the build commit
+        env:
+          NIGHTLY_TAG: nightly-${{ steps.version.outputs.VERSION }}
+          BUILD_SHA: ${{ needs.resolve.outputs.full_sha }}
+        shell: bash
+        run: bash "$RUNNER_TEMP/verify-nightly-tag.sh" verify
 
   # ── Update AUR nightly package (front-porch-ai-beta-bin — leftover name) ──
   # Restored 2026-08-16: AUR write freeze lifted (aurweb v6.5.0). This job
@@ -883,6 +947,13 @@ jobs:
           # Update PKGBUILD
           sed -i "s/^pkgver=.*/pkgver=${AUR_VERSION}/" PKGBUILD
           sed -i "s/^pkgrel=.*/pkgrel=1/" PKGBUILD
+          # Current releases are AGPL; normalize the live AUR package as well
+          # as .SRCINFO below (historical local templates pin old releases).
+          sed -i "s/^license=.*/license=('AGPL-3.0-or-later')/" PKGBUILD
+          if ! grep -Fxq "license=('AGPL-3.0-or-later')" PKGBUILD; then
+            echo "::error::Could not set AGPL license in PKGBUILD"
+            exit 1
+          fi
           sed -i "s/^_tag=.*/_tag=\"${TAG}\"/" PKGBUILD
           # The AUR repo owns this PKGBUILD; keep its runtime deps in step
           # with aur-beta/PKGBUILD (GStreamer plays all audio, issue #625).
@@ -895,7 +966,7 @@ jobs:
           pkgrel = 1
           url = https://github.com/linux4life1/front-porch-AI
           arch = x86_64
-          license = GPL-3.0-or-later
+          license = AGPL-3.0-or-later
           depends = gtk3
           depends = glib2
           depends = libsecret
