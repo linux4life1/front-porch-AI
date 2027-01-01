@@ -11,6 +11,7 @@ import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/ui/chat_components/bubbles/styled_chat_message.dart';
 import 'package:front_porch_ai/ui/settings/tabs/porch_life_groups.dart';
 import 'package:front_porch_ai/services/chat/doors/edits/slop_reroll.dart';
+import 'package:front_porch_ai/services/chat/doors/edits/slop_exceptions.dart';
 import 'package:front_porch_ai/services/story/story.dart';
 import 'package:front_porch_ai/services/web/routes/story_studio_routes.dart';
 import 'package:front_porch_ai/ui/pages/chat_page.input_actions.dart';
@@ -24,6 +25,45 @@ import 'package:front_porch_ai/models/models.dart';
 import 'golden/support/fakes.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('intentional matches are filtered before the eight-finding display cap', () {
+    final text = '${'Only time would tell. ' * 8} Nothing would ever be the same again. A palpable silence.';
+    final before = SlopCheck().scan(text);
+    expect(before, hasLength(8));
+    final after = SlopCheck(accepted: ['ONLY TIME WOULD TELL']).scan(text);
+    final excerpts = after.map((f) => text.substring(f.start, f.end));
+    expect(excerpts, contains('Nothing would ever be the same again'));
+    expect(excerpts, contains('A palpable silence'));
+    expect(excerpts, isNot(contains('Only time would tell')));
+    expect(SlopCheck().scan(text), hasLength(8), reason: 'Story checker stays unmodified.');
+  });
+
+  test('local exact phrases survive reread and are scoped to session and speaker ID', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final storage = StorageService.sandbox('/tmp/slop-exception-test');
+    storage.realismSettings.initializeBase(prefs, () {});
+    addTearDown(storage.dispose);
+    final store = SlopExceptionStore(storage);
+    final a = ChatMessage(sender: 'Mara', characterId: 'a', text: 'Only time would tell.', isUser: false);
+    final b = ChatMessage(sender: 'Mara', characterId: 'b', text: a.text, isUser: false);
+    await store.add('chat-1', a, 'Only time would tell');
+    await store.add('chat-1', a, 'ONLY time would tell');
+    expect(SlopExceptionStore(storage).read('chat-1'), hasLength(1));
+    expect(store.accepted('chat-1', a), ['Only time would tell']);
+    expect(store.accepted('chat-1', b), isEmpty);
+    expect(store.accepted('chat-2', a), isEmpty);
+    expect(SlopCheck.forReply([a], 0, accepted: store.accepted('chat-1', a)), isEmpty);
+    expect(SlopCheck.forReply([b], 0, accepted: store.accepted('chat-1', b)), isNotEmpty);
+    await store.remove('chat-1', SlopException.keyFor(a), 'only time would tell');
+    expect(SlopCheck.forReply([a], 0, accepted: store.accepted('chat-1', a)), isNotEmpty);
+    expect(a.text, 'Only time would tell.');
+    await store.add('chat-1', a, 'Only time would tell');
+    await store.clear('chat-1');
+    expect(store.read('chat-1'), isEmpty);
+  });
+
   test('stories opt into Slop Check independently and keep that choice across reload', () {
     final old = StoryProject.fromJson({});
     expect(old.toJson()['slop_check'], false);

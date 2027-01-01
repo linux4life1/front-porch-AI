@@ -18,12 +18,19 @@ export interface Finding {
   note: string;
 }
 
+export interface SlopException {
+  speakerKey: string;
+  speaker: string;
+  phrase: string;
+}
+
 export interface CheckInput {
   text: string;
   history: string[];
   names: string[];
   genre?: string;
   script?: boolean;
+  accepted?: string[];
 }
 
 /** Previous finished beats, newest first. Never include this beat or its successors. */
@@ -46,7 +53,7 @@ export function storyCheckInput(p: StoryProject, act: number, scene: number, bea
   };
 }
 
-export function replyCheckInput(messages: Message[], index: number): CheckInput {
+export function replyCheckInput(messages: Message[], index: number, exceptions: SlopException[] = []): CheckInput {
   const reply = messages[index];
   const history: string[] = [];
   for (let i = index - 1; i >= 0 && history.length < 8; i--) {
@@ -55,7 +62,9 @@ export function replyCheckInput(messages: Message[], index: number): CheckInput 
       history.push(m.text);
     }
   }
-  return { text: reply.text, history, names: [reply.sender] };
+  const speakerKey = reply.slopSpeakerKey !== undefined ? reply.slopSpeakerKey : reply.characterId == null ? null : `id:${reply.characterId}`;
+  const accepted = exceptions.filter(e => e.speakerKey === speakerKey).map(e => e.phrase);
+  return { text: reply.text, history, names: [reply.sender], ...(accepted.length ? { accepted } : {}) };
 }
 
 function useFindings(input: CheckInput) {
@@ -140,7 +149,7 @@ export function SlopReview({ input, speaker, onEdit, onRewrite, running, actions
 // Keep one host scan in flight. Faster token updates coalesce, while a
 // growing reply can keep its marks as long as the checked prefix is intact.
 function useChatFindings(input: CheckInput) {
-  const history = JSON.stringify([input.history, input.names]);
+  const history = JSON.stringify([input.history, input.names, input.accepted]);
   const [result, setResult] = useState<{ text: string; history: string; findings?: Finding[] }>();
   const latest = useRef(input);
   const schedule = useRef<() => void>(() => {});
@@ -179,11 +188,27 @@ function useChatFindings(input: CheckInput) {
   return { failure: valid && !result.findings, findings: valid ? result.findings ?? [] : [] };
 }
 
-export function ChatSlopReview({ input, reply, onApplied, plainProse, find }: {
+export function ChatSlopReview({ input, reply, onApplied, plainProse, find, sessionId, exceptions = [] }: {
   input: CheckInput; reply?: Message; onApplied?: () => void; plainProse?: boolean; find?: FindSurface | null;
+  sessionId?: string | null; exceptions?: SlopException[];
 }) {
   const { findings, failure } = useChatFindings(input);
   const [selected, select] = useState<Finding>();
+  const [removing, setRemoving] = useState(false);
+  const [removeError, setRemoveError] = useState('');
+  const remove = async (exception: SlopException) => {
+    if (!sessionId || removing) return;
+    setRemoving(true);
+    setRemoveError('');
+    try {
+      await api.post('/api/chat/slop-exceptions', { sessionId, action: 'remove', speakerKey: exception.speakerKey, phrase: exception.phrase });
+      onApplied?.();
+    } catch (e) {
+      setRemoveError(e instanceof ApiError ? e.message : 'Could not remove this exception.');
+    } finally {
+      setRemoving(false);
+    }
+  };
   const current = findings.find(f => f.start === selected?.start && f.end === selected.end);
   return <>
     <MessageContent text={input.text} plainProse={plainProse} msgIndex={reply?.index} find={find}
@@ -196,21 +221,33 @@ export function ChatSlopReview({ input, reply, onApplied, plainProse, find }: {
         <strong>{current.label}</strong> “{input.text.slice(current.start, current.end)}”
         <div className="slop-hint">{current.advice}</div>
         {reply && <ReplyFindings key={JSON.stringify([reply.speechRef, current.start, input.text])}
-          reply={reply} input={input} onApplied={onApplied} finding={current} />}
+          reply={reply} input={input} onApplied={() => { select(undefined); onApplied?.(); }} finding={current} sessionId={sessionId} />}
       </div></div></div>
     </div>}
+    {reply && sessionId && exceptions.length > 0 && <details className="slop-chat slop-exceptions">
+      <summary>Intentional phrases ({exceptions.length})</summary>
+      <div className="slop-hint">Only in this chat</div>
+      {removeError && <div role="alert">{removeError}</div>}
+      <div className="slop-list">
+        {exceptions.map(exception => <div key={JSON.stringify([exception.speakerKey, exception.phrase])} className="slop-reroll">
+          <strong>{exception.phrase}</strong><div className="slop-hint">{exception.speaker}</div>
+          <button type="button" disabled={removing} onClick={() => void remove(exception)}>Remove exception</button>
+        </div>)}
+      </div>
+    </details>}
   </>;
 }
 
 interface Preview { id: string; replacement: string }
 
-function ReplyFindings({ input, reply, onApplied, finding }: {
-  input: CheckInput; reply: Message; onApplied?: () => void; finding: Finding;
+function ReplyFindings({ input, reply, onApplied, finding, sessionId }: {
+  input: CheckInput; reply: Message; onApplied?: () => void; finding: Finding; sessionId?: string | null;
 }) {
   const [selected, setSelected] = useState<number>();
   const [preview, setPreview] = useState<Preview>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
   const inFlight = useRef(false);
   const selectedActions = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -225,16 +262,20 @@ function ReplyFindings({ input, reply, onApplied, finding }: {
       el.scrollIntoView({ block: 'nearest' });
     }
   }, [busy, preview, error]);
-  const request = async (f: Finding, apply?: string) => {
+  const request = async (f: Finding, apply?: string, intentional = false) => {
     if (inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
+    setSaving(!!apply || intentional);
     setSelected(f.start);
     setError('');
     if (!apply) setPreview(undefined);
     const target = { ref: reply.speechRef, text: input.text };
     try {
-      if (apply) {
+      if (intentional) {
+        await api.post('/api/chat/slop-exceptions', { ...target, sessionId, action: 'mark', start: f.start, end: f.end });
+        onApplied?.();
+      } else if (apply) {
         await api.post('/api/chat/slop-reroll', { ...target, apply });
         setPreview(undefined);
         onApplied?.();
@@ -257,10 +298,11 @@ function ReplyFindings({ input, reply, onApplied, finding }: {
       <div className="slop-reroll" ref={active ? selectedActions : undefined}>
         {active && error && <div role="alert">{error}</div>}
         {proposal && <strong aria-live="polite">“{proposal.replacement}”</strong>}
-        {active && busy ? <div role="status">{proposal ? 'Saving…' : 'Finding new words…'}</div> : (
+        {active && busy ? <div role="status">{saving ? 'Saving…' : 'Finding new words…'}</div> : (
           <div>
             {proposal && <button type="button" onClick={() => void request(f, proposal.id)}>Use replacement</button>}
             <button type="button" disabled={busy} onClick={() => void request(f)}>{proposal ? 'Try again' : 'Reroll phrase'}</button>
+            {sessionId && reply.slopSpeakerKey !== null && <button type="button" disabled={busy} onClick={() => void request(f, undefined, true)}>Mark as intentional</button>}
             {proposal && <button type="button" onClick={() => setPreview(undefined)}>Keep original</button>}
           </div>
         )}

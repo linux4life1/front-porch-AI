@@ -12,6 +12,7 @@ import 'package:front_porch_ai/services/story/story.dart';
 
 import 'edit_deps.dart';
 import 'message_editor.dart';
+import 'slop_exceptions.dart';
 
 class SlopRerollError implements Exception {
   const SlopRerollError(this.message);
@@ -34,10 +35,10 @@ class SlopTarget {
   final int swipe;
   final int revision;
 
-  static SlopTarget capture(List<ChatMessage> rows, ChatMessage reply, String visible, int start, int end) {
+  static SlopTarget capture(List<ChatMessage> rows, ChatMessage reply, String visible, int start, int end, {Iterable<String> accepted = const []}) {
     final index = rows.lastIndexWhere(SlopCheck.isReply);
     if (index < 0 || !identical(rows[index], reply) || visible != reply.displayText) throw _changed;
-    final finding = SlopCheck.forReply(rows, index).where((f) => f.start == start && f.end == end).firstOrNull;
+    final finding = SlopCheck.forReply(rows, index, accepted: accepted).where((f) => f.start == start && f.end == end).firstOrNull;
     if (finding == null) throw _changed;
     // Require the entire visible passage to be contiguous. Never reconstruct
     // hidden blocks interleaved with narration from the rendered version.
@@ -48,14 +49,14 @@ class SlopTarget {
     return SlopTarget._(reply, visible, finding, offset);
   }
 
-  bool current(List<ChatMessage> rows) {
+  bool current(List<ChatMessage> rows, {Iterable<String> accepted = const []}) {
     final i = rows.lastIndexWhere(SlopCheck.isReply);
     return i >= 0 &&
         identical(rows[i], reply) &&
         reply.swipeIndex == swipe &&
         reply.editRevision == revision &&
         reply.text == raw &&
-        SlopCheck.forReply(rows, i).any((f) => f.start == finding.start && f.end == finding.end && f.label == finding.label);
+        SlopCheck.forReply(rows, i, accepted: accepted).any((f) => f.start == finding.start && f.end == finding.end && f.label == finding.label);
   }
 
   String get _original => visible.substring(finding.start, finding.end);
@@ -92,6 +93,62 @@ class SlopReroll {
   final MessageEditor _editor;
   ({String session, SlopTarget target, SlopPreview preview})? _pending;
 
+  SlopExceptionStore get _exceptions => SlopExceptionStore(_d.services.storage());
+  List<SlopException> get exceptions => _exceptions.read(_d.session.currentSessionId);
+
+  /// Older greetings and imported messages can lack IDs. Resolve only an
+  /// unambiguous known card rather than sharing a name-based exception.
+  String? speakerKey(ChatMessage message) {
+    final id = message.characterId;
+    if (id != null && id.isNotEmpty) return 'id:$id';
+    final session = _d.session;
+    final cards = session.activeGroup == null ? [if (session.activeCharacter != null) session.activeCharacter!] : session.groupCharacters;
+    final matches = cards.where((card) => card.name == message.sender).toList();
+    return matches.length == 1 ? 'id:${session.characterIdFor(matches.single)}' : null;
+  }
+
+  Iterable<String> _accepted(ChatMessage message) {
+    final key = speakerKey(message);
+    return exceptions.where((e) => key != null && e.speakerKey == key).map((e) => e.phrase);
+  }
+
+  bool _savingException = false;
+
+  Future<void> markIntentional(String sessionId, ChatMessage message, String visible, int start, int end) async {
+    _checkIdle();
+    final rows = _d.session.messages;
+    final index = rows.lastIndexWhere(SlopCheck.isReply);
+    if (_d.session.currentSessionId != sessionId ||
+        index < 0 ||
+        !identical(rows[index], message) ||
+        message.displayText != visible ||
+        !SlopCheck.forReply(rows, index, accepted: _accepted(message)).any((f) => f.start == start && f.end == end)) {
+      throw _changed;
+    }
+    final key = speakerKey(message);
+    if (key == null) throw const SlopRerollError('This reply has no unambiguous speaker.');
+    await _saveException(() => _exceptions.add(sessionId, message, visible.substring(start, end), speakerKey: key));
+  }
+
+  Future<void> removeIntentional(String sessionId, String speakerKey, String phrase) async {
+    _checkIdle();
+    if (_d.session.currentSessionId != sessionId) throw _changed;
+    await _saveException(() => _exceptions.remove(sessionId, speakerKey, phrase));
+  }
+
+  Future<void> _saveException(Future<void> Function() save) async {
+    if (_savingException) throw const SlopRerollError('An intentional phrase is being saved.');
+    _savingException = true;
+    try {
+      await save();
+    } on StateError catch (e) {
+      throw SlopRerollError(e.message.toString());
+    } finally {
+      _savingException = false;
+      _d.notify();
+    }
+  }
+
   void _checkIdle() {
     if (_d.engine().isTurnBusy || _d.sessions().isLoadingSession || _d.sessions().chatSwitches > 0) {
       throw const SlopRerollError('Wait for the current turn to finish.');
@@ -102,7 +159,7 @@ class SlopReroll {
     _checkIdle();
     final session = _d.session.currentSessionId;
     if (session == null) throw _changed;
-    final target = SlopTarget.capture(_d.session.messages, message, visible, start, end);
+    final target = SlopTarget.capture(_d.session.messages, message, visible, start, end, accepted: _accepted(message));
     final lanes = _d.services.lanes;
     if (!lanes.mouth.isReady) throw const SlopRerollError('Connect a chat model to reroll this passage.');
     final previous = _pending;
@@ -132,7 +189,7 @@ class SlopReroll {
     _d.notify();
     try {
       final output = await lanes.mouthGenerateStream(params).join().timeout(const Duration(seconds: 60));
-      if (!wanted() || !target.current(_d.session.messages)) throw _changed;
+      if (!wanted() || !target.current(_d.session.messages, accepted: _accepted(message))) throw _changed;
       final json = jsonDecode(output.trim().replaceFirst(RegExp(r'^```(?:json)?\s*'), '').replaceFirst(RegExp(r'\s*```$'), ''));
       if (json is! Map || json['replacement'] is! String) throw _invalid;
       final replacement = (json['replacement'] as String).trim();
@@ -165,7 +222,7 @@ class SlopReroll {
     _pending = null;
     // Re-resolve the index after older history is loaded.
     final rows = _d.session.messages;
-    if (_d.session.currentSessionId != pending.session || !pending.target.current(rows)) throw _changed;
+    if (_d.session.currentSessionId != pending.session || !pending.target.current(rows, accepted: _accepted(message))) throw _changed;
     await _editor.edit(rows.indexOf(pending.target.reply), pending.target.replace(pending.preview.replacement));
   }
 }

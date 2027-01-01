@@ -4,7 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:provider/provider.dart';
-import 'package:front_porch_ai/services/services.dart' show ChatService, ChatServiceMessageOps, SlopPreview, SlopRerollError;
+import 'package:front_porch_ai/services/services.dart' show ChatService, ChatServiceMessageOps, SlopPreview, SlopRerollError, SlopException;
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/story/story.dart';
 import 'package:front_porch_ai/ui/story_studio/story_studio.dart';
@@ -163,10 +163,11 @@ class SlopMarks extends InheritedWidget {
 }
 
 class ChatSlopReview extends StatefulWidget {
-  const ChatSlopReview({super.key, required this.messages, required this.streaming, required this.child});
+  const ChatSlopReview({super.key, required this.messages, required this.streaming, required this.child, this.chat});
   final List<ChatMessage> messages;
   final bool streaming;
   final Widget child;
+  final ChatService? chat;
   @override
   State<ChatSlopReview> createState() => _ChatSlopReviewState();
 }
@@ -189,7 +190,14 @@ class _ChatSlopReviewState extends State<ChatSlopReview> {
     final index = messages.lastIndexWhere(SlopCheck.isReply);
     if (index < 0) return widget.child;
     final reply = messages[index];
-    final findings = SlopCheck.forReply(messages, index);
+    final chat = widget.chat;
+    final session = chat?.currentSessionId;
+    final speakerKey = chat?.slopSpeakerKey(reply);
+    final visible = reply.displayText;
+    final swipe = reply.swipeIndex, revision = reply.editRevision;
+    final exceptions = chat?.slopExceptions ?? const <SlopException>[];
+    final accepted = exceptions.where((e) => speakerKey != null && e.speakerKey == speakerKey).map((e) => e.phrase);
+    final findings = SlopCheck.forReply(messages, index, accepted: accepted);
     (ChatMessage, int, int, int, String) identity(SlopFinding f) =>
         (reply, reply.swipeIndex, reply.editRevision, f.start, reply.displayText.substring(f.start, f.end));
     final selected = findings.where((f) => _selection == identity(f)).firstOrNull;
@@ -209,9 +217,52 @@ class _ChatSlopReviewState extends State<ChatSlopReview> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: _ReplyFindings(key: ValueKey((_selection, reply.displayText)), reply: reply, findings: [selected], streaming: widget.streaming),
+                child: _ReplyFindings(
+                  key: ValueKey((_selection, reply.displayText)),
+                  reply: reply,
+                  findings: [selected],
+                  streaming: widget.streaming,
+                  onIntentional: session == null || chat == null || speakerKey == null
+                      ? null
+                      : (f) async {
+                          if (swipe != reply.swipeIndex || revision != reply.editRevision) {
+                            throw const SlopRerollError('The reply changed. Check the current reply again.');
+                          }
+                          await chat.markSlopIntentional(session, reply, visible, f.start, f.end);
+                          if (mounted) setState(() => _selection = null);
+                        },
+                ),
               ),
               IconButton(tooltip: 'Close review', onPressed: () => setState(() => _selection = null), icon: const Icon(Icons.close)),
+            ],
+          ),
+        if (exceptions.isNotEmpty && session != null && chat != null)
+          ExpansionTile(
+            key: ValueKey(('slop-exceptions', session)),
+            dense: true,
+            title: Text('Intentional phrases (${exceptions.length})', style: StudioType.ui(context, size: 12.5)),
+            subtitle: const Text('Only in this chat'),
+            children: [
+              for (final exception in exceptions)
+                ListTile(
+                  dense: true,
+                  title: Text(exception.phrase),
+                  subtitle: Text(exception.speaker),
+                  trailing: IconButton(
+                    tooltip: 'Remove exception',
+                    icon: const Icon(Icons.close),
+                    onPressed: widget.streaming
+                        ? null
+                        : () async {
+                            try {
+                              await chat.removeSlopIntentional(session, exception.speakerKey, exception.phrase);
+                              if (mounted) setState(() {});
+                            } on SlopRerollError catch (e) {
+                              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+                            }
+                          },
+                  ),
+                ),
             ],
           ),
       ],
@@ -220,10 +271,11 @@ class _ChatSlopReviewState extends State<ChatSlopReview> {
 }
 
 class _ReplyFindings extends StatefulWidget {
-  const _ReplyFindings({super.key, required this.reply, required this.findings, required this.streaming});
+  const _ReplyFindings({super.key, required this.reply, required this.findings, required this.streaming, this.onIntentional});
   final bool streaming;
   final ChatMessage reply;
   final List<SlopFinding> findings;
+  final Future<void> Function(SlopFinding)? onIntentional;
 
   @override
   State<_ReplyFindings> createState() => _ReplyFindingsState();
@@ -232,23 +284,27 @@ class _ReplyFindings extends StatefulWidget {
 class _ReplyFindingsState extends State<_ReplyFindings> {
   int? _selected;
   bool _busy = false;
+  bool _saving = false;
   SlopPreview? _preview;
   String? _error;
   final _choices = GlobalKey();
 
-  Future<void> _request(SlopFinding finding, {bool apply = false}) async {
+  Future<void> _request(SlopFinding finding, {bool apply = false, bool intentional = false}) async {
     if (_busy) return;
     final chat = context.read<ChatService>();
     final preview = _preview;
     setState(() {
       _busy = true;
+      _saving = apply || intentional;
       _selected = finding.start;
       _error = null;
       if (!apply) _preview = null;
     });
     try {
       final reply = widget.reply;
-      if (apply) {
+      if (intentional) {
+        await widget.onIntentional!(finding);
+      } else if (apply) {
         await chat.applyPhrase(reply, preview!.id);
       } else {
         final next = await chat.rerollPhrase(reply, reply.displayText, finding.start, finding.end);
@@ -296,7 +352,7 @@ class _ReplyFindingsState extends State<_ReplyFindings> {
         if (_busy && active)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text(preview == null ? 'Finding new words…' : 'Saving…', style: ink),
+            child: Text(_saving ? 'Saving…' : 'Finding new words…', style: ink),
           )
         else
           Wrap(
@@ -305,6 +361,8 @@ class _ReplyFindingsState extends State<_ReplyFindings> {
             children: [
               if (preview != null) TextButton(onPressed: () => _request(finding, apply: true), child: const Text('Use replacement')),
               TextButton(onPressed: _busy ? null : () => _request(finding), child: Text(preview == null ? 'Reroll phrase' : 'Try again')),
+              if (widget.onIntentional != null)
+                TextButton(onPressed: _busy ? null : () => _request(finding, intentional: true), child: const Text('Mark as intentional')),
               if (preview != null) TextButton(onPressed: () => setState(() => _preview = null), child: const Text('Keep original')),
             ],
           ),

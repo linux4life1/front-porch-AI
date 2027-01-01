@@ -59,3 +59,7 @@
   text-decoration: underline wavy currentColor;
   text-underline-offset: 0.07em;
 }
+
+.slop-exceptions { font-size: 13px; color: var(--studio-ink); overflow-wrap: anywhere; }
+.slop-exceptions summary { cursor: pointer; color: var(--studio-amber); padding: 6px 0; }
+.slop-exceptions .slop-list { margin-block-start: 6px; }

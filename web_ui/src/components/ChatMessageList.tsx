@@ -18,7 +18,7 @@ import { moodAtmosphereOf, type MoodLook, type MoodPaints } from '../theme/moodA
 } from '../pages/chat/transcriptAutoScroll';
 import { applyTranscriptSpan, revealOlderSpan, revealAroundSpan, revealNewerSpan, revealLatestSpan, shouldShowJumpToLatest, type TranscriptSpan } from '../pages/chat/transcriptWindow';
 import { useFindSurface, markRanges } from './chatSearch';
-import { ChatSlopReview, replyCheckInput, type CheckInput } from './SlopReview';
+import { ChatSlopReview, replyCheckInput, type CheckInput, type SlopException } from './SlopReview';
 import { MessageContent } from './MessageContent';
 import { ChipsRow } from './ChipsRow';
 import { MessageActions, BubbleActions, ReplyActions } from './MessageActions';
@@ -115,7 +115,7 @@ function genStatusLabel(s: GenStatus): GenStatusView {
 }
 
 type TranscriptProps = {
-  review?: { reply: Message; input: CheckInput; onApplied?: () => void };
+  review?: { reply: Message; input: CheckInput; onApplied?: () => void; sessionId?: string | null; exceptions?: SlopException[] };
   messages: Message[];
   castById: Map<string, CastMember>;
   multiCast: boolean;
@@ -449,11 +449,12 @@ export function ChatMessageList({
   followStreamingReplies = true,
   revealTarget,
   checkProse, speakerId, speakerName,
-  onPhraseApplied,
+  onPhraseApplied, slopExceptions = [],
   ...transcript
 }: TranscriptProps & {
   sessionId?: string | null;
   checkProse?: boolean;
+  slopExceptions?: SlopException[];
   speakerId?: string | null;
   speakerName?: string;
   onPhraseApplied?: () => void;
@@ -675,7 +676,7 @@ export function ChatMessageList({
   let latest = full.length - 1;
   if (checkProse) while (latest >= 0 && !full[latest].checkProse) latest--;
   const review = checkProse && !streaming && !transcript.busy && !genStatus && latest >= 0
-    ? { reply: full[latest], input: replyCheckInput(full, latest), onApplied: onPhraseApplied }
+    ? { reply: full[latest], input: replyCheckInput(full, latest, slopExceptions), onApplied: onPhraseApplied, sessionId, exceptions: slopExceptions }
     : undefined;
   return (<>
     <div
@@ -704,7 +705,7 @@ export function ChatMessageList({
             )}
             {prose && (checkProse
               ? <ChatSlopReview key={sessionId} plainProse={streamingScenarioProse}
-                  input={replyCheckInput([...full, { index: full.length, sender: speakerName ?? '', characterId: speakerId ?? undefined, isUser: false, text: prose }], full.length)} />
+                  input={replyCheckInput([...full, { index: full.length, sender: speakerName ?? '', characterId: speakerId ?? undefined, isUser: false, text: prose }], full.length, slopExceptions)} />
               : <MessageContent text={prose} plainProse={streamingScenarioProse} />)}
           </div>
         );

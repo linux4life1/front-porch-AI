@@ -5,10 +5,11 @@ import { act, createRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ChatMessageList } from './ChatMessageList';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import type { StoryProject } from '../storyTypes';
 import { MessageContent } from './MessageContent';
-import { MarkedProse, replyCheckInput, storyCheckInput } from './SlopReview';
+import { ChatSlopReview, MarkedProse, replyCheckInput, storyCheckInput, type SlopException } from './SlopReview';
+import { api } from '../api/client';
 
 it('keeps review panels closed until a marked phrase is selected', () => {
   const host = document.createElement('div');
@@ -99,5 +100,63 @@ it('marks and selects the exact repeated phrase inside live roleplay styling', (
     expect(host.querySelector('.slop-mark')).toBeNull();
   } finally {
     act(() => root.unmount());
+  }
+});
+
+
+it('only sends intentional phrases for the matching speaker identity', () => {
+  const messages = [
+    { index: 0, text: 'Only time would tell.', sender: 'Mara', characterId: 'a', isUser: false, checkProse: true },
+    { index: 1, text: 'Only time would tell.', sender: 'Mara', characterId: 'b', isUser: false, checkProse: true },
+  ];
+  const exceptions = [{ speakerKey: 'id:a', speaker: 'Mara', phrase: 'Only time would tell' }];
+  expect(replyCheckInput(messages, 0, exceptions).accepted).toEqual(['Only time would tell']);
+  expect(replyCheckInput(messages, 1, exceptions).accepted).toBeUndefined();
+});
+
+it('marks a finding intentional, rescans without it, and exposes reversible exceptions', async () => {
+  vi.useFakeTimers();
+  const host = document.createElement('div');
+  const root = createRoot(host);
+  const text = 'Only time would tell.';
+  const reply = { index: 0, text, sender: 'Mara', characterId: 'a', isUser: false, checkProse: true, speechRef: 'chat/1/0/0' };
+  const finding = { start: 0, end: 20, label: 'Stock transition', advice: 'Try another phrase.', note: '' };
+  let exceptions: SlopException[] = [];
+  const post = vi.spyOn(api, 'post').mockImplementation(async (route, body) => {
+    const value = body as { accepted?: string[]; action?: string };
+    if (route === '/api/stories/slop-check') return { findings: value.accepted?.length ? [] : [finding] } as never;
+    if (route === '/api/chat/slop-exceptions') {
+      exceptions = value.action === 'mark' ? [{ speakerKey: 'id:a', speaker: 'Mara', phrase: 'Only time would tell' }] : [];
+      return { exceptions } as never;
+    }
+    throw new Error('Unexpected route ' + route);
+  });
+  const render = () => root.render(<ChatSlopReview reply={reply} sessionId="chat" exceptions={exceptions}
+    input={replyCheckInput([reply], 0, exceptions)} onApplied={render} />);
+  try {
+    await act(async () => { render(); });
+    await act(async () => { await vi.runOnlyPendingTimersAsync(); });
+    expect(host.querySelector('.slop-mark')).not.toBeNull();
+    await act(async () => { host.querySelector<HTMLElement>('.slop-mark')!.click(); });
+    const button = [...host.querySelectorAll('button')].find(b => b.textContent === 'Mark as intentional')!;
+    await act(async () => { button.click(); });
+    await act(async () => { await vi.runOnlyPendingTimersAsync(); });
+    expect(post).toHaveBeenCalledWith('/api/chat/slop-exceptions', {
+      action: 'mark', sessionId: 'chat', ref: reply.speechRef, text, start: 0, end: 20,
+    });
+    expect(host.querySelector('.slop-mark')).toBeNull();
+    expect(host.textContent).toContain('Intentional phrases (1)');
+    const remove = [...host.querySelectorAll('button')].find(b => b.textContent === 'Remove exception')!;
+    await act(async () => { remove.click(); });
+    await act(async () => { await vi.runOnlyPendingTimersAsync(); });
+    expect(post).toHaveBeenCalledWith('/api/chat/slop-exceptions', {
+      action: 'remove', sessionId: 'chat', speakerKey: 'id:a', phrase: 'Only time would tell',
+    });
+    expect(host.querySelector('.slop-mark')).not.toBeNull();
+    expect(host.textContent).not.toContain('Intentional phrases (1)');
+  } finally {
+    await act(async () => root.unmount());
+    post.mockRestore();
+    vi.useRealTimers();
   }
 });

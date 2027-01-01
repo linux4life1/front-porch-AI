@@ -484,7 +484,7 @@ class _ChatMessageListState extends State<ChatMessageList> {
       ],
     );
     final checked = widget.checkProse && index == widget.messages.lastIndexWhere(SlopCheck.isReply);
-    final row = checked ? ChatSlopReview(messages: widget.messages, streaming: widget.replyStreaming, child: bubble) : bubble;
+    final row = checked ? ChatSlopReview(messages: widget.messages, streaming: widget.replyStreaming, chat: widget.chatService, child: bubble) : bubble;
     return JumpFlash(
       key: identityKey ?? ValueKey('bubble-$index-${msg.isUser}'),
       flashed: identical(msg, widget.jumpFlash),

@@ -16,9 +16,11 @@ import {
   type Realism,
 } from '../../components/chatTypes';
 import { type PendingSkip } from '../../components/SkipConfirmSheet';
+import type { SlopException } from '../../components/SlopReview';
 
 export interface ChatState {
   chatSlopCheck?: boolean;
+  chatSlopExceptions?: SlopException[];
   character: { name: string; id: string } | null;
   chatTitle?: string | null;
   sessionId: string | null;

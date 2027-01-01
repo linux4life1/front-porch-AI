@@ -60,6 +60,8 @@ export interface Message {
   /** Stable row identity from the desktop object; falls back to index. */
   rowKey?: number;
   speechRef?: string;
+  /** Host-resolved durable speaker identity; null means ambiguous legacy reply. */
+  slopSpeakerKey?: string | null;
   /** 0-based place in the whole chat (additive — older apps omit it). */
   position?: number;
   sender: string;

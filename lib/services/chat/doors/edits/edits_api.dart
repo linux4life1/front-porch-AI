@@ -23,8 +23,17 @@ import 'package:front_porch_ai/services/chat_service.dart';
 export 'package:front_porch_ai/services/chat/doors/edits/reprocessor.dart' show FeelingsRescore;
 
 export 'slop_reroll.dart' show SlopPreview, SlopRerollError;
+export 'slop_exceptions.dart' show SlopException;
 
 extension ChatServiceMessageOps on ChatService {
+  List<SlopException> get slopExceptions => editsDoor.slop.exceptions;
+  String? slopSpeakerKey(ChatMessage reply) => editsDoor.slop.speakerKey(reply);
+
+  Future<void> markSlopIntentional(String sessionId, ChatMessage message, String visible, int start, int end) =>
+      editsDoor.slop.markIntentional(sessionId, message, visible, start, end);
+
+  Future<void> removeSlopIntentional(String sessionId, String speakerKey, String phrase) => editsDoor.slop.removeIntentional(sessionId, speakerKey, phrase);
+
   Future<SlopPreview> rerollPhrase(ChatMessage message, String visible, int start, int end) => editsDoor.slop.preview(message, visible, start, end);
 
   Future<void> applyPhrase(ChatMessage message, String previewId) => editsDoor.slop.apply(message, previewId);

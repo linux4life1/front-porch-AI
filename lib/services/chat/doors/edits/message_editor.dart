@@ -24,6 +24,7 @@ import 'package:front_porch_ai/database/database.dart' show AppDatabaseChatQueri
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat/doors/edits/edit_deps.dart';
+import 'slop_exceptions.dart';
 
 class MessageEditor {
   MessageEditor(this._d);
@@ -132,6 +133,14 @@ class MessageEditor {
         }
       });
 
+      // Remove local editing preferences alongside deleted conversations.
+      for (final id in ids) {
+        try {
+          await SlopExceptionStore(_s.storage()).clear(id);
+        } catch (_) {
+          debugPrint('[Chat] Could not remove local intentional-phrase preferences.');
+        }
+      }
       if (ids.contains(_session.currentSessionId)) {
         _session.currentSessionId = null;
         _session.messages.clear();

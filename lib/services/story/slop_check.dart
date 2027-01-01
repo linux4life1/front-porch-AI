@@ -18,10 +18,18 @@ class SlopFinding {
   Map<String, Object> toJson(String text) => {'start': start, 'end': end, 'label': label, 'advice': advice, 'note': note(text)};
 }
 
+String normalizeSlopPhrase(String text) => text.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+
 class SlopCheck {
-  SlopCheck({Iterable<String> history = const [], Iterable<String> names = const [], String genre = '', this.script = false})
-    : _names = _words.allMatches(names.join(' ')).map((m) => m[0]!.toLowerCase()).toSet(),
-      _lyrical = RegExp(r'\b(fantasy|gothic|romance|poetry|lyrical)\b', caseSensitive: false).hasMatch(genre) {
+  SlopCheck({
+    Iterable<String> history = const [],
+    Iterable<String> names = const [],
+    String genre = '',
+    Iterable<String> accepted = const [],
+    this.script = false,
+  }) : _accepted = accepted.map(normalizeSlopPhrase).toSet(),
+       _names = _words.allMatches(names.join(' ')).map((m) => m[0]!.toLowerCase()).toSet(),
+       _lyrical = RegExp(r'\b(fantasy|gothic|romance|poetry|lyrical)\b', caseSensitive: false).hasMatch(genre) {
     var remaining = 8000;
     // Newest first. Mask before taking a tail so a cut inside speech
     // cannot turn half a quote into narration.
@@ -69,7 +77,7 @@ class SlopCheck {
       m.activeMetadata?['is_generated_image'] != true &&
       m.displayText.isNotEmpty;
 
-  static List<SlopFinding> forReply(List<ChatMessage> messages, int index) {
+  static List<SlopFinding> forReply(List<ChatMessage> messages, int index, {Iterable<String> accepted = const []}) {
     final reply = messages[index];
     Iterable<String> history() sync* {
       for (var i = index - 1; i >= 0; i--) {
@@ -78,12 +86,13 @@ class SlopCheck {
       }
     }
 
-    return SlopCheck(history: history(), names: [reply.sender]).scan(reply.displayText);
+    return SlopCheck(history: history(), names: [reply.sender], accepted: accepted).scan(reply.displayText);
   }
 
   final bool script;
   final bool _lyrical;
   final Set<String> _names;
+  final Set<String> _accepted;
   final _prior = <String, int>{};
 
   static RegExp _pattern(String source) => RegExp(source, caseSensitive: false);
@@ -275,7 +284,7 @@ class SlopCheck {
     void add(Match m, String label, String advice) {
       if (found.length >= 32 || found.any((f) => f.start < m.end && m.start < f.end)) return;
       // A blanked quote or direction must never become part of an excerpt.
-      if (text.substring(m.start, m.end) != m[0]) return;
+      if (text.substring(m.start, m.end) != m[0] || (_accepted.isNotEmpty && _accepted.contains(normalizeSlopPhrase(m[0]!)))) return;
       found.add(SlopFinding(m.start, m.end, label, advice));
     }
 
@@ -297,7 +306,7 @@ class SlopCheck {
     final flagged = <String>{};
     _count(prose, counts, (m, key, n, gesture) {
       final local = n - (_prior[key] ?? 0);
-      if ((local < 3 && n < (gesture ? 3 : 5)) || !flagged.add(key)) return;
+      if ((local < 3 && n < (gesture ? 3 : 5)) || (_accepted.isNotEmpty && _accepted.contains(normalizeSlopPhrase(m[0]!))) || !flagged.add(key)) return;
       if (gesture) {
         add(m, 'Repeated gesture', 'This gesture appears at least $n times in recent narration. Try a different action or let the dialogue stand.');
       } else {

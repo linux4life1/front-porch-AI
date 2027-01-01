@@ -106,7 +106,11 @@ class WebStoryStudioRoutes {
     final history = body['history'] ?? const [];
     final names = body['names'] ?? const [];
     final genre = body['genre'] ?? '';
-    if (text is! String ||
+    final accepted = body['accepted'] ?? const [];
+    if (accepted is! List ||
+        accepted.length > 100 ||
+        accepted.any((s) => s is! String || s.length > 256) ||
+        text is! String ||
         text.length > 65536 ||
         genre is! String ||
         genre.length > 1000 ||
@@ -118,7 +122,13 @@ class WebStoryStudioRoutes {
         names.any((s) => s is! String || s.length > 256)) {
       return JsonResponse.badRequest('Invalid passage or history');
     }
-    final check = SlopCheck(history: history.cast<String>(), names: names.cast<String>(), genre: genre, script: body['script'] == true);
+    final check = SlopCheck(
+      history: history.cast<String>(),
+      names: names.cast<String>(),
+      genre: genre,
+      accepted: accepted.cast<String>(),
+      script: body['script'] == true,
+    );
     return JsonResponse.ok({
       'findings': [for (final f in check.scan(text)) f.toJson(text)],
     });

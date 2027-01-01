@@ -501,6 +501,7 @@ export function ChatPage() {
               sessionId={state.sessionId}
               messages={state.messages}
               checkProse={state.chatSlopCheck}
+              slopExceptions={state.chatSlopExceptions}
               speakerId={state.activeSpeakerId ?? state.character?.id}
               speakerName={state.cast?.find(c => c.id === state.activeSpeakerId)?.name ?? state.character?.name}
               onPhraseApplied={() => void refresh()}

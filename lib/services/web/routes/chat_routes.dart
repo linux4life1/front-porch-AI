@@ -57,6 +57,7 @@ class WebChatRoutes {
     router.post('/api/chat/select-variant', _selectVariant);
     router.post('/api/chat/edit', _edit);
     router.post('/api/chat/slop-reroll', (r) => handleSlopReroll(_facade, r));
+    router.post('/api/chat/slop-exceptions', (r) => handleSlopException(_facade, r));
     router.post('/api/chat/delete', _delete);
     router.post('/api/chat/insert-image', _insertImage);
     router.post('/api/chat/image-review', _imageReview);
