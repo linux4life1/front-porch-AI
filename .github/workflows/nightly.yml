@@ -944,9 +944,31 @@ jobs:
           git config user.email "age3dude@gmail.com"
           git config user.name "Sosukeaizen"
 
+          # Require the co-installable Rawhide recipe to have been deployed.
+          # Fail closed rather than advertise new metadata for a legacy install.
+          grep -Fxq "provides=('front-porch-ai-rawhide')" PKGBUILD
+          grep -Fxq "conflicts=('front-porch-ai-rawhide')" PKGBUILD
+          grep -Fq '/opt/front-porch-ai-rawhide/front-porch-ai-rawhide.AppImage' PKGBUILD
+          grep -Fq '/usr/bin/front-porch-ai-rawhide' PKGBUILD
+          grep -Fq '/usr/share/applications/front-porch-ai-rawhide.desktop' PKGBUILD
+          grep -Fq '/usr/share/pixmaps/front-porch-ai-rawhide.png' PKGBUILD
+          grep -Fxq 'Exec=front-porch-ai-rawhide' front-porch-ai.desktop
+          grep -Fxq 'Icon=front-porch-ai-rawhide' front-porch-ai.desktop
+          grep -Fq 'source=("Front_Porch_AI_Nightly-Linux.AppImage::https://github.com/linux4life1/front-porch-AI/releases/download/${_tag}/Front_Porch_AI_Nightly-Linux.AppImage"' PKGBUILD
+          grep -Fxq "noextract=('Front_Porch_AI_Nightly-Linux.AppImage')" PKGBUILD
+
+          # Preserve a packaging-only pkgrel bump on same-version retries.
+          # New upstream versions start at 1 as before.
+          CURRENT_AUR_VERSION=$(sed -n 's/^pkgver=//p' PKGBUILD)
+          CURRENT_AUR_PKGREL=$(sed -n 's/^pkgrel=//p' PKGBUILD)
+          [[ "$CURRENT_AUR_PKGREL" =~ ^[0-9]+(\.[0-9]+)?$ ]]
+          AUR_PKGREL=1
+          if [[ "$CURRENT_AUR_VERSION" == "$AUR_VERSION" ]]; then
+            AUR_PKGREL="$CURRENT_AUR_PKGREL"
+          fi
           # Update PKGBUILD
           sed -i "s/^pkgver=.*/pkgver=${AUR_VERSION}/" PKGBUILD
-          sed -i "s/^pkgrel=.*/pkgrel=1/" PKGBUILD
+          sed -i "s/^pkgrel=.*/pkgrel=${AUR_PKGREL}/" PKGBUILD
           # Current releases are AGPL; normalize the live AUR package as well
           # as .SRCINFO below (historical local templates pin old releases).
           sed -i "s/^license=.*/license=('AGPL-3.0-or-later')/" PKGBUILD
@@ -961,9 +983,9 @@ jobs:
 
           cat > .SRCINFO <<SRCINFO
           pkgbase = front-porch-ai-beta-bin
-          pkgdesc = A chilled out frontend for KoboldCPP (Rawhide nightlies)
+          pkgdesc = Front Porch AI (Rawhide nightlies)
           pkgver = ${AUR_VERSION}
-          pkgrel = 1
+          pkgrel = ${AUR_PKGREL}
           url = https://github.com/linux4life1/front-porch-AI
           arch = x86_64
           license = AGPL-3.0-or-later
@@ -975,11 +997,11 @@ jobs:
           depends = gst-plugins-good
           depends = xdg-user-dirs
           depends = libgomp
-          provides = front-porch-ai
-          conflicts = front-porch-ai
-          conflicts = front-porch-ai-bin
+          provides = front-porch-ai-rawhide
+          conflicts = front-porch-ai-rawhide
           options = !strip
           options = !debug
+          noextract = Front_Porch_AI_Nightly-Linux.AppImage
           source = Front_Porch_AI_Nightly-Linux.AppImage::https://github.com/linux4life1/front-porch-AI/releases/download/${TAG}/Front_Porch_AI_Nightly-Linux.AppImage
           source = front-porch-ai.desktop
           source = front-porch-ai.png
