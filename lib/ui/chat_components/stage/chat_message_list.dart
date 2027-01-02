@@ -55,6 +55,7 @@ class ChatMessageList extends StatefulWidget {
     this.generatingAt,
     this.followStreamingReplies = true,
     this.replyStreaming = false,
+    this.reuseBubble,
     this.themeOverrides,
     this.padding = const EdgeInsets.all(20),
     this.window,
@@ -82,6 +83,7 @@ class ChatMessageList extends StatefulWidget {
   final bool followStreamingReplies;
 
   final bool replyStreaming;
+  final MessageBubble Function(MessageBubble)? reuseBubble;
   final ChatThemeOverrides? themeOverrides;
 
   final MoodLook moodLook;
@@ -460,26 +462,27 @@ class _ChatMessageListState extends State<ChatMessageList> {
     final above = widget.aboveBubble?.call(msg, index);
     final extra = widget.belowBubble?.call(msg, index);
     final identityKey = widget.bubbleKeyOf?.call(msg);
+    final messageBubble = MessageBubble(
+      key: identityKey == null ? ValueKey('bubble-$index-${msg.isUser}') : null,
+      message: msg,
+      characterImage: senderImage,
+      index: index,
+      senderColor: senderColor,
+      externalImagesAllowed: widget.externalImagesAllowed,
+      onRequestImagePermission: widget.onRequestImagePermission,
+      character: widget.characterFor?.call(msg),
+      chatService: widget.chatService,
+      isGenerating: widget.generatingAt?.call(index) ?? widget.isGenerating,
+      followStreamingReplies: widget.followStreamingReplies,
+      themeOverrides: widget.themeOverrides,
+      moodLook: widget.moodLook,
+      moodFramed: index == _latestReply,
+    );
     final bubble = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ?above,
-        MessageBubble(
-          key: identityKey == null ? ValueKey('bubble-$index-${msg.isUser}') : null,
-          message: msg,
-          characterImage: senderImage,
-          index: index,
-          senderColor: senderColor,
-          externalImagesAllowed: widget.externalImagesAllowed,
-          onRequestImagePermission: widget.onRequestImagePermission,
-          character: widget.characterFor?.call(msg),
-          chatService: widget.chatService,
-          isGenerating: widget.generatingAt?.call(index) ?? widget.isGenerating,
-          followStreamingReplies: widget.followStreamingReplies,
-          themeOverrides: widget.themeOverrides,
-          moodLook: widget.moodLook,
-          moodFramed: index == _latestReply,
-        ),
+        index == widget.messages.length - 1 ? messageBubble : widget.reuseBubble?.call(messageBubble) ?? messageBubble,
         ?extra,
       ],
     );

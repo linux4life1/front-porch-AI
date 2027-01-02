@@ -52,60 +52,64 @@ extension AppDatabaseChatQueries on AppDatabase {
     if (sessionIds.isEmpty) return {};
     final placeholders = List.filled(sessionIds.length, '?').join(',');
     final vars = [for (final id in sessionIds) Variable.withString(id)];
-    final counts = await customSelect(
-      'SELECT session_id, COUNT(*) AS cnt, '
-      'SUM(CASE WHEN is_user = 1 THEN 1 ELSE 0 END) AS user_cnt '
-      'FROM messages WHERE session_id IN ($placeholders) '
-      'AND deleted_at IS NULL GROUP BY session_id',
-      variables: vars,
-    ).get();
-    final previews = await customSelect(
-      'SELECT session_id, swipes, swipe_index FROM ('
-      'SELECT session_id, swipes, swipe_index, '
-      'ROW_NUMBER() OVER (PARTITION BY session_id ORDER BY position ASC) AS rn '
-      'FROM messages WHERE session_id IN ($placeholders) '
-      'AND deleted_at IS NULL) WHERE rn = 2',
-      variables: [for (final id in sessionIds) Variable.withString(id)],
-    ).get();
-    final previewBySession = <String, ({String swipes, int index})>{};
-    for (final row in previews) {
-      previewBySession[row.read<String>('session_id')] = (swipes: row.read<String>('swipes'), index: row.read<int>('swipe_index'));
-    }
-    final map = <String, ({int count, int userCount, String? previewSwipes, int previewIndex})>{};
-    for (final row in counts) {
-      final id = row.read<String>('session_id');
-      final preview = previewBySession[id];
-      map[id] = (count: row.read<int>('cnt'), userCount: row.read<int?>('user_cnt') ?? 0, previewSwipes: preview?.swipes, previewIndex: preview?.index ?? 0);
-    }
-    return map;
+    // Count once, then seek to the second live message in each session.
+    // Ranking the entire history copies every swipe payload for one preview.
+    final rows = await customSelect('''
+      WITH counts AS (
+        SELECT session_id, COUNT(*) AS cnt, SUM(CASE WHEN is_user = 1 THEN 1 ELSE 0 END) AS user_cnt
+        FROM messages WHERE session_id IN ($placeholders) AND deleted_at IS NULL
+        GROUP BY session_id
+      )
+      SELECT counts.*, preview.swipes, preview.swipe_index
+      FROM counts LEFT JOIN messages AS preview ON preview.id = (
+        SELECT id FROM messages WHERE session_id = counts.session_id AND deleted_at IS NULL
+        ORDER BY position LIMIT 1 OFFSET 1
+      )
+      ''', variables: vars).get();
+    return {
+      for (final row in rows)
+        row.read<String>('session_id'): (
+          count: row.read<int>('cnt'),
+          userCount: row.read<int>('user_cnt'),
+          previewSwipes: row.read<String?>('swipes'),
+          previewIndex: row.read<int?>('swipe_index') ?? 0,
+        ),
+    };
   }
 
   /// Latest model recorded on a selected reply, not the current backend setting.
   /// Old/imported chats may have no generation metadata at all.
-  Future<Map<String, String>> getSessionLastModels(
-    List<String> sessionIds,
-  ) async {
+  Future<Map<String, String>> getSessionLastModels(List<String> sessionIds) async {
     if (sessionIds.isEmpty) return {};
-    final placeholders = List.filled(sessionIds.length, '?').join(',');
+    // One indexed reverse walk per requested session. Stop at the first
+    // usable model, even when newer replies have no generation metadata.
+    final values = List.filled(sessionIds.length, '(?)').join(',');
     final rows = await customSelect(
-      'WITH selected AS (SELECT session_id, position, '
-      'COALESCE(CASE WHEN json_valid(swipe_metadata) AND swipe_index >= 0 '
-      "THEN json_extract(swipe_metadata, '\$[' || swipe_index || ']') END, "
-      'CASE WHEN json_valid(metadata) THEN metadata END) AS fields '
-      'FROM messages WHERE session_id IN ($placeholders) '
-      "AND deleted_at IS NULL AND is_user = 0 AND sender != 'System'), "
-      'models AS (SELECT session_id, position, COALESCE('
-      "NULLIF(TRIM(json_extract(fields, '\$.generation.model_name')), ''), "
-      "NULLIF(TRIM(json_extract(fields, '\$.generation.model_filename')), '')) AS model "
-      "FROM selected WHERE json_valid(fields)), "
-      'ranked AS (SELECT session_id, model, ROW_NUMBER() OVER '
-      '(PARTITION BY session_id ORDER BY position DESC) AS rn '
-      'FROM models WHERE model IS NOT NULL) SELECT session_id, model FROM ranked WHERE rn = 1',
+      '''
+      WITH requested(sid) AS (VALUES $values)
+      SELECT sid, (
+        SELECT COALESCE(
+          NULLIF(TRIM(json_extract(fields, '\$.generation.model_name')), ''),
+          NULLIF(TRIM(json_extract(fields, '\$.generation.model_filename')), '')
+        ) AS model
+        FROM (
+          SELECT position, COALESCE(
+            CASE WHEN json_valid(swipe_metadata) AND swipe_index >= 0
+              THEN json_extract(swipe_metadata, '\$[' || swipe_index || ']') END,
+            CASE WHEN json_valid(metadata) THEN metadata END
+          ) AS fields
+          FROM messages WHERE session_id = requested.sid AND deleted_at IS NULL
+            AND is_user = 0 AND sender != 'System'
+        )
+        WHERE json_valid(fields) AND model IS NOT NULL
+        ORDER BY position DESC LIMIT 1
+      ) AS last_model FROM requested
+      ''',
       variables: [for (final id in sessionIds) Variable.withString(id)],
     ).get();
     return {
       for (final row in rows)
-        row.read<String>('session_id'): row.read<String>('model'),
+        row.read<String>('sid'): ?row.read<String?>('last_model'),
     };
   }
 
@@ -283,18 +287,37 @@ extension AppDatabaseChatQueries on AppDatabase {
 
   Future<void> upsertMessagesPreservingTail(String sessionId, List<MessagesCompanion> rows) async {
     if (rows.isEmpty) return;
-    final existing = await getMessagesForSession(sessionId);
-    final byPos = <int, Message>{for (final m in existing) m.position: m};
+    // Tail-first saves only need IDs in the loaded position range. Keep
+    // updates ordered in one transaction, with bounded work per isolate hop.
+    var first = rows.first.position.value;
+    var last = first;
+    for (final row in rows) {
+      final pos = row.position.value;
+      if (pos < first) first = pos;
+      if (pos > last) last = pos;
+    }
+    final existing =
+        await (selectOnly(messages)
+              ..addColumns([messages.id, messages.position])
+              ..where(messages.sessionId.equals(sessionId) & messages.deletedAt.isNull() & messages.position.isBetweenValues(first, last))
+              ..orderBy([OrderingTerm.asc(messages.position)]))
+            .get();
+    final byPos = {for (final m in existing) m.read(messages.position)!: m.read(messages.id)!};
     final toInsert = <MessagesCompanion>[];
+    const chunk = 200;
     await transaction(() async {
-      for (final row in rows) {
-        final pos = row.position.value;
-        final was = byPos[pos];
-        if (was != null) {
-          await (update(messages)..where((t) => t.id.equals(was.id))).write(row);
-        } else {
-          toInsert.add(row);
-        }
+      for (var start = 0; start < rows.length; start += chunk) {
+        await batch((b) {
+          for (var i = start; i < start + chunk && i < rows.length; i++) {
+            final row = rows[i];
+            final id = byPos[row.position.value];
+            if (id == null) {
+              toInsert.add(row);
+            } else {
+              b.update(messages, row, where: (t) => t.id.equals(id));
+            }
+          }
+        });
       }
       if (toInsert.isNotEmpty) await insertMessages(toInsert);
     });
