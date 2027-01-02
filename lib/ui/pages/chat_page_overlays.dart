@@ -26,6 +26,7 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/ui/chat_components/chat_components.dart';
+import 'package:front_porch_ai/ui/chat_components/stage/stream_bubbles.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat/scene/scene_backdrop.dart';
@@ -69,6 +70,9 @@ class ChatSurface extends StatelessWidget {
   Widget build(BuildContext context) {
     final storageService = Provider.of<StorageService>(context);
     final chatService = Provider.of<ChatService>(context, listen: false);
+    // ChatTurnBuilder rebuilds this surface on every non-token change.
+    // Only the inner Consumer below runs again for each streaming tick.
+    final streamBubbles = chatService.isGenerating ? StreamBubbles() : null;
     final themeOverrides = chatService.sessionThemeOverrides;
     final themePreset = ChatThemePreset.byId(themeOverrides.themeId);
     final bgKey = themePreset != null ? themeOverrides.resolvedBackgroundKey(themePreset) : storageService.uiSettings.chatBackground;
@@ -211,6 +215,7 @@ class ChatSurface extends StatelessWidget {
                 window: window,
                 onNeedOlderHistory: chatService.hasOlderHistory ? () => chatService.loadOlderHistory() : null,
                 replyStreaming: chatService.isGenerating,
+                reuseBubble: streamBubbles?.reuse,
                 checkProse: storageService.realismSettings.chatSlopCheck,
                 followStreamingReplies: storageService.uiSettings.followStreamingReplies,
                 resolveSpeaker: (msg) => resolveSpeaker(chatService, msg),
